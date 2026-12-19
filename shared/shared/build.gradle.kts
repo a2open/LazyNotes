@@ -1,3 +1,4 @@
+import org.jetbrains.kotlin.gradle.swiftexport.ExperimentalSwiftExportDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -12,18 +13,23 @@ kotlin {
     android {
         namespace = "com.lazynotes.shared"
         compileSdk = 37
-        minSdk = 24
+        minSdk = 26
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_17)
         }
         withHostTestBuilder {}.configure {}
     }
 
-    listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
-        target.binaries.framework {
-            baseName = "LazyNotesShared"
-            isStatic = true
-            binaryOption("bundleId", "com.lazynotes.shared")
+    iosArm64()
+    iosSimulatorArm64()
+
+    export {
+        @OptIn(ExperimentalSwiftExportDsl::class)
+        swift {
+            moduleName.set("LazyNotesShared")
+            // 省略包名前缀，让 Swift 直接引用 TimelinePreview 和 TimelineSnapshot。
+            rootPackage.set("com.lazynotes.shared")
+            xcodeIntegration()
         }
     }
 

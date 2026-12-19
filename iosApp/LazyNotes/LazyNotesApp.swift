@@ -6,7 +6,7 @@ import LazyNotesShared
 struct LazyNotesApp: App {
     var body: some Scene {
         WindowGroup {
-            // Kotlin object 在 Swift 中通过 .shared 访问，这里直接使用共享快照。
+            // Swift Export 将 Kotlin object 暴露为 .shared 单例，快照由共享模块创建。
             TimelineSample(snapshot: TimelinePreview.shared.snapshot())
         }
     }

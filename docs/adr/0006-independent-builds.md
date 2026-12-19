@@ -17,7 +17,7 @@ flowchart TD
 ```
 
 - Android 和 KMP 分别维护 Wrapper、插件和版本目录。组合构建时由发起构建的一方选择 Gradle 运行版本，两套 Wrapper 都要通过验证。共享工程不能反向引用应用或读取应用私有配置。
-- iOS 只构建自身所需的共享框架，无需先打 Android 包。共享工程的 Gradle 配置仍可能需要 Android SDK，首次搭建时验证。
+- iOS 只构建自身所需的 Swift Export 模块，无需先打 Android 包。共享工程的 Gradle 配置仍可能需要 Android SDK，首次搭建时验证。
 - v0.1 的独立性指构建入口和职责边界。源码联调仍依赖同一份 shared 检出。独立选择 SDK 版本要等二进制发布链路完成。
 
 ## 演进和取舍
@@ -28,6 +28,6 @@ flowchart TD
 |---|---|
 | v0.1 | Android 依赖替换与 Xcode 源码联调。两个客户端均能读出共享快照 |
 | v0.2 | 建立共享库版本号、公共 API 基线、变更记录 |
-| v0.3 | Android 使用 Maven，iOS 使用 SPM 分发 XCFramework。允许显式切回源码，同一构建只能选择一种模式 |
+| v0.3 | Android 使用 Maven，iOS 评估 Swift Export 生成 Swift 包并通过 SPM 分发。允许显式切回源码，同一构建只能选择一种模式 |
 | v0.4 | GitHub Actions 自动验证、构建与发布，共享变更触发两个客户端回归 |
 | v1.0 | 通过不同客户端分别锁定不同 SDK 版本验证独立升级和回退，单独验证 Room 数据迁移兼容性 |

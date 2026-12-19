@@ -10,8 +10,8 @@
 
 | 工程 | 职责 | 开发入口 |
 |---|---|---|
-| [androidApp](androidApp/README.md) | Kotlin、Compose，最低 API 24 | Android Studio 打开 androidApp/ |
-| [iosApp](iosApp/README.md) | Swift、SwiftUI，最低 iOS 15.0 | Xcode 打开 iosApp/LazyNotes.xcodeproj |
+| [androidApp](androidApp/README.md) | Kotlin、Compose，最低 API 26 | Android Studio 打开 androidApp/ |
+| [iosApp](iosApp/README.md) | Swift、SwiftUI，最低 iOS 18.0 | Xcode 打开 iosApp/LazyNotes.xcodeproj |
 | [shared](shared/README.md) | KMP 业务状态、Room、平台桥接 | Android Studio 打开 shared/ |
 
 ## v0.1 · 第一阶段
@@ -20,7 +20,7 @@
 
 使用 Android Studio 自带的 JBR 25 运行 Android Gradle，准备 Android SDK Platform 37.1（应用）和 37.0（共享库）、完整 Xcode，分别进入上述工程目录按对应 README 构建。根目录没有 Gradle Wrapper。工程配置采用 Gradle 9.7.1、AGP 9.5.3 和 Kotlin 2.5.0，完整版本组合待标准构建验证。
 
-本地验证已完成共享快照 JVM 测试与 iOS 双平台目标的预编译框架链接（模拟器和真机均为 arm64）。Android 仅通过独立 SDK 测试入口验证共享代码可打包为 DEX。标准 Gradle 构建受本机执行环境的套接字限制，尚未验证 Compose APK、Composite Build 依赖解析及 Xcode 的 Gradle 脚本链路。
+iOS 使用 Kotlin 2.5 Swift Export 直接集成。Android 应用与共享库最低 API 26。迁移前的 Framework 链接结果不覆盖当前 Swift Export 构建，详见 [iOS 联调说明](iosApp/README.md)。
 
 ## 产品与数据库设计
 
