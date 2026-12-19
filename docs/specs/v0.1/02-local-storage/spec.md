@@ -31,7 +31,7 @@
 
 ### 共享职责与生命周期
 
-- 保留三个独立构建入口。KMP 共享库定义业务模型 `Note`、仓储契约 `NoteRepository`、实现 `RoomNoteRepository` 以及 Room 实体、DAO 和数据库。共享库不依赖应用工程，Swift 无需直接处理 Room 类型或 Kotlin Flow。
+- 保留三个独立构建入口。KMP 共享库定义业务模型 `Note`、仓储契约 `NoteRepository`、实现 `RoomNoteRepository` 以及 Room 实体、DAO 和数据库。共享库不依赖应用工程，Swift 无需直接处理内部 Room 类型或仓储 Flow。
 - Android 使用应用上下文取得数据库绝对路径。iOS 在 Application Support 下创建专用子目录。两端分别提供构建入口，共享侧配置 BundledSQLiteDriver 和后台查询协程上下文。
 - 每个应用进程复用一个数据库实例和一个仓储，采用构造函数注入。页面退出只取消自己的观察。关闭后重开数据库用于验证持久化。
 - Room 是已提交笔记的唯一数据来源。虚构快照仅供预览或互操作验证，禁止写入正式数据库。未提交内容只存在内存中。

@@ -6,7 +6,6 @@ import kotlin.time.Clock
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
@@ -16,11 +15,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-class TimelineSubscription internal constructor(private val job: Job) {
-    fun cancel() = job.cancel()
-}
-
-/** 页面独占一个 Store。平台在主线程创建和调用，数据库调度由仓储负责。 */
+/**
+ * 时间线页面状态机，每个页面独占一个 Store。
+ * 平台需在主线程创建和调用所有公开方法；数据库线程调度由仓储层负责。
+ * 页面销毁时必须调用 [close]，关闭后 Store 进入终态，后续写入和发布均为空操作。
+ * [state] 本身不会随 [close] 结束，订阅方需自行取消收集任务（如 Swift `Task` 或 Android 生命周期协程）。
+ */
 class TimelineStore internal constructor(
     parent: CoroutineScope,
     private val repository: suspend () -> NoteRepository,
@@ -28,30 +28,33 @@ class TimelineStore internal constructor(
     private val now: () -> Long = { Clock.System.now().toEpochMilliseconds() },
     private val newId: () -> String = { Uuid.random().toString() },
 ) {
+    // 使用 SupervisorJob 隔离单次订阅/写入异常，同时在 parent 取消时联动回收。
     private val lifetime = SupervisorJob(parent.coroutineContext[Job])
     private val scope = CoroutineScope(parent.coroutineContext + lifetime)
     private val mutable = MutableStateFlow(TimelineState())
-    internal val states: StateFlow<TimelineState> = mutable.asStateFlow()
+    /**
+     * 只读时间线状态流。Android 直接按生命周期收集；iOS 通过 Swift Export 使用 `.value` 和 `.asAsyncSequence()`。
+     * 注意：[close] 仅停止后续状态发布，不会结束该流，订阅方离开页面时仍需取消收集任务。
+     */
+    val state: StateFlow<TimelineState> = mutable.asStateFlow()
+    /** 当前最新的不可变状态快照。 */
     val snapshot: TimelineState get() = mutable.value
+    // 最近一次查询返回的原始笔记列表，用于编辑载入、存在性校验和时间标签重算。
     private var notes = emptyList<Note>()
     private var calendar = calendarAt(now())
     private var midnight: Job? = null
     private var observation: Job? = null
+    // 延迟初始化并复用仓储实例，避免重试读取时重复打开数据源。
     private var source: NoteRepository? = null
+    // 仅在首次收到列表时自动滚动到最新一条，后续刷新不抢占用户滚动位置。
     private var firstList = true
-    private var deletingId: String? = null
 
     init {
         scheduleMidnight()
         observe()
     }
 
-    // 首次回调在订阅时立即交付。取消句柄只停止这个订阅。
-    fun watch(listener: (TimelineState) -> Unit): TimelineSubscription =
-        TimelineSubscription(scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            if (isActive) states.collect { listener(it) }
-        })
-
+    /** 终止所有监听、写入与午夜定时任务；关闭后不可复用。不会结束 [state]，外部订阅需自行取消。 */
     fun close() = lifetime.cancel()
 
     private fun publish(next: TimelineState) {
@@ -67,6 +70,7 @@ class TimelineStore internal constructor(
                     if (isActive) receive(list)
                 }
             } catch (e: CancellationException) {
+                // 协程取消必须继续上抛，不能误转为读取失败。
                 throw e
             } catch (_: Exception) {
                 if (isActive) publish(snapshot.copy(loading = false, readFailed = true))
@@ -74,6 +78,7 @@ class TimelineStore internal constructor(
         }
     }
 
+    /** 仅在当前处于读取失败且未在加载时重新订阅时间线。 */
     fun retryRead() {
         if (!snapshot.readFailed || snapshot.loading) return
         publish(snapshot.copy(loading = true))
@@ -83,25 +88,26 @@ class TimelineStore internal constructor(
     private fun receive(list: List<Note>) {
         val old = snapshot
         notes = list
-        val missing = old.editingTargetMissing || (old.editingId != null &&
-            old.editingId != deletingId && list.none { it.id == old.editingId })
+        // 仅首屏列表自动定位到末尾，后续数据变更保留既有滚动目标。
         val target = if (firstList) list.lastOrNull()?.id else old.scrollTargetId
         firstList = false
         publish(old.copy(
             rows = calendar.rows(list), loading = false, scrollTargetId = target,
-            editingTargetMissing = missing,
+            // 读取恢复仅清除 readFailed，保留可能存在的并发写入错误。
             readFailed = false,
-            actionError = if (missing) TimelineError.MissingNote else old.actionError,
         ))
     }
 
+    /** 更新输入框草稿；写入中或存在待确认弹窗时忽略变更。 */
     fun changeInput(text: String) {
         if (!snapshot.writing && snapshot.confirmation == null) publish(snapshot.copy(input = text))
     }
 
+    /** 请求进入指定笔记的编辑态；若输入框已有其他草稿，先弹出放弃确认。 */
     fun requestEdit(id: String) {
         val old = snapshot
         if (!old.canWrite) return
+        // 点击当前正在编辑的笔记时直接重载原文，无需再次弹出放弃确认。
         if (old.editingId != id && old.input.isNotEmpty()) {
             publish(old.copy(confirmation = Confirmation(ConfirmationKind.DiscardInput, id)))
         } else loadEditor(id)
@@ -114,22 +120,25 @@ class TimelineStore internal constructor(
             return
         }
         publish(snapshot.copy(editingId = id, input = note.body, confirmation = null,
-            editingTargetMissing = false, actionError = null))
-    }
-
-    fun cancelEdit() {
-        val old = snapshot
-        if (old.editingId == null || old.writing || old.confirmation != null) return
-        publish(old.copy(input = "", editingId = null, editingTargetMissing = false,
             actionError = null))
     }
 
+    /** 退出编辑模式并清空输入与关联错误；与仅关闭弹窗的 [dismiss] 不同。 */
+    fun cancelEdit() {
+        val old = snapshot
+        if (old.editingId == null || old.writing || old.confirmation != null) return
+        publish(old.copy(input = "", editingId = null, actionError = null))
+    }
+
+    /** 请求删除指定笔记，进入删除确认弹窗状态。 */
     fun requestDelete(id: String) {
         if (snapshot.canWrite) publish(snapshot.copy(confirmation = Confirmation(ConfirmationKind.Delete, id)))
     }
 
+    /** 仅关闭当前待确认弹窗，不改动输入草稿或编辑态。 */
     fun dismiss() = publish(snapshot.copy(confirmation = null))
 
+    /** 确认执行当前待确认操作（放弃草稿切换编辑，或删除笔记）。 */
     fun confirm() {
         val old = snapshot
         val pending = old.confirmation ?: return
@@ -138,12 +147,14 @@ class TimelineStore internal constructor(
         if (pending.kind == ConfirmationKind.DiscardInput) {
             loadEditor(id)
         } else if (notes.none { it.id == id }) {
+            // 弹窗期间目标可能已被外部删除，提前拦截并提示缺失。
             publish(old.copy(confirmation = null, actionError = TimelineError.MissingNote))
         } else {
             write(id, Write.Delete) { delete(id) }
         }
     }
 
+    /** 提交当前输入：未处于编辑态时新建笔记，否则保存修改。 */
     fun submit() {
         val old = snapshot
         if (!old.canSubmit) return
@@ -167,7 +178,6 @@ class TimelineStore internal constructor(
         operation: suspend NoteRepository.() -> Boolean,
     ) {
         val repo = source ?: return
-        if (kind == Write.Delete) deletingId = id
         publish(snapshot.copy(writing = true, confirmation = null, actionError = null))
         scope.launch {
             val result = try {
@@ -176,19 +186,17 @@ class TimelineStore internal constructor(
                 throw e
             } catch (_: Exception) {
                 TimelineError.WriteFailed
-            } finally {
-                deletingId = null
             }
             val current = snapshot
-            val clear = result == null && (kind != Write.Delete || id == current.editingId)
-            val missing = !clear && (current.editingTargetMissing ||
-                (current.editingId == id && (result == TimelineError.MissingNote || notes.none { it.id == id })))
+            // 写入成功或目标已不存在时，若操作的是当前编辑/新建项则清空草稿与编辑态；删除其他笔记时保留当前草稿。
+            val clear = (result == null || result == TimelineError.MissingNote) &&
+                (kind != Write.Delete || id == current.editingId)
             publish(current.copy(
                 writing = false,
                 input = if (clear) "" else current.input,
                 editingId = if (clear) null else current.editingId,
-                editingTargetMissing = missing,
-                actionError = if (missing) TimelineError.MissingNote else result,
+                actionError = result,
+                // 仅新建成功时设置滚动目标；删除了当前待滚动目标时将其清除。
                 scrollTargetId = when {
                     result == null && kind == Write.Insert -> id
                     result == null && kind == Write.Delete && current.scrollTargetId == id -> null
@@ -198,13 +206,14 @@ class TimelineStore internal constructor(
         }
     }
 
+    /** UI 完成滚动后确认消费目标；写入先于查询到达时（列表尚无该 ID）忽略确认，避免丢失滚动。 */
     fun acknowledgeScroll(id: String) {
         if (snapshot.scrollTargetId == id && notes.any { it.id == id }) {
             publish(snapshot.copy(scrollTargetId = null))
         }
     }
 
-    // 平台在恢复前台或系统时区变化时调用。跨午夜即使没有新笔记也要刷新。
+    /** 平台在恢复前台或系统时区变化时调用；跨午夜即使没有新笔记也要重算时间标签。 */
     fun refreshTime() {
         calendar = calendarAt(now())
         publish(snapshot.copy(rows = calendar.rows(notes)))
@@ -214,6 +223,7 @@ class TimelineStore internal constructor(
     private fun scheduleMidnight() {
         midnight?.cancel()
         midnight = scope.launch {
+            // 下界保护为 1ms，防止系统时钟回拨或已越过日界时产生零/负延迟的忙循环。
             delay((calendar.tomorrowStartMs - now()).coerceAtLeast(1L))
             refreshTime()
         }

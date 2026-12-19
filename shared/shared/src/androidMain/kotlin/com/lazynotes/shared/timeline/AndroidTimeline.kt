@@ -6,10 +6,11 @@ import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.StateFlow
 
-val TimelineStore.state: StateFlow<TimelineState> get() = states
-
+/**
+ * 创建绑定到 [parent] 生命周期的 [TimelineStore]。
+ * 内部固定切换到 `Dispatchers.Main.immediate`，并持有 `applicationContext` 防止泄漏页面上下文。
+ */
 fun createTimelineStore(context: Context, parent: CoroutineScope): TimelineStore {
     val app = context.applicationContext
     return TimelineStore(
@@ -19,6 +20,7 @@ fun createTimelineStore(context: Context, parent: CoroutineScope): TimelineStore
     )
 }
 
+/** 按指定 [zone] 的本地日界构建 [TimelineCalendar]，正确处理夏令时切换日。 */
 internal fun androidCalendar(now: Long, zone: ZoneId = ZoneId.systemDefault()): TimelineCalendar {
     val date = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
     return TimelineCalendar(

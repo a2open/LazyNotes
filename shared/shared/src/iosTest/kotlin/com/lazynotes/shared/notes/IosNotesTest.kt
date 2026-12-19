@@ -10,6 +10,7 @@ import platform.Foundation.NSFileManager
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSUUID
 
+/** 在真实 iOS SQLite 临时文件上执行 S01–S08 仓储契约测试，每个用例独立建库并在结束后清理目录。 */
 class IosNotesTest {
     private fun verify(scenario: suspend NoteRepositoryContract.() -> Unit) = runTest {
         val files = NSFileManager.defaultManager

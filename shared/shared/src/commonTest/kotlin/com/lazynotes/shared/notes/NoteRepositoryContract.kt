@@ -17,7 +17,9 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
+/** 跨平台复用的 Room 仓储契约测试套件（覆盖 S01–S08），由 Android/iOS 真机或模拟器测试传入临时文件路径执行。 */
 internal class NoteRepositoryContract(private val builder: () -> RoomDatabase.Builder<NotesDatabase>) {
+    // 故意让 a 的 UUID 字典序大于 b，验证排序依赖 createdAtMs/local_seq 而非 UUID。
     private val a = Note("ffffffff-ffff-4fff-8fff-ffffffffffff", "第一条", 1000)
     private val b = Note("00000000-0000-4000-8000-000000000001", "第二条", 2000)
 
@@ -38,8 +40,10 @@ internal class NoteRepositoryContract(private val builder: () -> RoomDatabase.Bu
         assertEquals(notes.toList(), observeTimeline().first())
     }
 
+    // S01：空库首次读取返回空列表。
     suspend fun empty() = open { expectRows() }
 
+    // S02：离线写入、编辑、重开库验证持久化，再删除并重开确认。
     suspend fun offline() {
         val edited = a.copy(body = "改正", updatedAtMs = 3000)
         open {
@@ -54,6 +58,7 @@ internal class NoteRepositoryContract(private val builder: () -> RoomDatabase.Bu
         open { expectRows(edited) }
     }
 
+    // S03：保留有效文本的首尾空白、换行与 #词，并拒绝纯空白新增和编辑。
     suspend fun text() {
         val original = a.copy(body = "  第一行\n\t#词  ")
         open {
@@ -66,6 +71,7 @@ internal class NoteRepositoryContract(private val builder: () -> RoomDatabase.Bu
         open { expectRows(original) }
     }
 
+    // S04：同毫秒按本机写入顺序排列、补写更早记录按时间排序，且编辑不改变顺序。
     suspend fun order() {
         val sameTime = Note(b.id, b.body, a.createdAtMs)
         val earlier = Note("00000000-0000-4000-8000-000000000002", "更早", 900)
@@ -79,6 +85,7 @@ internal class NoteRepositoryContract(private val builder: () -> RoomDatabase.Bu
         open { expectRows(earlier, a.copy(body = "更新", updatedAtMs = 5000), sameTime) }
     }
 
+    // S05：允许不同 ID 同正文；重复 ID 插入抛错且不覆盖原记录（协程取消需继续上抛）。
     suspend fun duplicate() {
         val sameBody = b.copy(body = a.body)
         open {
@@ -91,6 +98,7 @@ internal class NoteRepositoryContract(private val builder: () -> RoomDatabase.Bu
         open { expectRows(a, sameBody) }
     }
 
+    // S06：删除后的重复删除与迟到编辑均返回 false，重开库仍为空。
     suspend fun missing() {
         open {
             insert(a)
@@ -101,6 +109,7 @@ internal class NoteRepositoryContract(private val builder: () -> RoomDatabase.Bu
         open { expectRows() }
     }
 
+    // S07：增删改会推送最新列表；取消单个订阅后其他订阅继续正常接收变更。
     suspend fun observe() = open {
         coroutineScope {
             fun subscribe(): Pair<Channel<List<Note>>, kotlinx.coroutines.Job> {
@@ -134,6 +143,7 @@ internal class NoteRepositoryContract(private val builder: () -> RoomDatabase.Bu
         }
     }
 
+    // S08：单次查询/写入故障向上传播且不损坏已有数据，后续重试与重开仍正常。
     suspend fun recovery() {
         open { insert(a) }
         open(FailOnce("SELECT")) {
@@ -166,6 +176,7 @@ private class FailOnce(
             override fun prepare(sql: String): SQLiteStatement {
                 if (sql.trimStart().startsWith(operation, ignoreCase = true) &&
                     Regex("\\bnotes\\b", RegexOption.IGNORE_CASE).containsMatchIn(sql) &&
+                    // 通过 CAS 确保每个 FailOnce 实例只触发一次故障，用于验证随后的重试恢复。
                     armed.compareAndSet(true, false)
                 ) {
                     throw InjectedFailure()

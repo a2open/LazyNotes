@@ -13,17 +13,20 @@ import kotlinx.coroutines.sync.withLock
 
 internal const val DATABASE_NAME = "lazynotes.db"
 
+/** 笔记库（schema v1），结构导出至 `shared/schemas/` 供后续版本迁移比对。 */
 @Database(entities = [NoteEntity::class], version = 1, exportSchema = true)
 @ConstructedBy(NotesDatabaseConstructor::class)
 internal abstract class NotesDatabase : RoomDatabase() {
     abstract fun noteDao(): NoteDao
 }
 
+/** Room KMP 构造入口；各平台目标的 `actual` 实现由 KSP 自动生成。 */
 @Suppress("KotlinNoActualForExpect")
 internal expect object NotesDatabaseConstructor : RoomDatabaseConstructor<NotesDatabase> {
     override fun initialize(): NotesDatabase
 }
 
+/** 统一使用 BundledSQLiteDriver，并将查询上下文固定到 `Dispatchers.IO`。 */
 internal fun openNotesDatabase(
     builder: RoomDatabase.Builder<NotesDatabase>,
     driver: SQLiteDriver = BundledSQLiteDriver(),
@@ -34,6 +37,7 @@ internal object ProcessNotes {
     private val mutex = Mutex()
     private var repository: NoteRepository? = null
 
+    /** 通过 [mutex] 串行化首次初始化，避免并发建库；创建失败时不会缓存半成品。 */
     suspend fun get(builder: () -> RoomDatabase.Builder<NotesDatabase>): NoteRepository =
         mutex.withLock {
             repository ?: RoomNoteRepository(openNotesDatabase(builder()).noteDao())

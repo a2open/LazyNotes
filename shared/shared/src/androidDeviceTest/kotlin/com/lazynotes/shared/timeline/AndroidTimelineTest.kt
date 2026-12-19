@@ -13,6 +13,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 
 class AndroidTimelineTest {
+    // ts13：在真实 Android 主线程与数据库环境下验证 createTimelineStore 订阅隔离及关闭后的生命周期。
     @Test fun ts13CollectorLifecycle() = runTest {
         val app = InstrumentationRegistry.getInstrumentation().targetContext
         withContext(Dispatchers.Main.immediate) {

@@ -5,8 +5,10 @@ package com.lazynotes.shared.timeline
 import com.lazynotes.shared.notes.Note
 import com.lazynotes.shared.notes.NoteRepository
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.runCurrent
@@ -100,6 +102,7 @@ private class Fixture(val scope: TestScope) {
 }
 
 class TimelineStoreTest {
+    // ts01：初始加载、读取失败与重试恢复；恢复后应保持单一活跃订阅。
     @Test fun ts01ReadAndRetry() = runTest {
         with(Fixture(this)) {
             flush()
@@ -118,6 +121,7 @@ class TimelineStoreTest {
         }
     }
 
+    // ts01b：读取失败与重试期间保留草稿与滚动目标，且不会重复提交已写入笔记。
     @Test fun ts01bRefreshDoesNotResend() = runTest {
         with(Fixture(this)) {
             show(a, b)
@@ -138,6 +142,7 @@ class TimelineStoreTest {
         }
     }
 
+    // ts01b：写入未完成时发生读取失败，重试读取恢复后仍需暴露该次写入失败。
     @Test fun ts01bReadFailsDuringWrite() = runTest {
         with(Fixture(this)) {
             show(a)
@@ -159,6 +164,7 @@ class TimelineStoreTest {
         }
     }
 
+    // ts02：拒绝全空白输入，保留有效输入的首尾空白与换行，且不破坏未变列表引用。
     @Test fun ts02Text() = runTest {
         with(Fixture(this)) {
             show(a)
@@ -177,6 +183,7 @@ class TimelineStoreTest {
         }
     }
 
+    // ts03：写入锁定期间忽略重复提交与输入变更；完成后再次提交需生成新 ID。
     @Test fun ts03DoubleSubmit() = runTest {
         with(Fixture(this)) {
             show()
@@ -192,6 +199,7 @@ class TimelineStoreTest {
         }
     }
 
+    // ts04：覆盖“查询先到达”与“写入先完成”两种时序，确保滚动目标在数据就绪前不会被提前消费。
     @Test fun ts04BothOrders() = runTest {
         for (queryFirst in listOf(true, false)) {
             with(Fixture(this)) {
@@ -222,6 +230,7 @@ class TimelineStoreTest {
         }
     }
 
+    // ts05：新建、编辑、删除失败时保留草稿/编辑态/错误状态，确认弹窗不重复触发。
     @Test fun ts05WriteFailures() = runTest {
         with(Fixture(this)) {
             show(a, b)
@@ -258,6 +267,7 @@ class TimelineStoreTest {
         }
     }
 
+    // ts06：有草稿时切换编辑需经放弃确认；取消弹窗保留草稿，取消编辑清空输入。
     @Test fun ts06Discard() = runTest {
         with(Fixture(this)) {
             show(a)
@@ -274,6 +284,7 @@ class TimelineStoreTest {
         }
     }
 
+    // ts07：重选当前编辑项直接重载原文且不弹确认；编辑后保留原创建时间与滚动位置。
     @Test fun ts07Reselect() = runTest {
         with(Fixture(this)) {
             show(a, b)
@@ -295,6 +306,7 @@ class TimelineStoreTest {
         }
     }
 
+    // ts08：删除非当前编辑项时不丢失正在编辑的草稿；删除当前编辑项则清空编辑态。
     @Test fun ts08Delete() = runTest {
         with(Fixture(this)) {
             show(a, b)
@@ -314,33 +326,40 @@ class TimelineStoreTest {
         }
     }
 
+    // ts09：编辑目标被删除后在提交时返回 MissingNote 并清空草稿；删除其他目标缺失不清空当前编辑；自身删除不误报缺失。
     @Test fun ts09MissingAndOwnDelete() = runTest {
         with(Fixture(this)) {
             show(a, b)
             store.requestEdit("A")
-            store.changeInput("保留")
+            store.changeInput("待提交")
             show(b)
-            assertEquals("保留", state.input)
-            assertFalse(state.canSubmit)
+            assertNull(state.error)
+            assertTrue(state.canSubmit)
+            repo.found = false
+            store.submit()
+            flush()
             assertEquals(TimelineError.MissingNote, state.error)
-            store.cancelEdit()
+            assertEquals("", state.input)
+            assertNull(state.editingId)
+            assertTrue(repo.inserts.isEmpty())
+            // 放弃草稿弹窗确认时目标已消失，应保留原草稿并报 MissingNote。
             store.changeInput("X")
             store.requestEdit("B")
             show()
             store.confirm()
             assertEquals("X", state.input)
+            assertEquals(TimelineError.MissingNote, state.error)
+            // 删除其他笔记返回 MissingNote 时，不能清空当前正在编辑的草稿。
             show(a, b)
             store.requestEdit("A")
             store.confirm()
-            repo.found = false
-            send("修改")
-            assertTrue(state.editingTargetMissing)
-            assertTrue(repo.inserts.isEmpty())
-            store.cancelEdit()
+            store.changeInput("保留")
             delete("B")
             assertEquals(TimelineError.MissingNote, state.error)
+            assertEquals("A", state.editingId)
+            assertEquals("保留", state.input)
+            // 主动删除当前编辑项且先到查询已移除 A 时，不误报 MissingNote。
             repo.found = true
-            store.requestEdit("A")
             val gate = CompletableDeferred<Unit>()
             repo.gate = gate
             delete("A")
@@ -349,10 +368,12 @@ class TimelineStoreTest {
             gate.complete(Unit)
             flush()
             assertNull(state.editingId)
+            assertEquals("", state.input)
             assertNull(state.error)
         }
     }
 
+    // ts10：验证跨日标签（昨天/今天）与 5 分钟合并显示边界（正好 5 分钟隐藏，超时显示）。
     @Test fun ts10Boundary() {
         val notes = listOf(-60_000L, 60_000L, 360_000L, 660_001L)
             .map { Note("$it", "内容", it) }
@@ -360,6 +381,7 @@ class TimelineStoreTest {
             calendar(0).rows(notes).map { it.timeLabel })
     }
 
+    // ts11：中间笔记删除导致间隔超过 5 分钟、跨天、换时区和跨年时需正确重算时间标签。
     @Test fun ts11TimeChange() = runTest {
         with(Fixture(this)) {
             val notes = listOf(600, 604, 608).map { Note("$it", "内容", it * 60000L) }
@@ -377,6 +399,7 @@ class TimelineStoreTest {
         }
     }
 
+    // ts11：跨午夜即使没有新笔记或数据推送，定时任务也应自动刷新时间标签。
     @Test fun ts11MidnightWithoutNewRows() = runTest {
         with(Fixture(this)) {
             show(a)
@@ -389,6 +412,7 @@ class TimelineStoreTest {
         }
     }
 
+    // ts12：过期滚动目标的确认不应清掉更新后的目标，确认当前目标后不再重复触发。
     @Test fun ts12Scroll() = runTest {
         with(Fixture(this)) {
             show(a)
@@ -399,24 +423,31 @@ class TimelineStoreTest {
             store.acknowledgeScroll("A")
             assertEquals(added.id, state.scrollTargetId)
             store.acknowledgeScroll(added.id)
-            val sub = store.watch { assertNull(it.scrollTargetId) }
+            val sub = scope.backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                store.state.collect { assertNull(it.scrollTargetId) }
+            }
             sub.cancel()
             assertNull(state.scrollTargetId)
         }
     }
 
+    // ts13：订阅立即收到当前快照；重复取消安全；close() 后停止发布并回收仓储订阅。
     @Test fun ts13Subscription() = runTest {
         with(Fixture(this)) {
             show(a)
             val seen = mutableListOf<String>()
-            val one = store.watch { seen += it.input }
+            val one = scope.backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                store.state.collect { seen += it.input }
+            }
             assertEquals(listOf(""), seen)
             one.cancel()
             one.cancel()
             store.changeInput("新值")
             flush()
             assertEquals(1, seen.size)
-            val two = store.watch { seen += it.input }
+            val two = scope.backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                store.state.collect { seen += it.input }
+            }
             assertEquals("新值", seen.last())
             store.close()
             store.changeInput("已关闭")
@@ -427,6 +458,7 @@ class TimelineStoreTest {
         }
     }
 
+    // ts13：写入过程中关闭 Store 时不产生错误状态，并完整取消仓储订阅。
     @Test fun ts13CloseDuringWrite() = runTest {
         with(Fixture(this)) {
             show(a)
@@ -434,15 +466,19 @@ class TimelineStoreTest {
             repo.gate = gate
             send("写入中")
             val seen = mutableListOf<TimelineState>()
-            store.watch { seen += it }
+            val sub = scope.backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                store.state.collect { seen += it }
+            }
             store.close()
             gate.complete(Unit)
             flush()
             assertNull(seen.single().error)
             assertEquals(0, repo.active)
+            sub.cancel()
         }
     }
 
+    // ts14：重建 Store 后应从仓储重新加载列表，且不保留旧实例的草稿、确认弹窗或编辑态。
     @Test fun ts14Recreate() = runTest {
         for (editing in listOf(true, false)) {
             with(Fixture(this)) {

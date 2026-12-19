@@ -19,8 +19,8 @@
 
 每个首页在主线程创建并持有一个 [TimelineStore](shared/src/commonMain/kotlin/com/lazynotes/shared/timeline/TimelineStore.kt)。时间线类型位于 `com.lazynotes.shared.timeline` 包，Swift Export 将其导出到 `timeline` 命名空间。
 
-- Android 通过 `createTimelineStore(context, viewModelScope)` 创建，导入 `com.lazynotes.shared.timeline.state` 扩展后按生命周期收集只读 StateFlow。页面停止时取消收集，持有者释放时关闭 Store。
-- Swift 通过 `timeline.IosTimeline.shared.create()` 创建。使用 `watch` 弱捕获模型并保留返回的句柄，页面离开时调用句柄的 `cancel()`。重新进入时订阅会立即返回最新状态。模型释放时调用 Store 的 `close()`。
+- Android 通过 `createTimelineStore(context, viewModelScope)` 创建，按生命周期收集只读 `store.state`。页面停止时取消收集，持有者释放时关闭 Store。
+- Swift 通过 `timeline.IosTimeline.shared.create()` 创建，使用 Swift Export 导出的 `store.state.value` 读取初始快照，并在 `@MainActor` `Task` 中通过 `store.state.asAsyncSequence()` 收集更新（弱捕获模型）。页面离开时取消 `Task`，模型释放时调用 Store 的 `close()` 并取消收集任务（`StateFlow` 不会随 `close()` 自动结束）。
 - 前台跨午夜由 Store 定时刷新。应用回到前台或系统时区变化时，平台需调用 `refreshTime()`。定位完成后将目标 ID 传给 `acknowledgeScroll`。
 
 [第三阶段测试与验收](../docs/specs/v0.1/03-timeline-store/tasks.md)

@@ -8,6 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 
+/** 在真实 Android SQLite 临时文件上执行 S01–S08 仓储契约测试，每个用例独立建库并在结束后清理目录。 */
 class AndroidNotesTest {
     private fun verify(scenario: suspend NoteRepositoryContract.() -> Unit) = runTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext

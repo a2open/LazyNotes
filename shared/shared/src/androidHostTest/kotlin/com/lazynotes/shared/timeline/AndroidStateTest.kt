@@ -9,6 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class AndroidStateTest {
+    // ts13：验证 Android StateFlow 多订阅者互不影响、重订阅可获得最新快照，且 close() 后不再响应修改。
     @Test fun ts13StateFlowCollectors() = runTest {
         val repository = FakeNotes()
         val store = TimelineStore(backgroundScope, { repository }, ::androidCalendar)
