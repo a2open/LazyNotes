@@ -44,7 +44,7 @@ kotlin {
         commonMain.dependencies {
             implementation(libs.room3.runtime)
             implementation(libs.sqlite.bundled)
-            implementation(libs.coroutines.core)
+            api(libs.coroutines.core)
         }
         getByName("androidDeviceTest").dependencies {
             implementation(libs.android.test.runner)

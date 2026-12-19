@@ -11,6 +11,16 @@
 ./gradlew :shared:compileKotlinIosSimulatorArm64 :shared:compileKotlinIosArm64
 ```
 
-上述任务只验证共享代码。Swift Export 由 [Xcode 构建](../iosApp/README.md)触发。第一阶段仅验证互操作。后续接入 Room、业务状态和 Swift 订阅适配时，将用真实数据流替换样例。
+上述任务只验证共享代码。Swift Export 由 [Xcode 构建](../iosApp/README.md)触发。现有首页继续展示预览。第三阶段在共享库内提供真实仓储与状态入口，正式页面接入留给第四阶段。
 
 [共享库职责](shared/README.md) · [数据流与测试](../docs/architecture/v0.1.md)
+
+## 时间线状态
+
+每个首页在主线程创建并持有一个 [TimelineStore](shared/src/commonMain/kotlin/com/lazynotes/shared/timeline/TimelineStore.kt)。时间线类型位于 `com.lazynotes.shared.timeline` 包，Swift Export 将其导出到 `timeline` 命名空间。
+
+- Android 通过 `createTimelineStore(context, viewModelScope)` 创建，导入 `com.lazynotes.shared.timeline.state` 扩展后按生命周期收集只读 StateFlow。页面停止时取消收集，持有者释放时关闭 Store。
+- Swift 通过 `timeline.IosTimeline.shared.create()` 创建。使用 `watch` 弱捕获模型并保留返回的句柄，页面离开时调用句柄的 `cancel()`。重新进入时订阅会立即返回最新状态。模型释放时调用 Store 的 `close()`。
+- 前台跨午夜由 Store 定时刷新。应用回到前台或系统时区变化时，平台需调用 `refreshTime()`。定位完成后将目标 ID 传给 `acknowledgeScroll`。
+
+[第三阶段测试与验收](../docs/specs/v0.1/03-timeline-store/tasks.md)
