@@ -1,0 +1,339 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>懒人笔记 · LazyNotes</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#20382f;background:radial-gradient(ellipse at 73% 50%,#dbeade,transparent 55%),#f6f7f2;display:flex;align-items:center;justify-content:center;gap:clamp(50px,10vw,170px);min-height:100dvh}
+button,input,textarea,select{color:inherit;font:inherit;border:none;background:none}
+button,select{cursor:pointer}
+button{padding:0}
+button:active{opacity:.65}
+input,select,textarea{min-width:0;outline-color:#07a960}
+svg{vertical-align:middle;flex-shrink:0}
+aside{width:318px}
+aside header{display:flex;gap:11px;align-items:center;font-size:20px;font-weight:660;letter-spacing:-.6px}
+aside header b{background:#203f33;color:#adf5ad;display:grid;place-items:center;width:41px;height:41px;border-radius:13px}
+h1{font-size:46px;letter-spacing:-2px;line-height:1.19;margin:36px 0 16px}
+aside p{color:#5f7168;line-height:1.8;margin:0 0 28px}
+aside button{display:flex;align-items:center;text-align:left;width:100%;padding:15px 4px;border-top:1px solid #ccd9d0;gap:15px;font-weight:550}
+aside span{font:12px monospace;color:#62816e}
+aside button:hover{color:#03884d}
+aside button svg{margin-left:auto}
+aside footer{margin-top:32px;color:#64786d;font-size:12px;line-height:1.8}
+
+main{--bg:#ededed;--panel:#fff;--soft:#f7f7f7;--ink:#181818;--sub:#777;--line:#0001;--green:#95ec69;--link:#168054;--chip:#e1f4e8;position:relative;display:flex;flex-direction:column;width:402px;height:min(860px,94dvh);border:9px solid #1c211f;box-shadow:0 28px 60px #1e47342e,0 0 0 2px #878e8a;border-radius:49px;background:var(--bg);color:var(--ink);overflow:hidden;isolation:isolate}
+
+@media(prefers-color-scheme:dark){main{color-scheme:dark;--bg:#111;--panel:#232323;--soft:#1c1c1c;--ink:#eee;--sub:#aaa;--line:#fff2;--green:#36a65e;--link:#68d8a1;--chip:#214833}
+}
+
+#status{display:flex;align-items:center;padding:11px 25px 3px;font-size:14px;font-weight:600;justify-content:space-between}
+#status i{background:black;width:100px;height:25px;border-radius:20px;position:absolute;left:50%;transform:translateX(-50%)}
+nav{display:grid;grid-template-columns:1fr minmax(0,52%) 1fr;align-items:center;min-height:55px;padding:0 13px;border-bottom:1px solid var(--line)}
+nav strong{text-align:center;font-size:17px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+nav div:last-child{text-align:right;white-space:nowrap}
+nav button{min-height:40px;min-width:36px}
+section{flex:1;min-height:0;overflow:auto;scrollbar-width:none;overscroll-behavior:contain}
+#screen{position:relative}
+#composer{background:var(--soft);border-top:1px solid var(--line);padding:10px 12px 18px}
+#composer:empty{display:none}
+.bar,.row,.flex{display:flex;align-items:center;gap:10px}
+.bar textarea{resize:none;flex:1;width:100%;height:40px;line-height:24px;max-height:124px;padding:8px 10px;background:var(--panel);border-radius:7px;font-size:16px;outline:none}
+.primary,.chip{border-radius:7px;padding:7px 14px;background:#07b660;color:white}
+.primary:disabled{opacity:.4}
+.chip{background:var(--panel);color:var(--ink);font-size:14px}
+.active{color:var(--link);background:var(--chip);box-shadow:inset 0 0 0 1px currentColor}
+.av{display:inline-grid;vertical-align:middle;place-items:center;flex:none;width:39px;height:39px;background:#f7cd77;border-radius:6px;overflow:hidden}
+.av img,.gallery img,.thumb img{width:100%;height:100%;object-fit:cover}
+.chat{padding:5px 13px 10px}
+.msg{display:flex;justify-content:flex-end;gap:11px;margin:15px 0;align-items:flex-start;scroll-margin:65px}
+.bubble{position:relative;max-width:76%;background:var(--green);color:#111;border-radius:6px;padding:9px 12px;line-height:1.46;font-size:16px;overflow-wrap:anywhere;-webkit-user-select:none;-webkit-touch-callout:none;user-select:none}
+.bubble:after{pointer-events:none;position:absolute;content:"";right:-5px;top:14px;width:11px;height:11px;background:inherit;transform:rotate(45deg)}
+.body{white-space:pre-wrap}
+.msg .pic{padding:0;background:transparent}
+.pic:after{display:none}
+.photo{display:block;width:100%;max-height:250px;object-fit:cover;border-radius:5px}
+.gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+.gallery img{aspect-ratio:1;display:block;cursor:zoom-in;border-radius:3px}
+.msg .gallery{width:225px;max-width:100%}
+.photo,.gallery{-webkit-user-drag:none;cursor:zoom-in}
+.tag{color:#175a44;font-weight:550;margin:5px 10px 0 0;font-size:13px;overflow-wrap:anywhere}
+.stamp,.muted{color:var(--sub);font-size:13px}
+.stamp{text-align:center;margin:16px 0 8px;font-size:12px}
+.lit .bubble{outline:3px solid #08b368;outline-offset:3px}
+.empty{text-align:center;color:var(--sub);font-size:14px;padding:65px 10px}
+.empty b{color:var(--ink);font-size:18px;display:block;margin:14px 0 5px}
+.center{height:100%;display:grid;place-content:center;justify-items:center}
+.error,.danger{color:#e84444}
+.error{align-self:center}
+.row{width:100%;padding:15px 17px;text-align:left;min-height:53px;border-bottom:1px solid var(--line);background:var(--panel);overflow-wrap:anywhere}
+.row:last-child{border:0}
+.row span:first-child,.grow{flex:1;min-width:0}
+.group{margin:12px 0;background:var(--panel)}
+.pad{padding:16px}
+.wrap{display:flex;gap:7px;flex-wrap:wrap}
+.field,select{width:100%;background:var(--panel);border-radius:8px;padding:11px;margin:5px 0 9px;font-size:16px}
+.wide{width:100%;margin:12px 0;padding:11px}
+.link{color:var(--link)}
+.thumb{position:relative;width:57px;height:57px}
+.thumb img{border-radius:4px}
+.thumb button{position:absolute;right:-4px;top:-5px;background:#333;color:white;border-radius:50%;width:20px;height:20px}
+.layer{position:absolute;inset:0;z-index:5;background:#0005;display:flex;align-items:center;justify-content:center}
+.dialog{width:85%;background:var(--panel);border-radius:15px;padding:21px;max-height:80%;overflow:auto;overflow-wrap:anywhere}
+.dialog h3{margin:0 0 15px}
+.dialog .field{background:var(--bg)}
+.dialog .flex{justify-content:flex-end;margin-top:14px;gap:22px}
+.pop{position:absolute;display:flex;flex-wrap:wrap;justify-content:center;background:#414141;color:white;border-radius:8px;padding:6px;max-width:96%;font-size:13px}
+.pop button{padding:8px 9px;min-width:60px}
+.pop svg{display:block;margin:0 auto 5px}
+.pop:after{pointer-events:none;content:"";position:absolute;bottom:-6px;border-top:7px solid #414141;border-left:7px solid transparent;border-right:7px solid transparent}
+.below:after{top:-6px;bottom:auto;transform:rotate(180deg)}
+#toast{position:absolute;z-index:10;bottom:110px;max-width:92%;left:50%;transform:translateX(-50%);background:#222e;color:#fff;border-radius:8px;padding:9px 15px;text-align:center;width:max-content;pointer-events:none}
+#toast:empty,[hidden]{display:none!important}
+.viewer{background:#111;color:white;flex-direction:column;gap:14px}
+.viewer section{width:100%;display:flex;align-items:center;touch-action:none;overflow:hidden}
+.viewer img{width:100%;max-height:100%;object-fit:contain}
+.viewer .flex{width:100%;justify-content:space-between;padding:18px}
+.viewer button{padding:10px}
+.demo{background:var(--chip);color:var(--link);padding:10px;border-radius:7px;font-size:13px}
+.mobile{display:none}
+
+@media(max-width:800px),(hover:none) and (pointer:coarse){aside,#status{display:none}
+body{background:#ededed;display:block}
+main{border:0;border-radius:0;box-shadow:none;width:100%;height:100dvh;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+.mobile{display:block;background:var(--soft);text-align:center;font-size:11px;padding:4px;color:var(--sub)}
+.bubble{max-width:min(76%,420px)}
+}
+
+#composer{flex:none}
+#dock{height:0;overflow:hidden;margin:0 -12px}
+#phone[data-docked]{padding-bottom:0}
+#phone[data-docked] #composer{padding-bottom:0}
+#phone[data-docked] #dock{margin-top:10px}
+#attachments{display:grid;height:100%;overflow:auto;align-content:start;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);padding:clamp(12px,4vh,32px) 12px env(safe-area-inset-bottom)}
+@media(max-height:520px){#composer .wrap{max-height:68px;overflow:auto}.bar textarea{max-height:64px}}
+#attachments button{display:grid;justify-items:center;gap:6px;font-size:13px;color:var(--sub)}
+#attachments span{display:grid;place-items:center;background:var(--panel);color:var(--ink);border-radius:13px;width:56px;height:56px}
+#attachments button:active span{background:var(--bg)}
+</style></head>
+<body><aside><header><b id="mark"></b>LazyNotes</header><h1>懒人笔记</h1><p>像给自己发消息一样，记下此刻。<br>长按或右键点击气泡，试试编辑和分类。</p><div id="guide"></div><footer>交互原型　/　v1.0　 ·　数据仅在本页有效<br>账号与同步为模拟操作，刷新可恢复示例。</footer></aside>
+<main id="phone"><button class="mobile" onclick="demoMenu()">交互原型 · 切换场景与版本 ⌄</button><div id="status">9:41<i></i><svg width="66" height="16" viewBox="0 0 66 16" fill="currentColor"><path d="M0 14v-4h3v4zm5 0V7h3v7zm5 0V4h3v10zm5 0V1h3v13zM22 5q9-8 18 0l-2 2q-7-6-14 0zm3 4q6-6 12 0l-2 2q-4-4-8 0zm4 3q2-2 4 0l-2 3z"/><rect x="44" y="3" width="19" height="10" rx="3" fill="none" stroke="currentColor"/><rect x="46" y="5" width="15" height="6" rx="1"/><path d="M65 6v4h1V6"/></svg></div><nav id="nav"></nav><section id="screen"></section><div id="composer"></div><div id="overlay"></div><div id="toast" role="status"></div></main>
+<input type="file" id="files" accept="image/*" hidden>
+<script>
+const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]))
+
+const paths={mark:'M4 4h16v13H9l-5 4z M8 9h8m-8 4h5',back:'M15 4l-8 8 8 8',next:'M9 5l7 7-7 7',search:'M17 17l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0',plus:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M6 12h12M12 6v12',more:'M4 12h.2m7.8 0h.2m7.8 0h.2',edit:'M4 16L17 3l4 4L8 20l-5 1z M14 6l4 4',copy:'M8 8h12v13H8z M4 16H3V3h12v1',del:'M3 6h18M9 3h6M6 6l1 15h10l1-15M10 10v7m4-7v7',tag:'M3 3h9l10 10-9 9L3 12z M8 8h.5',photo:'M3 4h18v16H3z M3 16l6-6 6 6 3-3 3 3 M16 8h.2',camera:'M2 7h5l2-3h6l2 3h5v13H2z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',save:'M12 3v13m-5-5 5 5 5-5M3 16v5h18v-5',select:'M4 4h16M4 12h16M4 20h10',arrow:'M5 12h14m-6-6 6 6-6 6'}
+
+function icon(k,w=22){return '<svg width="'+w+'" height="'+w+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(k==='more'?4:1.8)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>'}
+const art=s=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)
+const cat=art('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#f7cf84"/><path fill="#fffbeb" d="M8 65V18Q8 8 23 21Q32 18 41 21Q56 8 56 18V65"/><g fill="#393329"><circle cx="21" cy="35" r="3"/><circle cx="43" cy="35" r="3"/><path d="M29 39h6l-3 4z"/></g><path stroke="#393329" stroke-width="2" fill="none" d="M26 43q3 5 6 0 3 5 6 0"/></svg>')
+const lake=art(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#87bfc5"/><stop offset=".6" stop-color="#ffdbac"/><stop offset="1" stop-color="#ffb684"/></linearGradient></defs><rect width="480" height="300" fill="url(#sky)"/><circle cx="317" cy="127" r="44" fill="#fff3bf"/><path fill="#789c96" d="M0 99L50 77 96 117 157 79 236 140 270 130 356 173 480 78V210H0"/><path fill="#416c68" d="M0 75l120 64 84 12 54 31H0M480 105l-145 53-34 32h179"/><path fill="#7aafad" d="M0 180H480V300H0"/><path stroke="#ffdf9d" stroke-width="4" d="M290 188h54m-39 8h26m-48 8h74m-57 9h40m-30 13h32m-49 13h18"/><path fill="#224f4a" d="M0 125l100 55 60 8H0M480 216l-90 22-138 62h228M0 238l130 45 74 17H0"/><g fill="#163d3d">${[8,32,52,78,414,454,476].map((x,i)=>'<path transform="translate('+x+' '+(x>300?240:168)+') scale('+(1+i%3*.32)+')" d="M0-78L-16-30H-10L-23 0H23L10-30H16Z"/>').join('')}</g><path fill="none" stroke="#394e49" stroke-width="2" d="M213 60q9-1 13 6 5-7 13-6m-48-15q6 0 9 4 3-4 10-4"/></svg>`)
+let basic=false, id=10, guests=[], accounts=new Map(), user=null, page='home', editId=null, pending=[], buffer='', network=true, timer, hold, block=false, filter={}, returnPage='home'
+const notes=()=>basic?localNotes:user?user.notes:guests, localNotes=[], get=id=>notes().find(n=>n.id===id), tags=()=>[...new Set(notes().flatMap(n=>n.tags))], avatar=()=>'<span class="av"><img alt="头像" src="'+(user?.avatar||cat)+'"></span>'
+// 示例笔记只在完整版首次载入时生成。
+function seed(){let t=new Date();t.setDate(t.getDate()-1);t.setHours(18,26,0,0);guests=[['路过花店，记得周五给妈妈买束花。',[],[],0],['把湖边的晚霞带回家。',['周末','旅行'],[lake],2],['突然想到，笔记也可以像聊天一样简单。',['灵感'],[],35],['周末骑行清单\n① 充好车灯和码表\n② 带水，沿湖边的小路走',['周末','骑行'],[],37]].map(([text,tags,pics,m],i)=>({id:i+1,text,tags,pics,time:+t+m*60000}))}
+function stamp(t){let d=new Date(t),now=new Date(),y=new Date();y.setDate(y.getDate()-1);return (d.toDateString()===now.toDateString()?'':d.toDateString()===y.toDateString()?'昨天 ':(d.getFullYear()===now.getFullYear()?'':d.getFullYear()+'年')+(d.getMonth()+1)+'月'+d.getDate()+'日 ')+d.toTimeString().slice(0,5)}
+const actions=[['完整体验','version(false)'],['按标签找笔记','version(false);search()'],['账号与同步','version(false);profile()'],['基础版 · v0.1','version(true)']]
+function guide(){return actions.map(([s,a],i)=>`<button onclick="closeLayer();${a}"><span>0${i+1}</span>${s}${icon('arrow',18)}</button>`).join('')}
+$('guide').innerHTML=guide();$('mark').innerHTML=icon('mark',26)
+function demoMenu(){dialog('演示场景',guide()+'<p class="muted">仅本页有效，刷新恢复。请勿输入真实信息。</p>')}
+function tell(s){clearTimeout(timer);$('toast').textContent=s;timer=setTimeout(()=>$('toast').textContent='',2400)}
+function closeLayer(){$('overlay').innerHTML=''}
+function layer(body,cls=''){ $('overlay').innerHTML=`<div class="layer ${cls}" onclick="if(event.target===this)closeLayer()">${body}</div>`}
+function dialog(title,body,ok,label='确定'){layer(`<div class="dialog" role="dialog" aria-modal="true"><h3>${esc(title)}</h3>${body}<div class="flex"><button onclick="closeLayer()">${ok?'取消':'关闭'}</button>${ok?'<button class="link" id="ok">'+label+'</button>':''}</div></div>`);if(ok)$('ok').onclick=ok}
+function confirmBox(title,s,fn,label){dialog(title,esc(s),()=>{closeLayer();fn()},label)}
+function row(title,action,sub='',ico=''){return `<button class="row" onclick="${action}">${ico?icon(ico):''}<span class="grow">${esc(title)}</span><small class="muted">${esc(sub)}</small>${icon('next',16)}</button>`}
+function view(name,title,back='home()',right=''){if($('input'))buffer=$('input').value;resetDock();closeLayer();page=name;$('composer').innerHTML='';$('nav').innerHTML=`<div><button aria-label="返回" onclick="${back}">${icon('back')}</button></div><strong>${esc(title)}</strong><div>${right}</div>`;$('screen').className='';$('screen').innerHTML='';$('screen').scrollTop=0}
+function resetInput(){pending=[];buffer='';editId=null;if($('input'))$('input').value=''}
+function version(v){if(v===basic){home();return}basic=v;resetInput();home();tell(v?'v0.1 · 本地文字':'v1.0 · 完整体验')}
+function home(target){document.querySelectorAll('#guide button').forEach((el,i)=>el.style.color=(basic?i===3:i===0)?'#078054':'');view('home',basic?'懒人笔记':user?.nick||'懒人笔记');$('nav').firstChild.innerHTML=basic?'':'<button aria-label="个人主页" onclick="profile()">'+avatar()+'</button>';$('nav').lastChild.innerHTML=basic?'':'<button aria-label="搜索" onclick="search()">'+icon('search')+'</button><button aria-label="更多" onclick="info()">'+icon('more')+'</button>'
+$('screen').className='chat';let prev
+$('screen').innerHTML=notes().map(n=>{let time=!prev||n.time-prev>300000||new Date(n.time).toDateString()!==new Date(prev).toDateString();prev=n.time;return (time?'<div class="stamp">'+stamp(n.time)+'</div>':'')+`<div id="n${n.id}" class="msg ${editId===n.id?'lit':''}">${n.failed?'<button class="error" aria-label="同步失败" onclick="profile()">❗</button>':''}<div class="bubble ${!n.text&&!n.tags.length?'pic':''}" tabindex="0" onkeydown="if(event.key==='Enter')menu(${n.id})" oncontextmenu="event.preventDefault();menu(${n.id})" onpointerdown="press(event,${n.id})" onpointermove="move(event)" onpointercancel="clearTimeout(hold)" onpointerup="clearTimeout(hold)">${pictures(n)}<div class="body">${esc(n.text)}</div>${n.tags.map((t,i)=>`<button class="tag" onclick="search(get(${n.id}).tags[${i}])">#${esc(t)}</button>`).join('')}</div>${basic?'<span class="av"><img src="'+cat+'"></span>':avatar()}</div>`}).join('')||'<div class="empty center">'+icon('mark',42)+'<b>记录此刻的想法</b>像给自己发消息一样，随手记下生活。</div>'
+compose();if(target&&$('n'+target)){let el=$('n'+target);el.scrollIntoView({block:'center'});el.classList.add('lit');setTimeout(()=>{if(editId!==target)el.classList.remove('lit')},1700)}else $('screen').scrollTop=$('screen').scrollHeight}
+function pictures(n){let imgs=n.pics.map((p,i)=>`<img draggable="false" class="photo" src="${p}" alt="图片 ${i+1}" onclick="preview(${n.id},${i})">`).join('');return n.pics.length>1?'<div class="gallery">'+imgs+'</div>':imgs}
+function compose(){let editing=editId!==null;$('composer').innerHTML=(editing?'<div class="flex" style="margin-bottom:9px"><span class="grow muted">正在编辑</span><button onclick="resetInput();home()">取消</button></div>':'')+(pending.length?'<div class="wrap" style="padding:6px 0 12px">'+pending.map((p,i)=>`<div class="thumb"><img src="${p}"><button onclick="pending.splice(${i},1);compose()">×</button></div>`).join('')+'</div>':'')+`<div class="bar"><textarea rows="1" id="input" aria-label="笔记内容" oninput="resize()" onfocus="focusComposer()" onblur="blurComposer()"></textarea>${basic?'':'<button id="addImage" aria-label="添加图片" onpointerdown="event.preventDefault()" onmousedown="event.preventDefault()" aria-controls="attachments" aria-expanded="false" onclick="attach()">'+icon('plus',31)+'</button>'}<button class="primary" id="send" onclick="send()">${editing?'保存':'发送'}</button></div><div id="dock">${basic?'':attachmentPanel()}</div>`;$('input').value=buffer;resize();layoutDock()}
+function parse(s){let ts=[];let text=basic?s:s.replace(/(^|\s)#([^#\s，。！？、,!?]+)/gu,(m,a,b)=>{ts.push(b);return a});return {text:text.trim(),tags:[...new Set(ts)]}}
+function resize(){let a=$('input');buffer=a.value;$('send').hidden=!editId&&!buffer.trim()&&!pending.length;$('send').disabled=!parse(buffer).text&&!pending.length;a.style.height='40px';a.style.height=a.scrollHeight+'px'}
+function changed(n){if(!basic&&user)n.failed=!network}
+function send(){let x=parse(buffer);if(!x.text&&!pending.length)return;let n=get(editId);if(!n){n={id:++id,time:Date.now()};notes().push(n)}Object.assign(n,x,{pics:pending});changed(n);let at=editId;resetInput();home(at);$('input').focus()}
+let start
+// 长按与鼠标右键共用菜单，滚动时取消长按计时。
+function press(e,k){if(e.button!==0)return;clearTimeout(hold);start=[e.clientX,e.clientY];hold=setTimeout(()=>{block=true;menu(k);setTimeout(()=>block=false,600)},470)}
+function move(e){if(start&&Math.hypot(e.clientX-start[0],e.clientY-start[1])>9)clearTimeout(hold)}
+$('screen').addEventListener('click',e=>{if(block){e.stopPropagation();e.preventDefault()}},true)
+function menu(k){clearTimeout(hold);attach(false);let n=get(k),ops=[]
+if(n.text)ops.push(['copy','复制','copyText(get('+k+').text)'],['select','选取','partial('+k+')'])
+ops.push(['edit','编辑','edit('+k+')']);if(!basic)ops.push(['tag','标签','tagEdit('+k+')']);if(n.pics.length)ops.push(['save','保存图片','savePic('+k+')'])
+ops.push(['del','删除','removeNote('+k+')']);layer('<div class="pop" id="pop">'+ops.map(([i,l,a])=>`<button onclick="closeLayer();${a}">${icon(i)}${l}</button>`).join('')+'</div>');let p=$('pop'),b=$('n'+k).getBoundingClientRect(),r=p.parentElement.getBoundingClientRect();let top=b.top-r.top-p.offsetHeight-10;if(top<8){p.classList.add('below');top=Math.min(r.height-p.offsetHeight-8,b.bottom-r.top+8)}p.style.top=top+'px'}
+async function copyText(s){try{await navigator.clipboard.writeText(s);tell('已复制')}catch{dialog('请手动复制','<textarea class="field" id="manual" readonly>'+esc(s)+'</textarea>');$('manual').select()}}
+function partial(k){dialog('选取文字','<textarea readonly rows="6" class="field" id="part">'+esc(get(k).text)+'</textarea>',()=>{let a=$('part'),s=a.value.slice(a.selectionStart,a.selectionEnd);if(!s)return tell('请先选中文字');closeLayer();copyText(s)},'复制选区');$('part').select()}
+function edit(k){if(editId===k)return;let run=()=>{let n=get(k);resetInput();editId=k;buffer=[n.text,...n.tags.map(t=>'#'+t)].join(' ').trim();pending=n.pics.slice();if($('input'))$('input').value=buffer;home(k);$('input').focus()};if(buffer||pending.length)confirmBox('放弃当前输入？','当前输入的内容将丢失，是否继续编辑？',run,'继续编辑');else run()}
+function removeNote(k){confirmBox('删除这条笔记？','删除后无法恢复。',()=>{if(k===editId)resetInput();notes().splice(notes().indexOf(get(k)),1);home();tell('已删除')},'删除')}
+function tagEdit(k){let n=get(k);dialog('编辑标签','<input class="field" id="tagInput" placeholder="用空格分隔" value="'+esc(n.tags.join(' '))+'"><div class="wrap">'+tags().map((t,i)=>`<button class="chip" onclick="addTag(${i})">#${esc(t)}</button>`).join('')+'</div>',()=>{n.tags=[...new Set($('tagInput').value.split(/[\s,#，]+/).filter(Boolean))];changed(n);home(k)},'保存')}
+function addTag(i){let a=$('tagInput'),t=tags()[i],list=a.value.split(/\s+/);a.value=(list.includes(t)?list.filter(x=>x!==t):list.concat(t)).join(' ').trim()}
+function info(){view('info','聊天信息');$('screen').innerHTML='<div class="group">'+row('查看聊天记录',"search(null,'info')",'','search')+row('图片','album()','','photo')+row('标签管理','manage()',tags().length,'tag')+'</div>'}
+function manage(){view('manage','标签管理','info()');$('screen').innerHTML='<div class="group">'+tags().map((t,i)=>`<div class="row"><button style="text-align:left" class="grow" onclick="search(tags()[${i}],'manage')">#${esc(t)} · ${notes().filter(n=>n.tags.includes(t)).length}</button><button class="link" onclick="rename(${i})">重命名</button><button class="danger" onclick="rename(${i},true)">删除</button></div>`).join('')+'</div>'+(tags().length?'':'<div class="empty">发送时输入 #标签 即可创建</div>')}
+function rename(i,del=false){let old=tags()[i],list=notes().filter(n=>n.tags.includes(old));dialog(del?'删除标签？':'重命名标签',del?'移除 #'+esc(old)+'，保留关联的 '+list.length+' 条笔记。':'<input id="name" class="field" value="'+esc(old)+'">',()=>{let t=del?'':$('name').value.trim();if(!del&&(!t||/[\s#]/.test(t)||t!==old&&tags().includes(t)))return tell('请填写不重复且无空格的标签');list.forEach(n=>{n.tags=n.tags.map(x=>x===old?t:x).filter(Boolean);changed(n)});manage()},del?'删除':'保存')}
+function album(){view('album','图片','info()');let a=notes().slice().reverse().flatMap(n=>n.pics.map((p,i)=>`<img src="${p}" onclick="preview(${n.id},${i},true)">`));$('screen').innerHTML=a.length?'<div class="gallery">'+a.join('')+'</div>':'<div class="empty">还没有图片</div>'}
+// 搜索按创建时间倒序，筛选条件取交集。
+function search(t,from='home'){returnPage=from;filter={tags:t?[t]:[],none:false};view('search','查看聊天记录',from+'()','<button class="link" onclick="search(null,returnPage)">重置</button>');$('screen').innerHTML=`<div class="pad"><input id="keyword" type="search" placeholder="搜索笔记内容" class="field" oninput="results()"><div class="flex"><select id="date" aria-label="日期范围" onchange="results()"><option value="0">全部日期</option><option value="1">今天</option><option value="7">最近 7 天</option><option value="30">最近 30 天</option><option value="-1">自定义</option></select><select id="type" aria-label="类型" onchange="results()"><option>全部类型</option><option>文字</option><option>图片</option><option>图文</option></select></div><div class="flex" id="range" hidden><input class="field" type="date" id="from" onchange="results()">至<input class="field" type="date" id="to" onchange="results()"></div><div class="wrap" id="chips"></div></div><div id="results"></div>`;results()}
+function toggle(i){let f=filter,t=tags()[i];if(i<0){f.none=!f.none;f.tags=[]}else{f.none=false;f.tags=f.tags.includes(t)?f.tags.filter(x=>x!==t):f.tags.concat(t)}results()}
+function matches(n,s){return n.text.toLowerCase().includes(s.q)&&(!s.none||!n.tags.length)&&s.tags.every(t=>n.tags.includes(t))&&(!s.kind||s.kind===(n.pics.length?n.text?3:2:1))&&n.time>=s.min&&n.time<s.max}
+function results(){let days=+$('date').value,dt=new Date();dt.setHours(0,0,0,0);let min=days>0?dt.setDate(dt.getDate()-days+1):0,max=Infinity;$('range').hidden=days!==-1;if(days===-1){if($('from').value)min=+new Date($('from').value+'T00:00:00');if($('to').value)max=+new Date($('to').value+'T23:59:59.999')+1}
+$('chips').innerHTML=['未分类',...tags()].map((t,i)=>`<button class="chip ${(i?filter.tags.includes(t):filter.none)?'active':''}" onclick="toggle(${i-1})">${i?'#':''}${esc(t)}</button>`).join('')
+let list=notes().filter(n=>matches(n,{...filter,q:$('keyword').value.trim().toLowerCase(),min,max,kind:$('type').selectedIndex})).reverse()
+$('results').innerHTML=min>=max?'<div class="empty">开始日期不能晚于结束日期</div>':list.length?'<div class="muted" style="padding:0 16px 8px">'+list.length+' 条笔记</div>'+list.map(n=>`<button class="row" onclick="home(${n.id})">${n.pics.length?'<img width="52" height="52" style="object-fit:cover" src="'+n.pics[0]+'">':''}<span class="grow">${esc(n.text.slice(0,80)||'图片')}<br><small class="muted">${stamp(n.time)}　${n.tags.map(t=>'#'+esc(t)).join(' ')}</small></span></button>`).join(''):'<div class="empty">没有找到相关笔记<br><button class="link" onclick="search(null,returnPage)">清除条件</button></div>'}
+// 图片留在浏览器中。拍摄入口由设备决定是否直接打开相机。
+function attachmentPanel(){
+  return `<div id="attachments" role="group" aria-label="选择图片来源" hidden>
+    <button onclick="pick('album')"><span>${icon('photo',29)}</span>相册</button>
+    <button onclick="pick('camera')"><span>${icon('camera',29)}</span>拍摄</button>
+  </div>`
+}
+// 面板与键盘共享一个占位。浏览器已缩短布局的部分不再占第二次高度。
+const viewport=window.visualViewport
+const keyboardHeights=new Map()
+const viewportKey=()=>innerWidth+'-'+(window.screen.orientation?.type?.split('-')[0]||'')
+let sizeKey=viewportKey(), restingHeight=innerHeight, heldHeight=0, settleTimer
+function keyboardInset(){
+  if(viewport && Math.abs(viewport.scale-1)>.01)return 0
+  return Math.max(0,Math.round(restingHeight-(viewport?.height??innerHeight)))
+}
+function composeFocused(){return !!$('input') && document.activeElement===$('input')}
+function panelShown(){return !!$('attachments') && !$('attachments').hidden}
+function panelHeight(){
+  return keyboardHeights.get(sizeKey)??Math.round(Math.min(320,restingHeight*.37))
+}
+function layoutDock(){
+  const dock=$('dock')
+  if(!dock)return
+  const keyboard=composeFocused()?keyboardInset():0
+  const target=panelShown()?panelHeight():heldHeight||(keyboard>80?keyboard:0)
+  const resized=Math.max(0,restingHeight-innerHeight)
+  const chat=$('screen'),bottom=chat.scrollHeight-chat.scrollTop-chat.clientHeight<12
+  $('phone').toggleAttribute('data-docked',target>0)
+  dock.style.height=Math.max(0,target-resized)+'px'
+  if(bottom)chat.scrollTop=chat.scrollHeight
+}
+function resetDock(){
+  clearTimeout(settleTimer)
+  heldHeight=0
+  $('phone').removeAttribute('data-docked')
+}
+function settleKeyboard(delay){
+  clearTimeout(settleTimer)
+  settleTimer=setTimeout(()=>{
+    const h=keyboardInset()
+    if(composeFocused() && h>80)keyboardHeights.set(sizeKey,h)
+    heldHeight=0
+    layoutDock()
+  },delay)
+}
+function viewportChanged(){
+  if(viewport && Math.abs(viewport.scale-1)>.01)return
+  if(viewportKey()!==sizeKey){
+    sizeKey=viewportKey()
+    restingHeight=innerHeight
+    heldHeight=0
+  }else if(!composeFocused()&&!panelShown()&&!heldHeight){
+    restingHeight=innerHeight
+  }else restingHeight=Math.max(restingHeight,innerHeight)
+  layoutDock()
+  settleKeyboard(140)
+}
+window.addEventListener('resize',viewportChanged)
+viewport?.addEventListener('resize',viewportChanged)
+function focusComposer(){
+  // 键盘开始升起前保留面板高度，避免输入栏先落到底部再升起。
+  if(panelShown())heldHeight=panelHeight()
+  attach(false)
+  layoutDock()
+  settleKeyboard(500)
+}
+function blurComposer(){
+  if(!panelShown())heldHeight=0
+  layoutDock()
+}
+function attach(open){
+  const panel=$('attachments')
+  if(!panel)return
+  if(open===undefined)open=panel.hidden
+  if(open===!panel.hidden)return
+  if(open){
+    const h=keyboardInset()
+    if(h>80&&!heldHeight)keyboardHeights.set(sizeKey,h)
+    heldHeight=0
+  }
+  panel.hidden=!open
+  $('addImage').setAttribute('aria-expanded',String(open))
+  layoutDock()
+  if(open)$('input').blur()
+}
+$('screen').addEventListener('click',()=>attach(false),true)
+
+async function compressImage(file,limit){
+  if(!/^image\/(png|jpeg|webp|gif|avif|heic|heif)$/i.test(file.type))throw Error()
+  const url=URL.createObjectURL(file)
+  try{
+    const img=new Image()
+    img.src=url
+    await img.decode()
+    const r=Math.min(1,limit/Math.max(img.naturalWidth,img.naturalHeight))
+    const c=document.createElement('canvas')
+    c.width=Math.max(1,Math.round(img.naturalWidth*r))
+    c.height=Math.max(1,Math.round(img.naturalHeight*r))
+    const ctx=c.getContext('2d')
+    ctx.fillStyle='#fff'
+    ctx.fillRect(0,0,c.width,c.height)
+    ctx.drawImage(img,0,0,c.width,c.height)
+    return c.toDataURL('image/jpeg',.86)
+  }finally{URL.revokeObjectURL(url)}
+}
+function pick(mode){
+  const f=$('files'), avatarMode=mode==='avatar', owner=user, draft=pending
+  attach(false)
+  f.value=''
+  f.multiple=mode==='album'
+  if(mode==='camera')f.setAttribute('capture','environment')
+  else f.removeAttribute('capture')
+  f.onchange=async()=>{
+    const list=[...f.files]
+    if(!list.length)return
+    if(!avatarMode&&list.length+draft.length>9)return tell('还可选择 '+(9-draft.length)+' 张')
+    try{
+      const pics=[]
+      for(const file of list)pics.push(await compressImage(file,avatarMode?360:1920))
+      if(owner!==user)return
+      if(avatarMode){user.avatar=pics[0];if(page==='profile')profile()}
+      else if(draft===pending){
+        if(pending.length+pics.length>9)return tell('最多选择 9 张')
+        pending.push(...pics)
+        if(page==='home')compose()
+      }
+    }catch{tell('图片无法读取，请尝试 JPG 或 PNG')}
+  }
+  f.click()
+}
+function savePic(k){let n=get(k);if(n.pics.length>1)dialog('选择要保存的图片','<div class="gallery">'+n.pics.map((p,i)=>`<img src="${p}" onclick="download(get(${k}).pics[${i}]);closeLayer()">`).join('')+'</div>');else download(n.pics[0])}
+function download(p){let a=document.createElement('a');a.href=p;a.download='LazyNotes'+(p===lake?'.svg':p.startsWith('data:image/jpeg')?'.jpg':'');a.click()}
+function preview(k,i,all=false){let arr=all?notes().slice().reverse().flatMap(n=>n.pics.map((p,j)=>({p,k:n.id,j}))):get(k).pics.map((p,j)=>({p,k,j})),idx=arr.findIndex(a=>a.k===k&&a.j===i),scale=1,x,dist
+layer('<div class="flex"><button onclick="closeLayer()">关闭</button><span id="count"></span><button id="saveImg">保存</button></div><section id="zoom"><img id="big" alt="大图"></section><div class="flex"><button id="prev">上一张</button><button id="size">放大 / 还原</button><button id="next">下一张</button></div>','viewer')
+let zoom=r=>{$('big').style.transform='scale('+(scale=Math.min(4,Math.max(1,r)))+')'}
+let show=d=>{idx=(idx+d+arr.length)%arr.length;zoom(1);$('big').src=arr[idx].p;$('count').textContent=(idx+1)+' / '+arr.length};show(0);$('prev').onclick=()=>show(-1);$('next').onclick=()=>show(1);$('saveImg').onclick=()=>download(arr[idx].p);$('size').onclick=$('big').ondblclick=()=>zoom(scale===1?2:1)
+let gap=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);$('zoom').ontouchstart=e=>{let t=e.touches;x=t.length===1?t[0].clientX:null;if(t.length===2)dist=gap(t)/scale};$('zoom').ontouchmove=e=>{if(e.touches.length===2)zoom(gap(e.touches)/dist)};$('zoom').ontouchend=e=>{let d=e.changedTouches[0].clientX-x;if(x!==null&&Math.abs(d)>50)show(d>0?-1:1)}}
+// 账号、同步和冲突仅演示产品行为，不连接真实服务。
+function profile(){view('profile','个人主页')
+let count=notes().length,fail=notes().filter(n=>n.failed).length
+$('screen').innerHTML=`<div class="group"><div class="row">${avatar()}<div class="grow"><strong>${esc(user?.nick||'懒人')}</strong><div class="muted">${esc(user?.email||'游客 · 仅在本机记录')}</div></div></div><div class="row"><span>${count} 条笔记</span><span>${tags().length} 个标签</span></div></div><div class="pad demo">原型演示 · 不连接 Bmob，请使用虚构信息。</div>`+(user?'<div class="group">'+row('头像',"pick('avatar')",'更换')+row('昵称','nickname()',user.nick||'未设置')+'</div><div class="group">'+row(fail?'重试同步':'手动同步','sync()',fail?fail+' 条失败':network?'已同步':'离线')+row('模拟网络','flip()',network?'在线':'离线')+row('模拟跨端冲突','conflict()')+'</div><div class="group">'+row('修改密码','password()')+row('退出登录','logout()')+row('注销账号','logout(true)')+'</div>':'<div class="group">'+row('登录',"auth(false)") +row('注册新账号',"auth(true)")+row('体验示例账号',"login('demo@example.com','小满')")+'</div>')+row('关于懒人笔记',"dialog('懒人笔记','LazyNotes v1.0 · 交互原型<br>随手记下，再慢慢整理。<br>刷新页面即可还原所有示例。')")}
+function auth(signup){view('auth',signup?'创建账号':'登录','profile()');$('screen').innerHTML=`<div class="pad"><p class="demo">模拟流程，不发送邮件，不验证或保存密码。请勿输入真实凭据。</p>邮箱<input type="email" id="mail" class="field" required value="reader@example.com">演示密码<input class="field" type="password" autocomplete="off" id="pw" placeholder="任意虚构字符">${signup?'昵称（可跳过）<input id="nick" class="field" placeholder="懒人"><button id="chooseAvatar" class="link" onclick="regAvatar()">选择头像（可跳过）</button>':''}<button class="primary wide" id="submit">${signup?'完成注册':'登录'}</button><button class="link" onclick="auth(${!signup})">${signup?'已有账号，去登录':'注册新账号'}</button></div>`
+$('submit').onclick=()=>{let mail=$('mail').value.trim().toLowerCase();if(!$('mail').checkValidity()||!$('pw').value)return tell('请填写有效邮箱与演示密码');if(signup&&accounts.has(mail))return tell('此演示账号已存在，请登录');login(mail,$('nick')?.value.trim()||'', $('chooseAvatar')?.dataset.src)}}
+function regAvatar(){let f=$('files');f.value='';f.multiple=false;f.removeAttribute('capture');f.onchange=()=>{if(f.files[0]?.type.startsWith('image/')){let url=URL.createObjectURL(f.files[0]);$('chooseAvatar').dataset.src=url;$('chooseAvatar').innerHTML='<span class="av"><img src="'+url+'"></span> 更换头像'}};f.click()}
+function login(email,nick='',avatar){resetInput();if(!accounts.has(email))accounts.set(email,{email,nick,avatar,notes:[]});user=accounts.get(email);network=true;home();if(guests.length){dialog('合并游客笔记？','将本机的 '+guests.length+' 条笔记合并到 '+esc(email)+'？取消后仍可退出账号查看游客笔记。',()=>{user.notes.push(...guests);user.notes.sort((a,b)=>a.time-b.time);guests=[];home();tell('已合并到演示账号')},'合并')}}
+function nickname(){dialog('修改昵称','<input id="nickname" class="field" placeholder="留空恢复默认标题" value="'+esc(user.nick)+'">',()=>{user.nick=$('nickname').value.trim();home();tell('昵称已保存')},'保存')}
+function logout(del=false){confirmBox(del?'注销演示账号？':'退出登录？',del?'该账号的演示笔记和资料将永久删除。':'将返回游客空间。演示账号数据保留至页面刷新。',()=>{if(del)accounts.delete(user.email);user=null;network=true;resetInput();home()},del?'注销':'退出')}
+function password(){dialog('修改演示密码','<span class="muted">仅模拟步骤，请勿输入真实密码。</span><input class="field" type="password" id="old" placeholder="当前演示密码"><input class="field" type="password" id="new" placeholder="新演示密码">',()=>{if(!$('old').value||!$('new').value)return tell('请填写两个字段');closeLayer();tell('模拟修改成功')},'保存')}
+function sync(){if(!network)return tell('模拟网络离线，请切换为在线');notes().forEach(n=>n.failed=false);profile();tell('同步完成 · 模拟')}
+function flip(){network=!network;profile();tell(network?'已联网，点击重试同步':'返回首页发送一条笔记，体验失败状态')}
+function resolveChange(a,b){return a.deleted||b.deleted?{deleted:true}:b}
+function conflict(){dialog('两台设备 · 模拟同步','<p>Android 离线把「周六出发」改为「周日出发」，稍后联网。另一台 iPhone 先同步了以下操作。</p>'+row('iPhone 改为周五','outcome(false)')+row('iPhone 永久删除','outcome(true)'))}
+function outcome(del){let n=resolveChange({deleted:del,text:'周五出发'},{text:'周日出发'});dialog('两端最终结果',n.deleted?'笔记已删除。较晚到达的离线编辑被丢弃，不生成副本。':'「'+n.text+'」<br>最后同步成功的内容覆盖了先前的修改。')}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeLayer();attach(false)}})
+seed();home()
+</script></body></html>
