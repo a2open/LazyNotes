@@ -1,0 +1,63 @@
+#if DEBUG
+import LazyNotesShared
+
+// Xcode 的启动参数加 -checkTimelineStore 即可验证 Swift Export StateFlow，不写入笔记。
+@MainActor
+final class TimelineSubscriptionCheck {
+    private var targets: [String] = []
+    private var waiter: CheckedContinuation<Void, Never>?
+
+    func run() async {
+        let store = timeline.IosTimeline.shared.create { _ in }
+        precondition(store.state.value.confirmation == nil)
+        // 弱引用避免异步订阅任务延长页面模型生命周期。
+        func subscribe() -> Task<Void, Never> {
+            Task { [weak self] in
+                do {
+                    for try await state in store.state.asAsyncSequence() {
+                        MainActor.preconditionIsolated()
+                        guard let self else { break }
+                        guard !state.loading else { continue }
+                        precondition(state.canWrite || state.confirmation != nil)
+                        self.targets.append(state.confirmation?.id ?? "")
+                        self.waiter?.resume()
+                        self.waiter = nil
+                    }
+                } catch is CancellationError {
+                    // 任务取消属于正常退订路径。
+                } catch {
+                    assertionFailure("Unexpected timeline state error: \(error)")
+                }
+            }
+        }
+        func waitForCount(_ count: Int) async {
+            if targets.count >= count { return }
+            await withCheckedContinuation { continuation in
+                waiter = continuation
+            }
+        }
+        let first = subscribe()
+        await waitForCount(1)
+        precondition(targets == [""])
+        first.cancel()
+        first.cancel()
+        await first.value
+        // 仅请求确认，不执行删除。
+        store.requestDelete(id: "test-id")
+        precondition(store.state.value.confirmation?.id == "test-id")
+        precondition(targets.count == 1)
+        let second = subscribe()
+        await waitForCount(2)
+        precondition(targets == ["", "test-id"])
+        store.close()
+        store.dismiss()
+        await Task.yield()
+        precondition(store.state.value.confirmation?.id == "test-id")
+        precondition(targets.count == 2)
+        // StateFlow 不会随 Store.close() 结束，调用方需显式取消收集任务。
+        second.cancel()
+        await second.value
+        print("TS13 Swift Export OK")
+    }
+}
+#endif

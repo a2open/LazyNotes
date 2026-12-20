@@ -7,13 +7,39 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		D00000000000000000000001 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000002 /* Assets.xcassets */; };
 		AA0000000000000000000007 /* LazyNotes/LazyNotesApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000005 /* LazyNotes/LazyNotesApp.swift */; };
+		AA0000000000000000000021 /* TimelineTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000017 /* TimelineTheme.swift */; };
+		AA0000000000000000000022 /* TimelineModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000018 /* TimelineModel.swift */; };
+		AA0000000000000000000025 /* TimelineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000001B /* TimelineView.swift */; };
+		CC0000000000000000000000 /* TimelineActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000000 /* TimelineActions.swift */; };
+		CC0000000000000000000001 /* ComposerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000001 /* ComposerView.swift */; };
+		CC0000000000000000000002 /* NoteBubbleMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000002 /* NoteBubbleMenu.swift */; };
+		CC0000000000000000000003 /* NoteRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000003 /* NoteRowView.swift */; };
+		CC0000000000000000000005 /* TimelineContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000005 /* TimelineContentView.swift */; };
+		CC0000000000000000000006 /* TimelineDialogs.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000006 /* TimelineDialogs.swift */; };
+		CC0000000000000000000007 /* TimelineListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000007 /* TimelineListView.swift */; };
+		CC0000000000000000000008 /* ToastModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000008 /* ToastModifier.swift */; };
+		D10000000000000000000005 /* TimelineSubscriptionCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000004 /* TimelineSubscriptionCheck.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		D00000000000000000000002 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = LazyNotes/Assets.xcassets; sourceTree = "<group>"; };
 		AA0000000000000000000005 /* LazyNotes/LazyNotesApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LazyNotes/LazyNotesApp.swift; sourceTree = "<group>"; };
+		AA0000000000000000000017 /* TimelineTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineTheme.swift; sourceTree = "<group>"; };
+		AA0000000000000000000018 /* TimelineModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineModel.swift; sourceTree = "<group>"; };
+		AA000000000000000000001B /* TimelineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineView.swift; sourceTree = "<group>"; };
 		AA0000000000000000000006 /* LazyNotes.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = LazyNotes.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA0000000000000000000016 /* LazyNotes.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = LazyNotes.xcconfig; sourceTree = "<group>"; };
+		CB0000000000000000000000 /* TimelineActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineActions.swift; sourceTree = "<group>"; };
+		CB0000000000000000000001 /* ComposerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComposerView.swift; sourceTree = "<group>"; };
+		CB0000000000000000000002 /* NoteBubbleMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteBubbleMenu.swift; sourceTree = "<group>"; };
+		CB0000000000000000000003 /* NoteRowView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteRowView.swift; sourceTree = "<group>"; };
+		CB0000000000000000000005 /* TimelineContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineContentView.swift; sourceTree = "<group>"; };
+		CB0000000000000000000006 /* TimelineDialogs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineDialogs.swift; sourceTree = "<group>"; };
+		CB0000000000000000000007 /* TimelineListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineListView.swift; sourceTree = "<group>"; };
+		CB0000000000000000000008 /* ToastModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastModifier.swift; sourceTree = "<group>"; };
+		D10000000000000000000004 /* TimelineSubscriptionCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineSubscriptionCheck.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -31,6 +57,10 @@
 			isa = PBXGroup;
 			children = (
 				AA0000000000000000000005 /* LazyNotes/LazyNotesApp.swift */,
+				D00000000000000000000002 /* Assets.xcassets */,
+				D20000000000000000000001 /* Core */,
+				D10000000000000000000001 /* Features */,
+				D10000000000000000000003 /* Debug */,
 				AA0000000000000000000016 /* LazyNotes.xcconfig */,
 				AA0000000000000000000003 /* Products */,
 			);
@@ -44,6 +74,68 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
+		CA0000000000000000000001 /* Components */ = {
+			isa = PBXGroup;
+			children = (
+				CB0000000000000000000001 /* ComposerView.swift */,
+				CB0000000000000000000002 /* NoteBubbleMenu.swift */,
+				CB0000000000000000000003 /* NoteRowView.swift */,
+				CB0000000000000000000006 /* TimelineDialogs.swift */,
+				CB0000000000000000000007 /* TimelineListView.swift */,
+			);
+			name = Components;
+			path = Components;
+			sourceTree = "<group>";
+		};
+		D20000000000000000000001 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				D10000000000000000000006 /* UI */,
+			);
+			name = Core;
+			path = LazyNotes/Core;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000006 /* UI */ = {
+			isa = PBXGroup;
+			children = (
+				CB0000000000000000000008 /* ToastModifier.swift */,
+			);
+			path = UI;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000001 /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				D10000000000000000000002 /* Timeline */,
+			);
+			name = Features;
+			path = LazyNotes/Features;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000002 /* Timeline */ = {
+			isa = PBXGroup;
+			children = (
+				AA000000000000000000001B /* TimelineView.swift */,
+				CB0000000000000000000005 /* TimelineContentView.swift */,
+				AA0000000000000000000018 /* TimelineModel.swift */,
+				CB0000000000000000000000 /* TimelineActions.swift */,
+				AA0000000000000000000017 /* TimelineTheme.swift */,
+				CA0000000000000000000001 /* Components */,
+			);
+			name = Timeline;
+			path = Timeline;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000003 /* Debug */ = {
+			isa = PBXGroup;
+			children = (
+				D10000000000000000000004 /* TimelineSubscriptionCheck.swift */,
+			);
+			name = Debug;
+			path = LazyNotes/Debug;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -54,6 +146,7 @@
 				AA0000000000000000000008 /* Build LazyNotesShared */,
 				AA0000000000000000000009 /* Sources */,
 				AA000000000000000000000A /* Frameworks */,
+				D00000000000000000000003 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -91,6 +184,17 @@
 		};
 /* End PBXProject section */
 
+/* Begin PBXResourcesBuildPhase section */
+		D00000000000000000000003 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D00000000000000000000001 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
 /* Begin PBXShellScriptBuildPhase section */
 		AA0000000000000000000008 /* Build LazyNotesShared */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -115,6 +219,18 @@
 			buildActionMask = 2147483647;
 			files = (
 				AA0000000000000000000007 /* LazyNotes/LazyNotesApp.swift in Sources */,
+				AA0000000000000000000021 /* TimelineTheme.swift in Sources */,
+				AA0000000000000000000022 /* TimelineModel.swift in Sources */,
+				AA0000000000000000000025 /* TimelineView.swift in Sources */,
+				CC0000000000000000000000 /* TimelineActions.swift in Sources */,
+				CC0000000000000000000001 /* ComposerView.swift in Sources */,
+				CC0000000000000000000002 /* NoteBubbleMenu.swift in Sources */,
+				CC0000000000000000000003 /* NoteRowView.swift in Sources */,
+				CC0000000000000000000005 /* TimelineContentView.swift in Sources */,
+				CC0000000000000000000006 /* TimelineDialogs.swift in Sources */,
+				CC0000000000000000000007 /* TimelineListView.swift in Sources */,
+				CC0000000000000000000008 /* ToastModifier.swift in Sources */,
+				D10000000000000000000005 /* TimelineSubscriptionCheck.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
