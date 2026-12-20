@@ -1,6 +1,6 @@
 # LazyNotes v0.1 · 第四阶段 · 双端原生首页
 
-**状态**　待确认实施。详见[实施计划](plan.md)与[开发任务](tasks.md)。前三阶段已完成共享存储（Room v1）与 `TimelineStore` 双端验证（详见 [第三阶段验收](../03-timeline-store/tasks.md)）。
+**状态**　已验收。详见[实施计划](plan.md)与[开发任务](tasks.md)。前三阶段已完成共享存储（Room v1）与 `TimelineStore` 双端验证（详见 [第三阶段验收](../03-timeline-store/tasks.md)）。
 
 **依据**　[PRD T01–T06](../../../PRD.md) · [产品决策](../../../product-decisions.md) · [版本规划](../../../roadmap.md) · [v0.1 架构](../../../architecture/v0.1.md) · [交互原型](../../../LazyNotes.html)
 

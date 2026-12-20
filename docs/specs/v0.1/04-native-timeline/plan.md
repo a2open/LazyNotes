@@ -1,6 +1,6 @@
 # LazyNotes v0.1 · 第四阶段 · 实施计划
 
-**状态**　实现已落地，交互验收进行中。依据[第四阶段规格](spec.md)、[v0.1 架构](../../../architecture/v0.1.md)和[第三阶段验收](../03-timeline-store/tasks.md)。
+**状态**　已验收。依据[第四阶段规格](spec.md)、[v0.1 架构](../../../architecture/v0.1.md)和[第三阶段验收](../03-timeline-store/tasks.md)。
 
 ## 1. 交付范围与文件规划
 

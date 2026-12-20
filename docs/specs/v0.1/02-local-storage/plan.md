@@ -1,6 +1,6 @@
 # LazyNotes v0.1 · 第二阶段 · 本地存储实施计划
 
-**状态**　待实施。依据 [功能规格](spec.md)、[v0.1 架构设计](../../../architecture/v0.1.md) 和 [Room KMP 决策](../../../adr/0004-room-kmp.md)。
+**状态**　已验收。依据 [功能规格](spec.md)、[v0.1 架构设计](../../../architecture/v0.1.md) 和 [Room KMP 决策](../../../adr/0004-room-kmp.md)。
 
 **交付目标**　在 Android 和 iOS 上通过同一套仓储契约测试，证明游客笔记可离线保存、按原顺序读回、原位编辑和永久删除。随实现提交 Room schema v1。两个首页继续使用第一阶段的预览入口。
 

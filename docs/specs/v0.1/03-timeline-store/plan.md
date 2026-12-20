@@ -1,6 +1,6 @@
 # LazyNotes v0.1 · 第三阶段 · TimelineStore 实施计划
 
-**状态**　待实施。依据[第三阶段规格](spec.md)、[共享状态设计](../../../architecture/v0.1.md)和[第二阶段仓储契约](../02-local-storage/spec.md)。
+**状态**　已验收。依据[第三阶段规格](spec.md)、[共享状态设计](../../../architecture/v0.1.md)和[第二阶段仓储契约](../02-local-storage/spec.md)。
 
 ## 1. 交付范围
 
@@ -10,6 +10,9 @@
 | --- | --- | --- |
 | commonMain 的 timeline 包 | TimelineState、NoteRow、Confirmation、TimelineError | 提供不可变快照、稳定 ID、时间提示、确认目标与错误类型 |
 | commonMain 的 timeline 包 | TimelineStore | 处理输入与操作、订阅仓储、协调写入和定位回执 |
+| commonMain 的 timeline 包 | TimelineRows、PendingInserts | 合并查询与临时记录、更新单条气泡、按需重建行列表 |
+| commonMain 的 timeline 包 | TimelineWriter | 执行写入、延迟显示新增进度、区分异常与目标缺失 |
+| commonMain 的 timeline 包 | TimelineClock | 维护本地日历、调度午夜刷新并响应时区变化 |
 | commonMain 的 timeline 包 | 时间分组函数 | 接收有序笔记、当前时间和本地时区，计算各行是否显示时间及其显示类别 |
 | androidMain、iosMain | 平台创建入口 | 复用进程级仓储，每个首页创建独立 Store |
 | commonTest | 可控假仓储、固定时钟和 ID、状态测试 | 控制列表通知、写入返回、异常和取消的先后顺序 |

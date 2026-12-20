@@ -1,6 +1,6 @@
 # LazyNotes v0.1 · 第三阶段 · 时间线共享状态 TimelineStore
 
-**状态**　业务规则已确认，待实施。详见[实施计划](plan.md)。第二阶段已由项目负责人确认验收。本阶段复用 [本地仓储契约](../02-local-storage/spec.md)，以 Android 和 iOS 能观察到的状态变化为交付标准。
+**状态**　已验收。详见[实施计划](plan.md)。第二阶段已由项目负责人确认验收。本阶段复用 [本地仓储契约](../02-local-storage/spec.md)，以 Android 和 iOS 能观察到的状态变化为交付标准。
 
 **依据**　[PRD T01–T06](../../../PRD.md) · [产品决策](../../../product-decisions.md) · [版本规划](../../../roadmap.md) · [v0.1 架构](../../../architecture/v0.1.md) · [ADR 0005 提议](../../../adr/0005-shared-timeline-state.md)
 
