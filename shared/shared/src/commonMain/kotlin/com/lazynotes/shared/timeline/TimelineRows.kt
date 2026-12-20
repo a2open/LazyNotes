@@ -1,0 +1,48 @@
+package com.lazynotes.shared.timeline
+
+import com.lazynotes.shared.notes.Note
+
+/**
+ * 在页面主线程合并 Room 查询与临时笔记。展示行只保存在 TimelineState，
+ * 局部更新接收当前行列表，避免另存一份过期快照。
+ */
+internal class TimelineRows(private val clock: TimelineClock) {
+    private var notes = emptyList<Note>()
+    private val inserts = PendingInserts()
+
+    /** 先移除查询已包含的临时记录，保证同一笔记只出现一次。 */
+    fun receive(list: List<Note>): List<NoteRow> {
+        notes = list
+        inserts.reconcile(list)
+        return rebuild()
+    }
+
+    fun rebuild(): List<NoteRow> = clock.calendar.rows(inserts.merge(notes), inserts)
+
+    fun status(id: String): SaveStatus = inserts.status(id)
+
+    fun failed(id: String): Note? = inserts.failed(id)
+
+    /** 常规发送复用历史行，设备时间回拨时重新排序并计算相邻时间头。 */
+    fun append(current: List<NoteRow>, note: Note): List<NoteRow> {
+        inserts.begin(note)
+        val last = current.lastOrNull()?.createdAtMs
+        if (last != null && last > note.createdAtMs) return rebuild()
+        return current + clock.calendar.pendingRow(note, last)
+    }
+
+    /** 只替换目标行。查询已接管或用户已移除时，忽略迟到的进度及结果。 */
+    fun updateStatus(current: List<NoteRow>, id: String, status: SaveStatus): List<NoteRow>? {
+        if (!inserts.update(id, status)) return null
+        val index = current.indexOfLast { it.id == id }
+        if (index < 0) return null
+        val row = current[index]
+        return current.toMutableList().apply {
+            this[index] = NoteRow(id, row.body, row.createdAtMs, row.timeLabel, status)
+        }
+    }
+
+    /** 若删除发生在首次查询到新增 ID 之前，需主动移除临时行，普通删除仍由查询刷新。 */
+    fun removeTemporary(current: List<NoteRow>, id: String): List<NoteRow> =
+        if (inserts.remove(id)) rebuild() else current
+}

@@ -8,13 +8,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * 时间线页面状态机，每个页面独占一个 Store。
@@ -25,7 +23,7 @@ import kotlin.time.Duration.Companion.milliseconds
 class TimelineStore internal constructor(
     parent: CoroutineScope,
     private val repository: suspend () -> NoteRepository,
-    private val calendarAt: (Long) -> TimelineCalendar,
+    calendarAt: (Long) -> TimelineCalendar,
     /** 主线程同步替换原生草稿，普通输入无需回传。 */
     private val replaceDraft: (String) -> Unit,
     private val now: () -> Long = { Clock.System.now().toEpochMilliseconds() },
@@ -42,11 +40,9 @@ class TimelineStore internal constructor(
     val state: StateFlow<TimelineState> = mutable.asStateFlow()
     /** 当前最新的不可变状态快照。 */
     val snapshot: TimelineState get() = mutable.value
-    // 最近一次查询返回的原始笔记列表，用于编辑载入、存在性校验和时间标签重算。
-    private var notes = emptyList<Note>()
-    private val inserts = PendingInserts()
-    private var calendar = calendarAt(now())
-    private var midnight: Job? = null
+    private val clock = TimelineClock(scope, now, calendarAt, ::refreshRows)
+    private val timelineRows = TimelineRows(clock)
+    private val writer = TimelineWriter(scope)
     private var observation: Job? = null
     // 延迟初始化并复用仓储实例，避免重试读取时重复打开数据源。
     private var source: NoteRepository? = null
@@ -54,7 +50,6 @@ class TimelineStore internal constructor(
     private var firstList = true
 
     init {
-        scheduleMidnight()
         observe()
     }
 
@@ -94,24 +89,20 @@ class TimelineStore internal constructor(
 
     private fun receive(list: List<Note>) {
         val old = snapshot
-        notes = list
-        inserts.reconcile(list)
         // 仅首屏列表自动定位到末尾，后续数据变更保留既有滚动目标。
         val target = if (firstList) list.lastOrNull()?.id else old.scrollTargetId
         firstList = false
         publish(old.copy(
-            rows = visibleRows(), loading = false, scrollTargetId = target,
+            rows = timelineRows.receive(list), loading = false, scrollTargetId = target,
             // 读取恢复仅清除 readFailed，保留可能存在的并发写入错误。
             readFailed = false,
         ))
     }
 
-    private fun visibleRows() = calendar.rows(inserts.merge(notes), inserts)
-
     /** 切换编辑前按 [hasDraft] 判断是否确认丢弃，纯空白也算已有草稿。 */
     fun requestEdit(id: String, hasDraft: Boolean) {
         val old = snapshot
-        if (!old.canWrite || inserts.status(id) != SaveStatus.Saved) return
+        if (!old.canWrite || timelineRows.status(id) != SaveStatus.Saved) return
         // 点击当前正在编辑的笔记时直接重载原文，无需再次弹出放弃确认。
         if (old.editingId != id && hasDraft) {
             publish(old.copy(confirmation = Confirmation(ConfirmationKind.DiscardInput, id)))
@@ -136,7 +127,7 @@ class TimelineStore internal constructor(
 
     /** 请求删除指定笔记，进入删除确认弹窗状态。 */
     fun requestDelete(id: String) {
-        val status = inserts.status(id)
+        val status = timelineRows.status(id)
         if (status != SaveStatus.Saved && status != SaveStatus.Failed) return
         if (snapshot.canWrite) publish(snapshot.copy(confirmation = Confirmation(ConfirmationKind.Delete, id)))
     }
@@ -152,11 +143,10 @@ class TimelineStore internal constructor(
         val id = pending.id
         if (pending.kind == ConfirmationKind.DiscardInput) {
             loadEditor(id)
-        } else if (inserts.failed(id) != null) {
+        } else if (timelineRows.failed(id) != null) {
             // 未落库的失败项只从页面移除，保留当前输入和编辑目标。
-            inserts.remove(id)
             publish(old.copy(
-                rows = visibleRows(), confirmation = null,
+                rows = timelineRows.removeTemporary(old.rows, id), confirmation = null,
                 scrollTargetId = old.scrollTargetId?.takeUnless { it == id },
             ))
         } else if (old.rows.none { it.id == id }) {
@@ -170,67 +160,42 @@ class TimelineStore internal constructor(
     /** 提交点击时的原始正文，拒绝纯空白，保留有效正文的换行和缩进。 */
     fun submit(text: String) {
         val old = snapshot
-        if (!old.canWrite || text.isBlank()) return
+        if (!lifetime.isActive || !old.canWrite || text.isBlank()) return
         val editing = old.editingId
         val timestamp = now()
         if (editing == null) {
-            insert(Note(newId(), text, timestamp), retry = false)
+            submitNewNote(Note(newId(), text, timestamp))
         } else {
             write(editing, Write.Edit) { edit(editing, text, timestamp) }
         }
     }
 
-    /** 仅重试指定失败项，复用原 ID、正文与创建时间，不接触当前草稿。 */
-    fun retrySave(id: String) {
-        if (!snapshot.canWrite) return
-        insert(inserts.failed(id) ?: return, retry = true)
+    private fun submitNewNote(note: Note) {
+        val repo = source ?: return
+        val old = snapshot
+        // 仅首次发送清空输入并定位，保存回调不得覆盖下一条草稿。
+        publish(old.copy(
+            rows = timelineRows.append(old.rows, note),
+            scrollTargetId = note.id,
+            actionError = null,
+        ), newDraft = "")
+        writer.insert(repo, note, ::updateStatus)
     }
 
-    private fun insert(note: Note, retry: Boolean) {
+    /** 仅重试指定失败项，复用原 ID、正文与创建时间，不接触当前草稿。 */
+    fun retrySave(id: String) {
+        if (!lifetime.isActive || !snapshot.canWrite) return
         val repo = source ?: return
-        if (!lifetime.isActive) return
-        val id = note.id
-        if (retry) {
-            updateStatus(id, SaveStatus.Pending)
-        } else {
-            inserts.begin(note)
-            // 先发布气泡并同步清空本次输入，后续回调不能改动下一条草稿。
-            val old = snapshot
-            val last = old.rows.lastOrNull()?.createdAtMs
-            val rows = if (last == null || last <= note.createdAtMs) {
-                old.rows + calendar.pendingRow(note, last)
-            } else visibleRows()
-            publish(old.copy(rows = rows, scrollTargetId = id, actionError = null), newDraft = "")
-        }
-        scope.launch {
-            val progress = launch {
-                delay(300.milliseconds)
-                updateStatus(id, SaveStatus.Saving)
-            }
-            val result = try {
-                repo.insert(note)
-                SaveStatus.Saved
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                SaveStatus.Failed
-            } finally {
-                progress.cancel()
-            }
-            if (isActive) updateStatus(id, result)
-        }
+        val note = timelineRows.failed(id) ?: return
+        // 同步切换状态，避免异步写入开始前重复点击。
+        updateStatus(id, SaveStatus.Pending)
+        writer.insert(repo, note, ::updateStatus)
     }
 
     private fun updateStatus(id: String, status: SaveStatus) {
-        if (!inserts.update(id, status)) return
         val old = snapshot
-        val index = old.rows.indexOfLast { it.id == id }
-        if (index < 0) return
-        // 仅替换目标行，避免重复计算整条时间线的日期标签。
-        val row = old.rows[index]
-        val rows = old.rows.toMutableList()
-        rows[index] = NoteRow(id, row.body, row.createdAtMs, row.timeLabel, status)
-        publish(old.copy(rows = rows))
+        val updated = timelineRows.updateStatus(old.rows, id, status) ?: return
+        publish(old.copy(rows = updated))
     }
 
     private enum class Write { Edit, Delete }
@@ -243,30 +208,17 @@ class TimelineStore internal constructor(
     ) {
         val repo = source ?: return
         publish(snapshot.copy(writing = true, confirmation = null, actionError = null))
-        scope.launch {
-            val result = try {
-                if (repo.operation()) null else TimelineError.MissingNote
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                TimelineError.WriteFailed
-            }
+        writer.writeExisting({ repo.operation() }) { error ->
             val current = snapshot
-            // 写入成功或目标已不存在时，若操作的是当前编辑项则清空草稿与编辑态；删除其他笔记时保留当前草稿。
-            val clear = (result == null || result == TimelineError.MissingNote) &&
-                (kind != Write.Delete || id == current.editingId)
-            // 删除后的查询可能先返回且从未包含新增 ID，此时不会再有查询移除临时气泡。
-            val removedTemporary = kind == Write.Delete && result == null && inserts.remove(id)
+            val deleted = kind == Write.Delete && error == null
+            // 删除其他笔记保留输入，编辑目标已不存在时退出编辑。
+            val clear = error != TimelineError.WriteFailed && current.editingId == id
             publish(current.copy(
-                rows = if (removedTemporary) visibleRows() else current.rows,
+                rows = if (deleted) timelineRows.removeTemporary(current.rows, id) else current.rows,
                 writing = false,
                 editingId = if (clear) null else current.editingId,
-                actionError = result,
-                // 删除了当前待滚动目标时将其清除。
-                scrollTargetId = when {
-                    result == null && kind == Write.Delete && current.scrollTargetId == id -> null
-                    else -> current.scrollTargetId
-                },
+                actionError = error,
+                scrollTargetId = current.scrollTargetId?.takeUnless { deleted && it == id },
             ), newDraft = if (clear) "" else null)
         }
     }
@@ -280,17 +232,12 @@ class TimelineStore internal constructor(
 
     /** 平台在恢复前台或系统时区变化时调用；跨午夜即使没有新笔记也要重算时间标签。 */
     fun refreshTime() {
-        calendar = calendarAt(now())
-        publish(snapshot.copy(rows = visibleRows()))
-        scheduleMidnight()
+        if (!lifetime.isActive) return
+        clock.refresh()
+        refreshRows()
     }
 
-    private fun scheduleMidnight() {
-        midnight?.cancel()
-        midnight = scope.launch {
-            // 下界保护为 1ms，防止系统时钟回拨或已越过日界时产生零/负延迟的忙循环。
-            delay((calendar.tomorrowStartMs - now()).coerceAtLeast(1L).milliseconds)
-            refreshTime()
-        }
+    private fun refreshRows() {
+        publish(snapshot.copy(rows = timelineRows.rebuild()))
     }
 }

@@ -573,6 +573,50 @@ class TimelineStoreTest {
         }
     }
 
+    // 时区变化后只在新的本地午夜刷新，旧定时任务不能再次替换列表。
+    @Test fun timeZoneChangeReplacesMidnightTask() = runTest {
+        with(Fixture(this)) {
+            show(a)
+            val hour = 3_600_000L
+            offset = hour
+            store.refreshTime()
+            flush()
+            val untilMidnight = DAY - hour - time
+            time = DAY - hour
+            scope.advanceTimeBy(untilMidnight)
+            flush()
+            val refreshed = state.rows
+            assertEquals("昨天 01:00", refreshed.single().timeLabel)
+            time = DAY
+            scope.advanceTimeBy(hour)
+            flush()
+            assertSame(refreshed, state.rows)
+            // 下一天仍按新时区刷新，确保首次触发后任务没有结束。
+            time = 2 * DAY - hour
+            scope.advanceTimeBy(DAY - hour)
+            flush()
+            assertEquals("1月1日 01:00", state.rows.single().timeLabel)
+        }
+    }
+
+    // 时间回拨后，新气泡插入历史记录之间，前后两条的时间头都需要重算。
+    @Test fun clockRollbackRegroupsPendingRow() = runTest {
+        with(Fixture(this)) {
+            val later = Note("later", "原来的末条", 480_000L)
+            show(a, later)
+            assertEquals("00:08", state.rows.last().timeLabel)
+            time = 240_000L
+            repo.fails = true
+            send("回拨后发送")
+            val pending = repo.inserts.single()
+            assertEquals(listOf(a.id, pending.id, later.id), state.rows.map { it.id })
+            assertEquals(listOf("00:00", null, null), state.rows.map { it.timeLabel })
+            assertEquals(pending.id, state.scrollTargetId)
+            delete(pending.id)
+            assertEquals("00:08", state.rows.last().timeLabel)
+        }
+    }
+
     // ts12：过期滚动目标的确认不应清掉更新后的目标，确认当前目标后不再重复触发。
     @Test fun ts12Scroll() = runTest {
         with(Fixture(this)) {
