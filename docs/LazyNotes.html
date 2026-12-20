@@ -119,7 +119,7 @@ main{border:0;border-radius:0;box-shadow:none;width:100%;height:100dvh;padding-t
 <script>
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]))
 
-const paths={mark:'M4 4h16v13H9l-5 4z M8 9h8m-8 4h5',back:'M15 4l-8 8 8 8',next:'M9 5l7 7-7 7',search:'M17 17l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0',plus:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M6 12h12M12 6v12',more:'M4 12h.2m7.8 0h.2m7.8 0h.2',edit:'M4 16L17 3l4 4L8 20l-5 1z M14 6l4 4',copy:'M8 8h12v13H8z M4 16H3V3h12v1',del:'M3 6h18M9 3h6M6 6l1 15h10l1-15M10 10v7m4-7v7',tag:'M3 3h9l10 10-9 9L3 12z M8 8h.5',photo:'M3 4h18v16H3z M3 16l6-6 6 6 3-3 3 3 M16 8h.2',camera:'M2 7h5l2-3h6l2 3h5v13H2z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',save:'M12 3v13m-5-5 5 5 5-5M3 16v5h18v-5',select:'M4 4h16M4 12h16M4 20h10',arrow:'M5 12h14m-6-6 6 6-6 6'}
+const paths={mark:'M4 4h16v13H9l-5 4z M8 9h8m-8 4h5',back:'M15 4l-8 8 8 8',next:'M9 5l7 7-7 7',search:'M17 17l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0',plus:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M6 12h12M12 6v12',more:'M4 12h.2m7.8 0h.2m7.8 0h.2',edit:'M4 16L17 3l4 4L8 20l-5 1z M14 6l4 4',copy:'M8 8h12v13H8z M4 16H3V3h12v1',del:'M3 6h18M9 3h6M6 6l1 15h10l1-15M10 10v7m4-7v7',tag:'M3 3h9l10 10-9 9L3 12z M8 8h.5',photo:'M3 4h18v16H3z M3 16l6-6 6 6 3-3 3 3 M16 8h.2',camera:'M2 7h5l2-3h6l2 3h5v13H2z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0',save:'M12 3v13m-5-5 5 5 5-5M3 16v5h18v-5',arrow:'M5 12h14m-6-6 6 6-6 6'}
 
 function icon(k,w=22){return '<svg width="'+w+'" height="'+w+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(k==='more'?4:1.8)+'" stroke-linecap="round" stroke-linejoin="round"><path d="'+paths[k]+'"/></svg>'}
 const art=s=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s)
@@ -159,11 +159,10 @@ function press(e,k){if(e.button!==0)return;clearTimeout(hold);start=[e.clientX,e
 function move(e){if(start&&Math.hypot(e.clientX-start[0],e.clientY-start[1])>9)clearTimeout(hold)}
 $('screen').addEventListener('click',e=>{if(block){e.stopPropagation();e.preventDefault()}},true)
 function menu(k){clearTimeout(hold);attach(false);let n=get(k),ops=[]
-if(n.text)ops.push(['copy','复制','copyText(get('+k+').text)'],['select','选取','partial('+k+')'])
+if(n.text)ops.push(['copy','复制','copyText(get('+k+').text)'])
 ops.push(['edit','编辑','edit('+k+')']);if(!basic)ops.push(['tag','标签','tagEdit('+k+')']);if(n.pics.length)ops.push(['save','保存图片','savePic('+k+')'])
 ops.push(['del','删除','removeNote('+k+')']);layer('<div class="pop" id="pop">'+ops.map(([i,l,a])=>`<button onclick="closeLayer();${a}">${icon(i)}${l}</button>`).join('')+'</div>');let p=$('pop'),b=$('n'+k).getBoundingClientRect(),r=p.parentElement.getBoundingClientRect();let top=b.top-r.top-p.offsetHeight-10;if(top<8){p.classList.add('below');top=Math.min(r.height-p.offsetHeight-8,b.bottom-r.top+8)}p.style.top=top+'px'}
 async function copyText(s){try{await navigator.clipboard.writeText(s);tell('已复制')}catch{dialog('请手动复制','<textarea class="field" id="manual" readonly>'+esc(s)+'</textarea>');$('manual').select()}}
-function partial(k){dialog('选取文字','<textarea readonly rows="6" class="field" id="part">'+esc(get(k).text)+'</textarea>',()=>{let a=$('part'),s=a.value.slice(a.selectionStart,a.selectionEnd);if(!s)return tell('请先选中文字');closeLayer();copyText(s)},'复制选区');$('part').select()}
 function edit(k){if(editId===k)return;let run=()=>{let n=get(k);resetInput();editId=k;buffer=[n.text,...n.tags.map(t=>'#'+t)].join(' ').trim();pending=n.pics.slice();if($('input'))$('input').value=buffer;home(k);$('input').focus()};if(buffer||pending.length)confirmBox('放弃当前输入？','当前输入的内容将丢失，是否继续编辑？',run,'继续编辑');else run()}
 function removeNote(k){confirmBox('删除这条笔记？','删除后无法恢复。',()=>{if(k===editId)resetInput();notes().splice(notes().indexOf(get(k)),1);home();tell('已删除')},'删除')}
 function tagEdit(k){let n=get(k);dialog('编辑标签','<input class="field" id="tagInput" placeholder="用空格分隔" value="'+esc(n.tags.join(' '))+'"><div class="wrap">'+tags().map((t,i)=>`<button class="chip" onclick="addTag(${i})">#${esc(t)}</button>`).join('')+'</div>',()=>{n.tags=[...new Set($('tagInput').value.split(/[\s,#，]+/).filter(Boolean))];changed(n);home(k)},'保存')}
