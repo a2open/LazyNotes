@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /// 时间线页面配色 token，随系统浅深色自动解析，与 Android 及原型 LazyNotes.html 保持一致。
-struct TimelinePalette: Sendable {
+struct TimelineColors: Sendable {
     let background: Color
     let bar: Color
     let surface: Color
@@ -19,7 +19,7 @@ struct TimelinePalette: Sendable {
     let menuInk: Color
     let danger: Color
 
-    static let standard = TimelinePalette(
+    static let standard = TimelineColors(
         background: .dynamic(light: 0xEDEDED, dark: 0x111111),
         bar: .dynamic(light: 0xF7F7F7, dark: 0x1C1C1C),
         surface: .dynamic(light: 0xFFFFFF, dark: 0x232323),
@@ -43,7 +43,7 @@ struct TimelinePalette: Sendable {
 
 extension EnvironmentValues {
     /// 默认注入自适应浅深色的时间线配色，便于组件与 `#Preview` 免透传使用。
-    @Entry var timelinePalette: TimelinePalette = .standard
+    @Entry var timelineColors: TimelineColors = .standard
 }
 
 private extension Color {

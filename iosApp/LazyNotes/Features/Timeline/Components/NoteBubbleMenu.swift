@@ -1,21 +1,29 @@
 import SwiftUI
 import LazyNotesShared
 
-/// 长按气泡后弹出的深灰悬浮菜单（复制 / 编辑 / 删除），按真实测量尺寸锚定定位。
+/// 长按气泡后弹出的深灰悬浮菜单（失败时将编辑替换为重试），按真实测量尺寸锚定定位。
 struct NoteBubbleMenu: View {
     let anchorFrame: CGRect
     let onCopy: () -> Void
-    let onEdit: () -> Void
+    var failed = false
+    var canWrite = true
+    let onEditOrRetry: () -> Void
     let onDelete: () -> Void
 
-    @Environment(\.timelinePalette) private var palette
+    @Environment(\.timelineColors) private var palette
 
     var body: some View {
         AnchoredMenuLayout(anchorFrame: anchorFrame) {
             HStack(spacing: 2) {
                 menuButton("复制", systemImage: "doc.on.doc", action: onCopy)
-                menuButton("编辑", systemImage: "pencil", action: onEdit)
-                menuButton("删除", systemImage: "trash", action: onDelete)
+                if canWrite {
+                    menuButton(
+                        failed ? "重试" : "编辑",
+                        systemImage: failed ? "arrow.clockwise" : "square.and.pencil",
+                        action: onEditOrRetry
+                    )
+                    menuButton("删除", systemImage: "trash", action: onDelete)
+                }
             }
             .padding(.horizontal, 6)
             .padding(.vertical, 6)
@@ -31,7 +39,9 @@ struct NoteBubbleMenu: View {
         Button(action: action) {
             VStack(spacing: 4) {
                 Image(systemName: systemImage)
-                    .font(.system(size: 15, weight: .regular))
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 17, height: 17)
                 Text(title)
                     .font(.system(size: 12))
             }
@@ -78,45 +88,58 @@ private struct AnchoredMenuLayout: Layout {
     }
 }
 
-#Preview("气泡与悬浮菜单 · 浅色") {
-    let row = timeline.TimelinePreviewFixtures.shared.populated().rows[1]
-    ZStack {
-        TimelinePalette.standard.background.ignoresSafeArea()
-        NoteRowView(row: row, isEditing: false) { _ in }
+@MainActor
+private func menuPreview(failed: Bool = false, canWrite: Bool = true) -> some View {
+    let fixtures = timeline.TimelinePreviewFixtures.shared
+    let row = failed ? fixtures.savingAndFailed().rows[0] : fixtures.populated().rows[1]
+    return ZStack {
+        TimelineColors.standard.background.ignoresSafeArea()
+        NoteRowItem(row: row, isEditing: false, onRetrySave: canWrite ? { _ in } : nil) { _ in }
             .padding(.horizontal, 13)
-        NoteBubbleMenu(
-            anchorFrame: CGRect(x: 110, y: 390, width: 230, height: 42),
-            onCopy: {},
-            onEdit: {},
-            onDelete: {}
-        )
     }
-    .preferredColorScheme(.light)
+    .overlayPreferenceValue(NoteBubbleAnchorKey.self) { anchors in
+        if let anchor = anchors[row.id] {
+            GeometryReader { proxy in
+                NoteBubbleMenu(
+                    anchorFrame: proxy[anchor],
+                    onCopy: {},
+                    failed: failed,
+                    canWrite: canWrite,
+                    onEditOrRetry: {},
+                    onDelete: {}
+                )
+            }
+        }
+    }
+}
+
+#Preview("气泡与悬浮菜单 · 浅色") {
+    menuPreview().preferredColorScheme(.light)
 }
 
 #Preview("气泡与悬浮菜单 · 深色") {
-    let row = timeline.TimelinePreviewFixtures.shared.populated().rows[1]
-    ZStack {
-        TimelinePalette.standard.background.ignoresSafeArea()
-        NoteRowView(row: row, isEditing: false) { _ in }
-            .padding(.horizontal, 13)
-        NoteBubbleMenu(
-            anchorFrame: CGRect(x: 110, y: 390, width: 230, height: 42),
-            onCopy: {},
-            onEdit: {},
-            onDelete: {}
-        )
-    }
-    .preferredColorScheme(.dark)
+    menuPreview().preferredColorScheme(.dark)
+}
+
+#Preview("失败菜单 · 浅色") {
+    menuPreview(failed: true).preferredColorScheme(.light)
+}
+
+#Preview("失败菜单 · 深色") {
+    menuPreview(failed: true).preferredColorScheme(.dark)
+}
+
+#Preview("读取异常 · 仅复制") {
+    menuPreview(failed: true, canWrite: false)
 }
 
 #Preview("顶部空间不足自动下翻") {
     ZStack {
-        TimelinePalette.standard.background.ignoresSafeArea()
+        TimelineColors.standard.background.ignoresSafeArea()
         NoteBubbleMenu(
             anchorFrame: CGRect(x: 240, y: 20, width: 140, height: 42),
             onCopy: {},
-            onEdit: {},
+            onEditOrRetry: {},
             onDelete: {}
         )
     }

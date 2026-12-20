@@ -2,14 +2,14 @@ import SwiftUI
 import UIKit
 import LazyNotesShared
 
-/// 纯展示时间线视图：不依赖 [TimelineModel] 或数据库，便于 SwiftUI `#Preview` 直接注入虚构状态。
-struct TimelineContentView: View {
+/// 纯展示时间线视图：不依赖 [TimelineViewModel] 或数据库，便于 SwiftUI `#Preview` 直接注入虚构状态。
+struct TimelineScreen: View {
     let state: timeline.TimelineState
     let rows: [timeline.NoteRow]
     let draft: TimelineDraft
     let actions: TimelineActions
 
-    @Environment(\.timelinePalette) private var palette
+    @Environment(\.timelineColors) private var palette
     @FocusState private var composerFocused: Bool
 
     @State private var menuTargetId: String?
@@ -17,18 +17,18 @@ struct TimelineContentView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            topBar(title: state.title)
+            timelineTopBar(title: state.title)
                 .onTapGesture { dismissMenu() }
 
             if state.error == .ReadFailed && !rows.isEmpty {
                 readErrorBanner
             }
 
-            contentArea
+            timelineContent
                 .toast($toast)
 
-            ComposerView(
-                state: ComposerState(
+            TimelineComposer(
+                state: TimelineComposerState(
                     isEditing: state.editingId != nil,
                     canWrite: state.canWrite,
                     isInputFrozen: state.writing || state.confirmation != nil,
@@ -52,7 +52,7 @@ struct TimelineContentView: View {
             }
         }
         .modifier(
-            TimelineConfirmationModifier(
+            TimelineConfirmationDialogModifier(
                 confirmation: state.confirmation,
                 onConfirm: actions.onConfirm,
                 onDismiss: actions.onDismiss
@@ -66,7 +66,7 @@ struct TimelineContentView: View {
         }
     }
 
-    private func topBar(title: String) -> some View {
+    private func timelineTopBar(title: String) -> some View {
         VStack(spacing: 0) {
             Text(title)
                 .font(.system(size: 17, weight: .semibold))
@@ -96,7 +96,7 @@ struct TimelineContentView: View {
         }
     }
 
-    private var contentArea: some View {
+    private var timelineContent: some View {
         timelineBody
             .contentShape(Rectangle())
             .onTapGesture {
@@ -106,7 +106,7 @@ struct TimelineContentView: View {
             .overlayPreferenceValue(NoteBubbleAnchorKey.self) { anchors in
                 if let targetId = menuTargetId,
                    let anchor = anchors[targetId],
-                   let row = rows.first(where: { $0.id == targetId }) {
+                   let row = rows.first(where: { $0.id == targetId }), row.canShowMenu {
                     GeometryReader { proxy in
                         NoteBubbleMenu(
                             anchorFrame: proxy[anchor],
@@ -115,9 +115,15 @@ struct TimelineContentView: View {
                                 dismissMenu()
                                 toast = ToastMessage(message: "已复制")
                             },
-                            onEdit: {
+                            failed: row.saveStatus == .Failed,
+                            canWrite: state.canWrite,
+                            onEditOrRetry: {
                                 dismissMenu()
-                                actions.onRequestEdit(row.id)
+                                if row.saveStatus == .Failed {
+                                    actions.onRetrySave(row.id)
+                                } else {
+                                    actions.onRequestEdit(row.id)
+                                }
                             },
                             onDelete: {
                                 dismissMenu()
@@ -146,14 +152,14 @@ struct TimelineContentView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if state.isEmpty {
-            emptyState
+            emptyTimelineState
         } else {
-            TimelineListView(
+            TimelineList(
                 rows: rows,
                 editingId: state.editingId,
                 scrollTargetId: state.scrollTargetId,
+                onRetrySave: state.canWrite ? actions.onRetrySave : nil,
                 onLongPress: { id in
-                    guard state.canWrite else { return }
                     menuTargetId = id
                 },
                 onScroll: dismissMenu,
@@ -162,7 +168,7 @@ struct TimelineContentView: View {
         }
     }
 
-    private var emptyState: some View {
+    private var emptyTimelineState: some View {
         VStack(spacing: 0) {
             Image(systemName: "text.bubble")
                 .font(.system(size: 40, weight: .light))
@@ -188,7 +194,7 @@ struct TimelineContentView: View {
 private func previewHost(_ state: timeline.TimelineState, draftText: String? = nil) -> some View {
     let rows = state.rows
     let text = draftText ?? rows.first { $0.id == state.editingId }?.body ?? ""
-    return TimelineContentView(state: state, rows: rows, draft: TimelineDraft(text), actions: TimelineActions())
+    return TimelineScreen(state: state, rows: rows, draft: TimelineDraft(text), actions: TimelineActions())
 }
 
 #Preview("空态 · 浅色") {

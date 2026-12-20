@@ -17,7 +17,7 @@ final class TimelineDraft {
 /// 页面销毁时取消收集任务并关闭 Store，不持久化任何输入草稿。
 @MainActor
 @Observable
-final class TimelineModel {
+final class TimelineViewModel {
     let draft: TimelineDraft
     private let store: timeline.TimelineStore
     @ObservationIgnored private var observeTask: Task<Void, Never>?
@@ -74,6 +74,8 @@ final class TimelineModel {
         observeTask = nil
     }
 
+    /// 重试指定气泡，不读取或覆盖输入区。
+    func retrySave(id: String) { store.retrySave(id: id) }
     func submit() { store.submit(text: draft.text) }
     func requestEdit(id: String) { store.requestEdit(id: id, hasDraft: !draft.text.isEmpty) }
     func cancelEdit() { store.cancelEdit() }

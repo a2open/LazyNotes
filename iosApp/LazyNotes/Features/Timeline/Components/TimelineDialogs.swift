@@ -2,7 +2,7 @@ import SwiftUI
 import LazyNotesShared
 
 /// 删除和放弃草稿共用确认框，确认状态由共享层维护。
-struct TimelineConfirmationModifier: ViewModifier {
+struct TimelineConfirmationDialogModifier: ViewModifier {
     let confirmation: timeline.Confirmation?
     let onConfirm: () -> Void
     let onDismiss: () -> Void
@@ -55,10 +55,10 @@ private struct ConfirmationDialogContent {
 }
 
 #Preview("删除确认 · 浅色") {
-    TimelinePalette.standard.background
+    TimelineColors.standard.background
         .ignoresSafeArea()
         .modifier(
-            TimelineConfirmationModifier(
+            TimelineConfirmationDialogModifier(
                 confirmation: timeline.TimelinePreviewFixtures.shared.deleteConfirmation().confirmation,
                 onConfirm: {},
                 onDismiss: {}
@@ -68,10 +68,10 @@ private struct ConfirmationDialogContent {
 }
 
 #Preview("放弃草稿 · 深色") {
-    TimelinePalette.standard.background
+    TimelineColors.standard.background
         .ignoresSafeArea()
         .modifier(
-            TimelineConfirmationModifier(
+            TimelineConfirmationDialogModifier(
                 confirmation: timeline.TimelinePreviewFixtures.shared.discardConfirmation().confirmation,
                 onConfirm: {},
                 onDismiss: {}

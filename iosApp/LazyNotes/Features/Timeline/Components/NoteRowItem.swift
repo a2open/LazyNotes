@@ -11,12 +11,13 @@ struct NoteBubbleAnchorKey: PreferenceKey {
 }
 
 /// 单条时间线记录视图（含可选居中时间头、右侧绿色气泡与默认方形圆角头像）。
-struct NoteRowView: View {
+struct NoteRowItem: View {
     let row: timeline.NoteRow
     let isEditing: Bool
+    let onRetrySave: ((String) -> Void)?
     let onLongPress: (String) -> Void
 
-    @Environment(\.timelinePalette) private var palette
+    @Environment(\.timelineColors) private var palette
 
     var body: some View {
         VStack(spacing: 0) {
@@ -29,8 +30,13 @@ struct NoteRowView: View {
                     .padding(.bottom, 8)
             }
             HStack(alignment: .top, spacing: 11) {
-                Spacer(minLength: 48)
-                bubbleView
+                Spacer(minLength: 0)
+                // 保留同样的左侧空间，状态改变时长正文不会重新换行。
+                HStack(alignment: .top, spacing: 4) {
+                    saveIndicator
+                    bubbleView
+                }
+                .frame(maxWidth: 338, alignment: .trailing)
                 defaultAvatar
             }
             .padding(.vertical, 7)
@@ -67,14 +73,38 @@ struct NoteRowView: View {
             // 通过 Anchor 向上暴露气泡真实边界，避免硬编码坐标空间名。
             .anchorPreference(key: NoteBubbleAnchorKey.self, value: .bounds) { [row.id: $0] }
             .onLongPressGesture(minimumDuration: 0.45) {
-                onLongPress(row.id)
+                if row.canShowMenu { onLongPress(row.id) }
             }
-            .frame(maxWidth: 290, alignment: .trailing)
             .accessibilityLabel("笔记气泡")
             .accessibilityValue(row.body)
-            .accessibilityAction(named: "更多操作") {
-                onLongPress(row.id)
+            .accessibilityActions {
+                if row.canShowMenu {
+                    Button("更多操作") { onLongPress(row.id) }
+                }
             }
+    }
+
+    @ViewBuilder
+    private var saveIndicator: some View {
+        if row.saveStatus == .Failed {
+            Button { onRetrySave?(row.id) } label: {
+                Image(systemName: "arrow.clockwise.circle.fill")
+                    .font(.system(size: 21))
+                    .foregroundStyle(palette.danger)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(onRetrySave == nil)
+            .accessibilityLabel("保存失败，点击重试")
+        } else if row.saveStatus == .Saving {
+            ProgressView()
+                .controlSize(.small)
+                .frame(width: 44, height: 44)
+                .accessibilityLabel("保存中")
+        } else {
+            Color.clear.frame(width: 44, height: 0)
+        }
     }
 
     /// v0.1 统一默认方形圆角头像（无点击跳转）。
@@ -104,24 +134,41 @@ private struct BubbleTail: Shape {
 
 #Preview("普通笔记 · 浅色") {
     let row = timeline.TimelinePreviewFixtures.shared.populated().rows[0]
-    NoteRowView(row: row, isEditing: false) { _ in }
+    NoteRowItem(row: row, isEditing: false, onRetrySave: nil) { _ in }
         .padding()
-        .background(TimelinePalette.standard.background)
+        .background(TimelineColors.standard.background)
         .preferredColorScheme(.light)
 }
 
 #Preview("无时间头 · 浅色") {
     let row = timeline.TimelinePreviewFixtures.shared.populated().rows[1]
-    NoteRowView(row: row, isEditing: false) { _ in }
+    NoteRowItem(row: row, isEditing: false, onRetrySave: nil) { _ in }
         .padding()
-        .background(TimelinePalette.standard.background)
+        .background(TimelineColors.standard.background)
         .preferredColorScheme(.light)
 }
 
 #Preview("编辑中的笔记 · 深色") {
     let row = timeline.TimelinePreviewFixtures.shared.editing().rows[0]
-    NoteRowView(row: row, isEditing: true) { _ in }
+    NoteRowItem(row: row, isEditing: true, onRetrySave: nil) { _ in }
         .padding()
-        .background(TimelinePalette.standard.background)
+        .background(TimelineColors.standard.background)
         .preferredColorScheme(.dark)
+}
+
+#Preview("保存失败 · 浅色") {
+    let row = timeline.TimelinePreviewFixtures.shared.savingAndFailed().rows[0]
+    NoteRowItem(row: row, isEditing: false, onRetrySave: { _ in }) { _ in }
+        .padding()
+        .preferredColorScheme(.light)
+}
+
+#Preview("保存失败与保存中 · 深色") {
+    VStack {
+        ForEach(timeline.TimelinePreviewFixtures.shared.savingAndFailed().rows, id: \.id) { row in
+            NoteRowItem(row: row, isEditing: false, onRetrySave: { _ in }) { _ in }
+        }
+    }
+    .padding()
+    .preferredColorScheme(.dark)
 }

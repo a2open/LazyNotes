@@ -2,10 +2,11 @@ import SwiftUI
 import LazyNotesShared
 
 /// 列表只接收展示与定位所需的数据，复用模型缓存的行。
-struct TimelineListView: View {
+struct TimelineList: View {
     let rows: [timeline.NoteRow]
     let editingId: String?
     let scrollTargetId: String?
+    let onRetrySave: ((String) -> Void)?
     let onLongPress: (String) -> Void
     let onScroll: () -> Void
     let onAcknowledgeScroll: (String) -> Void
@@ -16,9 +17,10 @@ struct TimelineListView: View {
         ScrollView {
             LazyVStack(spacing: 0) {
                 ForEach(rows, id: \.id) { row in
-                    NoteRowView(
+                    NoteRowItem(
                         row: row,
                         isEditing: row.id == editingId,
+                        onRetrySave: onRetrySave,
                         onLongPress: onLongPress
                     )
                 }
@@ -32,7 +34,7 @@ struct TimelineListView: View {
         .onScrollPhaseChange { _, phase in
             if phase.isScrolling { onScroll() }
         }
-        // 等待查询包含目标行，即使一次删除和新增使行数保持不变。
+        // 等待列表包含目标行，即使一次删除和新增使行数保持不变。
         .onChange(of: availableScrollTarget, initial: true) { _, targetId in
             guard let targetId else { return }
             position.scrollTo(id: targetId, anchor: .bottom)
@@ -49,29 +51,31 @@ struct TimelineListView: View {
 
 #Preview("时间线列表 · 浅色") {
     let state = timeline.TimelinePreviewFixtures.shared.populated()
-    TimelineListView(
+    TimelineList(
         rows: state.rows,
         editingId: nil,
         scrollTargetId: nil,
+        onRetrySave: { _ in },
         onLongPress: { _ in },
         onScroll: {},
         onAcknowledgeScroll: { _ in }
     )
-    .background(TimelinePalette.standard.background)
+    .background(TimelineColors.standard.background)
     .preferredColorScheme(.light)
 }
 
 #Preview("定位末条笔记 · 深色") {
     let rows = timeline.TimelinePreviewFixtures.shared.populated().rows
-    TimelineListView(
+    TimelineList(
         rows: rows,
         editingId: nil,
         scrollTargetId: rows.last?.id,
+        onRetrySave: { _ in },
         onLongPress: { _ in },
         onScroll: {},
         onAcknowledgeScroll: { _ in }
     )
     .frame(height: 140)
-    .background(TimelinePalette.standard.background)
+    .background(TimelineColors.standard.background)
     .preferredColorScheme(.dark)
 }

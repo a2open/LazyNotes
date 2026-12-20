@@ -1,10 +1,10 @@
 import SwiftUI
 
 /// 输入栏渲染所需的最小不可变值状态，避免直接接收跨语言引用对象 `TimelineState`。
-struct ComposerState: Equatable {
+struct TimelineComposerState: Equatable {
     let isEditing: Bool
     let canWrite: Bool
-    /// 写入中或确认框展示期间冻结草稿与取消操作，但不禁用输入框以免收起键盘。
+    /// 编辑保存、删除或确认期间冻结草稿与取消操作，新增和重试不冻结。
     let isInputFrozen: Bool
     let isDisabled: Bool
 
@@ -22,14 +22,14 @@ struct ComposerState: Equatable {
 }
 
 /// 底部输入栏：支持多行换行、编辑态提示条与「发送/保存」按钮；不持久化任何输入草稿。
-struct ComposerView: View {
-    let state: ComposerState
+struct TimelineComposer: View {
+    let state: TimelineComposerState
     @Binding var text: String
     let isFocused: FocusState<Bool>.Binding
     let onSubmit: () -> Void
     let onCancelEdit: () -> Void
 
-    @Environment(\.timelinePalette) private var palette
+    @Environment(\.timelineColors) private var palette
 
     var body: some View {
         let hasContent = text.contains { !$0.isWhitespace }
@@ -84,7 +84,7 @@ struct ComposerView: View {
         let textBinding = Binding<String>(
             get: { text },
             set: { newValue in
-                // 写入或确认期间冻结草稿，避免禁用 TextEditor 导致键盘先收起再弹出。
+                // 冻结时拦截绑定写入，避免禁用 TextEditor 导致键盘先收起再弹出。
                 guard !state.isInputFrozen else { return }
                 text = newValue
             }
@@ -128,17 +128,17 @@ struct ComposerView: View {
 
 /// 预览独立持有文本与焦点状态，避免重绘时重置输入。
 private struct ComposerPreview: View {
-    let state: ComposerState
+    let state: TimelineComposerState
     @State private var text: String
     @FocusState private var focused: Bool
 
-    init(state: ComposerState = ComposerState(), initialText: String = "") {
+    init(state: TimelineComposerState = TimelineComposerState(), initialText: String = "") {
         self.state = state
         _text = State(initialValue: initialText)
     }
 
     var body: some View {
-        ComposerView(
+        TimelineComposer(
             state: state,
             text: $text,
             isFocused: $focused,
@@ -160,7 +160,7 @@ private struct ComposerPreview: View {
 
 #Preview("编辑栏 · 浅色") {
     ComposerPreview(
-        state: ComposerState(isEditing: true),
+        state: TimelineComposerState(isEditing: true),
         initialText: "周末去骑车，记得带相机"
     )
     .preferredColorScheme(.light)
@@ -168,7 +168,7 @@ private struct ComposerPreview: View {
 
 #Preview("编辑冻结 · 深色") {
     ComposerPreview(
-        state: ComposerState(isEditing: true, canWrite: false, isInputFrozen: true),
+        state: TimelineComposerState(isEditing: true, canWrite: false, isInputFrozen: true),
         initialText: "正在保存的内容…"
     )
     .preferredColorScheme(.dark)
