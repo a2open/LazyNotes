@@ -32,15 +32,27 @@ internal class TimelineCalendar(
      * 将笔记列表转为带时间分组标签的展示行。
      * 前置条件：[notes] 必须已按 `createdAtMs` 升序排列。
      */
-    fun rows(notes: List<Note>): List<NoteRow> {
+    fun rows(notes: List<Note>, pending: PendingInserts? = null): List<NoteRow> {
         var previous: LocalStamp? = null
         return notes.mapIndexed { index, note ->
             val stamp = local(note.createdAtMs)
-            // 跨日或与上一条间隔超过 5 分钟（300_000ms）时才显示时间标签。
-            val show = previous?.sameDate(stamp) != true ||
-                note.createdAtMs - notes[index - 1].createdAtMs > 300_000L
+            val status = pending?.status(note.id) ?: SaveStatus.Saved
+            val row = row(note, stamp, previous, notes.getOrNull(index - 1)?.createdAtMs, status)
             previous = stamp
-            NoteRow(note.id, note.body, note.createdAtMs, if (show) label(stamp) else null)
+            row
         }
+    }
+
+    // 时间线末尾追加时，仅计算新气泡的分组，不在主线程重新格式化历史记录。
+    fun pendingRow(note: Note, previousMs: Long?): NoteRow =
+        row(note, local(note.createdAtMs), previousMs?.let(local), previousMs, SaveStatus.Pending)
+
+    private fun row(
+        note: Note, stamp: LocalStamp, previous: LocalStamp?, previousMs: Long?, status: SaveStatus,
+    ): NoteRow {
+        // 跨日或与上一条间隔超过 5 分钟时才显示时间标签。
+        val show = previousMs == null || previous?.sameDate(stamp) != true ||
+            note.createdAtMs - previousMs > 300_000L
+        return NoteRow(note.id, note.body, note.createdAtMs, if (show) label(stamp) else null, status)
     }
 }

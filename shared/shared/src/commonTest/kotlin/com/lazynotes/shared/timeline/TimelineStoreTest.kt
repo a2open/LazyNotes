@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.*
@@ -104,13 +105,14 @@ private class Fixture(val scope: TestScope, val repo: FakeNotes = FakeNotes()) {
 }
 
 class TimelineStoreTest {
-    // 大列表提交时仅传最终正文，写入成功只清空一次，时间刷新才重建列表。
-    @Test fun submitKeepsRowsAndClearsOnce() = runTest {
+    // 大列表发送立即追加新气泡，仅清空一次。
+    @Test fun submitAppendsAndClearsOnce() = runTest {
         with(Fixture(this)) {
             show(*Array(10_000) { Note("id-$it", "正文", it.toLong()) })
             val initial = state
             send("A")
-            assertTrue(state.sharesRowsWith(initial))
+            assertEquals(10_001, state.rows.size)
+            assertSame(initial.rows.first(), state.rows.first())
             assertEquals("A", repo.inserts.single().body)
             assertEquals(listOf(""), replacements)
             store.refreshTime()
@@ -167,7 +169,7 @@ class TimelineStoreTest {
             val c = repo.inserts.single()
             failRead()
             send("D")
-            assertEquals(listOf("A", "B"), state.rows.map { it.id })
+            assertEquals(listOf("A", "B", c.id), state.rows.map { it.id })
             assertFalse(state.canWrite)
             show(a, b, c)
             store.retryRead()
@@ -193,11 +195,23 @@ class TimelineStoreTest {
             flush()
             assertEquals(TimelineError.ReadFailed, state.error)
             assertFalse(state.writing)
+            val failed = state.rows.last()
+            assertTrue(failed.canShowMenu)
+            assertEquals("待保存", failed.body)
+            assertEquals(SaveStatus.Failed, failed.saveStatus)
+            assertFalse(state.canWrite)
+            store.retrySave(failed.id)
+            store.requestDelete(failed.id)
+            flush()
+            assertNull(state.confirmation)
+            assertEquals(1, repo.inserts.size)
             show(a)
             store.retryRead()
             flush()
-            assertEquals(TimelineError.WriteFailed, state.error)
-            assertEquals("待保存", draft)
+            assertNull(state.error)
+            assertEquals(SaveStatus.Failed, state.rows.last().saveStatus)
+            assertEquals("待保存", state.rows.last().body)
+            assertEquals("", draft)
             assertEquals(1, repo.inserts.size)
         }
     }
@@ -209,10 +223,11 @@ class TimelineStoreTest {
             val rows = state.rows
             for (value in listOf("", " ", "\n\t")) send(value)
             assertTrue(repo.inserts.isEmpty())
+            assertSame(rows, state.rows)
             val text = "  一\n\t#词  "
             send(text)
             assertEquals(text, repo.inserts.single().body)
-            assertSame(rows, state.rows)
+            assertEquals(text, state.rows.last().body)
             edit(a.id)
             send(" \n")
             assertTrue(repo.edits.isEmpty())
@@ -221,15 +236,16 @@ class TimelineStoreTest {
         }
     }
 
-    // ts03：写入锁定期间忽略重复提交；完成后再次提交需生成新 ID。
+    // ts03：同步清空阻止误触连发，再输入相同内容时允许独立提交。
     @Test fun ts03DoubleSubmit() = runTest {
         with(Fixture(this)) {
             show()
             draft = "相同"
             store.submit(draft)
-            assertTrue(state.writing)
+            assertTrue(state.canWrite)
+            assertEquals("", draft)
             store.submit(draft)
-            assertTrue(replacements.isEmpty())
+            assertEquals(listOf(""), replacements)
             flush()
             assertEquals(1, repo.inserts.size)
             send("相同")
@@ -237,7 +253,7 @@ class TimelineStoreTest {
         }
     }
 
-    // ts04：覆盖“查询先到达”与“写入先完成”两种时序，确保滚动目标在数据就绪前不会被提前消费。
+    // ts04：覆盖“查询先到达”与“写入先完成”两种时序，临时气泡可立即定位，入库不重复定位。
     @Test fun ts04BothOrders() = runTest {
         for (queryFirst in listOf(true, false)) {
             with(Fixture(this)) {
@@ -246,40 +262,34 @@ class TimelineStoreTest {
                 repo.gate = gate
                 send("新笔记")
                 val c = repo.inserts.single()
-                if (queryFirst) {
-                    show(c)
-                    assertEquals("新笔记", draft)
-                    assertNull(state.scrollTargetId)
-                }
-                gate.complete(Unit)
-                flush()
                 assertEquals("", draft)
-                if (!queryFirst) {
-                    assertTrue(state.rows.isEmpty())
-                    store.acknowledgeScroll(c.id)
-                    show(c)
-                }
-                assertEquals(c.id, state.rows.single().id)
                 assertEquals(c.id, state.scrollTargetId)
                 store.acknowledgeScroll(c.id)
-                show(c)
+                draft = "下一条"
+                if (queryFirst) show(c)
+                gate.complete(Unit)
+                flush()
+                assertEquals(SaveStatus.Saved, state.rows.single().saveStatus)
+                if (!queryFirst) show(c)
+                assertEquals("下一条", draft)
+                assertEquals(c.id, state.rows.single().id)
                 assertNull(state.scrollTargetId)
             }
         }
     }
 
-    // ts05：新建、编辑、删除失败时保留草稿/编辑态/错误状态，确认弹窗不重复触发。
+    // ts05：新建失败由气泡重试，编辑、删除失败时保留草稿/编辑态/错误状态，确认弹窗不重复触发。
     @Test fun ts05WriteFailures() = runTest {
         with(Fixture(this)) {
             show(a, b)
             repo.fails = true
             send("保留")
-            assertEquals(TimelineError.WriteFailed, state.error)
-            assertEquals("保留", draft)
-            assertFalse(state.writing)
-            assertEquals(1, repo.inserts.size)
+            assertNull(state.error)
+            assertEquals("", draft)
+            assertEquals(SaveStatus.Failed, state.rows.last().saveStatus)
+            val failed = repo.inserts.single()
             repo.fails = false
-            store.submit(draft)
+            store.retrySave(failed.id)
             flush()
             assertNull(state.error)
             edit("A")
@@ -302,6 +312,92 @@ class TimelineStoreTest {
             delete("B")
             assertNull(state.error)
             assertEquals(2, repo.deletes.size)
+        }
+    }
+
+    // 第一条阻塞时继续发送；查询、跨日刷新和手动重试都不能覆盖新输入。
+    @Test fun independentInsertsAndRetry() = runTest {
+        with(Fixture(this)) {
+            show()
+            val gate = CompletableDeferred<Unit>()
+            repo.gate = gate
+            send("第一条")
+            val first = repo.inserts.single()
+            scope.advanceTimeBy(299)
+            flush()
+            assertEquals(SaveStatus.Pending, state.rows.single().saveStatus)
+            assertFalse(state.rows.single().canShowMenu)
+            scope.advanceTimeBy(1)
+            flush()
+            assertEquals(SaveStatus.Saving, state.rows.single().saveStatus)
+            assertFalse(state.rows.single().canShowMenu)
+            repo.gate = null
+            time += 1000
+            send("第二条")
+            val second = repo.inserts.last()
+            show(second)
+            draft = "第三条"
+            repo.fails = true
+            gate.complete(Unit)
+            flush()
+            time += DAY
+            store.refreshTime()
+            assertEquals(listOf(first.id, second.id), state.rows.map { it.id })
+            assertEquals(SaveStatus.Failed, state.rows.first().saveStatus)
+            assertEquals(second.id, state.scrollTargetId)
+            assertEquals(2, repo.inserts.size)
+            repo.fails = false
+            repeat(2) { store.retrySave(first.id) }
+            flush()
+            show(first, second)
+            assertEquals(listOf(first, second, first), repo.inserts)
+            assertEquals(2, state.rows.size)
+            assertTrue(state.rows.all { it.saveStatus == SaveStatus.Saved })
+            assertEquals("第三条", draft)
+            assertEquals(second.id, state.scrollTargetId)
+        }
+    }
+
+    // 新增成功但查询尚未包含它，删除后的空查询又先于删除回调到达。
+    @Test fun deleteBeforeFirstInsertEmission() = runTest {
+        with(Fixture(this)) {
+            show()
+            send("临时笔记")
+            val id = repo.inserts.single().id
+            val gate = CompletableDeferred<Unit>()
+            repo.gate = gate
+            delete(id)
+            show()
+            gate.complete(Unit)
+            flush()
+            assertEquals(listOf(id), repo.deletes)
+            assertNull(state.error)
+            assertTrue(state.isEmpty)
+            assertNull(state.scrollTargetId)
+        }
+    }
+
+    // 失败项删除仍需确认，不能删除数据库记录或清空编辑草稿。
+    @Test fun discardFailedInsert() = runTest {
+        with(Fixture(this)) {
+            show(a)
+            repo.fails = true
+            send("未入库")
+            val id = repo.inserts.single().id
+            edit(a.id)
+            draft = "正在修改"
+            store.requestDelete(id)
+            store.dismiss()
+            assertEquals(2, state.rows.size)
+            delete(id)
+            store.retrySave(id)
+            flush()
+            assertTrue(repo.deletes.isEmpty())
+            assertEquals(1, repo.inserts.size)
+            assertEquals(a.id, state.rows.single().id)
+            assertEquals(a.id, state.editingId)
+            assertEquals("正在修改", draft)
+            assertNull(state.scrollTargetId)
         }
     }
 
@@ -537,7 +633,7 @@ class TimelineStoreTest {
             store.close()
             gate.complete(Unit)
             flush()
-            assertEquals("写入中", draft)
+            assertEquals("", draft)
             assertNull(seen.single().error)
             assertEquals(0, repo.active)
             sub.cancel()

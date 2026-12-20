@@ -35,6 +35,15 @@ object TimelinePreviewFixtures {
         loading = false,
     )
 
+    /** 慢写入与手动重试的气泡预览。 */
+    fun savingAndFailed(): TimelineState = TimelineState(
+        rows = listOf(
+            NoteRow("failed", "周末骑车去湖边，记得带相机。", 0, "09:10", SaveStatus.Failed),
+            NoteRow("saving", "买咖啡豆", 1000, null, SaveStatus.Saving),
+        ),
+        loading = false,
+    )
+
     /** 正在编辑第一条笔记的状态（T05）。 */
     fun editing(): TimelineState = TimelineState(
         rows = sampleRows(),
