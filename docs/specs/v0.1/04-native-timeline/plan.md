@@ -26,22 +26,22 @@
 
 1. **主题与颜色**（`LazyNotes/Features/Timeline/TimelineTheme.swift`）
    - 定义跟随 `@Environment(\.colorScheme)` 的颜色常量，与 Android 保持一致。
-2. **状态持有层**（`LazyNotes/Features/Timeline/TimelineModel.swift`）
-   - `@MainActor @Observable final class TimelineModel`
+2. **状态持有层**（`LazyNotes/Features/Timeline/TimelineViewModel.swift`）
+   - `@MainActor @Observable final class TimelineViewModel`
    - 持有 `TimelineDraft`，创建 `timeline.IosTimeline.shared.create(replaceDraft:)` 时弱引用草稿对象。
    - `private(set) var state: timeline.TimelineState`（用 `store.state.value` 初始化）
    - `startObserving()`：幂等启动（先取消旧 `Task`），在 `Task { [weak self] in for try await s in store.state.asAsyncSequence() { ... } }` 中更新 `self.state`。
    - `stopObserving()`：取消观察 `Task`。
    - `isolated deinit`：模型释放时在主执行器取消收集任务并关闭 Store。
    - 转发 `submit(text)`、`requestEdit(id, hasDraft)`、`cancelEdit`、`requestDelete`、`confirm`、`dismiss`、`retryRead`、`acknowledgeScroll`、`refreshTime`。
-3. **首页视图组件**（`LazyNotes/Features/Timeline/TimelineView.swift`、`LazyNotes/Features/Timeline/TimelineActions.swift`、`LazyNotes/Features/Timeline/Components/`）
-   - `TimelineView` 持有模型并绑定页面事件。`TimelineContentView` 编排顶栏、加载、重试、空态、列表和输入栏，协调焦点与菜单。
-   - `TimelineListView` 在 `LazyVStack` 上使用 `.scrollTargetLayout()`，由 `ScrollView` 绑定 `ScrollPosition`。查询包含目标 ID 后请求底部对齐，并回执该请求已发出。模型仅在 `sharesRowsWith(previous:)` 为假时重建行缓存。
-   - `NoteRowView` 和 `NoteBubbleMenu` 分别展示笔记与长按菜单。确认框使用 `TimelineConfirmationModifier`，短提示通过 `Core/UI/ToastModifier.swift` 提供的 `.toast($toast)` 挂载。
-   - `ComposerView`：多行 `TextEditor`（动态限高、回车换行、不持久化草稿）、编辑态条（「正在编辑」「取消」）、右侧主按钮（「发送」/「保存」）。
+3. **首页视图组件**（`LazyNotes/Features/Timeline/TimelineRoute.swift`、`LazyNotes/Features/Timeline/TimelineActions.swift`、`LazyNotes/Features/Timeline/Components/`）
+   - `TimelineRoute` 持有模型并绑定页面事件。`TimelineScreen` 编排顶栏、加载、重试、空态、列表和输入栏，协调焦点与菜单。
+   - `TimelineList` 在 `LazyVStack` 上使用 `.scrollTargetLayout()`，由 `ScrollView` 绑定 `ScrollPosition`。查询包含目标 ID 后请求底部对齐，并回执该请求已发出。模型仅在 `sharesRowsWith(previous:)` 为假时重建行缓存。
+   - `NoteRowItem` 和 `NoteBubbleMenu` 分别展示笔记与长按菜单。确认框使用 `TimelineConfirmationDialogModifier`，短提示通过 `Core/UI/ToastModifier.swift` 提供的 `.toast($toast)` 挂载。
+   - `TimelineComposer`：多行 `TextEditor`（动态限高、回车换行、不持久化草稿）、编辑态条（「正在编辑」「取消」）、右侧主按钮（「发送」/「保存」）。
    - 前台与时区刷新：监听 `scenePhase == .active` 和 `NotificationCenter.default.publisher(for: NSSystemTimeZoneDidChange)` 调用 `model.refreshTime()`。
 4. **Xcode 工程与入口**（[LazyNotesApp.swift](../../../../iosApp/LazyNotes/LazyNotesApp.swift)、[project.pbxproj](../../../../iosApp/LazyNotes.xcodeproj/project.pbxproj)）
-   - 默认根视图切换为 `TimelineView()`；保留 `#if DEBUG` 的 `-checkTimelineStore` 启动参数，验证实现位于 `LazyNotes/Debug/TimelineSubscriptionCheck.swift`。
+   - 默认根视图切换为 `TimelineRoute()`；保留 `#if DEBUG` 的 `-checkTimelineStore` 启动参数，验证实现位于 `LazyNotes/Debug/TimelineSubscriptionCheck.swift`。
    - 新增 Swift 源文件同步登记到 `project.pbxproj`（确保 `xcodebuild` 与 Xcode 打开都能直接编译）。
 
 ## 2. 风险与关键细节
@@ -62,6 +62,6 @@
 2. **iOS**：
    - `xcodebuild`（iOS Simulator arm64）构建成功且无 Swift 6 警告。
    - 在 `iPhone 17` 模拟器（iOS 27.0）验证 `-checkTimelineStore` 仍输出 `TS13 Swift Export OK`。
-   - 实际运行 `TimelineView`，逐项验证 T01–T06、深浅色、软键盘、重开持久化与无草稿恢复，并截图检查视觉效果。
+   - 实际运行 `TimelineRoute`，逐项验证 T01–T06、深浅色、软键盘、重开持久化与无草稿恢复，并截图检查视觉效果。
 3. **未变更保护**：
    - `shared/shared/schemas` 保持无改动；如有共享层微调（尽量不需要），复跑 `shared/` 回归测试。

@@ -13,9 +13,9 @@
 
 ## 二、iOS 首页（`iosApp/`）
 
-- [x] **UI05 实现深浅色主题与 TimelineModel（无前置）**　实现 `TimelineTheme.swift`；实现 `@MainActor` `TimelineModel`（`@Observable`），使用 `store.state.value` 与 `Task` + `store.state.asAsyncSequence()` 订阅，幂等启停并在释放时取消 `Task` 及在主线程关闭 `store`（兼容 iOS 18.0）。
-- [x] **UI06 实现时间线视图、输入栏与生命周期刷新（UI05）**　实现 `TimelineView` 与 `ComposerView`（按稳定 `row.id` 标识、居中标题、加载/失败/空态、滚动定位与回执、多行 `TextEditor` 与末尾换行自适应高度、编辑底栏条）；接入 `scenePhase` 与 `NSSystemTimeZoneDidChange` 调用 `refreshTime()`。
-- [x] **UI07 实现长按菜单、全文复制与确认弹窗（UI06）**　实现深灰悬浮菜单（「复制」「编辑」「删除」）、放弃草稿与删除确认 Alert、Toast 错误提示；拆分纯展示 `TimelineContentView` 并补充 `Features/Timeline/` 下的整页与组件 `#Preview`（复用 `TimelinePreviewFixtures`，不打开真实数据库）；登记 `project.pbxproj` 并切换 `LazyNotesApp.swift` 根视图（保留 `-checkTimelineStore`）。
+- [x] **UI05 实现深浅色主题与 TimelineViewModel（无前置）**　实现 `TimelineTheme.swift`；实现 `@MainActor` `TimelineViewModel`（`@Observable`），使用 `store.state.value` 与 `Task` + `store.state.asAsyncSequence()` 订阅，幂等启停并在释放时取消 `Task` 及在主线程关闭 `store`（兼容 iOS 18.0）。
+- [x] **UI06 实现时间线视图、输入栏与生命周期刷新（UI05）**　实现 `TimelineRoute` 与 `TimelineComposer`（按稳定 `row.id` 标识、居中标题、加载/失败/空态、滚动定位与回执、多行 `TextEditor` 与末尾换行自适应高度、编辑底栏条）；接入 `scenePhase` 与 `NSSystemTimeZoneDidChange` 调用 `refreshTime()`。
+- [x] **UI07 实现长按菜单、全文复制与确认弹窗（UI06）**　实现深灰悬浮菜单（「复制」「编辑」「删除」）、放弃草稿与删除确认 Alert、Toast 错误提示；拆分纯展示 `TimelineScreen` 并补充 `Features/Timeline/` 下的整页与组件 `#Preview`（复用 `TimelinePreviewFixtures`，不打开真实数据库）；登记 `project.pbxproj` 并切换 `LazyNotesApp.swift` 根视图（保留 `-checkTimelineStore`）。
 
 ## 三、双端验收与归档
 
@@ -28,6 +28,6 @@
 - 共享层通过本地 Kotlin 编译器和 JUnit 运行 23 项测试，覆盖万条数据下输入复用列表、编辑加载与清空。Room schema 无改动。
 - Android 使用本地缓存依赖与 Compose 编译器检查页面和预览源码。Gradle 受沙箱套接字限制，需重新构建 APK 并渲染预览。
 - iOS 已编译 arm64 KLIB 并生成 Swift 接口。沙箱阻止 Swift 宏插件运行，临时副本使用 SwiftUI.State 类型别名并转换预览声明做 Swift 6 类型检查，仍需 Xcode 完整构建。
-- [ ] 双端快速输入 A → AB → A、拼音选词、中间插入和删除，核对光标及保存结果。取消编辑、保存成功应清空，保存失败应保留内容。
+- [ ] 双端快速输入 A → AB → A、拼音选词、中间插入和删除，核对光标及保存结果。新建立即清空，失败时保留气泡并验证重试不影响下一条输入。取消编辑或编辑成功应清空，编辑失败应保留内容。
 - [ ] Android 发送超过两屏的长笔记，确认行尾可见，后续输入不会再次触发滚动。
 - [ ] iOS 长按后直接拖动应收起菜单并滚动。万条数据连续输入时确认行缓存未重建。
