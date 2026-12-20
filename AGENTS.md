@@ -17,6 +17,13 @@
 - 增量开发时评估现有组件的职责，避免持续向同一个文件或函数追加逻辑。
 - Android 与 iOS 保持相近的功能边界和组件职责，遵循各自平台的原生开发习惯。
 
+## 跨平台命名
+
+- 新增或重命名功能、页面、组件和事件前，先检查另一端的对应实现。职责相同的类型、Compose 函数和文件主名使用相同名称，例如两端都用 `TimelineScreen`、`TimelineComposer` 和 `NoteRowItem`。
+- 同一业务动作使用相同动词和对象，例如 `onRetrySave`。遵循语言的大小写习惯，例如 Compose 的 `TimelineTopBar` 对应 SwiftUI 的 `timelineTopBar`。
+- 按职责确定对应关系。平台专属实现保留原生术语，例如 Android 的 `TimelineConfirmationDialog` 对应 SwiftUI 的 `TimelineConfirmationDialogModifier`。无需为对齐名称额外创建组件。
+- 重命名时同步更新调用点、工程引用、预览、测试和相关文档。
+
 ## 代码注释
 
 注释统一使用中文，以方便代码审核快速理解意图为准：
