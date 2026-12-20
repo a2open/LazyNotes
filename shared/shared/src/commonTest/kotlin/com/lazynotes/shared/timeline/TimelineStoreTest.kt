@@ -71,14 +71,16 @@ private fun calendar(now: Long, offset: Long = 0): TimelineCalendar {
     }
 }
 
-private class Fixture(val scope: TestScope) {
-    val repo = FakeNotes()
+private class Fixture(val scope: TestScope, val repo: FakeNotes = FakeNotes()) {
     var time = 600_000L
     var offset = 0L
     private var next = 0
-    fun create() = TimelineStore(scope.backgroundScope, { repo }, { calendar(it, offset) },
-        { time }, { "id${++next}" })
-    val store = create()
+    // 模拟页面持有的原生草稿，记录 Store 主动发出的替换，包含相同正文的重载。
+    var draft = ""
+    val replacements = mutableListOf<String>()
+    val store = TimelineStore(scope.backgroundScope, { repo }, { calendar(it, offset) },
+        { draft = it; replacements += it }, { time }, { "id${++next}" })
+    fun edit(id: String) = store.requestEdit(id, hasDraft = draft.isNotEmpty())
     val state get() = store.snapshot
     fun flush() = scope.runCurrent()
     fun show(vararg notes: Note) {
@@ -90,8 +92,8 @@ private class Fixture(val scope: TestScope) {
         flush()
     }
     fun send(text: String) {
-        store.changeInput(text)
-        store.submit()
+        draft = text
+        store.submit(draft)
         flush()
     }
     fun delete(id: String) {
@@ -102,6 +104,42 @@ private class Fixture(val scope: TestScope) {
 }
 
 class TimelineStoreTest {
+    // 大列表提交时仅传最终正文，写入成功只清空一次，时间刷新才重建列表。
+    @Test fun submitKeepsRowsAndClearsOnce() = runTest {
+        with(Fixture(this)) {
+            show(*Array(10_000) { Note("id-$it", "正文", it.toLong()) })
+            val initial = state
+            send("A")
+            assertTrue(state.sharesRowsWith(initial))
+            assertEquals("A", repo.inserts.single().body)
+            assertEquals(listOf(""), replacements)
+            store.refreshTime()
+            assertFalse(state.sharesRowsWith(initial))
+        }
+    }
+
+    // 只有主动重选和取消编辑重置控件，查询刷新、写入失败和删除其他行保留光标。
+    @Test fun editorResetTracksExplicitReplacements() = runTest {
+        with(Fixture(this)) {
+            show(a, b)
+            edit(a.id)
+            draft = "正在修改"
+            show(a, b)
+            repo.fails = true
+            store.submit(draft)
+            flush()
+            assertEquals(listOf(a.body), replacements)
+            repo.fails = false
+            delete(b.id)
+            assertEquals(listOf(a.body), replacements)
+            edit(a.id)
+            assertEquals(listOf(a.body, a.body), replacements)
+            assertEquals(a.body, draft)
+            store.cancelEdit()
+            assertEquals(listOf(a.body, a.body, ""), replacements)
+        }
+    }
+
     // ts01：初始加载、读取失败与重试恢复；恢复后应保持单一活跃订阅。
     @Test fun ts01ReadAndRetry() = runTest {
         with(Fixture(this)) {
@@ -130,15 +168,15 @@ class TimelineStoreTest {
             failRead()
             send("D")
             assertEquals(listOf("A", "B"), state.rows.map { it.id })
-            assertFalse(state.canSubmit)
+            assertFalse(state.canWrite)
             show(a, b, c)
             store.retryRead()
             flush()
-            assertEquals(3, state.rowCount)
-            assertEquals("D", state.input)
+            assertEquals(3, state.rows.size)
+            assertEquals("D", draft)
             assertEquals(c.id, state.scrollTargetId)
             assertEquals(1, repo.inserts.size)
-            assertTrue(state.canSubmit)
+            assertTrue(state.canWrite)
         }
     }
 
@@ -159,7 +197,7 @@ class TimelineStoreTest {
             store.retryRead()
             flush()
             assertEquals(TimelineError.WriteFailed, state.error)
-            assertEquals("待保存", state.input)
+            assertEquals("待保存", draft)
             assertEquals(1, repo.inserts.size)
         }
     }
@@ -175,7 +213,7 @@ class TimelineStoreTest {
             send(text)
             assertEquals(text, repo.inserts.single().body)
             assertSame(rows, state.rows)
-            store.requestEdit(a.id)
+            edit(a.id)
             send(" \n")
             assertTrue(repo.edits.isEmpty())
             send(text)
@@ -183,15 +221,15 @@ class TimelineStoreTest {
         }
     }
 
-    // ts03：写入锁定期间忽略重复提交与输入变更；完成后再次提交需生成新 ID。
+    // ts03：写入锁定期间忽略重复提交；完成后再次提交需生成新 ID。
     @Test fun ts03DoubleSubmit() = runTest {
         with(Fixture(this)) {
             show()
-            store.changeInput("相同")
-            store.submit()
+            draft = "相同"
+            store.submit(draft)
             assertTrue(state.writing)
-            store.submit()
-            store.changeInput("忽略")
+            store.submit(draft)
+            assertTrue(replacements.isEmpty())
             flush()
             assertEquals(1, repo.inserts.size)
             send("相同")
@@ -210,12 +248,12 @@ class TimelineStoreTest {
                 val c = repo.inserts.single()
                 if (queryFirst) {
                     show(c)
-                    assertEquals("新笔记", state.input)
+                    assertEquals("新笔记", draft)
                     assertNull(state.scrollTargetId)
                 }
                 gate.complete(Unit)
                 flush()
-                assertEquals("", state.input)
+                assertEquals("", draft)
                 if (!queryFirst) {
                     assertTrue(state.rows.isEmpty())
                     store.acknowledgeScroll(c.id)
@@ -237,21 +275,21 @@ class TimelineStoreTest {
             repo.fails = true
             send("保留")
             assertEquals(TimelineError.WriteFailed, state.error)
-            assertEquals("保留", state.input)
+            assertEquals("保留", draft)
             assertFalse(state.writing)
             assertEquals(1, repo.inserts.size)
             repo.fails = false
-            store.submit()
+            store.submit(draft)
             flush()
             assertNull(state.error)
-            store.requestEdit("A")
+            edit("A")
             repo.fails = true
             send("修改")
             assertEquals("A", state.editingId)
-            assertEquals("修改", state.input)
+            assertEquals("修改", draft)
             assertEquals(1, repo.edits.size)
             repo.fails = false
-            store.submit()
+            store.submit(draft)
             flush()
             assertNull(state.editingId)
             repo.fails = true
@@ -271,16 +309,43 @@ class TimelineStoreTest {
     @Test fun ts06Discard() = runTest {
         with(Fixture(this)) {
             show(a)
-            store.changeInput("X")
-            store.requestEdit("A")
+            draft = "X"
+            edit("A")
             assertEquals(ConfirmationKind.DiscardInput, state.confirmation?.kind)
             store.dismiss()
-            assertEquals("X", state.input)
-            store.requestEdit("A")
+            assertEquals("X", draft)
+            edit("A")
             store.confirm()
-            assertEquals(a.body, state.input)
+            assertEquals(a.body, draft)
             store.cancelEdit()
-            assertEquals("", state.input)
+            assertEquals("", draft)
+        }
+    }
+
+    // 纯空白不能提交，但切换编辑仍需征得丢弃确认。
+    @Test fun whitespaceDraftNeedsConfirmation() = runTest {
+        with(Fixture(this)) {
+            show(a)
+            send("  \n")
+            edit(a.id)
+            assertEquals(ConfirmationKind.DiscardInput, state.confirmation?.kind)
+            store.dismiss()
+            assertEquals("  \n", draft)
+            assertTrue(replacements.isEmpty())
+        }
+    }
+
+    // 已关闭页面不再接收同步的重载或清空回调。
+    @Test fun closedStoreDoesNotReplaceDraft() = runTest {
+        with(Fixture(this)) {
+            show(a)
+            edit(a.id)
+            draft = "未保存"
+            store.close()
+            edit(a.id)
+            store.cancelEdit()
+            assertEquals(listOf(a.body), replacements)
+            assertEquals("未保存", draft)
         }
     }
 
@@ -289,19 +354,19 @@ class TimelineStoreTest {
         with(Fixture(this)) {
             show(a, b)
             store.acknowledgeScroll("B")
-            store.requestEdit("A")
-            store.changeInput("周日")
+            edit("A")
+            draft = "周日"
             show(a, b)
-            assertEquals("周日", state.input)
-            store.requestEdit("A")
-            assertEquals("周六", state.input)
+            assertEquals("周日", draft)
+            edit("A")
+            assertEquals("周六", draft)
             assertNull(state.confirmation)
             assertTrue(repo.edits.isEmpty())
             send("更新")
             assertEquals("A", repo.edits.single().id)
             show(a.copy(body = "更新", updatedAtMs = time), b)
-            assertEquals(0L, state.rowAt(0).createdAtMs)
-            assertEquals("A", state.rowAt(0).id)
+            assertEquals(0L, state.rows[0].createdAtMs)
+            assertEquals("A", state.rows[0].id)
             assertNull(state.scrollTargetId)
         }
     }
@@ -310,19 +375,19 @@ class TimelineStoreTest {
     @Test fun ts08Delete() = runTest {
         with(Fixture(this)) {
             show(a, b)
-            store.requestEdit("A")
-            store.changeInput("未保存")
+            edit("A")
+            draft = "未保存"
             store.requestDelete("B")
             store.dismiss()
             assertTrue(repo.deletes.isEmpty())
             delete("B")
             show(a)
-            assertEquals("未保存", state.input)
+            assertEquals("未保存", draft)
             delete("A")
             show()
             assertTrue(state.isEmpty)
             assertNull(state.editingId)
-            assertEquals("", state.input)
+            assertEquals("", draft)
         }
     }
 
@@ -330,34 +395,34 @@ class TimelineStoreTest {
     @Test fun ts09MissingAndOwnDelete() = runTest {
         with(Fixture(this)) {
             show(a, b)
-            store.requestEdit("A")
-            store.changeInput("待提交")
+            edit("A")
+            draft = "待提交"
             show(b)
             assertNull(state.error)
-            assertTrue(state.canSubmit)
+            assertTrue(state.canWrite)
             repo.found = false
-            store.submit()
+            store.submit(draft)
             flush()
             assertEquals(TimelineError.MissingNote, state.error)
-            assertEquals("", state.input)
+            assertEquals("", draft)
             assertNull(state.editingId)
             assertTrue(repo.inserts.isEmpty())
             // 放弃草稿弹窗确认时目标已消失，应保留原草稿并报 MissingNote。
-            store.changeInput("X")
-            store.requestEdit("B")
+            draft = "X"
+            edit("B")
             show()
             store.confirm()
-            assertEquals("X", state.input)
+            assertEquals("X", draft)
             assertEquals(TimelineError.MissingNote, state.error)
             // 删除其他笔记返回 MissingNote 时，不能清空当前正在编辑的草稿。
             show(a, b)
-            store.requestEdit("A")
+            edit("A")
             store.confirm()
-            store.changeInput("保留")
+            draft = "保留"
             delete("B")
             assertEquals(TimelineError.MissingNote, state.error)
             assertEquals("A", state.editingId)
-            assertEquals("保留", state.input)
+            assertEquals("保留", draft)
             // 主动删除当前编辑项且先到查询已移除 A 时，不误报 MissingNote。
             repo.found = true
             val gate = CompletableDeferred<Unit>()
@@ -368,7 +433,7 @@ class TimelineStoreTest {
             gate.complete(Unit)
             flush()
             assertNull(state.editingId)
-            assertEquals("", state.input)
+            assertEquals("", draft)
             assertNull(state.error)
         }
     }
@@ -386,15 +451,15 @@ class TimelineStoreTest {
         with(Fixture(this)) {
             val notes = listOf(600, 604, 608).map { Note("$it", "内容", it * 60000L) }
             show(*notes.toTypedArray())
-            assertNull(state.rowAt(2).timeLabel)
+            assertNull(state.rows[2].timeLabel)
             show(notes.first(), notes.last())
-            assertEquals("10:08", state.rowAt(1).timeLabel)
+            assertEquals("10:08", state.rows[1].timeLabel)
             time = DAY
             store.refreshTime()
-            assertEquals("昨天 10:08", state.rowAt(1).timeLabel)
+            assertEquals("昨天 10:08", state.rows[1].timeLabel)
             offset = 3600000L
             store.refreshTime()
-            assertEquals("昨天 11:08", state.rowAt(1).timeLabel)
+            assertEquals("昨天 11:08", state.rows[1].timeLabel)
             assertEquals("2025年12月31日 23:59", calendar(DAY).rows(listOf(Note("x","x",-60000))).single().timeLabel)
         }
     }
@@ -403,12 +468,12 @@ class TimelineStoreTest {
     @Test fun ts11MidnightWithoutNewRows() = runTest {
         with(Fixture(this)) {
             show(a)
-            assertEquals("00:00", state.rowAt(0).timeLabel)
+            assertEquals("00:00", state.rows[0].timeLabel)
             val remaining = DAY - time
             time = DAY
             testScheduler.advanceTimeBy(remaining)
             flush()
-            assertEquals("昨天 00:00", state.rowAt(0).timeLabel)
+            assertEquals("昨天 00:00", state.rows[0].timeLabel)
         }
     }
 
@@ -437,20 +502,20 @@ class TimelineStoreTest {
             show(a)
             val seen = mutableListOf<String>()
             val one = scope.backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) {
-                store.state.collect { seen += it.input }
+                store.state.collect { seen += it.confirmation?.id.orEmpty() }
             }
             assertEquals(listOf(""), seen)
             one.cancel()
             one.cancel()
-            store.changeInput("新值")
+            store.requestDelete("新值")
             flush()
             assertEquals(1, seen.size)
             val two = scope.backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) {
-                store.state.collect { seen += it.input }
+                store.state.collect { seen += it.confirmation?.id.orEmpty() }
             }
             assertEquals("新值", seen.last())
             store.close()
-            store.changeInput("已关闭")
+            store.dismiss()
             flush()
             assertEquals(2, seen.size)
             assertEquals(0, repo.active)
@@ -472,6 +537,7 @@ class TimelineStoreTest {
             store.close()
             gate.complete(Unit)
             flush()
+            assertEquals("写入中", draft)
             assertNull(seen.single().error)
             assertEquals(0, repo.active)
             sub.cancel()
@@ -483,17 +549,18 @@ class TimelineStoreTest {
         for (editing in listOf(true, false)) {
             with(Fixture(this)) {
                 show(a, b)
-                if (editing) store.requestEdit("A")
-                store.changeInput("未保存")
+                if (editing) edit("A")
+                draft = "未保存"
                 store.requestDelete("B")
                 store.close()
-                val fresh = create()
+                val fresh = Fixture(scope, repo)
                 flush()
-                assertEquals(2, fresh.snapshot.rowCount)
-                assertEquals("", fresh.snapshot.input)
-                assertNull(fresh.snapshot.confirmation)
-                assertNull(fresh.snapshot.editingId)
-                fresh.close()
+                assertEquals(2, fresh.state.rows.size)
+                assertEquals("", fresh.draft)
+                assertTrue(fresh.replacements.isEmpty())
+                assertNull(fresh.state.confirmation)
+                assertNull(fresh.state.editingId)
+                fresh.store.close()
             }
         }
     }

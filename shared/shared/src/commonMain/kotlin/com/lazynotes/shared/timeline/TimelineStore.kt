@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * 时间线页面状态机，每个页面独占一个 Store。
@@ -25,6 +26,8 @@ class TimelineStore internal constructor(
     parent: CoroutineScope,
     private val repository: suspend () -> NoteRepository,
     private val calendarAt: (Long) -> TimelineCalendar,
+    /** 主线程同步替换原生草稿，普通输入无需回传。 */
+    private val replaceDraft: (String) -> Unit,
     private val now: () -> Long = { Clock.System.now().toEpochMilliseconds() },
     private val newId: () -> String = { Uuid.random().toString() },
 ) {
@@ -57,8 +60,11 @@ class TimelineStore internal constructor(
     /** 终止所有监听、写入与午夜定时任务；关闭后不可复用。不会结束 [state]，外部订阅需自行取消。 */
     fun close() = lifetime.cancel()
 
-    private fun publish(next: TimelineState) {
-        if (lifetime.isActive) mutable.value = next
+    private fun publish(next: TimelineState, newDraft: String? = null) {
+        if (!lifetime.isActive) return
+        // 重选同一条笔记时快照可能相等，直接通知输入框，避免依赖 StateFlow 再次发射。
+        if (newDraft != null) replaceDraft(newDraft)
+        mutable.value = next
     }
 
     private fun observe() {
@@ -98,17 +104,12 @@ class TimelineStore internal constructor(
         ))
     }
 
-    /** 更新输入框草稿；写入中或存在待确认弹窗时忽略变更。 */
-    fun changeInput(text: String) {
-        if (!snapshot.writing && snapshot.confirmation == null) publish(snapshot.copy(input = text))
-    }
-
-    /** 请求进入指定笔记的编辑态；若输入框已有其他草稿，先弹出放弃确认。 */
-    fun requestEdit(id: String) {
+    /** 切换编辑前按 [hasDraft] 判断是否确认丢弃，纯空白也算已有草稿。 */
+    fun requestEdit(id: String, hasDraft: Boolean) {
         val old = snapshot
         if (!old.canWrite) return
         // 点击当前正在编辑的笔记时直接重载原文，无需再次弹出放弃确认。
-        if (old.editingId != id && old.input.isNotEmpty()) {
+        if (old.editingId != id && hasDraft) {
             publish(old.copy(confirmation = Confirmation(ConfirmationKind.DiscardInput, id)))
         } else loadEditor(id)
     }
@@ -119,15 +120,14 @@ class TimelineStore internal constructor(
             publish(snapshot.copy(confirmation = null, actionError = TimelineError.MissingNote))
             return
         }
-        publish(snapshot.copy(editingId = id, input = note.body, confirmation = null,
-            actionError = null))
+        publish(snapshot.copy(editingId = id, confirmation = null, actionError = null), newDraft = note.body)
     }
 
     /** 退出编辑模式并清空输入与关联错误；与仅关闭弹窗的 [dismiss] 不同。 */
     fun cancelEdit() {
         val old = snapshot
         if (old.editingId == null || old.writing || old.confirmation != null) return
-        publish(old.copy(input = "", editingId = null, actionError = null))
+        publish(old.copy(editingId = null, actionError = null), newDraft = "")
     }
 
     /** 请求删除指定笔记，进入删除确认弹窗状态。 */
@@ -154,18 +154,18 @@ class TimelineStore internal constructor(
         }
     }
 
-    /** 提交当前输入：未处于编辑态时新建笔记，否则保存修改。 */
-    fun submit() {
+    /** 提交点击时的原始正文，拒绝纯空白，保留有效正文的换行和缩进。 */
+    fun submit(text: String) {
         val old = snapshot
-        if (!old.canSubmit) return
+        if (!old.canWrite || text.isBlank()) return
         val editing = old.editingId
         val id = editing ?: newId()
         val timestamp = now()
         write(id, if (editing == null) Write.Insert else Write.Edit) {
             if (editing == null) {
-                insert(Note(id, old.input, timestamp))
+                insert(Note(id, text, timestamp))
                 true
-            } else edit(id, old.input, timestamp)
+            } else edit(id, text, timestamp)
         }
     }
 
@@ -193,7 +193,6 @@ class TimelineStore internal constructor(
                 (kind != Write.Delete || id == current.editingId)
             publish(current.copy(
                 writing = false,
-                input = if (clear) "" else current.input,
                 editingId = if (clear) null else current.editingId,
                 actionError = result,
                 // 仅新建成功时设置滚动目标；删除了当前待滚动目标时将其清除。
@@ -202,7 +201,7 @@ class TimelineStore internal constructor(
                     result == null && kind == Write.Delete && current.scrollTargetId == id -> null
                     else -> current.scrollTargetId
                 },
-            ))
+            ), newDraft = if (clear) "" else null)
         }
     }
 
@@ -224,7 +223,7 @@ class TimelineStore internal constructor(
         midnight?.cancel()
         midnight = scope.launch {
             // 下界保护为 1ms，防止系统时钟回拨或已越过日界时产生零/负延迟的忙循环。
-            delay((calendar.tomorrowStartMs - now()).coerceAtLeast(1L))
+            delay((calendar.tomorrowStartMs - now()).coerceAtLeast(1L).milliseconds)
             refreshTime()
         }
     }

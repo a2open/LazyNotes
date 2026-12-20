@@ -22,7 +22,6 @@ class NoteRow internal constructor(
 data class TimelineState internal constructor(
     val rows: List<NoteRow> = emptyList(),
     val loading: Boolean = true,
-    val input: String = "",
     /** 非空表示当前处于编辑既有笔记模式，为空表示新建模式。 */
     val editingId: String? = null,
     val writing: Boolean = false,
@@ -39,12 +38,9 @@ data class TimelineState internal constructor(
     /** 是否允许发起编辑或删除等交互（不含提交校验）。 */
     val canWrite: Boolean get() = !loading && !readFailed &&
         !writing && confirmation == null
-    /** 是否允许提交当前草稿（新建或保存编辑）。 */
-    val canSubmit: Boolean get() = canWrite && input.isNotBlank()
     /** 仅在加载完成且读取成功时，空列表才视为真正的空态。 */
     val isEmpty: Boolean get() = rows.isEmpty() && !loading && !readFailed
 
-    // Swift 可以通过索引读取行，无需依赖泛型集合的导出方式。
-    val rowCount: Int get() = rows.size
-    fun rowAt(index: Int): NoteRow = rows[index]
+    /** 两份快照共用同一组不可变行时，Swift 可复用已转换的数组。 */
+    fun sharesRowsWith(previous: TimelineState): Boolean = rows === previous.rows
 }

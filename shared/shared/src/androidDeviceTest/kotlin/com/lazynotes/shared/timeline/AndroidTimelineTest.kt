@@ -17,26 +17,26 @@ class AndroidTimelineTest {
     @Test fun ts13CollectorLifecycle() = runTest {
         val app = InstrumentationRegistry.getInstrumentation().targetContext
         withContext(Dispatchers.Main.immediate) {
-            val store = createTimelineStore(app, this)
+            val store = createTimelineStore(app, this) {}
             try {
                 assertNull(store.state.first { !it.loading }.error)
                 val first = mutableListOf<String>()
                 val second = mutableListOf<String>()
-                val old = launch { store.state.collect { first += it.input } }
-                val active = launch { store.state.collect { second += it.input } }
+                val old = launch { store.state.collect { first += it.confirmation?.id.orEmpty() } }
+                val active = launch { store.state.collect { second += it.confirmation?.id.orEmpty() } }
                 yield()
                 old.cancelAndJoin()
-                store.changeInput("新输入")
+                store.requestDelete("test-id")
                 yield()
                 assertEquals(listOf(""), first)
-                assertEquals(listOf("", "新输入"), second)
+                assertEquals(listOf("", "test-id"), second)
                 active.cancelAndJoin()
-                assertEquals("新输入", store.state.first().input)
+                assertEquals("test-id", store.state.first().confirmation?.id)
             } finally {
                 store.close()
             }
-            store.changeInput("关闭后")
-            assertEquals("新输入", store.snapshot.input)
+            store.dismiss()
+            assertEquals("test-id", store.snapshot.confirmation?.id)
         }
     }
 }

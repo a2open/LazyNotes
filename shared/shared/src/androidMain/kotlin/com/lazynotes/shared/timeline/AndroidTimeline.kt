@@ -11,12 +11,13 @@ import kotlinx.coroutines.Dispatchers
  * 创建绑定到 [parent] 生命周期的 [TimelineStore]。
  * 内部固定切换到 `Dispatchers.Main.immediate`，并持有 `applicationContext` 防止泄漏页面上下文。
  */
-fun createTimelineStore(context: Context, parent: CoroutineScope): TimelineStore {
+fun createTimelineStore(context: Context, parent: CoroutineScope, replaceDraft: (String) -> Unit): TimelineStore {
     val app = context.applicationContext
     return TimelineStore(
         CoroutineScope(parent.coroutineContext + Dispatchers.Main.immediate),
         { notesRepository(app) },
         ::androidCalendar,
+        replaceDraft,
     )
 }
 
