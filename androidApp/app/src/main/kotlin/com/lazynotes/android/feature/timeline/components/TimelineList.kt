@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.lazynotes.android.feature.timeline.TimelineActions
 import com.lazynotes.shared.timeline.NoteRow
+import com.lazynotes.shared.timeline.SaveStatus
 import kotlinx.coroutines.flow.first
 
 /** 按笔记 ID 保留行身份，将气泡操作转发给页面。 */
@@ -39,10 +40,13 @@ internal fun TimelineList(
                 row = row,
                 isEditing = row.id == editingId,
                 menuExpanded = menuRowId == row.id,
-                onLongClick = { if (canWrite) onMenuChange(row.id) },
+                onLongClick = { onMenuChange(row.id) },
                 onDismissMenu = { onMenuChange(null) },
                 onCopy = { actions.onCopyFullText(row.body) },
-                onEdit = { actions.onRequestEdit(row.id) },
+                onEditOrRetry = if (!canWrite) null else ({
+                    if (row.saveStatus == SaveStatus.Failed) actions.onRetrySave(row.id)
+                    else actions.onRequestEdit(row.id)
+                }),
                 onDelete = { actions.onRequestDelete(row.id) },
             )
         }

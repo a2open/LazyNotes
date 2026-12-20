@@ -1,5 +1,8 @@
 package com.lazynotes.android.feature.timeline.components
 
+import android.content.res.Configuration
+import androidx.compose.ui.tooling.preview.Preview
+import com.lazynotes.android.feature.timeline.LazyNotesTheme
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -35,15 +38,15 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.lazynotes.android.feature.timeline.LocalTimelineColors
 
-/** 长按气泡后弹出的深灰悬浮菜单（复制 / 编辑 / 删除），空间不足时自动翻到气泡下方。 */
+/** 长按气泡后弹出的深灰悬浮菜单（失败时将编辑替换为重试），空间不足时自动翻到气泡下方。 */
 @Composable
 internal fun NoteBubbleMenu(
     onCopy: () -> Unit,
-    onEdit: () -> Unit,
+    failed: Boolean,
+    onEditOrRetry: (() -> Unit)?,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val colors = LocalTimelineColors.current
     val density = LocalDensity.current
     val gapPx = with(density) { 8.dp.roundToPx() }
     val marginPx = with(density) { 12.dp.roundToPx() }
@@ -75,22 +78,43 @@ internal fun NoteBubbleMenu(
         onDismissRequest = onDismiss,
         properties = PopupProperties(focusable = true, dismissOnBackPress = true, dismissOnClickOutside = true),
     ) {
-        Row(
-            modifier = Modifier
-                .clip(RoundedCornerShape(8.dp))
-                .background(colors.menuBackground)
-                .padding(horizontal = 6.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            MenuAction("复制", colors.menuInk, MenuIcon.Copy) { perform(onCopy) }
-            MenuAction("编辑", colors.menuInk, MenuIcon.Edit) { perform(onEdit) }
-            MenuAction("删除", colors.menuInk, MenuIcon.Delete) { perform(onDelete) }
-        }
+        MenuContent(
+            failed = failed,
+            onCopy = { perform(onCopy) },
+            onEditOrRetry = onEditOrRetry?.let { action -> { perform(action) } },
+            onDelete = { perform(onDelete) },
+        )
     }
 }
 
-private enum class MenuIcon { Copy, Edit, Delete }
+@Composable
+private fun MenuContent(
+    failed: Boolean,
+    onCopy: () -> Unit,
+    onEditOrRetry: (() -> Unit)?,
+    onDelete: () -> Unit,
+) {
+    val colors = LocalTimelineColors.current
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(colors.menuBackground)
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        MenuAction("复制", colors.menuInk, MenuIcon.Copy) { onCopy() }
+        if (onEditOrRetry == null) return@Row
+        if (failed) {
+            MenuAction("重试", colors.menuInk, MenuIcon.Retry) { onEditOrRetry() }
+        } else {
+            MenuAction("编辑", colors.menuInk, MenuIcon.Edit) { onEditOrRetry() }
+        }
+        MenuAction("删除", colors.menuInk, MenuIcon.Delete) { onDelete() }
+    }
+}
+
+private enum class MenuIcon { Copy, Edit, Retry, Delete }
 
 @Composable
 private fun MenuAction(
@@ -128,13 +152,14 @@ private fun MenuAction(
                     }
                     drawPath(back, color = tint, style = stroke)
                 }
+                MenuIcon.Retry -> drawRetryArrow(tint)
                 MenuIcon.Edit -> {
                     val pencil = Path().apply {
-                        moveTo(size.width * 0.18f, size.height * 0.82f)
-                        lineTo(size.width * 0.26f, size.height * 0.56f)
-                        lineTo(size.width * 0.68f, size.height * 0.14f)
-                        lineTo(size.width * 0.86f, size.height * 0.32f)
-                        lineTo(size.width * 0.44f, size.height * 0.74f)
+                        moveTo(size.width * 0.11f, size.height * 0.89f)
+                        lineTo(size.width * 0.18f, size.height * 0.59f)
+                        lineTo(size.width * 0.66f, size.height * 0.11f)
+                        lineTo(size.width * 0.89f, size.height * 0.34f)
+                        lineTo(size.width * 0.41f, size.height * 0.82f)
                         close()
                     }
                     drawPath(pencil, color = tint, style = stroke)
@@ -153,5 +178,31 @@ private fun MenuAction(
             }
         }
         Text(text = label, color = tint, fontSize = 12.sp, maxLines = 1)
+    }
+}
+
+/** 气泡按钮与长按菜单共用的顺时针重试箭头。 */
+internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawRetryArrow(tint: Color) {
+    val d = size.minDimension
+    val stroke = Stroke(d * 0.1f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+    drawArc(tint, 0f, 315f, false, Offset(d * 0.13f, d * 0.13f), Size(d * 0.74f, d * 0.74f), style = stroke)
+    val head = Path().apply {
+        moveTo(d * 0.51f, d * 0.24f)
+        lineTo(d * 0.76f, d * 0.24f)
+        lineTo(d * 0.76f, d * 0.05f)
+    }
+    drawPath(head, tint, style = stroke)
+}
+
+// 直接预览菜单内容，避免 Popup 独立窗口超出预览画布。
+@Preview(name = "失败菜单与只读菜单 · 浅色", showBackground = true)
+@Preview(name = "失败菜单与只读菜单 · 深色", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun NoteBubbleMenuPreview() {
+    LazyNotesTheme {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            MenuContent(failed = true, onCopy = {}, onEditOrRetry = {}, onDelete = {})
+            MenuContent(failed = true, onCopy = {}, onEditOrRetry = null, onDelete = {})
+        }
     }
 }

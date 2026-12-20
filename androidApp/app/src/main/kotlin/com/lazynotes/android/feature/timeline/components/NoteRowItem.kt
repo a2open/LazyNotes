@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -36,6 +38,7 @@ import androidx.compose.ui.unit.sp
 import com.lazynotes.android.feature.timeline.ComponentPreviewSurface
 import com.lazynotes.android.feature.timeline.LazyNotesTheme
 import com.lazynotes.android.feature.timeline.LocalTimelineColors
+import com.lazynotes.shared.timeline.SaveStatus
 import com.lazynotes.shared.timeline.NoteRow
 import com.lazynotes.shared.timeline.TimelinePreviewFixtures
 
@@ -48,7 +51,7 @@ internal fun NoteRowItem(
     onLongClick: () -> Unit,
     onDismissMenu: () -> Unit,
     onCopy: () -> Unit,
-    onEdit: () -> Unit,
+    onEditOrRetry: (() -> Unit)?,
     onDelete: () -> Unit,
 ) {
     val colors = LocalTimelineColors.current
@@ -67,6 +70,7 @@ internal fun NoteRowItem(
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.Top,
         ) {
+            SaveIndicator(row.saveStatus, onEditOrRetry)
             // 锚定容器供长按悬浮菜单计算气泡屏幕坐标。
             Box(modifier = Modifier.weight(1f, fill = false), contentAlignment = Alignment.TopEnd) {
                 val highlightModifier = if (isEditing) {
@@ -101,7 +105,7 @@ internal fun NoteRowItem(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
                                 onClick = { if (menuExpanded) onDismissMenu() },
-                                onLongClick = onLongClick,
+                                onLongClick = if (row.canShowMenu) onLongClick else null,
                             )
                             .padding(horizontal = 12.dp, vertical = 9.dp)
                             .semantics { contentDescription = "笔记气泡" },
@@ -114,10 +118,11 @@ internal fun NoteRowItem(
                         )
                     }
                 }
-                if (menuExpanded) {
+                if (menuExpanded && row.canShowMenu) {
                     NoteBubbleMenu(
                         onCopy = onCopy,
-                        onEdit = onEdit,
+                        failed = row.saveStatus == SaveStatus.Failed,
+                        onEditOrRetry = onEditOrRetry,
                         onDelete = onDelete,
                         onDismiss = onDismissMenu,
                     )
@@ -126,6 +131,28 @@ internal fun NoteRowItem(
             Spacer(Modifier.size(11.dp))
             DefaultAvatar()
         }
+    }
+}
+
+@Composable
+private fun SaveIndicator(status: SaveStatus, onRetry: (() -> Unit)?) {
+    val colors = LocalTimelineColors.current
+    when (status) {
+        SaveStatus.Failed -> IconButton(
+            enabled = onRetry != null,
+            onClick = { onRetry?.invoke() },
+            modifier = Modifier.semantics { contentDescription = "保存失败，点击重试" },
+        ) {
+            Canvas(Modifier.size(21.dp)) { drawRetryArrow(colors.danger) }
+        }
+        SaveStatus.Saving -> Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(17.dp).semantics { contentDescription = "保存中" },
+                color = colors.muted,
+                strokeWidth = 2.dp,
+            )
+        }
+        SaveStatus.Pending, SaveStatus.Saved -> Unit
     }
 }
 
@@ -174,7 +201,7 @@ private fun NoteRowItemPreview() {
                     onLongClick = {},
                     onDismissMenu = {},
                     onCopy = {},
-                    onEdit = {},
+                    onEditOrRetry = {},
                     onDelete = {},
                 )
             }
@@ -202,7 +229,7 @@ private fun NoteRowItemEditingPreview() {
                     onLongClick = {},
                     onDismissMenu = {},
                     onCopy = {},
-                    onEdit = {},
+                    onEditOrRetry = {},
                     onDelete = {},
                 )
             }
@@ -222,6 +249,30 @@ private fun DefaultAvatarPreview() {
         ComponentPreviewSurface {
             Box(Modifier.padding(12.dp)) {
                 DefaultAvatar()
+            }
+        }
+    }
+}
+
+@Preview(name = "保存失败与保存中 · 浅色", showBackground = true, widthDp = 390)
+@Preview(name = "保存失败与保存中 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun NoteSaveStatusPreview() {
+    LazyNotesTheme {
+        ComponentPreviewSurface {
+            Column(Modifier.padding(horizontal = 13.dp, vertical = 10.dp)) {
+                TimelinePreviewFixtures.savingAndFailed().rows.forEach { row ->
+                    NoteRowItem(
+                        row = row,
+                        isEditing = false,
+                        menuExpanded = false,
+                        onLongClick = {},
+                        onDismissMenu = {},
+                        onCopy = {},
+                        onEditOrRetry = {},
+                        onDelete = {},
+                    )
+                }
             }
         }
     }

@@ -38,7 +38,7 @@ import com.lazynotes.android.feature.timeline.LocalTimelineColors
 import com.lazynotes.shared.timeline.TimelinePreviewFixtures
 import com.lazynotes.shared.timeline.TimelineState
 
-// 写入时冻结正文，保留键盘会话。
+// 编辑保存、删除或确认期间冻结正文并保留键盘会话，新增和重试不冻结。
 private val freezeInput = InputTransformation { revertAllChanges() }
 
 /** 使用页面持有的原生输入状态，普通输入不触发共享层更新。 */

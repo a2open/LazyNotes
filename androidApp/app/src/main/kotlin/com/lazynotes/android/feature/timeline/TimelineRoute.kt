@@ -48,6 +48,7 @@ fun TimelineRoute(viewModel: TimelineViewModel) {
 
     val actions = remember(viewModel, context) {
         TimelineActions(
+            onRetrySave = viewModel::retrySave,
             onSubmit = viewModel::submit,
             onRequestEdit = viewModel::requestEdit,
             onCancelEdit = viewModel::cancelEdit,

@@ -26,6 +26,8 @@ class TimelineViewModel(application: Application) : AndroidViewModel(application
     /** 供 Compose 按生命周期收集的只读时间线状态流。 */
     val state: StateFlow<TimelineState> = store.state
 
+    /** 重试指定气泡，保留原生草稿及光标。 */
+    fun retrySave(id: String) = store.retrySave(id)
     fun submit() = store.submit(input.text.toString())
     fun requestEdit(id: String) = store.requestEdit(id, hasDraft = input.text.isNotEmpty())
     fun cancelEdit() = store.cancelEdit()
