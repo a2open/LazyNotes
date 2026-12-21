@@ -1,10 +1,53 @@
 # :shared 模块
 
-| 源集 | v0.1 职责 |
+| 源集 | 当前职责 |
 |---|---|
-| commonMain | TimelineStore、NoteRepository、Room Entity 与 DAO |
+| commonMain | 时间线状态、笔记与标签管理、组合检索、标签解析和 Room 存储 |
 | androidMain | Android 本地数据库路径和平台构造入口 |
 | iosMain | iOS 本地数据库路径和 Swift 可取消订阅桥接 |
-| commonTest | 时间分组、输入、编辑、删除、异常和并发测试 |
+| commonTest | 时间线与标签规则、旧库迁移、组合检索、异常回滚和并发测试 |
 
 共享库向上提供数据和行为，保持对两端应用模块零依赖。Room 导出的版本化结构放在本模块的 schemas/。
+
+## 从一条笔记读懂代码
+
+第一次读建议从 [TimelineStore.submit](src/commonMain/kotlin/com/lazynotes/shared/timeline/TimelineStore.kt) 开始。跟着「发送」读到写入，再沿「刷新」回到首页。图中实线是当前首页路径，虚线是 v0.2 第三阶段计划接入的调用。标签解析与检索已能单独测试。
+
+```mermaid
+flowchart TD
+    Home[TimelineStore] --> Writer[TimelineWriter]
+    Writer --> Notes[NoteRepository]
+    Home -->|订阅时间线| Notes
+    Home -.->|新建时解析| Parser[TagParser]
+    Search[SearchStore · 计划] -.-> Query[NoteSearchRepository]
+    Manage[TagManagementStore · 计划] -.-> Tags[TagRepository]
+    Notes --> Room[RoomNoteRepository]
+    Query --> Room
+    Tags --> Room
+    Room -->|时间线与检索| Reads[NoteQueries]
+    Reads --> Dao[NoteDao]
+    Room -->|写入与标签计数| Dao
+    Dao --> DB[(SQLite)]
+```
+
+### 发送与刷新
+
+1. **发送**　首页创建带 ID 的笔记，先显示待保存行。[TimelineWriter](src/commonMain/kotlin/com/lazynotes/shared/timeline/TimelineWriter.kt) 调用 `insert(note)`。当前首页原样保存正文，包括字面 `#词`。
+2. **写入**　[RoomNoteRepository](src/commonMain/kotlin/com/lazynotes/shared/notes/RoomNoteRepository.kt) 校验输入，[NoteDao.insertTagged](src/commonMain/kotlin/com/lazynotes/shared/notes/NoteDao.kt) 在一个写事务内插入笔记、复用或创建标签、保存有序关联。任一步写入失败，整次回滚。
+3. **刷新**　[NoteQueries.observeNotes](src/commonMain/kotlin/com/lazynotes/shared/notes/NoteQueries.kt) 监听三张表。每次在同一读事务内读取正文和标签，按笔记 ID 装配。时间线升序，检索倒序。首页收到已提交列表后按 ID 与待保存行合并。
+
+### 修改功能时先看哪个接口
+
+| 要改的行为 | 入口 | 可对照的测试 |
+|---|---|---|
+| 发送、编辑、删除、给单条笔记换标签 | [NoteRepository](src/commonMain/kotlin/com/lazynotes/shared/notes/NoteRepository.kt) | [基础读写](src/commonTest/kotlin/com/lazynotes/shared/notes/NoteRepositoryContract.kt)、[标签替换](src/commonTest/kotlin/com/lazynotes/shared/notes/TagContract.kt) |
+| 关键词、日期、多个标签取交集 | [NoteSearchRepository 和 NoteQuery](src/commonMain/kotlin/com/lazynotes/shared/notes/NoteSearchRepository.kt) | [组合检索](src/commonTest/kotlin/com/lazynotes/shared/notes/TagContract.kt)、[正文读取次数](src/commonTest/kotlin/com/lazynotes/shared/notes/NoteReadContract.kt) |
+| 全库标签计数、改名、确认删除 | [TagRepository](src/commonMain/kotlin/com/lazynotes/shared/notes/TagRepository.kt) | [冲突与回滚](src/commonTest/kotlin/com/lazynotes/shared/notes/TagContract.kt) |
+
+三个接口由同一个 Room 实例实现。[ProcessNotes](src/commonMain/kotlin/com/lazynotes/shared/notes/NotesDatabase.kt) 负责创建并复用仓储。页面只依赖所需接口，不各自打开数据库。
+
+### 新建时传名称，读取后用 ID
+
+以「骑行 #户外 #运动 #户外」为例，第三阶段计划在新建分支调用 [parseNewNote](src/commonMain/kotlin/com/lazynotes/shared/tags/TagParser.kt)，得到正文「骑行」和有序名称「户外、运动」。写入时调用 `insert(note, tagNames)`，此时 `note.tags` 必须为空。编辑正文和升级旧库都跳过解析。
+
+保存后，[tags 和 note_tags](src/commonMain/kotlin/com/lazynotes/shared/notes/TagEntity.kt) 分别保存标签身份和笔记关联。已有标签用 `TagChoice.Existing(id)`，新名称用 `TagChoice.New(name)`。移除单条笔记的标签用 `replaceTags`，传空列表即未分类。全局删除用 `deleteTag`，先复核关联数量，保留正文。

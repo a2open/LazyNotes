@@ -1,8 +1,10 @@
 # LazyNotesShared
 
+[公开接口与复核步骤](API.md) · [版本变更](CHANGELOG.md) · [v0.2 第一阶段验证](../docs/specs/v0.2/01-foundation/tasks.md)
+
 当前目录是独立 Gradle 构建。子目录 shared/ 对应 :shared 库，Android 通过 com.lazynotes:shared 引用，Android 最低 API 26，iOS 18.0 起通过 Swift Export 导出 LazyNotesShared 模块。
 
-[共享入口](shared/src/commonMain/kotlin/com/lazynotes/shared/TimelinePreview.kt) 只在内存里创建一条虚构笔记。[契约测试](shared/src/commonTest/kotlin/com/lazynotes/shared/TimelinePreviewTest.kt) 验证默认标题、固定 ID、非空正文和重复调用的一致性。
+[预览入口](shared/src/commonMain/kotlin/com/lazynotes/shared/TimelinePreview.kt) 只在内存里创建一条虚构笔记。[契约测试](shared/src/commonTest/kotlin/com/lazynotes/shared/TimelinePreviewTest.kt) 验证默认标题、固定 ID、非空正文和重复调用的一致性。
 
 使用 JDK 25 与完整 Xcode，在本目录执行：
 
@@ -11,9 +13,9 @@
 ./gradlew :shared:compileKotlinIosSimulatorArm64 :shared:compileKotlinIosArm64
 ```
 
-上述任务只验证共享代码。Swift Export 由 [Xcode 构建](../iosApp/README.md)触发。现有首页继续展示预览。第三阶段在共享库内提供真实仓储与状态入口，正式页面接入留给第四阶段。
+上述任务只验证共享代码。Swift Export 由 [Xcode 构建](../iosApp/README.md)触发。首页已接入真实笔记仓储。v0.2 第二阶段已实现标签存储和检索，页面接入见[阶段规划](../docs/architecture/v0.2.md)。
 
-[共享库职责](shared/README.md) · [数据流与测试](../docs/architecture/v0.1.md)
+[从一条笔记读懂共享层](shared/README.md#从一条笔记读懂代码) · [时间线数据流与测试](../docs/architecture/v0.1.md)
 
 ## 时间线状态
 
