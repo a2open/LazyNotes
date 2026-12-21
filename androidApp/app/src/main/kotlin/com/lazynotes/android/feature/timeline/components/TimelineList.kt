@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import com.lazynotes.android.feature.timeline.TimelineActions
 import com.lazynotes.shared.timeline.NoteRow
 import com.lazynotes.shared.timeline.SaveStatus
+import com.lazynotes.shared.timeline.ScrollRequest
 import kotlinx.coroutines.flow.first
 
 /** 按笔记 ID 保留行身份，将气泡操作转发给页面。 */
@@ -23,12 +24,12 @@ internal fun TimelineList(
     editingId: String?,
     canWrite: Boolean,
     listState: LazyListState,
-    scrollTargetId: String?,
+    scrollRequest: ScrollRequest?,
     menuRowId: String?,
     onMenuChange: (String?) -> Unit,
     actions: TimelineActions,
 ) {
-    TimelineScrollEffect(listState, rows, scrollTargetId, actions.onAcknowledgeScroll)
+    TimelineScrollEffect(listState, rows, scrollRequest, actions.onAcknowledgeScroll)
 
     LazyColumn(
         state = listState,
@@ -57,12 +58,12 @@ internal fun TimelineList(
 private fun TimelineScrollEffect(
     listState: LazyListState,
     rows: List<NoteRow>,
-    scrollTargetId: String?,
-    onAcknowledgeScroll: (String) -> Unit,
+    scrollRequest: ScrollRequest?,
+    onAcknowledgeScroll: (Long) -> Unit,
 ) {
     // 滚动到 Store 指定的目标行；只有列表中已存在该 ID 时才滚动并回执。
-    LaunchedEffect(scrollTargetId, rows) {
-        val targetId = scrollTargetId ?: return@LaunchedEffect
+    LaunchedEffect(scrollRequest?.sequence, rows) {
+        val targetId = scrollRequest?.id ?: return@LaunchedEffect
         val index = rows.indexOfFirst { it.id == targetId }
         if (index < 0) return@LaunchedEffect
         listState.scrollToItem(index)
@@ -75,6 +76,6 @@ private fun TimelineScrollEffect(
         }
         val overflow = snapshotFlow { remaining() }.first { it != null } ?: return@LaunchedEffect
         if (overflow > 0) listState.scrollBy(overflow.toFloat())
-        if (remaining()?.let { it <= 0 } == true) onAcknowledgeScroll(targetId)
+        if (remaining()?.let { it <= 0 } == true) onAcknowledgeScroll(scrollRequest.sequence)
     }
 }

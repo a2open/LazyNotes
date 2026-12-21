@@ -35,7 +35,7 @@ class TimelineViewModel(application: Application) : AndroidViewModel(application
     fun confirm() = store.confirm()
     fun dismiss() = store.dismiss()
     fun retryRead() = store.retryRead()
-    fun acknowledgeScroll(id: String) = store.acknowledgeScroll(id)
+    fun acknowledgeScroll(sequence: Long) = store.acknowledgeScroll(sequence)
     fun refreshTime() = store.refreshTime()
 
     override fun onCleared() {

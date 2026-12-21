@@ -2,6 +2,9 @@ package com.lazynotes.shared.timeline
 
 import com.lazynotes.shared.notes.Note
 
+/** 失败重试沿用首次解析的正文与名称，不重新读取草稿。 */
+internal data class PendingNote(val note: Note, val names: List<String>)
+
 /**
  * 暂存已发送、尚未出现在 Room 查询结果中的新笔记，让用户能立即看到气泡并继续输入。
  *
@@ -13,17 +16,20 @@ import com.lazynotes.shared.notes.Note
  * 仅由 [TimelineStore] 在主线程访问，随页面 Store 销毁，未保存内容不会跨进程恢复。
  */
 internal class PendingInserts {
-    private data class Entry(val note: Note, val status: SaveStatus)
+    private data class Entry(val pending: PendingNote, val status: SaveStatus)
     // 按 ID 独立跟踪连续发送的笔记，同一毫秒发送的临时记录保持插入顺序。
     private val entries = linkedMapOf<String, Entry>()
 
     /** 首次发送时记录原笔记，重试只更新状态。 */
-    fun begin(note: Note) {
-        entries[note.id] = Entry(note, SaveStatus.Pending)
+    fun begin(pending: PendingNote) {
+        entries[pending.note.id] = Entry(pending, SaveStatus.Pending)
     }
 
-    /** 仅失败项允许重试，复用发送时的 ID、正文和创建时间。 */
-    fun failed(id: String): Note? = entries[id]?.takeIf { it.status == SaveStatus.Failed }?.note
+    /** 查询接管前用首次解析的名称展示标签，接管后使用数据库中的标签。 */
+    fun names(id: String): List<String> = entries[id]?.pending?.names.orEmpty()
+
+    /** 仅失败项允许重试，复用首次提交的笔记和标签名。 */
+    fun failed(id: String): PendingNote? = entries[id]?.takeIf { it.status == SaveStatus.Failed }?.pending
 
     /** 对时间线中的行，未命中临时记录表示该行来自 Room，按已保存展示。 */
     fun status(id: String): SaveStatus = entries[id]?.status ?: SaveStatus.Saved
@@ -50,7 +56,7 @@ internal class PendingInserts {
     /** 将临时笔记合入最近一次已完成 [reconcile] 的查询结果，供时间线渲染。 */
     fun merge(notes: List<Note>): List<Note> {
         if (entries.isEmpty()) return notes
-        val combined = notes + entries.values.map { it.note }
+        val combined = notes + entries.values.map { it.pending.note }
         // 时间回拨或较早的失败气泡夹在已保存记录之间时，按原创建时间合并。
         return combined.sortedBy { it.createdAtMs }
     }

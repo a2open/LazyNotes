@@ -37,22 +37,25 @@ internal class TimelineCalendar(
         return notes.mapIndexed { index, note ->
             val stamp = local(note.createdAtMs)
             val status = pending?.status(note.id) ?: SaveStatus.Saved
-            val row = row(note, stamp, previous, notes.getOrNull(index - 1)?.createdAtMs, status)
+            val row = row(note, stamp, previous, notes.getOrNull(index - 1)?.createdAtMs, status, pending?.names(note.id).orEmpty())
             previous = stamp
             row
         }
     }
 
     // 时间线末尾追加时，仅计算新气泡的分组，不在主线程重新格式化历史记录。
-    fun pendingRow(note: Note, previousMs: Long?): NoteRow =
-        row(note, local(note.createdAtMs), previousMs?.let(local), previousMs, SaveStatus.Pending)
+    fun pendingRow(note: Note, previousMs: Long?, names: List<String>): NoteRow =
+        row(note, local(note.createdAtMs), previousMs?.let(local), previousMs, SaveStatus.Pending, names)
 
     private fun row(
         note: Note, stamp: LocalStamp, previous: LocalStamp?, previousMs: Long?, status: SaveStatus,
+        names: List<String>,
     ): NoteRow {
         // 跨日或与上一条间隔超过 5 分钟时才显示时间标签。
         val show = previousMs == null || previous?.sameDate(stamp) != true ||
             note.createdAtMs - previousMs > 300_000L
-        return NoteRow(note.id, note.body, note.createdAtMs, if (show) label(stamp) else null, status)
+        val tags = if (names.isEmpty()) note.tags.map { NoteTag(it.id, it.name) }
+            else names.map { NoteTag(null, it) }
+        return NoteRow(note.id, note.body, note.createdAtMs, if (show) label(stamp) else null, status, tags)
     }
 }

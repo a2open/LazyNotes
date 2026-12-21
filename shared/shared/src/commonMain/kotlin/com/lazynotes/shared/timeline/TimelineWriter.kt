@@ -1,6 +1,5 @@
 package com.lazynotes.shared.timeline
 
-import com.lazynotes.shared.notes.Note
 import com.lazynotes.shared.notes.NoteRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -15,14 +14,15 @@ import kotlin.time.Duration.Companion.milliseconds
  */
 internal class TimelineWriter(private val scope: CoroutineScope) {
     /** 每条新增独立计时，快速写入不显示进度，取消时不报告失败。 */
-    fun insert(repo: NoteRepository, note: Note, onStatus: (String, SaveStatus) -> Unit) {
+    fun insert(repo: NoteRepository, pending: PendingNote, onStatus: (String, SaveStatus) -> Unit) {
         scope.launch {
+            val note = pending.note
             val progress = launch {
                 delay(300.milliseconds)
                 onStatus(note.id, SaveStatus.Saving)
             }
             val result = try {
-                repo.insert(note)
+                repo.insert(note, pending.names)
                 SaveStatus.Saved
             } catch (e: CancellationException) {
                 throw e

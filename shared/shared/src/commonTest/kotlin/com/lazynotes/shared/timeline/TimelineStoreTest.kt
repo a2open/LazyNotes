@@ -4,6 +4,7 @@ package com.lazynotes.shared.timeline
 
 import com.lazynotes.shared.notes.Note
 import com.lazynotes.shared.notes.NoteRepository
+import com.lazynotes.shared.notes.Tag
 import com.lazynotes.shared.notes.TagChoice
 import com.lazynotes.shared.notes.TagResult
 import kotlinx.coroutines.CompletableDeferred
@@ -25,6 +26,7 @@ private val b = Note("B", "第二条", 60_000)
 internal class FakeNotes : NoteRepository {
     val changes = MutableSharedFlow<List<Note>?>(replay = 1)
     val inserts = mutableListOf<Note>()
+    val insertTags = mutableListOf<List<String>>()
     val edits = mutableListOf<Note>()
     val deletes = mutableListOf<String>()
     var active = 0
@@ -48,7 +50,7 @@ internal class FakeNotes : NoteRepository {
     }
 
     override suspend fun insert(note: Note, tagNames: List<String>) {
-        check(tagNames.isEmpty()) { "当前时间线只提交正文" }
+        insertTags.add(tagNames)
         inserts.add(note)
         finish()
     }
@@ -222,6 +224,103 @@ class TimelineStoreTest {
         }
     }
 
+    // ST01：临时行显示名称，失败重试复用同一份解析结果，查询到达后才使用标签 ID。
+    @Test fun st01TaggedRetry() = runTest {
+        with(Fixture(this)) {
+            show()
+            send("#工作 #灵感")
+            assertEquals("#工作 #灵感", draft)
+            assertTrue(repo.inserts.isEmpty())
+            repo.fails = true
+            send("记录 #Work #work")
+            val note = repo.inserts.single()
+            assertEquals("记录", note.body)
+            val failed = state.rows.single()
+            assertEquals(SaveStatus.Failed, failed.saveStatus)
+            assertEquals("Work", failed.tags.single().name)
+            assertNull(failed.tags.single().id)
+            draft = "下一条"
+            repo.fails = false
+            val gate = CompletableDeferred<Unit>()
+            repo.gate = gate
+            store.retrySave(note.id)
+            flush()
+            assertEquals(listOf(note, note), repo.inserts)
+            assertEquals(listOf(listOf("Work"), listOf("Work")), repo.insertTags)
+            val saved = note.copy(tags = listOf(Tag("w", "Work")))
+            show(saved)
+            gate.complete(Unit)
+            flush()
+            assertEquals("下一条", draft)
+            assertEquals("w", state.rows.single().tags.single().id)
+            val before = state
+            show(saved.copy())
+            assertTrue(state.sharesRowsWith(before))
+            show(saved.copy(tags = listOf(Tag("w", "项目"))))
+            assertEquals("项目", state.rows.single().tags.single().name)
+            assertFalse(state.sharesRowsWith(before))
+            store.requestEdit(note.id, false)
+            send("原文 #Work")
+            assertEquals("原文 #Work", repo.edits.single().body)
+        }
+    }
+
+    // ST01：写入先完成时，标签名称可展示，但要等查询补齐 ID 才能编辑。
+    @Test fun tagEditingWaitsForIds() = runTest {
+        with(Fixture(this)) {
+            show()
+            send("记录 #Work")
+            assertEquals(SaveStatus.Saved, state.rows.single().saveStatus)
+            assertFalse(state.rows.single().canEditTags)
+            show(repo.inserts.single().copy(tags = listOf(Tag("w", "Work"))))
+            assertTrue(state.rows.single().canEditTags)
+        }
+    }
+
+    // ST07：本地删除与查询通知不论谁先到，搜索定位都应结束并提示目标缺失。
+    @Test fun deletingSearchTargetKeepsMissingError() = runTest {
+        for (queryFirst in listOf(true, false)) {
+            with(Fixture(this)) {
+                show(a, b)
+                store.locateNote(a.id)
+                val gate = CompletableDeferred<Unit>()
+                repo.gate = gate
+                delete(a.id)
+                if (queryFirst) show(b)
+                gate.complete(Unit)
+                flush()
+                if (!queryFirst) show(b)
+                assertNull(state.scrollRequest)
+                assertEquals(TimelineError.MissingNote, state.error)
+                store.close()
+            }
+        }
+    }
+
+    // ST07：冷启动时用户定位优先，重复点击同一行不能被旧回执提前消费。
+    @Test fun st07ScrollSequence() = runTest {
+        with(Fixture(this)) {
+            store.locateNote(a.id)
+            failRead()
+            store.retryRead()
+            show(a, b)
+            val old = state.scrollRequest!!
+            assertEquals(a.id, old.id)
+            store.locateNote(a.id)
+            store.acknowledgeScroll(old.sequence)
+            val latest = state.scrollRequest!!
+            assertNotEquals(old.sequence, latest.sequence)
+            store.acknowledgeScroll(latest.sequence)
+            assertEquals(a.id, state.highlightedId)
+            advanceTimeBy(1501)
+            assertNull(state.highlightedId)
+            store.locateNote(b.id)
+            show(a)
+            assertNull(state.scrollRequest)
+            assertEquals(TimelineError.MissingNote, state.error)
+        }
+    }
+
     // ts02：拒绝全空白输入，保留有效输入的首尾空白与换行，且不破坏未变列表引用。
     @Test fun ts02Text() = runTest {
         with(Fixture(this)) {
@@ -230,7 +329,7 @@ class TimelineStoreTest {
             for (value in listOf("", " ", "\n\t")) send(value)
             assertTrue(repo.inserts.isEmpty())
             assertSame(rows, state.rows)
-            val text = "  一\n\t#词  "
+            val text = "  一\n\tC#  "
             send(text)
             assertEquals(text, repo.inserts.single().body)
             assertEquals(text, state.rows.last().body)
@@ -270,7 +369,7 @@ class TimelineStoreTest {
                 val c = repo.inserts.single()
                 assertEquals("", draft)
                 assertEquals(c.id, state.scrollTargetId)
-                store.acknowledgeScroll(c.id)
+                store.acknowledgeScroll(state.scrollRequest!!.sequence)
                 draft = "下一条"
                 if (queryFirst) show(c)
                 gate.complete(Unit)
@@ -455,7 +554,7 @@ class TimelineStoreTest {
     @Test fun ts07Reselect() = runTest {
         with(Fixture(this)) {
             show(a, b)
-            store.acknowledgeScroll("B")
+            store.acknowledgeScroll(state.scrollRequest!!.sequence)
             edit("A")
             draft = "周日"
             show(a, b)
@@ -628,12 +727,13 @@ class TimelineStoreTest {
         with(Fixture(this)) {
             show(a)
             assertEquals("A", state.scrollTargetId)
+            val previous = state.scrollRequest!!.sequence
             send("B")
             val added = repo.inserts.single()
             show(a, added)
-            store.acknowledgeScroll("A")
+            store.acknowledgeScroll(previous)
             assertEquals(added.id, state.scrollTargetId)
-            store.acknowledgeScroll(added.id)
+            store.acknowledgeScroll(state.scrollRequest!!.sequence)
             val sub = scope.backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) {
                 store.state.collect { assertNull(it.scrollTargetId) }
             }

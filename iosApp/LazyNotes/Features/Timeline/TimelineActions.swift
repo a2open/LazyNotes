@@ -8,5 +8,5 @@ struct TimelineActions {
     var onConfirm: () -> Void = {}
     var onDismiss: () -> Void = {}
     var onRetryRead: () -> Void = {}
-    var onAcknowledgeScroll: (String) -> Void = { _ in }
+    var onAcknowledgeScroll: (Int64) -> Void = { _ in }
 }

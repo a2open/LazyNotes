@@ -83,6 +83,6 @@ final class TimelineViewModel {
     func confirm() { store.confirm() }
     func dismiss() { store.dismiss() }
     func retryRead() { store.retryRead() }
-    func acknowledgeScroll(id: String) { store.acknowledgeScroll(id: id) }
+    func acknowledgeScroll(sequence: Int64) { store.acknowledgeScroll(sequence: sequence) }
     func refreshTime() { store.refreshTime() }
 }

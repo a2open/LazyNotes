@@ -158,6 +158,7 @@ struct TimelineScreen: View {
                 rows: rows,
                 editingId: state.editingId,
                 scrollTargetId: state.scrollTargetId,
+                scrollSequence: state.scrollRequest?.sequence ?? 0,
                 onRetrySave: state.canWrite ? actions.onRetrySave : nil,
                 onLongPress: { id in
                     menuTargetId = id

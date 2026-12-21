@@ -2,6 +2,8 @@ package com.lazynotes.shared.timeline
 
 import com.lazynotes.shared.notes.Note
 import com.lazynotes.shared.notes.NoteRepository
+import com.lazynotes.shared.tags.parseNewNote
+import kotlinx.coroutines.delay
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
@@ -48,6 +50,8 @@ class TimelineStore internal constructor(
     private var source: NoteRepository? = null
     // 仅在首次收到列表时自动滚动到最新一条，后续刷新不抢占用户滚动位置。
     private var firstList = true
+    private var sequence = 0L
+    private var highlight: Job? = null
 
     init {
         observe()
@@ -90,10 +94,16 @@ class TimelineStore internal constructor(
     private fun receive(list: List<Note>) {
         val old = snapshot
         // 仅首屏列表自动定位到末尾，后续数据变更保留既有滚动目标。
-        val target = if (firstList) list.lastOrNull()?.id else old.scrollTargetId
+        val target = old.scrollRequest ?: if (firstList) list.lastOrNull()?.let {
+            ScrollRequest(it.id, ++sequence, false)
+        } else null
+        val rows = timelineRows.receive(list, old.rows)
+        val missing = target != null && rows.none { it.id == target.id }
         firstList = false
         publish(old.copy(
-            rows = timelineRows.receive(list), loading = false, scrollTargetId = target,
+            rows = rows, loading = false, scrollRequest = target?.takeUnless { missing },
+            actionError = if (missing && target.fromSearch) TimelineError.MissingNote else old.actionError,
+            highlightedId = old.highlightedId?.takeIf { id -> rows.any { it.id == id } },
             // 读取恢复仅清除 readFailed，保留可能存在的并发写入错误。
             readFailed = false,
         ))
@@ -147,7 +157,7 @@ class TimelineStore internal constructor(
             // 未落库的失败项只从页面移除，保留当前输入和编辑目标。
             publish(old.copy(
                 rows = timelineRows.removeTemporary(old.rows, id), confirmation = null,
-                scrollTargetId = old.scrollTargetId?.takeUnless { it == id },
+                scrollRequest = old.scrollRequest?.takeUnless { it.id == id },
             ))
         } else if (old.rows.none { it.id == id }) {
             // 弹窗期间目标可能已被外部删除，提前拦截并提示缺失。
@@ -157,39 +167,41 @@ class TimelineStore internal constructor(
         }
     }
 
-    /** 提交点击时的原始正文，拒绝纯空白，保留有效正文的换行和缩进。 */
+    /** 新建仅解析一次，编辑原样保留井号和既有标签。 */
     fun submit(text: String) {
         val old = snapshot
         if (!lifetime.isActive || !old.canWrite || text.isBlank()) return
         val editing = old.editingId
         val timestamp = now()
         if (editing == null) {
-            submitNewNote(Note(newId(), text, timestamp))
+            val parsed = parseNewNote(text) ?: return
+            submitNewNote(PendingNote(Note(newId(), parsed.body, timestamp), parsed.tagNames))
         } else {
             write(editing, Write.Edit) { edit(editing, text, timestamp) }
         }
     }
 
-    private fun submitNewNote(note: Note) {
+    private fun submitNewNote(pending: PendingNote) {
         val repo = source ?: return
         val old = snapshot
         // 仅首次发送清空输入并定位，保存回调不得覆盖下一条草稿。
         publish(old.copy(
-            rows = timelineRows.append(old.rows, note),
-            scrollTargetId = note.id,
+            rows = timelineRows.append(old.rows, pending),
+            scrollRequest = ScrollRequest(pending.note.id, ++sequence, false),
+            highlightedId = null,
             actionError = null,
         ), newDraft = "")
-        writer.insert(repo, note, ::updateStatus)
+        writer.insert(repo, pending, ::updateStatus)
     }
 
     /** 仅重试指定失败项，复用原 ID、正文与创建时间，不接触当前草稿。 */
     fun retrySave(id: String) {
         if (!lifetime.isActive || !snapshot.canWrite) return
         val repo = source ?: return
-        val note = timelineRows.failed(id) ?: return
+        val pending = timelineRows.failed(id) ?: return
         // 同步切换状态，避免异步写入开始前重复点击。
         updateStatus(id, SaveStatus.Pending)
-        writer.insert(repo, note, ::updateStatus)
+        writer.insert(repo, pending, ::updateStatus)
     }
 
     private fun updateStatus(id: String, status: SaveStatus) {
@@ -211,23 +223,52 @@ class TimelineStore internal constructor(
         writer.writeExisting({ repo.operation() }) { error ->
             val current = snapshot
             val deleted = kind == Write.Delete && error == null
+            // 删除回调先到时结束搜索定位；查询先到时保留它已经发布的缺失提示。
+            val target = current.scrollRequest
+            val lostTarget = deleted && target?.id == id && target.fromSearch
             // 删除其他笔记保留输入，编辑目标已不存在时退出编辑。
             val clear = error != TimelineError.WriteFailed && current.editingId == id
             publish(current.copy(
                 rows = if (deleted) timelineRows.removeTemporary(current.rows, id) else current.rows,
                 writing = false,
                 editingId = if (clear) null else current.editingId,
-                actionError = error,
-                scrollTargetId = current.scrollTargetId?.takeUnless { deleted && it == id },
+                actionError = if (lostTarget) TimelineError.MissingNote else error ?: current.actionError,
+                scrollRequest = target?.takeUnless { deleted && it.id == id },
             ), newDraft = if (clear) "" else null)
         }
     }
 
-    /** UI 完成滚动后确认消费目标；临时气泡也可以完成定位。 */
-    fun acknowledgeScroll(id: String) {
-        if (snapshot.scrollTargetId == id && snapshot.rows.any { it.id == id }) {
-            publish(snapshot.copy(scrollTargetId = null))
+    /** 用户选择优先于首页默认滚动。读取失败时保留目标，等待重试。 */
+    fun locateNote(id: String) {
+        val old = snapshot
+        highlight?.cancel()
+        val missing = !old.loading && !old.readFailed && old.rows.none { it.id == id }
+        publish(old.copy(
+            scrollRequest = if (missing) null else ScrollRequest(id, ++sequence, true),
+            highlightedId = null,
+            actionError = if (missing) TimelineError.MissingNote else null,
+        ))
+    }
+
+    /** 原生列表只回执实际处理的序号，迟到回执不能清除较新的定位。 */
+    fun acknowledgeScroll(sequence: Long) {
+        val old = snapshot
+        val target = old.scrollRequest ?: return
+        if (target.sequence != sequence || old.rows.none { it.id == target.id }) return
+        if (target.fromSearch && (old.loading || old.readFailed)) return
+        publish(old.copy(scrollRequest = null, highlightedId = target.id.takeIf { target.fromSearch }))
+        if (target.fromSearch) {
+            highlight?.cancel()
+            highlight = scope.launch {
+                delay(1500)
+                publish(snapshot.copy(highlightedId = null))
+            }
         }
+    }
+
+    /** 原生定位中断时放弃该请求，不触发高亮。 */
+    fun cancelScroll(sequence: Long) {
+        if (snapshot.scrollRequest?.sequence == sequence) publish(snapshot.copy(scrollRequest = null))
     }
 
     /** 平台在恢复前台或系统时区变化时调用；跨午夜即使没有新笔记也要重算时间标签。 */

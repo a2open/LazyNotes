@@ -10,6 +10,6 @@ internal class TimelineActions(
     val onConfirm: () -> Unit = {},
     val onDismiss: () -> Unit = {},
     val onRetryRead: () -> Unit = {},
-    val onAcknowledgeScroll: (String) -> Unit = {},
+    val onAcknowledgeScroll: (Long) -> Unit = {},
     val onCopyFullText: (String) -> Unit = {},
 )

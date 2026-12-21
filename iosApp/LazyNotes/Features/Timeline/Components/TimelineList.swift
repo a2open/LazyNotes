@@ -6,10 +6,11 @@ struct TimelineList: View {
     let rows: [timeline.NoteRow]
     let editingId: String?
     let scrollTargetId: String?
+    var scrollSequence: Int64 = 0
     let onRetrySave: ((String) -> Void)?
     let onLongPress: (String) -> Void
     let onScroll: () -> Void
-    let onAcknowledgeScroll: (String) -> Void
+    let onAcknowledgeScroll: (Int64) -> Void
 
     @State private var position = ScrollPosition(idType: String.self)
 
@@ -35,17 +36,17 @@ struct TimelineList: View {
             if phase.isScrolling { onScroll() }
         }
         // 等待列表包含目标行，即使一次删除和新增使行数保持不变。
-        .onChange(of: availableScrollTarget, initial: true) { _, targetId in
-            guard let targetId else { return }
+        .onChange(of: availableScrollTarget, initial: true) { _, sequence in
+            guard let sequence, let targetId = scrollTargetId else { return }
             position.scrollTo(id: targetId, anchor: .bottom)
             // 回执表示已发出定位请求，避免后续查询刷新重复定位。
-            onAcknowledgeScroll(targetId)
+            onAcknowledgeScroll(sequence)
         }
     }
 
-    private var availableScrollTarget: String? {
+    private var availableScrollTarget: Int64? {
         guard let id = scrollTargetId, rows.contains(where: { $0.id == id }) else { return nil }
-        return id
+        return scrollSequence
     }
 }
 

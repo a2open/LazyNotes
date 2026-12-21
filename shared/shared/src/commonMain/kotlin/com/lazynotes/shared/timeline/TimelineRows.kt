@@ -11,7 +11,9 @@ internal class TimelineRows(private val clock: TimelineClock) {
     private val inserts = PendingInserts()
 
     /** 先移除查询已包含的临时记录，保证同一笔记只出现一次。 */
-    fun receive(list: List<Note>): List<NoteRow> {
+    fun receive(list: List<Note>, current: List<NoteRow>): List<NoteRow> {
+        // 无关表更新可能触发等价查询。Note 的相等性覆盖标签 ID、名称和顺序。
+        if (list == notes) return current
         notes = list
         inserts.reconcile(list)
         return rebuild()
@@ -21,14 +23,15 @@ internal class TimelineRows(private val clock: TimelineClock) {
 
     fun status(id: String): SaveStatus = inserts.status(id)
 
-    fun failed(id: String): Note? = inserts.failed(id)
+    fun failed(id: String): PendingNote? = inserts.failed(id)
 
     /** 常规发送复用历史行，设备时间回拨时重新排序并计算相邻时间头。 */
-    fun append(current: List<NoteRow>, note: Note): List<NoteRow> {
-        inserts.begin(note)
+    fun append(current: List<NoteRow>, pending: PendingNote): List<NoteRow> {
+        inserts.begin(pending)
+        val note = pending.note
         val last = current.lastOrNull()?.createdAtMs
         if (last != null && last > note.createdAtMs) return rebuild()
-        return current + clock.calendar.pendingRow(note, last)
+        return current + clock.calendar.pendingRow(note, last, pending.names)
     }
 
     /** 只替换目标行。查询已接管或用户已移除时，忽略迟到的进度及结果。 */
@@ -38,7 +41,7 @@ internal class TimelineRows(private val clock: TimelineClock) {
         if (index < 0) return null
         val row = current[index]
         return current.toMutableList().apply {
-            this[index] = NoteRow(id, row.body, row.createdAtMs, row.timeLabel, status)
+            this[index] = NoteRow(id, row.body, row.createdAtMs, row.timeLabel, status, row.tags)
         }
     }
 

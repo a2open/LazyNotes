@@ -91,7 +91,7 @@ internal fun TimelineContent(
                 editingId = state.editingId,
                 canWrite = state.canWrite,
                 listState = listState,
-                scrollTargetId = state.scrollTargetId,
+                scrollRequest = state.scrollRequest,
                 menuRowId = menuRowId,
                 onMenuChange = { menuRowId = it },
                 actions = actions,
