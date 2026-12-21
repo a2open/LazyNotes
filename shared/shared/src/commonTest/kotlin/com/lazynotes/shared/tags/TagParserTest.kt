@@ -29,7 +29,10 @@ class TagParserTest {
     @Test fun rejectsEmptyBody() {
         for (input in listOf("", " \t\n", "#工作 #灵感", "  #A\n#b\t")) {
             assertNull(parseNewNote(input))
+            assertEquals(false, TagInputRules.hasNoteBody(input))
         }
+        assertEquals(true, TagInputRules.hasNoteBody("C#"))
+        assertEquals(true, TagInputRules.hasNoteBody("周末骑行 #户外"))
         checkInput("计划 #A #a", "计划", "A")
     }
 

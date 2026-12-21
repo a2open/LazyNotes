@@ -11,6 +11,15 @@ import kotlin.time.Clock
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.launchIn
 
 /** 每个检索页独立持有，主线程调用。切换条件时撤销旧查询，退出时关闭。 */
 class SearchStore internal constructor(
@@ -41,15 +50,18 @@ class SearchStore internal constructor(
     }
 
     private fun receiveTags(tags: List<TagItem>?) {
+        // 标签订阅失败由 TagSession 回调 null；保留现有筛选条件与结果，仅置失败态供独立重试。
         if (tags == null) {
             mutable.value = current.copy(tagsFailed = true)
             return
         }
         val ids = tags.mapTo(mutableSetOf()) { it.id }
+        // 剔除已被删除或自动清理的已选标签，避免按失效 ID 继续筛选。
         val selected = current.selectedIds.filter { it in ids }
-        val next = current.copy(tags = tags, tagsFailed = false)
+        val next = current.copy(availableTags = tags, tagsFailed = false)
+        // 选中 ID 未变化（如仅改名、计数变化或新增标签）时只刷新候选列表，不中断当前结果订阅。
         if (selected == current.selectedIds) mutable.value = next
-        else query(next.copy(selectedIds = selected, removedTag = true))
+        else query(next.copy(selectedIds = selected))
     }
 
     /** 每次输入按正文子串检索。 */
@@ -59,7 +71,7 @@ class SearchStore internal constructor(
 
     /** 按稳定 ID 多选，选择后退出未分类。 */
     fun toggleTag(id: String) {
-        if (current.tags.none { it.id == id }) return
+        if (current.availableTags.none { it.id == id }) return
         val old = current.selectedIds
         query(current.copy(selectedIds = if (id in old) old - id else old + id, untagged = false))
     }
@@ -90,12 +102,7 @@ class SearchStore internal constructor(
     /** 清除关键词、日期与全部标签条件。 */
     fun reset() {
         bounds = Bounds()
-        query(SearchState(tags = current.tags, tagsFailed = current.tagsFailed))
-    }
-
-    /** 确认已提示失效标签。 */
-    fun dismissRemovedTag() {
-        if (session.scope.isActive) mutable.value = current.copy(removedTag = false)
+        query(SearchState(availableTags = current.availableTags, tagsFailed = current.tagsFailed))
     }
 
     /** 同条件重试保留上次成功结果。 */
@@ -125,26 +132,27 @@ class SearchStore internal constructor(
         observation?.cancel()
         val criteria = NoteQuery(next.keyword, bounds.from, bounds.until, next.selectedIds.toSet(), next.untagged)
         mutable.value = next.copy(results = if (retain) next.results else emptyList(), loading = true, readFailed = false)
-        observation = session.scope.launch {
-            try {
-                repository().search(criteria).collect { notes ->
-                    // 大列表转换不占用主线程，完成后仍需核对条件是否有效。
-                    val results = withContext(mapping) {
-                        notes.map { note ->
-                            ensureActive()
-                            SearchResult(note.id, note.body, note.createdAtMs, note.tags.map { NoteTag(it.id, it.name) })
-                        }
-                    }
-                    if (isActive && request == generation) {
-                        mutable.value = current.copy(results = results, loading = false, readFailed = false)
+        observation = flow { emitAll(repository().search(criteria)) }
+            .map { notes ->
+                // 大列表转换不占用主线程，完成后仍需核对条件是否有效。
+                withContext(mapping) {
+                    notes.map { note ->
+                        ensureActive()
+                        SearchResult(note.id, note.body, note.createdAtMs, note.tags.map { NoteTag(it.id, it.name) })
                     }
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                if (isActive && request == generation) mutable.value = current.copy(loading = false, readFailed = true)
             }
-        }
+            .catch {
+                if (currentCoroutineContext().isActive && request == generation) {
+                    mutable.value = current.copy(loading = false, readFailed = true)
+                }
+            }
+            .onEach { results ->
+                if (currentCoroutineContext().isActive && request == generation) {
+                    mutable.value = current.copy(results = results, loading = false, readFailed = false)
+                }
+            }
+            .launchIn(session.scope)
     }
 
     /** 停止查询、标签观察与午夜任务。 */

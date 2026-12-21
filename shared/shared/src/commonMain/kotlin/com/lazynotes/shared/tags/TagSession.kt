@@ -3,6 +3,12 @@ package com.lazynotes.shared.tags
 import com.lazynotes.shared.notes.TagRepository
 import com.lazynotes.shared.notes.TagResult
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 
 /** 可选标签与关联笔记数，始终按 ID 选择。 */
 @ConsistentCopyVisibility
@@ -19,17 +25,15 @@ internal class TagSession(parent: CoroutineScope, private val source: suspend ()
 
     fun observe(receive: (List<TagItem>?) -> Unit) {
         observation?.cancel()
-        observation = scope.launch {
-            try {
-                source().observeTags().collect { tags ->
-                    if (isActive) receive(tags.map { TagItem(it.id, it.name, it.count) })
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                if (isActive) receive(null)
+        observation = flow { emitAll(source().observeTags()) }
+            .map { tags -> tags.map { TagItem(it.id, it.name, it.count) } }
+            .catch {
+                if (currentCoroutineContext().isActive) receive(null)
             }
-        }
+            .onEach { tags ->
+                if (currentCoroutineContext().isActive) receive(tags)
+            }
+            .launchIn(scope)
     }
 
     fun write(operation: suspend () -> TagResult, complete: (TagResult?) -> Unit) {

@@ -1,5 +1,11 @@
 package com.lazynotes.shared.tags
 
+/** 供双端输入栏判定新建输入是否包含标签之外的有效正文，不修改状态。 */
+object TagInputRules {
+    /** 仅用于新建模式；编辑模式不解析标签，无需调用。 */
+    fun hasNoteBody(input: String): Boolean = parseNewNote(input) != null
+}
+
 /** 一次新建提交的解析结果，标签保留首次出现的拼写与顺序。 */
 internal data class ParsedNote(val body: String, val tagNames: List<String>)
 

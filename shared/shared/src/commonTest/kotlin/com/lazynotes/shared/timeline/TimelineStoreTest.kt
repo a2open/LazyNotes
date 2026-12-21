@@ -33,6 +33,7 @@ internal class FakeNotes : NoteRepository {
     var gate: CompletableDeferred<Unit>? = null
     var fails = false
     var found = true
+    var noteTagsById: Map<String, List<com.lazynotes.shared.notes.Tag>?> = emptyMap()
 
     override fun observeTimeline() = flow {
         active++
@@ -54,6 +55,8 @@ internal class FakeNotes : NoteRepository {
         inserts.add(note)
         finish()
     }
+
+    override suspend fun noteTags(id: String): List<com.lazynotes.shared.notes.Tag>? = noteTagsById[id]
 
     override suspend fun replaceTags(noteId: String, choices: List<TagChoice>): TagResult =
         error("当前时间线不应修改标签")
@@ -184,7 +187,7 @@ class TimelineStoreTest {
             flush()
             assertEquals(3, state.rows.size)
             assertEquals("D", draft)
-            assertEquals(c.id, state.scrollTargetId)
+            assertEquals(c.id, state.scrollRequest?.id)
             assertEquals(1, repo.inserts.size)
             assertTrue(state.canWrite)
         }
@@ -297,20 +300,15 @@ class TimelineStoreTest {
         }
     }
 
-    // ST07：冷启动时用户定位优先，重复点击同一行不能被旧回执提前消费。
+    // ST07：冷启动时用户定位优先，定位后触发短暂高亮，目标缺失时提示不存在。
     @Test fun st07ScrollSequence() = runTest {
         with(Fixture(this)) {
             store.locateNote(a.id)
             failRead()
             store.retryRead()
             show(a, b)
-            val old = state.scrollRequest!!
-            assertEquals(a.id, old.id)
-            store.locateNote(a.id)
-            store.acknowledgeScroll(old.sequence)
-            val latest = state.scrollRequest!!
-            assertNotEquals(old.sequence, latest.sequence)
-            store.acknowledgeScroll(latest.sequence)
+            assertEquals(a.id, state.scrollRequest?.id)
+            store.acknowledgeScroll(a.id)
             assertEquals(a.id, state.highlightedId)
             advanceTimeBy(1501)
             assertNull(state.highlightedId)
@@ -368,8 +366,8 @@ class TimelineStoreTest {
                 send("新笔记")
                 val c = repo.inserts.single()
                 assertEquals("", draft)
-                assertEquals(c.id, state.scrollTargetId)
-                store.acknowledgeScroll(state.scrollRequest!!.sequence)
+                assertEquals(c.id, state.scrollRequest?.id)
+                store.acknowledgeScroll(state.scrollRequest!!.id)
                 draft = "下一条"
                 if (queryFirst) show(c)
                 gate.complete(Unit)
@@ -378,7 +376,7 @@ class TimelineStoreTest {
                 if (!queryFirst) show(c)
                 assertEquals("下一条", draft)
                 assertEquals(c.id, state.rows.single().id)
-                assertNull(state.scrollTargetId)
+                assertNull(state.scrollRequest?.id)
             }
         }
     }
@@ -449,7 +447,7 @@ class TimelineStoreTest {
             store.refreshTime()
             assertEquals(listOf(first.id, second.id), state.rows.map { it.id })
             assertEquals(SaveStatus.Failed, state.rows.first().saveStatus)
-            assertEquals(second.id, state.scrollTargetId)
+            assertEquals(second.id, state.scrollRequest?.id)
             assertEquals(2, repo.inserts.size)
             repo.fails = false
             repeat(2) { store.retrySave(first.id) }
@@ -459,7 +457,7 @@ class TimelineStoreTest {
             assertEquals(2, state.rows.size)
             assertTrue(state.rows.all { it.saveStatus == SaveStatus.Saved })
             assertEquals("第三条", draft)
-            assertEquals(second.id, state.scrollTargetId)
+            assertEquals(second.id, state.scrollRequest?.id)
         }
     }
 
@@ -478,7 +476,7 @@ class TimelineStoreTest {
             assertEquals(listOf(id), repo.deletes)
             assertNull(state.error)
             assertTrue(state.isEmpty)
-            assertNull(state.scrollTargetId)
+            assertNull(state.scrollRequest?.id)
         }
     }
 
@@ -502,7 +500,7 @@ class TimelineStoreTest {
             assertEquals(a.id, state.rows.single().id)
             assertEquals(a.id, state.editingId)
             assertEquals("正在修改", draft)
-            assertNull(state.scrollTargetId)
+            assertNull(state.scrollRequest?.id)
         }
     }
 
@@ -554,7 +552,7 @@ class TimelineStoreTest {
     @Test fun ts07Reselect() = runTest {
         with(Fixture(this)) {
             show(a, b)
-            store.acknowledgeScroll(state.scrollRequest!!.sequence)
+            store.acknowledgeScroll(state.scrollRequest!!.id)
             edit("A")
             draft = "周日"
             show(a, b)
@@ -568,7 +566,7 @@ class TimelineStoreTest {
             show(a.copy(body = "更新", updatedAtMs = time), b)
             assertEquals(0L, state.rows[0].createdAtMs)
             assertEquals("A", state.rows[0].id)
-            assertNull(state.scrollTargetId)
+            assertNull(state.scrollRequest?.id)
         }
     }
 
@@ -716,7 +714,7 @@ class TimelineStoreTest {
             val pending = repo.inserts.single()
             assertEquals(listOf(a.id, pending.id, later.id), state.rows.map { it.id })
             assertEquals(listOf("00:00", null, null), state.rows.map { it.timeLabel })
-            assertEquals(pending.id, state.scrollTargetId)
+            assertEquals(pending.id, state.scrollRequest?.id)
             delete(pending.id)
             assertEquals("00:08", state.rows.last().timeLabel)
         }
@@ -726,19 +724,19 @@ class TimelineStoreTest {
     @Test fun ts12Scroll() = runTest {
         with(Fixture(this)) {
             show(a)
-            assertEquals("A", state.scrollTargetId)
-            val previous = state.scrollRequest!!.sequence
+            assertEquals("A", state.scrollRequest?.id)
+            val previous = state.scrollRequest!!.id
             send("B")
             val added = repo.inserts.single()
             show(a, added)
             store.acknowledgeScroll(previous)
-            assertEquals(added.id, state.scrollTargetId)
-            store.acknowledgeScroll(state.scrollRequest!!.sequence)
+            assertEquals(added.id, state.scrollRequest?.id)
+            store.acknowledgeScroll(state.scrollRequest!!.id)
             val sub = scope.backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) {
-                store.state.collect { assertNull(it.scrollTargetId) }
+                store.state.collect { assertNull(it.scrollRequest?.id) }
             }
             sub.cancel()
-            assertNull(state.scrollTargetId)
+            assertNull(state.scrollRequest?.id)
         }
     }
 

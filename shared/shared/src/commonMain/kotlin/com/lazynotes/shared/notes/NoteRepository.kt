@@ -23,6 +23,9 @@ internal interface NoteRepository {
      */
     suspend fun insert(note: Note, tagNames: List<String> = emptyList())
 
+    /** 按 `id` 读取当前已保存的有序标签；目标不存在返回 null，未分类返回空列表。 */
+    suspend fun noteTags(id: String): List<Tag>?
+
     /** 按选择顺序替换单条笔记的全部标签，空集合表示未分类。 */
     suspend fun replaceTags(noteId: String, choices: List<TagChoice>): TagResult
 

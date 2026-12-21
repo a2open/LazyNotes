@@ -4,8 +4,6 @@ package com.lazynotes.shared.tags
 
 import com.lazynotes.shared.notes.*
 import com.lazynotes.shared.timeline.FakeNotes
-import com.lazynotes.shared.timeline.NoteRow
-import com.lazynotes.shared.timeline.NoteTag
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -24,20 +22,102 @@ internal class FakeTags : TagRepository {
 }
 
 class TagStoreTest {
-    // ST02：其他页面先创建了同名标签，临时名称与后续手动输入都应复用它。
+    // ST03：弹窗打开后读取中断，重试期间防止误提交，恢复后保留改名输入和删除数量。
+    @Test fun confirmAfterReadRecovery() = runTest {
+        for (rename in listOf(true, false)) {
+            val tags = FakeTags()
+            val fail = kotlinx.coroutines.CompletableDeferred<Unit>()
+            var first = true
+            val repo = object : TagRepository by tags {
+                override fun observeTags() = kotlinx.coroutines.flow.flow {
+                    emit(tags.items.value)
+                    if (first) {
+                        first = false
+                        fail.await()
+                        error("读取中断")
+                    }
+                }
+            }
+            val store = TagManagementStore(backgroundScope) { repo }
+            runCurrent()
+            if (rename) {
+                store.requestRename("a")
+                store.updateName("项目")
+            } else store.requestDelete("a")
+            assertTrue(store.state.value.canConfirm)
+            fail.complete(Unit)
+            runCurrent()
+            assertFalse(store.state.value.canConfirm)
+            store.confirmRename()
+            store.confirmDelete()
+            assertFalse(store.state.value.writing)
+            store.retryRead()
+            assertFalse(store.state.value.canConfirm)
+            runCurrent()
+            assertTrue(store.state.value.canConfirm)
+            if (rename) assertEquals("项目", store.state.value.dialog?.renameInput)
+            else assertEquals(1, store.state.value.dialog?.tag?.count)
+            if (rename) store.confirmRename() else store.confirmDelete()
+            assertFalse(store.state.value.canConfirm)
+            runCurrent()
+            assertNull(store.state.value.dialog)
+            store.close()
+        }
+    }
+
+    // ST02：其他页面先创建了同名标签，临时名称与后续手动输入都应复用它，且 addTag 返回值准确指示是否可清空输入。
     @Test fun reuseNameAfterRefresh() = runTest {
         val tags = FakeTags()
-        val editor = NoteTagEditorStore(backgroundScope, NoteRow("n", "正文", 1, null), { tags }, { FakeNotes() })
+        val notes = FakeNotes().apply { noteTagsById = mapOf("n" to emptyList()) }
+        val editor = NoteTagEditorStore(backgroundScope, "n", { tags }, { notes })
         runCurrent()
-        editor.addTag("bike")
-        assertNull(editor.state.value.selected.single().id)
+        assertFalse(editor.addTag("a b"))
+        assertEquals(TagError.InvalidName, editor.state.value.error)
+        assertTrue(editor.addTag("bike"))
+        assertNull(editor.state.value.error)
+        assertNull(editor.state.value.selectedTags.single().id)
         tags.items.value += TagCount("c", "Bike", 1)
         runCurrent()
-        assertEquals("c", editor.state.value.selected.single().id)
+        assertEquals("c", editor.state.value.selectedTags.single().id)
         editor.toggleTag("c")
-        editor.addTag("BIKE")
-        assertEquals("c", editor.state.value.selected.single().id)
+        assertTrue(editor.addTag("BIKE"))
+        assertEquals("c", editor.state.value.selectedTags.single().id)
+        // 已选同名标签仍返回 true，便于 UI 清空输入。
+        assertTrue(editor.addTag("bike"))
         editor.close()
+    }
+
+    // 目标笔记不存在时返回 MissingNote 且不标 readFailed；初始读取失败后重试可正常载入标签。
+    @Test fun editorMissingNoteAndInitialRetry() = runTest {
+        val tags = FakeTags()
+        val missingEditor = NoteTagEditorStore(backgroundScope, "missing", { tags }, { FakeNotes() })
+        runCurrent()
+        assertFalse(missingEditor.state.value.loading)
+        assertFalse(missingEditor.state.value.readFailed)
+        assertEquals(TagError.MissingNote, missingEditor.state.value.error)
+        assertFalse(missingEditor.addTag("新"))
+        missingEditor.close()
+
+        var failOnce = true
+        val notes = object : NoteRepository by FakeNotes() {
+            override suspend fun noteTags(id: String): List<Tag>? {
+                if (failOnce) {
+                    failOnce = false
+                    error("读取失败")
+                }
+                return listOf(Tag("a", "Work"))
+            }
+        }
+        val retryEditor = NoteTagEditorStore(backgroundScope, "n", { tags }, { notes })
+        runCurrent()
+        assertFalse(retryEditor.state.value.loading)
+        assertTrue(retryEditor.state.value.readFailed)
+        retryEditor.retryRead()
+        runCurrent()
+        assertFalse(retryEditor.state.value.loading)
+        assertFalse(retryEditor.state.value.readFailed)
+        assertEquals(listOf("a"), retryEditor.state.value.selectedTags.map { it.id })
+        retryEditor.close()
     }
 
     // ST02：取消不写入，失败保留选择，迟到保存不能复活已删除的笔记。
@@ -45,14 +125,14 @@ class TagStoreTest {
         val tags = FakeTags()
         val writes = mutableListOf<List<TagChoice>>()
         val notes = object : NoteRepository by FakeNotes() {
+            override suspend fun noteTags(id: String): List<Tag>? = listOf(Tag("a", "Work"))
             override suspend fun replaceTags(noteId: String, choices: List<TagChoice>): TagResult {
                 writes.add(choices)
                 check(writes.size > 1)
                 return TagResult.MissingNote
             }
         }
-        val row = NoteRow("n", "正文", 1, null, tags = listOf(NoteTag("a", "Work")))
-        fun open() = NoteTagEditorStore(backgroundScope, row, { tags }, { notes })
+        fun open() = NoteTagEditorStore(backgroundScope, "n", { tags }, { notes })
         val cancelled = open()
         runCurrent()
         cancelled.toggleTag("a")
@@ -67,7 +147,7 @@ class TagStoreTest {
         store.save()
         runCurrent()
         assertEquals(TagError.WriteFailed, store.state.value.error)
-        assertEquals(listOf("Work", "新", "灵感"), store.state.value.selected.map { it.name })
+        assertEquals(listOf("Work", "新", "灵感"), store.state.value.selectedTags.map { it.name })
         assertEquals(1, writes.size)
         store.save()
         runCurrent()
@@ -86,29 +166,29 @@ class TagStoreTest {
         store.requestRename("b")
         store.updateName("WORK")
         tags.result = TagResult.NameConflict
-        store.confirm()
+        store.confirmRename()
         runCurrent()
         assertEquals(TagError.NameConflict, store.state.value.error)
-        assertEquals("WORK", store.state.value.name)
+        assertEquals("WORK", store.state.value.dialog?.renameInput)
         store.dismiss()
         store.requestDelete("a")
         store.dismiss()
-        store.confirm()
+        store.confirmDelete()
         assertTrue(tags.counts.isEmpty())
         store.requestDelete("a")
         tags.items.value = listOf(TagCount("a", "Work", 4))
         runCurrent()
         tags.result = TagResult.CountChanged(4)
-        store.confirm()
-        store.confirm()
+        store.confirmDelete()
+        store.confirmDelete()
         runCurrent()
         assertEquals(listOf(1), tags.counts)
-        assertEquals(4, store.state.value.deleting?.count)
+        assertEquals(4, store.state.value.dialog?.tag?.count)
         tags.result = TagResult.Saved
-        store.confirm()
+        store.confirmDelete()
         runCurrent()
         assertEquals(listOf(1, 4), tags.counts)
-        assertNull(store.state.value.deleting)
+        assertNull(store.state.value.dialog)
         store.close()
     }
 }

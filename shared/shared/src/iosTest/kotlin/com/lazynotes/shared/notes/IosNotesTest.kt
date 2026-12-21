@@ -43,6 +43,9 @@ class IosNotesTest {
     @Test fun db07Range() = verify { range() }
     @Test fun db08Rollback() = verify { rollback() }
     @Test fun db09ReadBodyOnce() = verify { readBodyOnce() }
-    @Test fun st08Organization() = verify { organization() }
+    @Test fun st08Organization() = verify {
+        // Native 测试入口可能占用主队列，使用串行调度器模拟 UI 调用。真实主线程另由 Swift 订阅检查覆盖。
+        organization(Dispatchers.Default.limitedParallelism(1))
+    }
     @Test fun searchScale() = verify { measureSearch() }
 }

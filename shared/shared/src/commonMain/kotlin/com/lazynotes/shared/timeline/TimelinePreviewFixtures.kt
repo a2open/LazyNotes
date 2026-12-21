@@ -8,19 +8,21 @@ object TimelinePreviewFixtures {
     private fun sampleRows(): List<NoteRow> = listOf(
         NoteRow(
             id = "preview-1",
-            body = "周末骑车去湖边\n记得带相机 #户外",
+            body = "周末骑车去湖边\n记得带相机",
             createdAtMs = 1_766_073_300_000L,
             timeLabel = "昨天 23:55",
+            tags = listOf(NoteTag("tag-1", "户外"), NoteTag("tag-2", "灵感")),
         ),
         NoteRow(
             id = "preview-2",
             body = "早上买了手冲咖啡豆，味道不错。",
             createdAtMs = 1_766_106_600_000L,
             timeLabel = "09:10",
+            tags = listOf(NoteTag("tag-3", "咖啡日常与手冲记录超长标签名称示例")),
         ),
         NoteRow(
             id = "preview-3",
-            body = "下午整理一下 v0.1 原生首页的细节。",
+            body = "下午整理一下 v0.2 原生整理与检索的细节。",
             createdAtMs = 1_766_106_720_000L,
             timeLabel = null,
         ),
@@ -29,16 +31,23 @@ object TimelinePreviewFixtures {
     /** 空时间线状态（T01）。 */
     fun empty(): TimelineState = TimelineState(loading = false)
 
-    /** 含跨日时间头与合并时间标签的多条记录状态（T03）。 */
+    /** 含跨日时间头、合并时间标签与多标签气泡的多条记录状态（T03、UI01）。 */
     fun populated(): TimelineState = TimelineState(
         rows = sampleRows(),
         loading = false,
     )
 
-    /** 慢写入与手动重试的气泡预览。 */
+    /** 慢写入与手动重试的气泡预览（含未落库临时标签）。 */
     fun savingAndFailed(): TimelineState = TimelineState(
         rows = listOf(
-            NoteRow("failed", "周末骑车去湖边，记得带相机。", 0, "09:10", SaveStatus.Failed),
+            NoteRow(
+                id = "failed",
+                body = "周末骑车去湖边，记得带相机。",
+                createdAtMs = 0,
+                timeLabel = "09:10",
+                saveStatus = SaveStatus.Failed,
+                tags = listOf(NoteTag(null, "户外")),
+            ),
             NoteRow("saving", "买咖啡豆", 1000, null, SaveStatus.Saving),
         ),
         loading = false,
@@ -49,6 +58,13 @@ object TimelinePreviewFixtures {
         rows = sampleRows(),
         loading = false,
         editingId = "preview-1",
+    )
+
+    /** 从检索结果定位回首页并短暂高亮目标气泡的状态（UI06）。 */
+    fun highlighted(): TimelineState = TimelineState(
+        rows = sampleRows(),
+        loading = false,
+        highlightedId = "preview-2",
     )
 
     /** 首次读取失败状态（T01）。 */

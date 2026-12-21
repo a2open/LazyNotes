@@ -60,6 +60,13 @@ internal abstract class NoteDao {
     @Query(TAG_ROWS + " WHERE nt.note_id IN (:noteIds) ORDER BY nt.note_id, nt.position")
     abstract suspend fun tagsForNotes(noteIds: List<String>): List<NoteTagRow>
 
+    /** 按笔记 ID 读取当前关联的有序标签；笔记不存在返回 null，未分类返回空列表。 */
+    @Transaction
+    open suspend fun noteTags(id: String): List<Tag>? {
+        if (!hasNote(id)) return null
+        return tagsForNotes(listOf(id)).map { Tag(it.tagId, it.tagName) }
+    }
+
     /** 管理页只展示仍被使用的标签。关联表的联合主键保证同一笔记只计一次。 */
     @Query("SELECT t.id, t.name, COUNT(*) AS count FROM tags t JOIN note_tags nt ON t.id = nt.tag_id " +
         "GROUP BY t.id ORDER BY t.name_key")

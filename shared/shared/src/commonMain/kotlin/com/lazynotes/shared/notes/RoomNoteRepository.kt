@@ -32,6 +32,8 @@ internal class RoomNoteRepository(private val database: NotesDatabase) :
 
     override suspend fun delete(id: String) = dao.delete(id)
 
+    override suspend fun noteTags(id: String): List<Tag>? = dao.noteTags(id)
+
     override suspend fun replaceTags(noteId: String, choices: List<TagChoice>): TagResult {
         require(choices.all { it !is TagChoice.New || tagNameError(it.name) == null })
         return dao.replaceTags(noteId, choices)

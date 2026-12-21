@@ -1,7 +1,6 @@
 package com.lazynotes.shared.tags
 
 import com.lazynotes.shared.notes.notesRepository
-import com.lazynotes.shared.timeline.NoteRow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 
@@ -11,7 +10,7 @@ object IosTags {
     fun createManagement(): TagManagementStore =
         TagManagementStore(CoroutineScope(Dispatchers.Main.immediate), ::notesRepository)
 
-    /** 为已提交的行创建临时选择会话。 */
-    fun createEditor(row: NoteRow): NoteTagEditorStore =
-        NoteTagEditorStore(CoroutineScope(Dispatchers.Main.immediate), row, ::notesRepository, ::notesRepository)
+    /** 按 [noteId] 创建标签编辑临时会话。 */
+    fun createEditor(noteId: String): NoteTagEditorStore =
+        NoteTagEditorStore(CoroutineScope(Dispatchers.Main.immediate), noteId, ::notesRepository, ::notesRepository)
 }

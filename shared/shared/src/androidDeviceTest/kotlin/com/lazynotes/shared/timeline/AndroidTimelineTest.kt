@@ -22,7 +22,7 @@ class AndroidTimelineTest {
         withContext(Dispatchers.Main.immediate) {
             val search = createSearchStore(app, this)
             val management = createTagManagementStore(app, this)
-            val editor = createNoteTagEditorStore(app, this, TimelinePreviewFixtures.populated().rows.first())
+            val editor = createNoteTagEditorStore(app, this, TimelinePreviewFixtures.populated().rows.first().id)
             try {
                 assertEquals(false, management.state.first { !it.loading }.readFailed)
                 assertEquals(false, editor.state.first { !it.loading }.readFailed)

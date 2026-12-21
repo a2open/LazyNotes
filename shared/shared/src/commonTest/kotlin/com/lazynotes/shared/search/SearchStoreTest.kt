@@ -67,15 +67,13 @@ class SearchStoreTest {
             assertFalse(last().untagged)
             tags.items.value = listOf(TagCount("b", "新名称", 2))
             runCurrent()
-            assertEquals("新名称", current.tags.single().name)
+            assertEquals("新名称", current.availableTags.single().name)
             assertEquals(listOf("b"), current.selectedIds)
             tags.items.value = emptyList()
             assertTrue(last().tagIds.isEmpty())
-            assertTrue(current.removedTag)
             store.updateKeyword("关键词")
             store.reset()
             assertEquals(NoteQuery(), last())
-            assertFalse(current.removedTag)
             store.close()
         }
     }

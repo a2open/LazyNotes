@@ -6,15 +6,21 @@ import com.lazynotes.shared.tags.parseNewNote
 import kotlinx.coroutines.delay
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * 时间线页面状态机，每个页面独占一个 Store。
@@ -50,7 +56,6 @@ class TimelineStore internal constructor(
     private var source: NoteRepository? = null
     // 仅在首次收到列表时自动滚动到最新一条，后续刷新不抢占用户滚动位置。
     private var firstList = true
-    private var sequence = 0L
     private var highlight: Job? = null
 
     init {
@@ -69,19 +74,19 @@ class TimelineStore internal constructor(
 
     private fun observe() {
         observation?.cancel()
-        observation = scope.launch {
-            try {
-                val repo = source ?: repository().also { source = it }
-                repo.observeTimeline().collect { list ->
-                    if (isActive) receive(list)
-                }
-            } catch (e: CancellationException) {
-                // 协程取消必须继续上抛，不能误转为读取失败。
-                throw e
-            } catch (_: Exception) {
-                if (isActive) publish(snapshot.copy(loading = false, readFailed = true))
-            }
+        observation = flow {
+            val repo = source ?: repository().also { source = it }
+            emitAll(repo.observeTimeline())
         }
+            .catch {
+                if (currentCoroutineContext().isActive) {
+                    publish(snapshot.copy(loading = false, readFailed = true))
+                }
+            }
+            .onEach { list ->
+                if (currentCoroutineContext().isActive) receive(list)
+            }
+            .launchIn(scope)
     }
 
     /** 仅在当前处于读取失败且未在加载时重新订阅时间线。 */
@@ -95,14 +100,14 @@ class TimelineStore internal constructor(
         val old = snapshot
         // 仅首屏列表自动定位到末尾，后续数据变更保留既有滚动目标。
         val target = old.scrollRequest ?: if (firstList) list.lastOrNull()?.let {
-            ScrollRequest(it.id, ++sequence, false)
+            ScrollRequest(it.id, ScrollMode.Tail)
         } else null
         val rows = timelineRows.receive(list, old.rows)
         val missing = target != null && rows.none { it.id == target.id }
         firstList = false
         publish(old.copy(
             rows = rows, loading = false, scrollRequest = target?.takeUnless { missing },
-            actionError = if (missing && target.fromSearch) TimelineError.MissingNote else old.actionError,
+            actionError = if (missing && target.mode == ScrollMode.Locate) TimelineError.MissingNote else old.actionError,
             highlightedId = old.highlightedId?.takeIf { id -> rows.any { it.id == id } },
             // 读取恢复仅清除 readFailed，保留可能存在的并发写入错误。
             readFailed = false,
@@ -187,7 +192,7 @@ class TimelineStore internal constructor(
         // 仅首次发送清空输入并定位，保存回调不得覆盖下一条草稿。
         publish(old.copy(
             rows = timelineRows.append(old.rows, pending),
-            scrollRequest = ScrollRequest(pending.note.id, ++sequence, false),
+            scrollRequest = ScrollRequest(pending.note.id, ScrollMode.Tail),
             highlightedId = null,
             actionError = null,
         ), newDraft = "")
@@ -225,7 +230,7 @@ class TimelineStore internal constructor(
             val deleted = kind == Write.Delete && error == null
             // 删除回调先到时结束搜索定位；查询先到时保留它已经发布的缺失提示。
             val target = current.scrollRequest
-            val lostTarget = deleted && target?.id == id && target.fromSearch
+            val lostTarget = deleted && target?.id == id && target.mode == ScrollMode.Locate
             // 删除其他笔记保留输入，编辑目标已不存在时退出编辑。
             val clear = error != TimelineError.WriteFailed && current.editingId == id
             publish(current.copy(
@@ -244,31 +249,27 @@ class TimelineStore internal constructor(
         highlight?.cancel()
         val missing = !old.loading && !old.readFailed && old.rows.none { it.id == id }
         publish(old.copy(
-            scrollRequest = if (missing) null else ScrollRequest(id, ++sequence, true),
+            scrollRequest = if (missing) null else ScrollRequest(id, ScrollMode.Locate),
             highlightedId = null,
             actionError = if (missing) TimelineError.MissingNote else null,
         ))
     }
 
-    /** 原生列表只回执实际处理的序号，迟到回执不能清除较新的定位。 */
-    fun acknowledgeScroll(sequence: Long) {
+    /** 原生列表发起定位后回执目标 ID，避免清掉更新的其他笔记目标；[ScrollMode.Locate] 随即触发短暂高亮。 */
+    fun acknowledgeScroll(id: String) {
         val old = snapshot
         val target = old.scrollRequest ?: return
-        if (target.sequence != sequence || old.rows.none { it.id == target.id }) return
-        if (target.fromSearch && (old.loading || old.readFailed)) return
-        publish(old.copy(scrollRequest = null, highlightedId = target.id.takeIf { target.fromSearch }))
-        if (target.fromSearch) {
+        if (target.id != id || old.rows.none { it.id == target.id }) return
+        val isLocate = target.mode == ScrollMode.Locate
+        if (isLocate && (old.loading || old.readFailed)) return
+        publish(old.copy(scrollRequest = null, highlightedId = target.id.takeIf { isLocate }))
+        if (isLocate) {
             highlight?.cancel()
             highlight = scope.launch {
-                delay(1500)
+                delay(1500.milliseconds)
                 publish(snapshot.copy(highlightedId = null))
             }
         }
-    }
-
-    /** 原生定位中断时放弃该请求，不触发高亮。 */
-    fun cancelScroll(sequence: Long) {
-        if (snapshot.scrollRequest?.sequence == sequence) publish(snapshot.copy(scrollRequest = null))
     }
 
     /** 平台在恢复前台或系统时区变化时调用；跨午夜即使没有新笔记也要重算时间标签。 */
