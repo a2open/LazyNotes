@@ -10,7 +10,7 @@ import platform.Foundation.NSFileManager
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSUUID
 
-/** 在真实 iOS SQLite 临时文件上执行 S01–S08 仓储契约测试，每个用例独立建库并在结束后清理目录。 */
+/** 每个仓储场景使用独立的 iOS 临时库，结束后清理。 */
 class IosNotesTest {
     private fun verify(scenario: suspend NoteRepositoryContract.() -> Unit) = runTest {
         val files = NSFileManager.defaultManager
@@ -18,7 +18,7 @@ class IosNotesTest {
         check(files.createDirectoryAtPath(directory, false, null, null))
         try {
             withContext(Dispatchers.Default) {
-                NoteRepositoryContract { iosNotesBuilder("$directory/$DATABASE_NAME") }.scenario()
+                NoteRepositoryContract("$directory/$DATABASE_NAME") { iosNotesBuilder("$directory/$DATABASE_NAME") }.scenario()
             }
         } finally {
             check(files.removeItemAtPath(directory, null))
@@ -33,4 +33,15 @@ class IosNotesTest {
     @Test fun s06Missing() = verify { missing() }
     @Test fun s07Observe() = verify { observe() }
     @Test fun s08Recovery() = verify { recovery() }
+
+    @Test fun db01Migration() = verify { migration() }
+    @Test fun db02Attach() = verify { attach() }
+    @Test fun db03Cleanup() = verify { cleanup() }
+    @Test fun db04Manage() = verify { manage() }
+    @Test fun db05Keyword() = verify { keyword() }
+    @Test fun db06Intersection() = verify { intersection() }
+    @Test fun db07Range() = verify { range() }
+    @Test fun db08Rollback() = verify { rollback() }
+    @Test fun db09ReadBodyOnce() = verify { readBodyOnce() }
+    @Test fun searchScale() = verify { measureSearch() }
 }

@@ -8,7 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 
-/** 在真实 Android SQLite 临时文件上执行 S01–S08 仓储契约测试，每个用例独立建库并在结束后清理目录。 */
+/** 每个仓储场景使用独立的 Android 临时库，结束后清理。 */
 class AndroidNotesTest {
     private fun verify(scenario: suspend NoteRepositoryContract.() -> Unit) = runTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -17,7 +17,7 @@ class AndroidNotesTest {
         try {
             val path = File(directory, DATABASE_NAME).absolutePath
             withContext(Dispatchers.Default) {
-                NoteRepositoryContract { androidNotesBuilder(context, path) }.scenario()
+                NoteRepositoryContract(path) { androidNotesBuilder(context, path) }.scenario()
             }
         } finally {
             check(directory.deleteRecursively())
@@ -32,4 +32,23 @@ class AndroidNotesTest {
     @Test fun s06Missing() = verify { missing() }
     @Test fun s07Observe() = verify { observe() }
     @Test fun s08Recovery() = verify { recovery() }
+
+    @Test fun db01Migration() = verify { migration() }
+
+    // DB01：旧版 Room 实际创建的文件只复制到临时目录，原始样本可重复使用。
+    @Test fun db01HistoricalFile() = verify {
+        val input = checkNotNull(AndroidNotesTest::class.java.getResourceAsStream("/notes-v1-3cfc9ef.db"))
+        input.use { source -> File(path).outputStream().use { source.copyTo(it) } }
+        verifyV1Upgrade()
+    }
+
+    @Test fun db02Attach() = verify { attach() }
+    @Test fun db03Cleanup() = verify { cleanup() }
+    @Test fun db04Manage() = verify { manage() }
+    @Test fun db05Keyword() = verify { keyword() }
+    @Test fun db06Intersection() = verify { intersection() }
+    @Test fun db07Range() = verify { range() }
+    @Test fun db08Rollback() = verify { rollback() }
+    @Test fun db09ReadBodyOnce() = verify { readBodyOnce() }
+    @Test fun searchScale() = verify { measureSearch() }
 }

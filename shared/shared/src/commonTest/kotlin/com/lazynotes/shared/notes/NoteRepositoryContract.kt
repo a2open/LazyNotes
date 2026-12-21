@@ -17,20 +17,23 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** 跨平台复用的 Room 仓储契约测试套件（覆盖 S01–S08），由 Android/iOS 真机或模拟器测试传入临时文件路径执行。 */
-internal class NoteRepositoryContract(private val builder: () -> RoomDatabase.Builder<NotesDatabase>) {
+/** 双端共享同一组临时文件场景，覆盖 S01–S08 与 DB01–DB09。 */
+internal class NoteRepositoryContract(
+    val path: String,
+    private val builder: () -> RoomDatabase.Builder<NotesDatabase>,
+) {
     // 故意让 a 的 UUID 字典序大于 b，验证排序依赖 createdAtMs/local_seq 而非 UUID。
     private val a = Note("ffffffff-ffff-4fff-8fff-ffffffffffff", "第一条", 1000)
     private val b = Note("00000000-0000-4000-8000-000000000001", "第二条", 2000)
 
     // 每次创建新实例，但同一用例始终使用同一文件，避免把内存缓存误当作持久化。
-    private suspend fun open(
+    suspend fun open(
         driver: SQLiteDriver = BundledSQLiteDriver(),
-        block: suspend NoteRepository.() -> Unit,
+        block: suspend RoomNoteRepository.() -> Unit,
     ) {
         val database = openNotesDatabase(builder(), driver)
         try {
-            RoomNoteRepository(database.noteDao()).block()
+            RoomNoteRepository(database).block()
         } finally {
             database.close()
         }
@@ -63,6 +66,11 @@ internal class NoteRepositoryContract(private val builder: () -> RoomDatabase.Bu
         val original = a.copy(body = "  第一行\n\t#词  ")
         open {
             insert(original)
+            // 新建不能混用读取模型中的标签 ID 和尚未解析为 ID 的名称。
+            val tagged = b.copy(tags = listOf(Tag("id", "工作")))
+            assertFailsWith<IllegalArgumentException> { insert(tagged) }
+            assertFailsWith<IllegalArgumentException> { insert(tagged, listOf("工作")) }
+            assertFailsWith<IllegalArgumentException> { insert(b, listOf("非法 名称")) }
             for (blank in listOf("", " ", "\t", "\n", " \t\n")) {
                 assertFailsWith<IllegalArgumentException> { insert(b.copy(body = blank)) }
                 assertFailsWith<IllegalArgumentException> { edit(a.id, blank, 3000) }
@@ -161,11 +169,12 @@ internal class NoteRepositoryContract(private val builder: () -> RoomDatabase.Bu
     }
 }
 
-private class InjectedFailure : IllegalStateException()
+internal class InjectedFailure : IllegalStateException()
 
 // 只拦截目标业务语句，建表和 Room 自身的元数据查询走真实驱动。
-private class FailOnce(
+internal class FailOnce(
     private val operation: String,
+    private val table: String = "notes",
     private val driver: SQLiteDriver = BundledSQLiteDriver(),
 ) : SQLiteDriver by driver {
     private val armed = MutableStateFlow(true)
@@ -175,7 +184,7 @@ private class FailOnce(
         return object : SQLiteConnection by connection {
             override fun prepare(sql: String): SQLiteStatement {
                 if (sql.trimStart().startsWith(operation, ignoreCase = true) &&
-                    Regex("\\bnotes\\b", RegexOption.IGNORE_CASE).containsMatchIn(sql) &&
+                    Regex("\\b$table\\b", RegexOption.IGNORE_CASE).containsMatchIn(sql) &&
                     // 通过 CAS 确保每个 FailOnce 实例只触发一次故障，用于验证随后的重试恢复。
                     armed.compareAndSet(true, false)
                 ) {
