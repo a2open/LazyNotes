@@ -58,6 +58,40 @@ final class TimelineSubscriptionCheck {
         second.cancel()
         await second.value
         print("TS13 Swift Export OK")
+        await checkOrganization()
+    }
+
+    // ST08：从 Swift 直接消费三个共享会话。只观察，不向真实数据库写入样例。
+    private func checkOrganization() async {
+        let lookup = search.IosSearch.shared.create(initialTagId: nil)
+        let management = tags.IosTags.shared.createManagement()
+        let row = timeline.TimelinePreviewFixtures.shared.populated().rows.first!
+        let editor = tags.IosTags.shared.createEditor(row: row)
+        defer {
+            editor.close()
+            management.close()
+            lookup.close()
+        }
+        do {
+            for try await snapshot in management.state.asAsyncSequence() where !snapshot.loading {
+                precondition(!snapshot.readFailed)
+                break
+            }
+            for try await snapshot in editor.state.asAsyncSequence() where !snapshot.loading {
+                precondition(!snapshot.readFailed)
+                break
+            }
+            for keyword in ["", "恢复订阅"] {
+                lookup.updateKeyword(keyword: keyword)
+                for try await snapshot in lookup.state.asAsyncSequence() where !snapshot.loading {
+                    precondition(!snapshot.readFailed && snapshot.keyword == keyword)
+                    break
+                }
+            }
+            print("ST08 Swift Export OK")
+        } catch {
+            assertionFailure("共享检索订阅失败：\(error)")
+        }
     }
 }
 #endif

@@ -43,5 +43,6 @@ class IosNotesTest {
     @Test fun db07Range() = verify { range() }
     @Test fun db08Rollback() = verify { rollback() }
     @Test fun db09ReadBodyOnce() = verify { readBodyOnce() }
+    @Test fun st08Organization() = verify { organization() }
     @Test fun searchScale() = verify { measureSearch() }
 }
