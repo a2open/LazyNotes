@@ -1,6 +1,7 @@
 package com.lazynotes.android.feature.timeline.components
 
 import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
@@ -8,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -32,9 +34,11 @@ internal fun TimelineList(
     onMenuChange: (String?) -> Unit,
     actions: TimelineActions,
 ) {
+    // 共享层仍按时间正序提供数据。列表和定位共用倒序视图，最新笔记索引为 0。
+    val newestFirst = remember(rows) { rows.asReversed() }
     TimelineScrollEffect(
         listState = listState,
-        rows = rows,
+        rows = newestFirst,
         scrollRequest = scrollRequest,
         onAcknowledgeScroll = actions.onAcknowledgeScroll,
     )
@@ -42,9 +46,11 @@ internal fun TimelineList(
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
+        reverseLayout = true,
+        verticalArrangement = Arrangement.Top,
         contentPadding = PaddingValues(horizontal = 13.dp, vertical = 10.dp),
     ) {
-        items(items = rows, key = { it.id }) { row ->
+        items(items = newestFirst, key = { it.id }) { row ->
             NoteRowItem(
                 row = row,
                 isEditing = row.id == editingId,
@@ -80,25 +86,20 @@ private fun TimelineScrollEffect(
         val index = rows.indexOfFirst { it.id == request.id }
         if (index < 0) return@LaunchedEffect
 
-        when (request.mode) {
-            ScrollMode.Locate -> {
-                // 定位既有笔记时保留上方上下文并优先展示长文起始，发起定位后直接回执触发高亮。
-                val offset = minOf(contextOffsetPx, listState.layoutInfo.viewportSize.height / 4)
-                listState.scrollToItem(index, scrollOffset = -offset)
-                onAcknowledgeScroll(request.id)
-            }
-            ScrollMode.Tail -> {
-                listState.scrollToItem(index)
-                // 发送或首屏定位滚过超出视口的部分，展示气泡行尾。
-                fun remaining(): Int? {
-                    val layout = listState.layoutInfo
-                    val item = layout.visibleItemsInfo.firstOrNull { it.key == request.id } ?: return null
-                    return item.offset + item.size - (layout.viewportEndOffset - layout.afterContentPadding)
-                }
-                val overflow = snapshotFlow { remaining() }.first { it != null } ?: return@LaunchedEffect
-                if (overflow > 0) listState.scrollBy(overflow.toFloat())
-                onAcknowledgeScroll(request.id)
-            }
+        // 反向布局默认将目标行底端对齐输入栏，首屏和发送可直接展示长笔记末尾。
+        listState.scrollToItem(index)
+        if (request.mode == ScrollMode.Locate) {
+            // 偏移从底部起算。按实测行高将笔记开头移至上方，并留出少量上下文。
+            val adjustment = snapshotFlow {
+                val layout = listState.layoutInfo
+                val item = layout.visibleItemsInfo.firstOrNull { it.key == request.id }
+                    ?: return@snapshotFlow null
+                val contentHeight = layout.viewportEndOffset - layout.afterContentPadding
+                val context = minOf(contextOffsetPx, layout.viewportSize.height / 4)
+                item.offset + item.size - (contentHeight - context)
+            }.first { it != null } ?: return@LaunchedEffect
+            if (adjustment != 0) listState.scrollBy(adjustment.toFloat())
         }
+        onAcknowledgeScroll(request.id)
     }
 }

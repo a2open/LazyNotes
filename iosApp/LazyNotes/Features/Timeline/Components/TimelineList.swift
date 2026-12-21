@@ -18,7 +18,8 @@ struct TimelineList: View {
     var body: some View {
         ScrollView {
             LazyVStack(spacing: 0) {
-                ForEach(rows, id: \.id) { row in
+                // 最新笔记放在滚动起点，键盘改变高度时无需根据历史行的估算高度追赶末行。
+                ForEach(rows.reversed(), id: \.id) { row in
                     NoteRowItem(
                         row: row,
                         isEditing: row.id == editingId,
@@ -27,6 +28,7 @@ struct TimelineList: View {
                         onLongPress: onLongPress,
                         onTagClick: onTagClick
                     )
+                    .scaleEffect(y: -1)
                 }
             }
             .scrollTargetLayout()
@@ -34,17 +36,22 @@ struct TimelineList: View {
             .padding(.vertical, 10)
         }
         .scrollPosition($position)
+        // 列表随输入栏移动，避免系统在键盘动画期间再次补偿滚动偏移。
+        .transaction { $0.scrollContentOffsetAdjustmentBehavior = .disabled }
+        // 翻转列表和各行后，内容不足一屏时的底部对齐在视觉上对应顶部对齐。
+        .defaultScrollAnchor(.bottom, for: .alignment)
+        .scaleEffect(y: -1)
         .scrollDismissesKeyboard(.interactively)
         .onScrollPhaseChange { _, phase in
             if phase.isScrolling { onScroll() }
         }
         .onChange(of: availableScrollId, initial: true) { _, id in
             guard let request = scrollRequest, let id else { return }
-            let anchor: UnitPoint = switch request.mode {
-            case .Locate: .top
-            case .Tail: .bottom
+            // 翻转后，搜索结果的视觉顶部对应 .bottom，列表起点对应最新笔记。
+            switch request.mode {
+            case .Locate: position.scrollTo(id: id, anchor: .bottom)
+            case .Tail: position.scrollTo(edge: .top)
             }
-            position.scrollTo(id: id, anchor: anchor)
             // 发起定位后直接回执清除请求；Locate 模式随即触发高亮。
             onAcknowledgeScroll(id)
         }
