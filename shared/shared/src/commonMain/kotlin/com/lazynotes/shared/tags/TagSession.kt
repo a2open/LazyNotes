@@ -1,0 +1,58 @@
+package com.lazynotes.shared.tags
+
+import com.lazynotes.shared.notes.TagRepository
+import com.lazynotes.shared.notes.TagResult
+import kotlinx.coroutines.*
+
+/** 可选标签与关联笔记数，始终按 ID 选择。 */
+@ConsistentCopyVisibility
+data class TagItem internal constructor(val id: String, val name: String, val count: Int)
+
+/** 用户操作失败的原因。读取故障另由 readFailed 表示。 */
+enum class TagError { InvalidName, NameConflict, MissingTag, MissingNote, CountChanged, WriteFailed }
+
+/** 每个页面独占一个观察任务，写入与观察随页面一同取消。 */
+internal class TagSession(parent: CoroutineScope, private val source: suspend () -> TagRepository) {
+    private val lifetime = SupervisorJob(parent.coroutineContext[Job])
+    val scope = CoroutineScope(parent.coroutineContext + lifetime)
+    private var observation: Job? = null
+
+    fun observe(receive: (List<TagItem>?) -> Unit) {
+        observation?.cancel()
+        observation = scope.launch {
+            try {
+                source().observeTags().collect { tags ->
+                    if (isActive) receive(tags.map { TagItem(it.id, it.name, it.count) })
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                if (isActive) receive(null)
+            }
+        }
+    }
+
+    fun write(operation: suspend () -> TagResult, complete: (TagResult?) -> Unit) {
+        scope.launch {
+            val result = try {
+                operation()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            if (isActive) complete(result)
+        }
+    }
+
+    fun close() = lifetime.cancel()
+}
+
+internal fun TagResult?.error(): TagError? = when (this) {
+    TagResult.Saved -> null
+    TagResult.NameConflict -> TagError.NameConflict
+    TagResult.MissingNote -> TagError.MissingNote
+    TagResult.MissingTag -> TagError.MissingTag
+    is TagResult.CountChanged -> TagError.CountChanged
+    null -> TagError.WriteFailed
+}
