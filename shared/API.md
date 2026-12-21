@@ -19,8 +19,8 @@ fun submit(text: String)
 fun retrySave(id: String)
 fun requestEdit(id: String, hasDraft: Boolean)
 fun cancelEdit()
-fun requestDelete(id: String)
-fun confirm()
+fun requestDelete(id: String) // 首页直接删除，失败气泡只从内存移除
+fun confirm() // 放弃输入并切换编辑
 fun dismiss()
 fun retryRead()
 fun locateNote(id: String)
@@ -36,11 +36,10 @@ fun close()
 | NoteTag | id: String?、name: String。临时标签 ID 为空 |
 | ScrollMode | Tail、Locate |
 | ScrollRequest | id: String、mode: ScrollMode |
-| Confirmation | kind: ConfirmationKind、id: String |
-| ConfirmationKind | DiscardInput、Delete |
+| Confirmation | id: String，放弃当前输入后要编辑的笔记 ID |
 | SaveStatus | Pending、Saving、Saved、Failed |
 | TimelineError | ReadFailed、WriteFailed、MissingNote |
-| TimelinePreviewFixtures | empty()、populated()、savingAndFailed()、editing()、highlighted()、readFailed()、deleteConfirmation()、discardConfirmation() 均返回 TimelineState |
+| TimelinePreviewFixtures | empty()、populated()、savingAndFailed()、editing()、highlighted()、readFailed()、discardConfirmation() 均返回 TimelineState |
 
 ## 整理与检索（0.2.0-SNAPSHOT）
 
@@ -75,7 +74,7 @@ Android 工厂接收 Context 和父 CoroutineScope，返回值与下表同名。
 在 shared/ 使用 JDK 25、Gradle Wrapper 9.7.1、Kotlin 2.5.0、AGP 9.5.3。分别在基准与候选版本执行 `./gradlew :shared:compileAndroidMain`，用同一 JDK 在 PowerShell 中输出以下清单。用 Compare-Object 比较两次输出。javap 只辅助检查 JVM 签名，需另核对源码中新类型、参数名、可空性与平台入口。
 
 ```powershell
-$classes='TimelinePreview','TimelineSnapshot','ViewState','timeline.AndroidTimelineKt','timeline.TimelineStore','timeline.TimelineState','timeline.NoteRow','timeline.TimelinePreviewFixtures','timeline.TimelineError','timeline.ConfirmationKind','timeline.Confirmation','timeline.SaveStatus','timeline.ScrollMode','timeline.ScrollRequest','timeline.NoteTag','tags.TagItem','tags.TagError','tags.TagDialogKind','tags.TagManagementDialog','tags.AndroidTagsKt','tags.NoteTagEditorState','tags.NoteTagEditorStore','tags.TagManagementState','tags.TagManagementStore','search.AndroidSearchKt','search.SearchStore','search.SearchState','search.SearchResult','search.SearchDay','search.SearchDates','search.SearchPeriod' | ForEach-Object {"com.lazynotes.shared.$_"}
+$classes='TimelinePreview','TimelineSnapshot','ViewState','timeline.AndroidTimelineKt','timeline.TimelineStore','timeline.TimelineState','timeline.NoteRow','timeline.TimelinePreviewFixtures','timeline.TimelineError','timeline.Confirmation','timeline.SaveStatus','timeline.ScrollMode','timeline.ScrollRequest','timeline.NoteTag','tags.TagItem','tags.TagError','tags.TagDialogKind','tags.TagManagementDialog','tags.AndroidTagsKt','tags.NoteTagEditorState','tags.NoteTagEditorStore','tags.TagManagementState','tags.TagManagementStore','search.AndroidSearchKt','search.SearchStore','search.SearchState','search.SearchResult','search.SearchDay','search.SearchDates','search.SearchPeriod' | ForEach-Object {"com.lazynotes.shared.$_"}
 & "$env:JAVA_HOME/bin/javap" -public -classpath shared/build/classes/kotlin/android/main $classes
 ```
 

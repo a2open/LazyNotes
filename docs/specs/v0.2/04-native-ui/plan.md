@@ -19,7 +19,7 @@ Android 位于 `androidApp/app/src/main/kotlin/com/lazynotes/android/feature/`�
 
 Android 使用 Navigation 3 1.2.2 的 rememberNavBackStack 与 NavDisplay 管理导航。路由只保存目的地和初始标签 ID，首页 ViewModel 由 Activity 持有，二级页面通过导航条目持有 ViewModel，随生命周期收集。iOS 使用 NavigationStack，首次显示创建 @Observable 模型，离开暂停观察，释放时取消 Task 并关闭 Store。检查 Xcode 编译清单。页面切换不重新创建首页，不持久化草稿。
 
-结果点击将笔记 ID 交给首页再退回根页。Android 按行键定位并检查可见范围，iOS 沿用 ScrollPosition 并检查目标出现。首页恢复与行就绪后执行请求，区分发送时行尾对齐与搜索时展示上下文。新请求或离页时取消旧动画。
+结果点击将笔记 ID 交给首页再退回根页。Android 使用倒序视图与 LazyColumn 的 reverseLayout，最新笔记索引为 0，未满屏时通过 Arrangement.Top 靠上排列。搜索按 ID 查找倒序索引，按实测行高为笔记开头预留上方上下文。iOS 沿用 ScrollPosition 并检查目标出现。首页恢复与行就绪后执行请求，区分发送时行尾对齐与搜索时展示上下文。新请求或离页时取消旧动画。
 
 ## 3　离线演示脚本
 
