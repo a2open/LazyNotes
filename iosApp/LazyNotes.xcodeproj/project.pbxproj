@@ -19,6 +19,24 @@
 		CC0000000000000000000006 /* TimelineDialogs.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000006 /* TimelineDialogs.swift */; };
 		CC0000000000000000000007 /* TimelineList.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000007 /* TimelineList.swift */; };
 		CC0000000000000000000008 /* ToastModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000008 /* ToastModifier.swift */; };
+		CC0000000000000000000025 /* NavigationBarModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000025 /* NavigationBarModifier.swift */; };
+		CC0000000000000000000009 /* FlowLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000009 /* FlowLayout.swift */; };
+		CC0000000000000000000010 /* NoteTimeFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000010 /* NoteTimeFormatter.swift */; };
+		CC0000000000000000000023 /* StateLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000023 /* StateLayout.swift */; };
+		CC0000000000000000000024 /* ActionRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000024 /* ActionRow.swift */; };
+		CC0000000000000000000099 /* StoreObservation.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000099 /* StoreObservation.swift */; };
+		CC0000000000000000000011 /* AppDestination.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000011 /* AppDestination.swift */; };
+		CC0000000000000000000012 /* ChatInfoScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000012 /* ChatInfoScreen.swift */; };
+		CC0000000000000000000013 /* NoteTagEditorViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000013 /* NoteTagEditorViewModel.swift */; };
+		CC0000000000000000000014 /* NoteTagEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000014 /* NoteTagEditor.swift */; };
+		CC0000000000000000000015 /* TagManagementViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000015 /* TagManagementViewModel.swift */; };
+		CC0000000000000000000016 /* TagManagementRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000016 /* TagManagementRoute.swift */; };
+		CC0000000000000000000017 /* TagManagementScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000017 /* TagManagementScreen.swift */; };
+		CC0000000000000000000018 /* SearchViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000018 /* SearchViewModel.swift */; };
+		CC0000000000000000000019 /* SearchRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000019 /* SearchRoute.swift */; };
+		CC0000000000000000000020 /* SearchScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000020 /* SearchScreen.swift */; };
+		CC0000000000000000000021 /* SearchFilters.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000021 /* SearchFilters.swift */; };
+		CC0000000000000000000022 /* SearchResultList.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000022 /* SearchResultList.swift */; };
 		D00000000000000000000001 /* LazyNotes/Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000002 /* LazyNotes/Assets.xcassets */; };
 		D10000000000000000000005 /* TimelineSubscriptionCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000004 /* TimelineSubscriptionCheck.swift */; };
 /* End PBXBuildFile section */
@@ -38,6 +56,24 @@
 		CB0000000000000000000006 /* TimelineDialogs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineDialogs.swift; sourceTree = "<group>"; };
 		CB0000000000000000000007 /* TimelineList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineList.swift; sourceTree = "<group>"; };
 		CB0000000000000000000008 /* ToastModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastModifier.swift; sourceTree = "<group>"; };
+		CB0000000000000000000025 /* NavigationBarModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationBarModifier.swift; sourceTree = "<group>"; };
+		CB0000000000000000000009 /* FlowLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowLayout.swift; sourceTree = "<group>"; };
+		CB0000000000000000000010 /* NoteTimeFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTimeFormatter.swift; sourceTree = "<group>"; };
+		CB0000000000000000000023 /* StateLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StateLayout.swift; sourceTree = "<group>"; };
+		CB0000000000000000000024 /* ActionRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionRow.swift; sourceTree = "<group>"; };
+		CB0000000000000000000099 /* StoreObservation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreObservation.swift; sourceTree = "<group>"; };
+		CB0000000000000000000011 /* AppDestination.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDestination.swift; sourceTree = "<group>"; };
+		CB0000000000000000000012 /* ChatInfoScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatInfoScreen.swift; sourceTree = "<group>"; };
+		CB0000000000000000000013 /* NoteTagEditorViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTagEditorViewModel.swift; sourceTree = "<group>"; };
+		CB0000000000000000000014 /* NoteTagEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTagEditor.swift; sourceTree = "<group>"; };
+		CB0000000000000000000015 /* TagManagementViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagManagementViewModel.swift; sourceTree = "<group>"; };
+		CB0000000000000000000016 /* TagManagementRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagManagementRoute.swift; sourceTree = "<group>"; };
+		CB0000000000000000000017 /* TagManagementScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagManagementScreen.swift; sourceTree = "<group>"; };
+		CB0000000000000000000018 /* SearchViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchViewModel.swift; sourceTree = "<group>"; };
+		CB0000000000000000000019 /* SearchRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchRoute.swift; sourceTree = "<group>"; };
+		CB0000000000000000000020 /* SearchScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchScreen.swift; sourceTree = "<group>"; };
+		CB0000000000000000000021 /* SearchFilters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchFilters.swift; sourceTree = "<group>"; };
+		CB0000000000000000000022 /* SearchResultList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchResultList.swift; sourceTree = "<group>"; };
 		D00000000000000000000002 /* LazyNotes/Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = LazyNotes/Assets.xcassets; sourceTree = "<group>"; };
 		D10000000000000000000004 /* TimelineSubscriptionCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineSubscriptionCheck.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -59,6 +95,7 @@
 				AA0000000000000000000005 /* LazyNotes/LazyNotesApp.swift */,
 				D00000000000000000000002 /* LazyNotes/Assets.xcassets */,
 				D20000000000000000000001 /* Core */,
+				D20000000000000000000002 /* Navigation */,
 				D10000000000000000000001 /* Features */,
 				D10000000000000000000003 /* Debug */,
 				AA0000000000000000000016 /* LazyNotes.xcconfig */,
@@ -90,9 +127,52 @@
 			isa = PBXGroup;
 			children = (
 				D10000000000000000000002 /* Timeline */,
+				D10000000000000000000007 /* ChatInfo */,
+				D10000000000000000000008 /* Tags */,
+				D10000000000000000000009 /* Search */,
 			);
 			name = Features;
 			path = LazyNotes/Features;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000007 /* ChatInfo */ = {
+			isa = PBXGroup;
+			children = (
+				CB0000000000000000000012 /* ChatInfoScreen.swift */,
+			);
+			path = ChatInfo;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000008 /* Tags */ = {
+			isa = PBXGroup;
+			children = (
+				CB0000000000000000000013 /* NoteTagEditorViewModel.swift */,
+				CB0000000000000000000014 /* NoteTagEditor.swift */,
+				CB0000000000000000000015 /* TagManagementViewModel.swift */,
+				CB0000000000000000000016 /* TagManagementRoute.swift */,
+				CB0000000000000000000017 /* TagManagementScreen.swift */,
+			);
+			path = Tags;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000009 /* Search */ = {
+			isa = PBXGroup;
+			children = (
+				CB0000000000000000000018 /* SearchViewModel.swift */,
+				CB0000000000000000000019 /* SearchRoute.swift */,
+				CB0000000000000000000020 /* SearchScreen.swift */,
+				D10000000000000000000010 /* Components */,
+			);
+			path = Search;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000010 /* Components */ = {
+			isa = PBXGroup;
+			children = (
+				CB0000000000000000000021 /* SearchFilters.swift */,
+				CB0000000000000000000022 /* SearchResultList.swift */,
+			);
+			path = Components;
 			sourceTree = "<group>";
 		};
 		D10000000000000000000002 /* Timeline */ = {
@@ -102,7 +182,6 @@
 				CB0000000000000000000005 /* TimelineScreen.swift */,
 				AA0000000000000000000018 /* TimelineViewModel.swift */,
 				CB0000000000000000000000 /* TimelineActions.swift */,
-				AA0000000000000000000017 /* TimelineTheme.swift */,
 				CA0000000000000000000001 /* Components */,
 			);
 			path = Timeline;
@@ -120,15 +199,79 @@
 		D10000000000000000000006 /* UI */ = {
 			isa = PBXGroup;
 			children = (
-				CB0000000000000000000008 /* ToastModifier.swift */,
+				D10000000000000000000016 /* Theme */,
+				D10000000000000000000011 /* Components */,
+				D10000000000000000000012 /* Layouts */,
+				D10000000000000000000013 /* Modifiers */,
+				D10000000000000000000014 /* Format */,
 			);
 			path = UI;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000016 /* Theme */ = {
+			isa = PBXGroup;
+			children = (
+				AA0000000000000000000017 /* TimelineTheme.swift */,
+			);
+			path = Theme;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000011 /* Components */ = {
+			isa = PBXGroup;
+			children = (
+				CB0000000000000000000024 /* ActionRow.swift */,
+			);
+			path = Components;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000012 /* Layouts */ = {
+			isa = PBXGroup;
+			children = (
+				CB0000000000000000000009 /* FlowLayout.swift */,
+				CB0000000000000000000023 /* StateLayout.swift */,
+			);
+			path = Layouts;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000013 /* Modifiers */ = {
+			isa = PBXGroup;
+			children = (
+				CB0000000000000000000008 /* ToastModifier.swift */,
+				CB0000000000000000000025 /* NavigationBarModifier.swift */,
+			);
+			path = Modifiers;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000014 /* Format */ = {
+			isa = PBXGroup;
+			children = (
+				CB0000000000000000000010 /* NoteTimeFormatter.swift */,
+			);
+			path = Format;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000015 /* State */ = {
+			isa = PBXGroup;
+			children = (
+				CB0000000000000000000099 /* StoreObservation.swift */,
+			);
+			path = State;
+			sourceTree = "<group>";
+		};
+		D20000000000000000000002 /* Navigation */ = {
+			isa = PBXGroup;
+			children = (
+				CB0000000000000000000011 /* AppDestination.swift */,
+			);
+			name = Navigation;
+			path = LazyNotes/Navigation;
 			sourceTree = "<group>";
 		};
 		D20000000000000000000001 /* Core */ = {
 			isa = PBXGroup;
 			children = (
 				D10000000000000000000006 /* UI */,
+				D10000000000000000000015 /* State */,
 			);
 			name = Core;
 			path = LazyNotes/Core;
@@ -229,6 +372,24 @@
 				CC0000000000000000000006 /* TimelineDialogs.swift in Sources */,
 				CC0000000000000000000007 /* TimelineList.swift in Sources */,
 				CC0000000000000000000008 /* ToastModifier.swift in Sources */,
+				CC0000000000000000000025 /* NavigationBarModifier.swift in Sources */,
+				CC0000000000000000000009 /* FlowLayout.swift in Sources */,
+				CC0000000000000000000010 /* NoteTimeFormatter.swift in Sources */,
+				CC0000000000000000000023 /* StateLayout.swift in Sources */,
+				CC0000000000000000000024 /* ActionRow.swift in Sources */,
+				CC0000000000000000000099 /* StoreObservation.swift in Sources */,
+				CC0000000000000000000011 /* AppDestination.swift in Sources */,
+				CC0000000000000000000012 /* ChatInfoScreen.swift in Sources */,
+				CC0000000000000000000013 /* NoteTagEditorViewModel.swift in Sources */,
+				CC0000000000000000000014 /* NoteTagEditor.swift in Sources */,
+				CC0000000000000000000015 /* TagManagementViewModel.swift in Sources */,
+				CC0000000000000000000016 /* TagManagementRoute.swift in Sources */,
+				CC0000000000000000000017 /* TagManagementScreen.swift in Sources */,
+				CC0000000000000000000018 /* SearchViewModel.swift in Sources */,
+				CC0000000000000000000019 /* SearchRoute.swift in Sources */,
+				CC0000000000000000000020 /* SearchScreen.swift in Sources */,
+				CC0000000000000000000021 /* SearchFilters.swift in Sources */,
+				CC0000000000000000000022 /* SearchResultList.swift in Sources */,
 				D10000000000000000000005 /* TimelineSubscriptionCheck.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

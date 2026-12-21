@@ -10,12 +10,14 @@ struct NoteBubbleAnchorKey: PreferenceKey {
     }
 }
 
-/// 单条时间线记录视图（含可选居中时间头、右侧绿色气泡与默认方形圆角头像）。
+/// 单条时间线记录视图（含可选居中时间头、右侧绿色气泡、可点击标签区、高亮框与默认方形圆角头像）。
 struct NoteRowItem: View {
     let row: timeline.NoteRow
     let isEditing: Bool
+    var isHighlighted: Bool = false
     let onRetrySave: ((String) -> Void)?
     let onLongPress: (String) -> Void
+    var onTagClick: (String) -> Void = { _ in }
 
     @Environment(\.timelineColors) private var palette
 
@@ -43,45 +45,76 @@ struct NoteRowItem: View {
         }
     }
 
+    private var showHighlight: Bool { isEditing || isHighlighted }
+
     private var bubbleView: some View {
-        Text(row.body)
-            .font(.system(size: 16))
-            .lineSpacing(4)
-            .foregroundStyle(palette.bubbleInk)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 9)
-            .background(
-                ZStack(alignment: .topTrailing) {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                        .fill(palette.bubble)
-                    BubbleTail()
-                        .fill(palette.bubble)
-                        .frame(width: 6, height: 10)
-                        .offset(x: 5, y: 14)
-                }
-            )
-            .padding(isEditing ? 3 : 0)
-            .overlay(
-                Group {
-                    if isEditing {
-                        RoundedRectangle(cornerRadius: 9, style: .continuous)
-                            .stroke(palette.highlight, lineWidth: 2.5)
+        let noteTags = row.tags
+        return VStack(alignment: .leading, spacing: 6) {
+            Text(row.body)
+                .font(.system(size: 16))
+                .lineSpacing(4)
+                .foregroundStyle(palette.bubbleInk)
+
+            if !noteTags.isEmpty {
+                FlowLayout(horizontalSpacing: 6, verticalSpacing: 5) {
+                    ForEach(Array(noteTags.enumerated()), id: \.offset) { _, tag in
+                        bubbleTagChip(tag)
                     }
                 }
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(
+            ZStack(alignment: .topTrailing) {
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .fill(palette.bubble)
+                BubbleTail()
+                    .fill(palette.bubble)
+                    .frame(width: 6, height: 10)
+                    .offset(x: 5, y: 14)
+            }
+        )
+        .padding(showHighlight ? 3 : 0)
+        .overlay(
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .stroke(palette.highlight, lineWidth: 2.5)
+                .opacity(showHighlight ? 1 : 0)
+        )
+        .animation(.easeInOut(duration: showHighlight ? 0.18 : 0.42), value: showHighlight)
+        .contentShape(Rectangle())
+        // 通过 Anchor 向上暴露气泡真实边界，避免硬编码坐标空间名。
+        .anchorPreference(key: NoteBubbleAnchorKey.self, value: .bounds) { [row.id: $0] }
+        .onLongPressGesture(minimumDuration: 0.45) {
+            if row.canShowMenu { onLongPress(row.id) }
+        }
+        .accessibilityLabel("笔记气泡")
+        .accessibilityValue(row.body)
+        .accessibilityActions {
+            if row.canShowMenu {
+                Button("更多操作") { onLongPress(row.id) }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func bubbleTagChip(_ tag: timeline.NoteTag) -> some View {
+        let label = Text("#\(tag.name)")
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(palette.bubbleTag)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(
+                RoundedRectangle(cornerRadius: 4, style: .continuous)
+                    .fill(palette.bubbleTagBackground)
             )
-            .contentShape(Rectangle())
-            // 通过 Anchor 向上暴露气泡真实边界，避免硬编码坐标空间名。
-            .anchorPreference(key: NoteBubbleAnchorKey.self, value: .bounds) { [row.id: $0] }
-            .onLongPressGesture(minimumDuration: 0.45) {
-                if row.canShowMenu { onLongPress(row.id) }
-            }
-            .accessibilityLabel("笔记气泡")
-            .accessibilityValue(row.body)
-            .accessibilityActions {
-                if row.canShowMenu {
-                    Button("更多操作") { onLongPress(row.id) }
-                }
-            }
+        if let tagId = tag.id {
+            Button { onTagClick(tagId) } label: { label }
+                .buttonStyle(.plain)
+                .accessibilityLabel("标签 \(tag.name)")
+        } else {
+            label
+        }
     }
 
     @ViewBuilder
@@ -107,7 +140,7 @@ struct NoteRowItem: View {
         }
     }
 
-    /// v0.1 统一默认方形圆角头像（无点击跳转）。
+    /// 统一默认方形圆角头像（v0.2 仍无点击跳转）。
     private var defaultAvatar: some View {
         RoundedRectangle(cornerRadius: 6, style: .continuous)
             .fill(palette.avatarBackground)
@@ -132,43 +165,32 @@ private struct BubbleTail: Shape {
     }
 }
 
-#Preview("普通笔记 · 浅色") {
-    let row = timeline.TimelinePreviewFixtures.shared.populated().rows[0]
-    NoteRowItem(row: row, isEditing: false, onRetrySave: nil) { _ in }
-        .padding()
-        .background(TimelineColors.standard.background)
-        .preferredColorScheme(.light)
+#Preview("带标签笔记 · 浅色") {
+    let rows = timeline.TimelinePreviewFixtures.shared.populated().rows
+    VStack {
+        NoteRowItem(row: rows[0], isEditing: false, onRetrySave: nil, onLongPress: { _ in })
+        NoteRowItem(row: rows[1], isEditing: false, onRetrySave: nil, onLongPress: { _ in })
+    }
+    .padding()
+    .background(TimelineColors.standard.background)
+    .preferredColorScheme(.light)
 }
 
-#Preview("无时间头 · 浅色") {
-    let row = timeline.TimelinePreviewFixtures.shared.populated().rows[1]
-    NoteRowItem(row: row, isEditing: false, onRetrySave: nil) { _ in }
-        .padding()
-        .background(TimelineColors.standard.background)
-        .preferredColorScheme(.light)
-}
-
-#Preview("编辑中的笔记 · 深色") {
-    let row = timeline.TimelinePreviewFixtures.shared.editing().rows[0]
-    NoteRowItem(row: row, isEditing: true, onRetrySave: nil) { _ in }
+#Preview("定位高亮 · 深色") {
+    let row = timeline.TimelinePreviewFixtures.shared.highlighted().rows[1]
+    NoteRowItem(row: row, isEditing: false, isHighlighted: true, onRetrySave: nil, onLongPress: { _ in })
         .padding()
         .background(TimelineColors.standard.background)
         .preferredColorScheme(.dark)
 }
 
-#Preview("保存失败 · 浅色") {
-    let row = timeline.TimelinePreviewFixtures.shared.savingAndFailed().rows[0]
-    NoteRowItem(row: row, isEditing: false, onRetrySave: { _ in }) { _ in }
-        .padding()
-        .preferredColorScheme(.light)
-}
-
 #Preview("保存失败与保存中 · 深色") {
     VStack {
         ForEach(timeline.TimelinePreviewFixtures.shared.savingAndFailed().rows, id: \.id) { row in
-            NoteRowItem(row: row, isEditing: false, onRetrySave: { _ in }) { _ in }
+            NoteRowItem(row: row, isEditing: false, onRetrySave: { _ in }, onLongPress: { _ in })
         }
     }
     .padding()
+    .background(TimelineColors.standard.background)
     .preferredColorScheme(.dark)
 }

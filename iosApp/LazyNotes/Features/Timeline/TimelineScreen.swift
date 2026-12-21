@@ -17,11 +17,8 @@ struct TimelineScreen: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            timelineTopBar(title: state.title)
-                .onTapGesture { dismissMenu() }
-
-            if state.error == .ReadFailed && !rows.isEmpty {
-                readErrorBanner
+            if state.showReadErrorBanner {
+                ReadErrorBanner(onRetry: actions.onRetryRead)
             }
 
             timelineContent
@@ -43,6 +40,28 @@ struct TimelineScreen: View {
             .simultaneousGesture(TapGesture().onEnded { dismissMenu() })
         }
         .background(palette.background.ignoresSafeArea())
+        .appNavigationBar(title: state.title)
+        .toolbar {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Button {
+                    dismissMenu()
+                    actions.onOpenSearch()
+                } label: {
+                    Image(systemName: "magnifyingglass")
+                        .foregroundStyle(palette.ink)
+                }
+                .accessibilityLabel("搜索")
+
+                Button {
+                    dismissMenu()
+                    actions.onOpenChatInfo()
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .foregroundStyle(palette.ink)
+                }
+                .accessibilityLabel("更多")
+            }
+        }
         .onChange(of: state.error) { _, error in
             switch error {
             case .ReadFailed: toast = ToastMessage(message: "加载失败，点击重试")
@@ -63,36 +82,6 @@ struct TimelineScreen: View {
     private func dismissMenu() {
         if menuTargetId != nil {
             menuTargetId = nil
-        }
-    }
-
-    private func timelineTopBar(title: String) -> some View {
-        VStack(spacing: 0) {
-            Text(title)
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(palette.ink)
-                .frame(maxWidth: .infinity)
-                .frame(height: 54)
-            Rectangle()
-                .fill(palette.divider)
-                .frame(height: 0.5)
-        }
-        .background(palette.bar.ignoresSafeArea(edges: .top))
-    }
-
-    private var readErrorBanner: some View {
-        VStack(spacing: 0) {
-            Button(action: actions.onRetryRead) {
-                Text("加载失败，点击重试")
-                    .font(.system(size: 13))
-                    .foregroundStyle(palette.danger)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 10)
-            }
-            .background(palette.surface)
-            Rectangle()
-                .fill(palette.divider)
-                .frame(height: 0.5)
         }
     }
 
@@ -117,6 +106,7 @@ struct TimelineScreen: View {
                             },
                             failed: row.saveStatus == .Failed,
                             canWrite: state.canWrite,
+                            canEditTags: row.canEditTags,
                             onEditOrRetry: {
                                 dismissMenu()
                                 if row.saveStatus == .Failed {
@@ -124,6 +114,10 @@ struct TimelineScreen: View {
                                 } else {
                                     actions.onRequestEdit(row.id)
                                 }
+                            },
+                            onEditTags: {
+                                dismissMenu()
+                                actions.onOpenTagEditor(row.id)
                             },
                             onDelete: {
                                 dismissMenu()
@@ -135,57 +129,37 @@ struct TimelineScreen: View {
             }
     }
 
-    @ViewBuilder
     private var timelineBody: some View {
-        if state.loading && rows.isEmpty {
-            ProgressView()
-                .tint(palette.primary)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if state.error == .ReadFailed && rows.isEmpty {
-            VStack(spacing: 12) {
-                Text("加载失败，点击重试")
-                    .font(.system(size: 15))
-                    .foregroundStyle(palette.danger)
-                Button("重试", action: actions.onRetryRead)
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(palette.primary)
+        StateLayout(
+            state: state.viewState,
+            onRetry: actions.onRetryRead
+        ) {
+            StateEmptyView(
+                title: "记录此刻的想法",
+                description: "像给自己发消息一样，随手记下生活。"
+            ) {
+                Image(systemName: "text.bubble")
+                    .font(.system(size: 40, weight: .light))
+                    .foregroundStyle(palette.muted)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if state.isEmpty {
-            emptyTimelineState
-        } else {
+        } content: {
             TimelineList(
                 rows: rows,
                 editingId: state.editingId,
-                scrollTargetId: state.scrollTargetId,
-                scrollSequence: state.scrollRequest?.sequence ?? 0,
+                highlightedId: state.highlightedId,
+                scrollRequest: state.readyScrollRequest,
                 onRetrySave: state.canWrite ? actions.onRetrySave : nil,
                 onLongPress: { id in
                     menuTargetId = id
+                },
+                onTagClick: { tagId in
+                    dismissMenu()
+                    actions.onOpenTagSearch(tagId)
                 },
                 onScroll: dismissMenu,
                 onAcknowledgeScroll: actions.onAcknowledgeScroll
             )
         }
-    }
-
-    private var emptyTimelineState: some View {
-        VStack(spacing: 0) {
-            Image(systemName: "text.bubble")
-                .font(.system(size: 40, weight: .light))
-                .foregroundStyle(palette.muted)
-            Text("记录此刻的想法")
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundStyle(palette.ink)
-                .padding(.top, 14)
-            Text("像给自己发消息一样，随手记下生活。")
-                .font(.system(size: 14))
-                .foregroundStyle(palette.muted)
-                .multilineTextAlignment(.center)
-                .padding(.top, 6)
-        }
-        .padding(.horizontal, 32)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
@@ -195,7 +169,9 @@ struct TimelineScreen: View {
 private func previewHost(_ state: timeline.TimelineState, draftText: String? = nil) -> some View {
     let rows = state.rows
     let text = draftText ?? rows.first { $0.id == state.editingId }?.body ?? ""
-    return TimelineScreen(state: state, rows: rows, draft: TimelineDraft(text), actions: TimelineActions())
+    return NavigationStack {
+        TimelineScreen(state: state, rows: rows, draft: TimelineDraft(text), actions: TimelineActions())
+    }
 }
 
 #Preview("空态 · 浅色") {
@@ -216,6 +192,11 @@ private func previewHost(_ state: timeline.TimelineState, draftText: String? = n
 #Preview("时间线 · 深色") {
     previewHost(timeline.TimelinePreviewFixtures.shared.populated())
         .preferredColorScheme(.dark)
+}
+
+#Preview("定位高亮 · 浅色") {
+    previewHost(timeline.TimelinePreviewFixtures.shared.highlighted())
+        .preferredColorScheme(.light)
 }
 
 #Preview("编辑态 · 浅色") {

@@ -2,7 +2,9 @@ import SwiftUI
 
 /// 每次展示单独标识，连续展示相同内容时也会重新计时。
 struct ToastMessage: Identifiable {
+    /// 单次展示唯一标识，供 `.task(id:)` 在重复文案时重新计时。
     let id = UUID()
+    /// 提示条展示的文案。
     let message: String
 }
 

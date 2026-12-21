@@ -1,13 +1,15 @@
 import SwiftUI
 import LazyNotesShared
 
-/// 长按气泡后弹出的深灰悬浮菜单（失败时将编辑替换为重试），按真实测量尺寸锚定定位。
+/// 长按气泡后弹出的深灰悬浮菜单（失败时将编辑替换为重试；已落库且标签齐全时提供标签入口），按真实测量尺寸锚定定位。
 struct NoteBubbleMenu: View {
     let anchorFrame: CGRect
     let onCopy: () -> Void
     var failed = false
     var canWrite = true
+    var canEditTags = false
     let onEditOrRetry: () -> Void
+    var onEditTags: () -> Void = {}
     let onDelete: () -> Void
 
     @Environment(\.timelineColors) private var palette
@@ -22,6 +24,9 @@ struct NoteBubbleMenu: View {
                         systemImage: failed ? "arrow.clockwise" : "square.and.pencil",
                         action: onEditOrRetry
                     )
+                    if !failed && canEditTags {
+                        menuButton("标签", systemImage: "tag", action: onEditTags)
+                    }
                     menuButton("删除", systemImage: "trash", action: onDelete)
                 }
             }
@@ -94,8 +99,15 @@ private func menuPreview(failed: Bool = false, canWrite: Bool = true) -> some Vi
     let row = failed ? fixtures.savingAndFailed().rows[0] : fixtures.populated().rows[1]
     return ZStack {
         TimelineColors.standard.background.ignoresSafeArea()
-        NoteRowItem(row: row, isEditing: false, onRetrySave: canWrite ? { _ in } : nil) { _ in }
-            .padding(.horizontal, 13)
+        NoteRowItem(
+            row: row,
+            isEditing: false,
+            isHighlighted: false,
+            onRetrySave: canWrite ? { _ in } : nil,
+            onLongPress: { _ in },
+            onTagClick: { _ in }
+        )
+        .padding(.horizontal, 13)
     }
     .overlayPreferenceValue(NoteBubbleAnchorKey.self) { anchors in
         if let anchor = anchors[row.id] {
@@ -105,7 +117,9 @@ private func menuPreview(failed: Bool = false, canWrite: Bool = true) -> some Vi
                     onCopy: {},
                     failed: failed,
                     canWrite: canWrite,
+                    canEditTags: !failed && row.canEditTags,
                     onEditOrRetry: {},
+                    onEditTags: {},
                     onDelete: {}
                 )
             }

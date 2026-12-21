@@ -65,8 +65,8 @@ final class TimelineSubscriptionCheck {
     private func checkOrganization() async {
         let lookup = search.IosSearch.shared.create(initialTagId: nil)
         let management = tags.IosTags.shared.createManagement()
-        let row = timeline.TimelinePreviewFixtures.shared.populated().rows.first!
-        let editor = tags.IosTags.shared.createEditor(row: row)
+        let noteId = timeline.TimelinePreviewFixtures.shared.populated().rows.first!.id
+        let editor = tags.IosTags.shared.createEditor(noteId: noteId)
         defer {
             editor.close()
             management.close()

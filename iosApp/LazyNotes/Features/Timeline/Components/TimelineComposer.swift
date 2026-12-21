@@ -1,4 +1,5 @@
 import SwiftUI
+import LazyNotesShared
 
 /// 输入栏渲染所需的最小不可变值状态，避免直接接收跨语言引用对象 `TimelineState`。
 struct TimelineComposerState: Equatable {
@@ -33,7 +34,11 @@ struct TimelineComposer: View {
 
     var body: some View {
         let hasContent = text.contains { !$0.isWhitespace }
-        let canSubmit = state.canWrite && hasContent
+        // 仅新建模式且包含 # 时调用共享解析规则判定是否含有正文，编辑模式不解析标签。
+        let hasValidBody = state.isEditing
+            ? hasContent
+            : (hasContent && (!text.contains("#") || tags.TagInputRules.shared.hasNoteBody(input: text)))
+        let canSubmit = state.canWrite && hasValidBody
         VStack(spacing: 0) {
             Rectangle()
                 .fill(palette.divider)
@@ -53,6 +58,13 @@ struct TimelineComposer: View {
                 .padding(.horizontal, 14)
                 .padding(.top, 8)
                 .padding(.bottom, 2)
+            } else if hasContent && !hasValidBody {
+                Text("仅标签无法发送，请补充正文")
+                    .font(.system(size: 12))
+                    .foregroundStyle(palette.muted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 14)
+                    .padding(.top, 6)
             }
 
             HStack(alignment: .bottom, spacing: 10) {

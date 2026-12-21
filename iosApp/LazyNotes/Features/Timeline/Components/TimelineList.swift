@@ -5,12 +5,13 @@ import LazyNotesShared
 struct TimelineList: View {
     let rows: [timeline.NoteRow]
     let editingId: String?
-    let scrollTargetId: String?
-    var scrollSequence: Int64 = 0
+    var highlightedId: String? = nil
+    var scrollRequest: timeline.ScrollRequest? = nil
     let onRetrySave: ((String) -> Void)?
     let onLongPress: (String) -> Void
+    var onTagClick: (String) -> Void = { _ in }
     let onScroll: () -> Void
-    let onAcknowledgeScroll: (Int64) -> Void
+    let onAcknowledgeScroll: (String) -> Void
 
     @State private var position = ScrollPosition(idType: String.self)
 
@@ -21,8 +22,10 @@ struct TimelineList: View {
                     NoteRowItem(
                         row: row,
                         isEditing: row.id == editingId,
+                        isHighlighted: row.id == highlightedId,
                         onRetrySave: onRetrySave,
-                        onLongPress: onLongPress
+                        onLongPress: onLongPress,
+                        onTagClick: onTagClick
                     )
                 }
             }
@@ -35,18 +38,21 @@ struct TimelineList: View {
         .onScrollPhaseChange { _, phase in
             if phase.isScrolling { onScroll() }
         }
-        // 等待列表包含目标行，即使一次删除和新增使行数保持不变。
-        .onChange(of: availableScrollTarget, initial: true) { _, sequence in
-            guard let sequence, let targetId = scrollTargetId else { return }
-            position.scrollTo(id: targetId, anchor: .bottom)
-            // 回执表示已发出定位请求，避免后续查询刷新重复定位。
-            onAcknowledgeScroll(sequence)
+        .onChange(of: availableScrollId, initial: true) { _, id in
+            guard let request = scrollRequest, let id else { return }
+            let anchor: UnitPoint = switch request.mode {
+            case .Locate: .top
+            case .Tail: .bottom
+            }
+            position.scrollTo(id: id, anchor: anchor)
+            // 发起定位后直接回执清除请求；Locate 模式随即触发高亮。
+            onAcknowledgeScroll(id)
         }
     }
 
-    private var availableScrollTarget: Int64? {
-        guard let id = scrollTargetId, rows.contains(where: { $0.id == id }) else { return nil }
-        return scrollSequence
+    private var availableScrollId: String? {
+        guard let request = scrollRequest, rows.contains(where: { $0.id == request.id }) else { return nil }
+        return request.id
     }
 }
 
@@ -55,7 +61,6 @@ struct TimelineList: View {
     TimelineList(
         rows: state.rows,
         editingId: nil,
-        scrollTargetId: nil,
         onRetrySave: { _ in },
         onLongPress: { _ in },
         onScroll: {},
@@ -65,18 +70,17 @@ struct TimelineList: View {
     .preferredColorScheme(.light)
 }
 
-#Preview("定位末条笔记 · 深色") {
-    let rows = timeline.TimelinePreviewFixtures.shared.populated().rows
+#Preview("定位高亮 · 深色") {
+    let state = timeline.TimelinePreviewFixtures.shared.highlighted()
     TimelineList(
-        rows: rows,
+        rows: state.rows,
         editingId: nil,
-        scrollTargetId: rows.last?.id,
+        highlightedId: state.highlightedId,
         onRetrySave: { _ in },
         onLongPress: { _ in },
         onScroll: {},
         onAcknowledgeScroll: { _ in }
     )
-    .frame(height: 140)
     .background(TimelineColors.standard.background)
     .preferredColorScheme(.dark)
 }

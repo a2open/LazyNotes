@@ -20,12 +20,14 @@ final class TimelineDraft {
 final class TimelineViewModel {
     let draft: TimelineDraft
     private let store: timeline.TimelineStore
-    @ObservationIgnored private var observeTask: Task<Void, Never>?
+    private let observation = StoreObservation()
 
     /// 复用 Swift Export 转换出的数组，随 state 一起更新。
     private(set) var rows: [timeline.NoteRow]
     /// 共享层的页面快照，草稿输入独立更新。
     private(set) var state: timeline.TimelineState
+    /// 当前正在编辑标签的笔记 ID，为 `nil` 时关闭标签编辑面板。
+    private(set) var editingTagNoteId: String?
 
     init() {
         let draft = TimelineDraft()
@@ -42,37 +44,23 @@ final class TimelineViewModel {
 
     /// 析构时继承 MainActor 隔离，确保在主线程关闭 Store。
     isolated deinit {
-        observeTask?.cancel()
+        observation.stop()
         store.close()
     }
 
     /// 幂等启动状态流收集；重复进入前先取消旧任务，避免产生重复订阅。
     func startObserving() {
-        observeTask?.cancel()
-        // 弱捕获 self，避免异步任务延长页面模型生命周期。
-        observeTask = Task { [weak self, store] in
-            do {
-                for try await next in store.state.asAsyncSequence() {
-                    guard !Task.isCancelled, let self else { break }
-                    // 写入、确认框等变化复用原列表，只在共享层替换列表时跨语言取行。
-                    if !next.sharesRowsWith(previous: self.state) {
-                        self.rows = next.rows
-                    }
-                    self.state = next
-                }
-            } catch is CancellationError {
-                // 任务取消属于正常退订路径。
-            } catch {
-                assertionFailure("时间线状态流异常: \(error)")
+        observation.start(store.state) { [weak self] next in
+            guard let self else { return }
+            // 共享层替换列表时才跨语言转换，其他状态更新复用已有行。
+            if !next.sharesRowsWith(previous: self.state) {
+                self.rows = next.rows
             }
+            self.state = next
         }
     }
 
-    /// 停止 UI 状态流收集；Store 本身保持存活，回到页面后可再次调用 [startObserving]。
-    func stopObserving() {
-        observeTask?.cancel()
-        observeTask = nil
-    }
+    func stopObserving() { observation.stop() }
 
     /// 重试指定气泡，不读取或覆盖输入区。
     func retrySave(id: String) { store.retrySave(id: id) }
@@ -83,6 +71,19 @@ final class TimelineViewModel {
     func confirm() { store.confirm() }
     func dismiss() { store.dismiss() }
     func retryRead() { store.retryRead() }
-    func acknowledgeScroll(sequence: Int64) { store.acknowledgeScroll(sequence: sequence) }
+    func locateNote(id: String) { store.locateNote(id: id) }
+    func acknowledgeScroll(id: String) { store.acknowledgeScroll(id: id) }
     func refreshTime() { store.refreshTime() }
+
+    /// 校验目标行仍存在且标签数据齐全后，更新 [editingTagNoteId] 驱动标签编辑面板展示。
+    func openTagEditor(id: String) {
+        if let latest = rows.first(where: { $0.id == id }), latest.canEditTags {
+            editingTagNoteId = id
+        }
+    }
+
+    /// 关闭标签编辑面板。
+    func dismissTagEditor() {
+        editingTagNoteId = nil
+    }
 }
