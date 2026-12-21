@@ -4,6 +4,8 @@ package com.lazynotes.shared.timeline
 
 import com.lazynotes.shared.notes.Note
 import com.lazynotes.shared.notes.NoteRepository
+import com.lazynotes.shared.notes.TagChoice
+import com.lazynotes.shared.notes.TagResult
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -45,10 +47,14 @@ internal class FakeNotes : NoteRepository {
         return found
     }
 
-    override suspend fun insert(note: Note) {
+    override suspend fun insert(note: Note, tagNames: List<String>) {
+        check(tagNames.isEmpty()) { "当前时间线只提交正文" }
         inserts.add(note)
         finish()
     }
+
+    override suspend fun replaceTags(noteId: String, choices: List<TagChoice>): TagResult =
+        error("当前时间线不应修改标签")
 
     override suspend fun edit(id: String, body: String, updatedAtMs: Long): Boolean {
         edits.add(Note(id, body, 0, updatedAtMs))

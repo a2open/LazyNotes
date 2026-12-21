@@ -1,5 +1,6 @@
 package com.lazynotes.shared.notes
 
+import androidx.room3.AutoMigration
 import androidx.room3.ConstructedBy
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
@@ -13,8 +14,13 @@ import kotlinx.coroutines.sync.withLock
 
 internal const val DATABASE_NAME = "lazynotes.db"
 
-/** 笔记库（schema v1），结构导出至 `shared/schemas/` 供后续版本迁移比对。 */
-@Database(entities = [NoteEntity::class], version = 1, exportSchema = true)
+/** v2 仅新增标签与关联，不解析或修改 v1 的正文。 */
+@Database(
+    entities = [NoteEntity::class, TagEntity::class, NoteTagEntity::class],
+    version = 2,
+    exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
+)
 @ConstructedBy(NotesDatabaseConstructor::class)
 internal abstract class NotesDatabase : RoomDatabase() {
     abstract fun noteDao(): NoteDao
@@ -35,12 +41,12 @@ internal fun openNotesDatabase(
 // 进程级入口只保存成功创建的仓储。测试独立建库，关闭测试库不会影响应用。
 internal object ProcessNotes {
     private val mutex = Mutex()
-    private var repository: NoteRepository? = null
+    private var repository: RoomNoteRepository? = null
 
     /** 通过 [mutex] 串行化首次初始化，避免并发建库；创建失败时不会缓存半成品。 */
-    suspend fun get(builder: () -> RoomDatabase.Builder<NotesDatabase>): NoteRepository =
+    suspend fun get(builder: () -> RoomDatabase.Builder<NotesDatabase>): RoomNoteRepository =
         mutex.withLock {
-            repository ?: RoomNoteRepository(openNotesDatabase(builder()).noteDao())
+            repository ?: RoomNoteRepository(openNotesDatabase(builder()))
                 .also { repository = it }
         }
 }

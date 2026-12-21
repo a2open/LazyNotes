@@ -16,7 +16,7 @@ internal fun iosNotesBuilder(path: String): RoomDatabase.Builder<NotesDatabase> 
     Room.databaseBuilder<NotesDatabase>(name = path)
 
 /** 在 `Dispatchers.IO` 上确保数据目录存在，并获取或初始化 iOS 进程级笔记仓储。 */
-internal suspend fun notesRepository(): NoteRepository = withContext(Dispatchers.IO) {
+internal suspend fun notesRepository(): RoomNoteRepository = withContext(Dispatchers.IO) {
     ProcessNotes.get {
         // Application Support 存放应用管理的持久数据，首次启动时目录可能尚未创建。
         val files = NSFileManager.defaultManager
