@@ -1,4 +1,4 @@
-package com.lazynotes.android.ui
+package com.lazynotes.android.ui.effect
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -14,6 +14,9 @@ import androidx.compose.ui.platform.LocalContext
 /**
  * 在当前组合生命周期内动态注册非导出系统广播；回调更新不会触发重复注册。
  * 仅适用于受保护的系统广播（如时区变化）或应用内广播。
+ *
+ * @param action 要监听的广播 Action 名称。
+ * @param onReceive 匹配到 [action] 时的接收回调。
  */
 @Composable
 fun SystemBroadcastEffect(action: String, onReceive: (Intent) -> Unit) {
