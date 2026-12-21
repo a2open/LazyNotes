@@ -5,6 +5,17 @@
 - 具有独立职责的 UI 优先拆分为独立 `struct: View`。
 - `private func` 和计算属性适用于简单的局部视图。
 
+## 公共目录分类（`LazyNotes/Core`）
+
+跨页面复用的 UI 与基础能力按职责存放，不再全部平铺在 `Core/UI`：
+
+- `Core/UI/Theme`：应用主题与配色 token（如 `TimelineTheme`）。
+- `Core/UI/Components`：通用基础交互与展示组件（如 `ActionRow`、后续通用弹窗/按钮/胶囊等）。
+- `Core/UI/Layouts`：通用布局与状态容器（如 `StateLayout`、`FlowLayout`）。
+- `Core/UI/Modifiers`：跨业务复用的通用 `ViewModifier`（如 `ToastModifier`）。
+- `Core/UI/Format`：展示层格式化工具（如 `NoteTimeFormatter`）。
+- `Core/State`：共享层订阅与通用状态支撑（如 `StoreObservation`）。
+
 ## 状态管理
 
 - 新增 SwiftUI 模型优先使用 `@Observable`，页面用 `@State` 持有模型。创建 Store 等有副作用的操作延迟到首次显示，避免随 View 初始化重复执行。
