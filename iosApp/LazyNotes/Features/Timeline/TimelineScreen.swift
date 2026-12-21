@@ -62,6 +62,12 @@ struct TimelineScreen: View {
                 .accessibilityLabel("更多")
             }
         }
+        // 回填正文和订阅快照可能分两次到达，等确认框关闭且输入框可用后再聚焦。
+        .onChange(of: draft.editFocusRequested && state.editingId != nil && state.confirmation == nil) { _, ready in
+            guard ready else { return }
+            draft.editFocusRequested = false
+            composerFocused = true
+        }
         .onChange(of: state.error) { _, error in
             switch error {
             case .ReadFailed: toast = ToastMessage(message: "加载失败，点击重试")

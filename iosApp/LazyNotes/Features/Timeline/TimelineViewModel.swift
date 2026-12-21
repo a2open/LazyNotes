@@ -7,6 +7,8 @@ import LazyNotesShared
 @Observable
 final class TimelineDraft {
     var text: String
+    /// 仅由共享层回填正文触发，普通输入不会重新唤起键盘。
+    var editFocusRequested = false
 
     init(_ text: String = "") {
         self.text = text
@@ -35,6 +37,7 @@ final class TimelineViewModel {
         // Store 在主线程同步载入或清空正文，后台暂停订阅时也不会漏掉写入结果。
         let created = timeline.IosTimeline.shared.create { [weak draft] text in
             draft?.text = text
+            draft?.editFocusRequested = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         }
         self.store = created
         let initial = created.state.value
