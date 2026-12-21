@@ -33,8 +33,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.lazynotes.android.feature.timeline.LazyNotesTheme
-import com.lazynotes.android.feature.timeline.LocalTimelineColors
+import com.lazynotes.android.ui.theme.LazyNotesTheme
+import com.lazynotes.android.ui.theme.LocalTimelineColors
+import com.lazynotes.shared.tags.TagInputRules
 import com.lazynotes.shared.timeline.TimelinePreviewFixtures
 import com.lazynotes.shared.timeline.TimelineState
 
@@ -51,7 +52,14 @@ internal fun TimelineComposer(
 ) {
     val colors = LocalTimelineColors.current
     val isEditing = state.editingId != null
-    val hasContent = input.text.isNotBlank()
+    val rawText = input.text.toString()
+    val hasContent = rawText.isNotBlank()
+    // 仅新建模式且包含 # 时调用共享解析规则判定是否含有正文，编辑模式不解析标签。
+    val hasValidBody = if (isEditing) {
+        hasContent
+    } else {
+        hasContent && ('#' !in rawText || TagInputRules.hasNoteBody(rawText))
+    }
 
     Column(
         modifier = Modifier
@@ -79,6 +87,13 @@ internal fun TimelineComposer(
                         .padding(horizontal = 6.dp, vertical = 2.dp),
                 )
             }
+        } else if (hasContent && !hasValidBody) {
+            Text(
+                text = "仅标签无法发送，请补充正文",
+                color = colors.muted,
+                fontSize = 12.sp,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp),
+            )
         }
         Row(
             modifier = Modifier
@@ -108,9 +123,9 @@ internal fun TimelineComposer(
                     modifier = Modifier.fillMaxWidth().semantics { contentDescription = "笔记输入框" },
                 )
             }
-            // 新建模式下仅在有有效输入时出现「发送」；编辑模式下始终展示「保存」。
+            // 新建模式下仅在有非空白输入时出现「发送」，纯标签输入时置灰不可点；编辑模式下始终展示「保存」。
             if (isEditing || hasContent) {
-                val enabled = state.canWrite && hasContent
+                val enabled = state.canWrite && hasValidBody
                 Box(
                     modifier = Modifier
                         .height(40.dp)

@@ -2,7 +2,7 @@ package com.lazynotes.android.feature.timeline.components
 
 import android.content.res.Configuration
 import androidx.compose.ui.tooling.preview.Preview
-import com.lazynotes.android.feature.timeline.LazyNotesTheme
+import com.lazynotes.android.ui.theme.LazyNotesTheme
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -36,14 +36,15 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
-import com.lazynotes.android.feature.timeline.LocalTimelineColors
+import com.lazynotes.android.ui.theme.LocalTimelineColors
 
-/** 长按气泡后弹出的深灰悬浮菜单（失败时将编辑替换为重试），空间不足时自动翻到气泡下方。 */
+/** 长按气泡后弹出的深灰悬浮菜单（失败时将编辑替换为重试；已落库且标签齐全时提供标签入口），空间不足时自动翻到气泡下方。 */
 @Composable
 internal fun NoteBubbleMenu(
     onCopy: () -> Unit,
     failed: Boolean,
     onEditOrRetry: (() -> Unit)?,
+    onEditTags: (() -> Unit)?,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -67,7 +68,7 @@ internal fun NoteBubbleMenu(
         }
     }
 
-    // 先收起菜单，再打开确认弹窗，避免两个弹层争抢焦点。
+    // 先收起菜单，再打开确认弹窗或标签编辑面板，避免两个弹层争抢焦点。
     fun perform(action: () -> Unit) {
         onDismiss()
         action()
@@ -82,6 +83,7 @@ internal fun NoteBubbleMenu(
             failed = failed,
             onCopy = { perform(onCopy) },
             onEditOrRetry = onEditOrRetry?.let { action -> { perform(action) } },
+            onEditTags = onEditTags?.let { action -> { perform(action) } },
             onDelete = { perform(onDelete) },
         )
     }
@@ -92,6 +94,7 @@ private fun MenuContent(
     failed: Boolean,
     onCopy: () -> Unit,
     onEditOrRetry: (() -> Unit)?,
+    onEditTags: (() -> Unit)?,
     onDelete: () -> Unit,
 ) {
     val colors = LocalTimelineColors.current
@@ -109,12 +112,15 @@ private fun MenuContent(
             MenuAction("重试", colors.menuInk, MenuIcon.Retry) { onEditOrRetry() }
         } else {
             MenuAction("编辑", colors.menuInk, MenuIcon.Edit) { onEditOrRetry() }
+            if (onEditTags != null) {
+                MenuAction("标签", colors.menuInk, MenuIcon.Tag) { onEditTags() }
+            }
         }
         MenuAction("删除", colors.menuInk, MenuIcon.Delete) { onDelete() }
     }
 }
 
-private enum class MenuIcon { Copy, Edit, Retry, Delete }
+private enum class MenuIcon { Copy, Edit, Tag, Retry, Delete }
 
 @Composable
 private fun MenuAction(
@@ -164,6 +170,18 @@ private fun MenuAction(
                     }
                     drawPath(pencil, color = tint, style = stroke)
                 }
+                MenuIcon.Tag -> {
+                    val tag = Path().apply {
+                        moveTo(size.width * 0.14f, size.height * 0.48f)
+                        lineTo(size.width * 0.14f, size.height * 0.14f)
+                        lineTo(size.width * 0.48f, size.height * 0.14f)
+                        lineTo(size.width * 0.88f, size.height * 0.54f)
+                        lineTo(size.width * 0.54f, size.height * 0.88f)
+                        close()
+                    }
+                    drawPath(tag, color = tint, style = stroke)
+                    drawCircle(tint, radius = size.minDimension * 0.08f, center = Offset(size.width * 0.34f, size.height * 0.34f))
+                }
                 MenuIcon.Delete -> {
                     drawLine(tint, Offset(size.width * 0.16f, size.height * 0.26f), Offset(size.width * 0.84f, size.height * 0.26f), stroke.width, StrokeCap.Round)
                     drawLine(tint, Offset(size.width * 0.38f, size.height * 0.14f), Offset(size.width * 0.62f, size.height * 0.14f), stroke.width, StrokeCap.Round)
@@ -195,14 +213,15 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawRetryArrow(tin
 }
 
 // 直接预览菜单内容，避免 Popup 独立窗口超出预览画布。
-@Preview(name = "失败菜单与只读菜单 · 浅色", showBackground = true)
-@Preview(name = "失败菜单与只读菜单 · 深色", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "菜单状态 · 浅色", showBackground = true)
+@Preview(name = "菜单状态 · 深色", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun NoteBubbleMenuPreview() {
     LazyNotesTheme {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            MenuContent(failed = true, onCopy = {}, onEditOrRetry = {}, onDelete = {})
-            MenuContent(failed = true, onCopy = {}, onEditOrRetry = null, onDelete = {})
+            MenuContent(failed = false, onCopy = {}, onEditOrRetry = {}, onEditTags = {}, onDelete = {})
+            MenuContent(failed = true, onCopy = {}, onEditOrRetry = {}, onEditTags = null, onDelete = {})
+            MenuContent(failed = true, onCopy = {}, onEditOrRetry = null, onEditTags = null, onDelete = {})
         }
     }
 }

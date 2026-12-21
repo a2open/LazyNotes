@@ -14,16 +14,30 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.lazynotes.android.ui.SystemBroadcastEffect
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation3.runtime.result.ResultEffect
+import com.lazynotes.android.feature.timeline.components.NoteTagEditorSheet
+import com.lazynotes.android.ui.effect.SystemBroadcastEffect
 import com.lazynotes.shared.timeline.TimelineError
 
 /**
- * 首页路由容器：按生命周期收集 [TimelineViewModel.state]，处理前台/时区刷新、剪贴板与一次性 Toast 提示。
+ * 首页路由容器：由当前导航条目作用域提供 [TimelineViewModel]，
+ * 负责前台/时区刷新、消费检索定位结果、剪贴板、标签编辑面板与导航回调。
  */
 @Composable
-fun TimelineRoute(viewModel: TimelineViewModel) {
+internal fun TimelineRoute(
+    onOpenSearch: (String?) -> Unit,
+    onOpenChatInfo: () -> Unit,
+    viewModel: TimelineViewModel = viewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val editingTagNoteId by viewModel.editingTagNoteId.collectAsStateWithLifecycle()
     val context = LocalContext.current
+
+    // 接收检索页退回首页时投递的一次性定位目标。
+    ResultEffect<LocateNoteResult> { result ->
+        viewModel.locateNote(result.noteId)
+    }
 
     // 恢复前台时刷新时间标签，确保后台跨午夜或修改系统时间后能立即更新。
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -46,7 +60,7 @@ fun TimelineRoute(viewModel: TimelineViewModel) {
         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
     }
 
-    val actions = remember(viewModel, context) {
+    val actions = remember(viewModel, context, onOpenSearch, onOpenChatInfo) {
         TimelineActions(
             onRetrySave = viewModel::retrySave,
             onSubmit = viewModel::submit,
@@ -65,7 +79,19 @@ fun TimelineRoute(viewModel: TimelineViewModel) {
                     Toast.makeText(context, "已复制", Toast.LENGTH_SHORT).show()
                 }
             },
+            onOpenSearch = { onOpenSearch(null) },
+            onOpenChatInfo = onOpenChatInfo,
+            onOpenTagSearch = { tagId -> onOpenSearch(tagId) },
+            onOpenTagEditor = viewModel::openTagEditor,
         )
     }
+
     TimelineScreen(state = state, input = viewModel.input, actions = actions)
+
+    editingTagNoteId?.let { noteId ->
+        NoteTagEditorSheet(
+            noteId = noteId,
+            onDismiss = viewModel::dismissTagEditor,
+        )
+    }
 }

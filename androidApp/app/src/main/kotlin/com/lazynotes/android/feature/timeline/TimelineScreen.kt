@@ -3,7 +3,6 @@ package com.lazynotes.android.feature.timeline
 import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,7 +11,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.HorizontalDivider
@@ -21,6 +22,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -28,7 +32,11 @@ import androidx.compose.ui.unit.sp
 import com.lazynotes.android.feature.timeline.components.TimelineComposer
 import com.lazynotes.android.feature.timeline.components.TimelineConfirmationDialog
 import com.lazynotes.android.feature.timeline.components.TimelineContent
-import com.lazynotes.shared.timeline.TimelineError
+import com.lazynotes.android.ui.icon.MoreIcon
+import com.lazynotes.android.ui.icon.SearchIcon
+import com.lazynotes.android.ui.layout.ReadErrorBanner
+import com.lazynotes.android.ui.theme.LazyNotesTheme
+import com.lazynotes.android.ui.theme.LocalTimelineColors
 import com.lazynotes.shared.timeline.TimelinePreviewFixtures
 import com.lazynotes.shared.timeline.TimelineState
 
@@ -43,8 +51,12 @@ internal fun TimelineScreen(
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = LocalTimelineColors.current.background) {
         Column(modifier = Modifier.fillMaxSize().imePadding()) {
-            TimelineTopBar(title = state.title)
-            if (state.error == TimelineError.ReadFailed && state.rows.isNotEmpty()) {
+            TimelineTopBar(
+                title = state.title,
+                onOpenSearch = actions.onOpenSearch,
+                onOpenChatInfo = actions.onOpenChatInfo,
+            )
+            if (state.showReadErrorBanner) {
                 ReadErrorBanner(onRetry = actions.onRetryRead)
             }
             TimelineContent(
@@ -71,39 +83,54 @@ internal fun TimelineScreen(
 }
 
 @Composable
-private fun TimelineTopBar(title: String) {
+private fun TimelineTopBar(
+    title: String,
+    onOpenSearch: () -> Unit,
+    onOpenChatInfo: () -> Unit,
+) {
     val colors = LocalTimelineColors.current
     Column(modifier = Modifier.fillMaxWidth().background(colors.bar).statusBarsPadding()) {
         Box(
-            modifier = Modifier.fillMaxWidth().height(54.dp),
-            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(54.dp)
+                .padding(horizontal = 6.dp),
         ) {
             Text(
                 text = title,
                 color = colors.ink,
                 fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.align(Alignment.Center),
             )
+            Row(
+                modifier = Modifier.align(Alignment.CenterEnd),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(onClick = onOpenSearch)
+                        .semantics { contentDescription = "搜索" },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    SearchIcon(color = colors.ink)
+                }
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(onClick = onOpenChatInfo)
+                        .semantics { contentDescription = "更多" },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    MoreIcon(color = colors.ink)
+                }
+            }
         }
         HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
     }
-}
-
-@Composable
-private fun ReadErrorBanner(onRetry: () -> Unit) {
-    val colors = LocalTimelineColors.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(colors.surface)
-            .clickable(onClick = onRetry)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(text = "加载失败，点击重试", color = colors.danger, fontSize = 13.sp)
-    }
-    HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
 }
 
 /** 仅用于 Compose Preview 渲染，复用共享层纯内存虚构状态，不打开真实数据库。 */
@@ -173,17 +200,4 @@ private fun TimelineEditingDarkPreview() {
 @Composable
 private fun TimelineReadFailedPreview() {
     TimelineScreenPreviewHost(TimelinePreviewFixtures.readFailed(), darkTheme = false)
-}
-
-@Preview(name = "删除确认 · 浅色", showBackground = true, widthDp = 390, heightDp = 844)
-@Composable
-private fun TimelineDeleteDialogPreview() {
-    TimelineScreenPreviewHost(TimelinePreviewFixtures.deleteConfirmation(), darkTheme = false)
-}
-
-@Composable
-internal fun ComponentPreviewSurface(content: @Composable () -> Unit) {
-    Surface(color = LocalTimelineColors.current.background) {
-        content()
-    }
 }

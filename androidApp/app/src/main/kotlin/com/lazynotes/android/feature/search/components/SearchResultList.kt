@@ -1,0 +1,171 @@
+package com.lazynotes.android.feature.search.components
+
+import android.content.res.Configuration
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.lazynotes.android.ui.theme.ComponentPreviewSurface
+import com.lazynotes.android.ui.theme.LazyNotesTheme
+import com.lazynotes.android.ui.theme.LocalTimelineColors
+import com.lazynotes.android.ui.format.formatNoteTimestamp
+import com.lazynotes.android.ui.layout.ReadErrorBanner
+import com.lazynotes.android.ui.layout.StateEmptyView
+import com.lazynotes.android.ui.layout.StateLayout
+import com.lazynotes.shared.search.SearchPreviewFixtures
+import com.lazynotes.shared.search.SearchResult
+import com.lazynotes.shared.search.SearchState
+
+/** 检索结果区：区分加载、读错、零匹配与倒序结果列表。 */
+@Composable
+internal fun SearchResultList(
+    state: SearchState,
+    onSelectNote: (String) -> Unit,
+    onReset: () -> Unit,
+    onRetryRead: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalTimelineColors.current
+    Column(modifier = modifier.fillMaxWidth()) {
+        if (state.showReadErrorBanner) {
+            ReadErrorBanner(onRetry = onRetryRead)
+        }
+
+        StateLayout(
+            state = state.viewState,
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            onRetry = onRetryRead,
+            empty = {
+                StateEmptyView(
+                    description = "没有找到相关笔记",
+                    actionLabel = "清除条件",
+                    onAction = onReset,
+                )
+            },
+        ) {
+            LazyColumn(modifier = Modifier.fillMaxSize()) {
+                item(key = "count") {
+                    Text(
+                        text = "${state.results.size} 条笔记",
+                        color = colors.muted,
+                        fontSize = 13.sp,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    )
+                }
+                itemsIndexed(items = state.results, key = { _, item -> item.id }) { index, item ->
+                    SearchResultRow(
+                        result = item,
+                        onClick = { onSelectNote(item.id) },
+                    )
+                    if (index < state.results.lastIndex) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(start = 16.dp),
+                            color = colors.divider,
+                            thickness = 0.5.dp,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SearchResultRow(
+    result: SearchResult,
+    onClick: () -> Unit,
+) {
+    val colors = LocalTimelineColors.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(colors.surface)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 13.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(
+            text = result.body,
+            color = colors.ink,
+            fontSize = 15.sp,
+            lineHeight = 22.sp,
+            maxLines = 4,
+            overflow = TextOverflow.Ellipsis,
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = formatNoteTimestamp(result.createdAtMs),
+                color = colors.muted,
+                fontSize = 12.sp,
+            )
+            result.tags.forEach { tag ->
+                Text(
+                    text = "#${tag.name}",
+                    color = colors.link,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                )
+            }
+        }
+    }
+}
+
+@Preview(name = "检索结果 · 浅色", showBackground = true, widthDp = 390, heightDp = 360)
+@Preview(name = "检索结果 · 深色", showBackground = true, widthDp = 390, heightDp = 360, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun SearchResultListPopulatedPreview() {
+    LazyNotesTheme {
+        ComponentPreviewSurface {
+            SearchResultList(
+                state = SearchPreviewFixtures.populated(),
+                onSelectNote = {},
+                onReset = {},
+                onRetryRead = {},
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+}
+
+@Preview(name = "检索无结果 · 浅色", showBackground = true, widthDp = 390, heightDp = 260)
+@Composable
+private fun SearchResultListEmptyPreview() = ResultPreview(SearchPreviewFixtures.empty())
+
+@Preview(name = "检索失败 · 深色", showBackground = true, widthDp = 390, heightDp = 260, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun SearchResultListFailurePreview() = ResultPreview(SearchPreviewFixtures.readFailed())
+
+@Composable
+private fun ResultPreview(preview: SearchState) {
+    LazyNotesTheme {
+        ComponentPreviewSurface {
+            SearchResultList(
+                state = preview,
+                onSelectNote = {},
+                onReset = {},
+                onRetryRead = {},
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+}
