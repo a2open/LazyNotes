@@ -20,9 +20,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -48,6 +50,7 @@ internal fun TimelineScreen(
     input: TextFieldState,
     state: TimelineState,
     actions: TimelineActions,
+    inputFocus: FocusRequester,
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = LocalTimelineColors.current.background) {
         Column(modifier = Modifier.fillMaxSize().imePadding()) {
@@ -67,6 +70,7 @@ internal fun TimelineScreen(
             TimelineComposer(
                 state = state,
                 input = input,
+                inputFocus = inputFocus,
                 onSubmit = actions.onSubmit,
                 onCancelEdit = actions.onCancelEdit,
             )
@@ -137,7 +141,12 @@ private fun TimelineTopBar(
 private fun TimelineScreenPreviewHost(state: TimelineState, darkTheme: Boolean) {
     LazyNotesTheme(darkTheme = darkTheme) {
         val initial = state.rows.firstOrNull { it.id == state.editingId }?.body.orEmpty()
-        TimelineScreen(input = rememberTextFieldState(initial), state = state, actions = TimelineActions())
+        TimelineScreen(
+            input = rememberTextFieldState(initial),
+            state = state,
+            actions = TimelineActions(),
+            inputFocus = remember { FocusRequester() },
+        )
     }
 }
 

@@ -20,10 +20,13 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
@@ -49,6 +52,7 @@ internal fun TimelineComposer(
     input: TextFieldState,
     onSubmit: () -> Unit,
     onCancelEdit: () -> Unit,
+    inputFocus: FocusRequester = remember { FocusRequester() },
 ) {
     val colors = LocalTimelineColors.current
     val isEditing = state.editingId != null
@@ -120,7 +124,10 @@ internal fun TimelineComposer(
                     enabled = state.confirmation == null,
                     textStyle = TextStyle(color = colors.ink, fontSize = 16.sp, lineHeight = 22.sp),
                     cursorBrush = SolidColor(colors.primary),
-                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = "笔记输入框" },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(inputFocus)
+                        .semantics { contentDescription = "笔记输入框" },
                 )
             }
             // 新建模式下仅在有非空白输入时出现「发送」，纯标签输入时置灰不可点；编辑模式下始终展示「保存」。

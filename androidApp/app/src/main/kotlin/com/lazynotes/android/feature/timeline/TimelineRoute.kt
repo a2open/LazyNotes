@@ -10,15 +10,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.result.ResultEffect
 import com.lazynotes.android.feature.timeline.components.NoteTagEditorSheet
+import com.lazynotes.android.ui.effect.CollectEventEffect
 import com.lazynotes.android.ui.effect.SystemBroadcastEffect
 import com.lazynotes.shared.timeline.TimelineError
+import kotlinx.coroutines.android.awaitFrame
 
 /**
  * 首页路由容器：由当前导航条目作用域提供 [TimelineViewModel]，
@@ -33,6 +37,19 @@ internal fun TimelineRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val editingTagNoteId by viewModel.editingTagNoteId.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val inputFocus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+
+    CollectEventEffect(viewModel.uiEvents) { event ->
+        when (event) {
+            TimelineUiEvent.RequestInputFocus -> {
+                // 回填事件早于编辑状态发布，下一帧再聚焦，让确认框先退出。
+                awaitFrame()
+                inputFocus.requestFocus()
+                keyboard?.show()
+            }
+        }
+    }
 
     // 接收检索页退回首页时投递的一次性定位目标。
     ResultEffect<LocateNoteResult> { result ->
@@ -86,7 +103,12 @@ internal fun TimelineRoute(
         )
     }
 
-    TimelineScreen(state = state, input = viewModel.input, actions = actions)
+    TimelineScreen(
+        state = state,
+        input = viewModel.input,
+        actions = actions,
+        inputFocus = inputFocus,
+    )
 
     editingTagNoteId?.let { noteId ->
         NoteTagEditorSheet(

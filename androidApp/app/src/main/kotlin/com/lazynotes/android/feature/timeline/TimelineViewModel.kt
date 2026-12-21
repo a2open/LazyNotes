@@ -8,9 +8,17 @@ import androidx.lifecycle.viewModelScope
 import com.lazynotes.shared.timeline.TimelineState
 import com.lazynotes.shared.timeline.TimelineStore
 import com.lazynotes.shared.timeline.createTimelineStore
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+
+/** 首页一次性 UI 事件，由当前页面消费。 */
+internal sealed interface TimelineUiEvent {
+    /** 聚焦底部输入框并显示软键盘。 */
+    data object RequestInputFocus : TimelineUiEvent
+}
 
 /**
  * 首页时间线的生命周期持有者。
@@ -19,10 +27,18 @@ import kotlinx.coroutines.flow.asStateFlow
 class TimelineViewModel(application: Application) : AndroidViewModel(application) {
     /** 仅在页面生命周期内保留，配置变化时沿用光标与正文。 */
     val input = TextFieldState()
+
+    private val eventChannel = Channel<TimelineUiEvent>(Channel.BUFFERED)
+
+    /** 页面暂未收集时缓存事件，已消费的事件不会因重组而重放。 */
+    internal val uiEvents = eventChannel.receiveAsFlow()
+
     private val store: TimelineStore = createTimelineStore(application, viewModelScope) { text ->
         input.setTextAndPlaceCursorAtEnd(text)
         // 不允许通过撤销把上一条笔记的内容带入当前草稿。
         input.undoState.clearHistory()
+        // 重选同一笔记时 editingId 不变，仍需再次唤起键盘。
+        if (text.isNotBlank()) eventChannel.trySend(TimelineUiEvent.RequestInputFocus)
     }
 
     /** 供 Compose 按生命周期收集的只读时间线状态流。 */
@@ -59,5 +75,6 @@ class TimelineViewModel(application: Application) : AndroidViewModel(application
 
     override fun onCleared() {
         store.close()
+        eventChannel.close()
     }
 }
