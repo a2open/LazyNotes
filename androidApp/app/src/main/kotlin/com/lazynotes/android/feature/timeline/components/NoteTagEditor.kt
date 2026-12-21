@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -22,7 +21,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ModalBottomSheet
@@ -39,6 +37,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -60,7 +59,7 @@ import com.lazynotes.android.ui.layout.StateLoadingView
 import com.lazynotes.shared.tags.NoteTagEditorState
 import com.lazynotes.shared.tags.TagError
 import com.lazynotes.shared.tags.TagPreviewFixtures
-import java.util.UUID
+import kotlinx.coroutines.launch
 
 /**
  * 单条笔记标签编辑宿主：只需传入 [noteId]，通过 [NoteTagEditorViewModel] 跨配置变更保留会话，
@@ -71,40 +70,48 @@ import java.util.UUID
 internal fun NoteTagEditorSheet(
     noteId: String,
     onDismiss: () -> Unit,
-    editorViewModel: NoteTagEditorViewModel = viewModel(key = NoteTagEditorViewModel.VIEW_MODEL_KEY),
+    editorViewModel: NoteTagEditorViewModel = viewModel(),
 ) {
-    // 每次挂载生成唯一会话键；旋转屏幕保持不变，关闭后重开同一 noteId 会获得全新会话。
-    val sessionKey = rememberSaveable(noteId) { UUID.randomUUID().toString() }
     val latestOnDismiss by rememberUpdatedState(onDismiss)
 
-    LaunchedEffect(noteId, sessionKey) {
-        editorViewModel.open(noteId, sessionKey)
+    LaunchedEffect(noteId) {
+        editorViewModel.open(noteId)
     }
 
     val state by editorViewModel.state.collectAsStateWithLifecycle()
     val currentState = state ?: return
-    val currentWriting by rememberUpdatedState(currentState.writing)
+    val scope = rememberCoroutineScope()
 
     fun closeAndDismiss() {
         editorViewModel.closeSession()
         latestOnDismiss()
     }
 
-    // confirmValueChange 会跨重组缓存，通过 rememberUpdatedState 读取最新写入态，拦截保存中的下滑关闭。
+    // 回调直接读取最新写入状态，保存期间禁止下滑关闭。
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
         enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        confirmValueChange = { target -> target != SheetValue.Hidden || !currentWriting },
+        confirmValueChange = { target -> target != SheetValue.Hidden || editorViewModel.state.value?.writing != true },
     )
 
-    LaunchedEffect(currentState.saved) {
-        if (currentState.saved) closeAndDismiss()
+    suspend fun dismiss() {
+        // 退场动画结束后再释放会话，避免内容提前消失。
+        sheetState.hide()
+        if (!sheetState.isVisible) closeAndDismiss()
     }
 
+    LaunchedEffect(currentState.saved) {
+        if (currentState.saved) dismiss()
+    }
+
+    // 仅在向下隐藏的动画中锁定交互，初始隐藏和手指拖动时不打断手势。
+    val hiding = sheetState.isAnimationRunning && sheetState.targetValue == SheetValue.Hidden
+    val locked = currentState.writing || currentState.saved || hiding
     ModalBottomSheet(
         sheetState = sheetState,
-        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = !currentWriting),
-        onDismissRequest = { if (!currentWriting) closeAndDismiss() },
+        sheetGesturesEnabled = !locked,
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = !locked),
+        onDismissRequest = { if (editorViewModel.state.value?.writing == false) closeAndDismiss() },
         containerColor = LocalTimelineColors.current.surface,
         dragHandle = null,
     ) {
@@ -113,9 +120,12 @@ internal fun NoteTagEditorSheet(
             onToggleTag = editorViewModel::toggleTag,
             onAddTag = editorViewModel::addTag,
             onRemoveNewTag = editorViewModel::removeNewTag,
-            onSave = editorViewModel::save,
+            onSave = { if (sheetState.targetValue != SheetValue.Hidden) editorViewModel.save() },
             onRetryRead = editorViewModel::retryRead,
-            onDismiss = ::closeAndDismiss,
+            onDismiss = {
+                if (sheetState.targetValue != SheetValue.Hidden) scope.launch { dismiss() }
+            },
+            locked = locked,
         )
     }
 }
@@ -130,10 +140,11 @@ internal fun NoteTagEditor(
     onSave: () -> Unit,
     onRetryRead: () -> Unit,
     onDismiss: () -> Unit,
+    locked: Boolean = state.writing || state.saved,
 ) {
     val colors = LocalTimelineColors.current
     var newTagName by rememberSaveable { mutableStateOf("") }
-    val canEdit = !state.loading && !state.readFailed && !state.writing && state.error != TagError.MissingNote
+    val canEdit = !state.loading && !state.readFailed && !locked && state.error != TagError.MissingNote
 
     fun submitNewTag() {
         if (!canEdit || newTagName.isBlank()) return
@@ -151,7 +162,7 @@ internal fun NoteTagEditor(
             .navigationBarsPadding(),
     ) {
         EditorHeader(
-            writing = state.writing,
+            locked = locked,
             canSave = canEdit,
             onDismiss = onDismiss,
             onSave = onSave,
@@ -322,7 +333,7 @@ private fun TagSelectionContent(
 
 @Composable
 private fun EditorHeader(
-    writing: Boolean,
+    locked: Boolean,
     canSave: Boolean,
     onDismiss: () -> Unit,
     onSave: () -> Unit,
@@ -333,21 +344,17 @@ private fun EditorHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TextButton(onClick = onDismiss, enabled = !writing) {
+        TextButton(onClick = onDismiss, enabled = !locked) {
             Text("取消", color = colors.muted, fontSize = 15.sp)
         }
         Text("编辑标签", color = colors.ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
         TextButton(onClick = onSave, enabled = canSave) {
-            if (writing) {
-                CircularProgressIndicator(modifier = Modifier.size(16.dp), color = colors.primary, strokeWidth = 2.dp)
-            } else {
-                Text(
-                    text = "保存",
-                    color = if (canSave) colors.primary else colors.muted,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium,
-                )
-            }
+            Text(
+                text = "保存",
+                color = if (canSave || locked) colors.primary else colors.muted,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
+            )
         }
     }
 }
