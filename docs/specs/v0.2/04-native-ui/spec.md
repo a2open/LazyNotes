@@ -1,6 +1,6 @@
 # LazyNotes v0.2 · 第四阶段 · 双端整理与检索
 
-**状态**　规划草案。[版本架构](../../../architecture/v0.2.md) · [PRD](../../../PRD.md) · [上阶段任务](../03-shared-state/tasks.md)
+**状态**　已实现并验收完成（v0.2.0）。[版本架构](../../../architecture/v0.2.md) · [PRD](../../../PRD.md) · [上阶段任务](../03-shared-state/tasks.md)
 
 ## 问题陈述
 

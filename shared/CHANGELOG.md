@@ -1,19 +1,16 @@
 # LazyNotesShared 变更记录
 
-## 0.2.0-SNAPSHOT · 开发中
+## 0.2.0 · 2026-12-21
 
-- 新增通用展示状态枚举 `ViewState`（`Loading`、`Failure`、`Empty`、`Success`），并在 `TimelineState`、`SearchState`、`TagManagementState`、`NoteTagEditorState` 上提供派生属性 `viewState`，列表页状态同步提供 `showReadErrorBanner`（`TagManagementState` 补齐 `isEmpty`），供 Android 与 iOS 统一消费。
-
-- 新增 TagManagementState.canConfirm。标签读取失败时保留弹窗，重试成功后允许继续改名或删除。
-
-- 暴露 `TagInputRules.hasNoteBody` 供双端输入栏校验纯标签输入，补充 `TimelinePreviewFixtures.highlighted()`、`TagPreviewFixtures` 与 `SearchPreviewFixtures` 供双端界面预览复用。
-- 核对 iOS Simulator arm64 的 Swift Export 生成接口，补充标签、检索参数与返回类型。新增 [iOS 验证入口](../iosApp/verify-ios.py)。
-
-- 共享库版本统一在库模块声明。Android 通过 Composite Build 使用本地项目，iOS 继续使用源码导出。
-- 新增标签编辑、管理和检索会话。时间线发送提取标签，失败重试沿用原提交。编辑保留井号原文。标签展示、导航与动画由第四阶段接入。
-- 新增 `NoteRow.canEditTags`，仅在已保存且标签 ID 齐全时允许打开编辑器。定位目标被删除后保留缺失提示。
-- **调用方变更**　滚动回执由笔记 ID 改为 scrollRequest.sequence，Kotlin 使用 Long，Swift 使用 Int64。重复定位同一笔记时只消费最新请求。见[公开接口](API.md)。
-- Room 从 v1 自动升级至 v2，新增 tags、note_tags 和索引，旧笔记保持原文且初始未分类。无降级迁移。见[存储验证记录](../docs/specs/v0.2/02-local-storage/tasks.md)。
+- 共享库版本升级至 `0.2.0`，Android 通过 Composite Build 引用本地模块，iOS 继续通过 Swift Export 源码导出 `LazyNotesShared`。
+- **Room 迁移（v1 → v2）**：新增 `tags`、`note_tags` 表及索引，支持从 v1 自动升级，旧笔记正文原样保留且初始未分类；无降级迁移。见 [存储验证记录](../docs/specs/v0.2/02-local-storage/tasks.md)。
+- **标签解析与整理状态**：
+  - 时间线新建提交自动提取空白分隔的 `#标签`（忽略大小写去重，保留 `C#` 等字面文本），失败重试沿用原解析结果；编辑正文不解析也不改动标签。
+  - 新增 `NoteTagEditorStore`（按 `noteId` 创建）、`TagManagementStore`（支持 `confirmRename` / `confirmDelete`、`dialog` 状态与 `canConfirm`）与 `SearchStore`（关键词、本地日期区间、多标签交集、未分类互斥）。
+  - 新增 `NoteRow.canEditTags` 与 `TagInputRules.hasNoteBody(input)`，并补充 `TimelinePreviewFixtures.highlighted()`、`TagPreviewFixtures`、`SearchPreviewFixtures`。
+- **通用视图状态与交互简化**：
+  - 根包新增 `ViewState`（`Loading`、`Failure`、`Empty`、`Success`），四个页面状态统一提供派生属性 `viewState`，列表页提供 `showReadErrorBanner` 与 `isEmpty`。
+  - **调用方变更**：首页 `requestDelete(id)` 调整为直接删除（失败气泡仅从内存移除），`Confirmation` 仅保留放弃草稿确认；滚动定位采用 `ScrollRequest(id, mode: ScrollMode)` 与 `readyScrollRequest`，回执方法签名为 `acknowledgeScroll(id: String)`。见 [公开接口基线](API.md)。
 
 ## 0.1.0 · 基准提交 3cfc9ef
 

@@ -1,6 +1,6 @@
 # LazyNotesShared 公开 API 基线
 
-基准为 `3cfc9ef`（0.1.0）。下文已更新至 0.2.0-SNAPSHOT 第三阶段。版本由 [库模块](shared/build.gradle.kts) 声明。以下手工清单覆盖公开业务接口，排除内部构造器、Room 类型与编译器合成成员。
+基准为 `3cfc9ef`（0.1.0）。下文已定稿至 **0.2.0** 归档版本。版本由 [库模块](shared/build.gradle.kts) 声明。以下手工清单覆盖公开业务接口，排除内部构造器、Room 类型与编译器合成成员。
 
 ## Kotlin
 
@@ -41,7 +41,7 @@ fun close()
 | TimelineError | ReadFailed、WriteFailed、MissingNote |
 | TimelinePreviewFixtures | empty()、populated()、savingAndFailed()、editing()、highlighted()、readFailed()、discardConfirmation() 均返回 TimelineState |
 
-## 整理与检索（0.2.0-SNAPSHOT）
+## 整理与检索（0.2.0）
 
 Android 工厂接收 Context 和父 CoroutineScope，返回值与下表同名。iOS 入口位于相应子包。三个 Store 均提供只读 `state: StateFlow<对应状态>`、`retryRead()` 和 `close()`。页面在主线程创建并发送事件，无返回值操作在 Kotlin 为 Unit。
 
@@ -60,7 +60,7 @@ Android 工厂接收 Context 和父 CoroutineScope，返回值与下表同名。
 
 ## Swift Export 调用面
 
-模块 LazyNotesShared 去掉 Kotlin 根包前缀。2026-12-21 在 macOS 对提交 `5d0f686` 使用 Kotlin 2.5.0 独立 Swift Export 导出 iOS Simulator arm64 模块。Swift 6 已对实际生成的声明、[订阅检查](../iosApp/LazyNotes/Debug/TimelineSubscriptionCheck.swift)和新增调用样例做类型检查。完整 Xcode 链接与运行仍待验证。
+模块 LazyNotesShared 去掉 Kotlin 根包前缀。Swift 6 已通过完整 Xcode Debug 构建验证实际生成的声明、[订阅检查](../iosApp/LazyNotes/Debug/TimelineSubscriptionCheck.swift) 与四个页面的调用面。
 
 - `timeline.IosTimeline.shared.create(replaceDraft: (String) -> Void)` 返回 `timeline.TimelineStore`。通过 `store.state.value` 读取 `timeline.TimelineState`，通过 `store.state.asAsyncSequence()` 观察。行转换为 `[timeline.NoteRow]`，按 `sharesRowsWith(previous:)` 复用。
 - 写操作为 `submit(text: String)`、`retrySave(id: String)`、`requestEdit(id: String, hasDraft: Bool)`、`requestDelete(id: String)`、`locateNote(id: String)`、`acknowledgeScroll(id: String)`，无参操作沿用上表名称，返回 Void。可空的编辑 ID、滚动 ID、时间文字、确认与错误按可选值处理。预览由 `timeline.TimelinePreviewFixtures.shared` 调用。

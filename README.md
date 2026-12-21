@@ -1,30 +1,40 @@
 # LazyNotes · 懒人笔记
 
-像给自己发消息一样记录灵感。首版聚焦离线文字笔记，后续加入标签、组合检索、跨设备同步和图片。
+像给自己发消息一样记录灵感、整理标签并离线找回旧记录。
 
-[产品需求](docs/PRD.md) · [交互原型](docs/LazyNotes.html) · [版本计划](docs/roadmap.md) · [技术设计](docs/architecture/v0.1.md)
+[产品需求](docs/PRD.md) · [交互原型](docs/LazyNotes.html) · [版本计划](docs/roadmap.md) · [v0.2 技术架构](docs/architecture/v0.2.md) · [v0.1 技术架构](docs/architecture/v0.1.md)
 
 ## 工程布局
 
 一个仓库承载三个独立工程，模拟 Android 与 iOS 团队从各自的原生工程逐步引入 KMP。根目录负责文档与协作，各工程保留自己的构建入口。
 
-| 工程 | 职责 | 开发入口 |
-|---|---|---|
-| [androidApp](androidApp/README.md) | Kotlin、Compose，最低 API 26 | Android Studio 打开 androidApp/ |
-| [iosApp](iosApp/README.md) | Swift、SwiftUI，最低 iOS 18.0 | Xcode 打开 iosApp/LazyNotes.xcodeproj |
-| [shared](shared/README.md) | KMP 业务状态、Room、平台桥接 | Android Studio 打开 shared/ |
+| 工程 | 职责 | 版本与平台 | 开发入口 |
+| --- | --- | --- | --- |
+| [androidApp](androidApp/README.md) | Kotlin、Compose、Navigation 3 | `0.2.0`（API 26+） | Android Studio 打开 `androidApp/` |
+| [iosApp](iosApp/README.md) | Swift 6、SwiftUI、NavigationStack | `0.2.0`（iOS 18.0+） | Xcode 打开 `iosApp/LazyNotes.xcodeproj` |
+| [shared](shared/README.md) | KMP 共享状态、标签解析、Room KMP（v2） | `0.2.0`（API 26+ / iOS 18.0+） | Android Studio 打开 `shared/` |
 
-## v0.1 · 第一阶段
+## 当前交付 · v0.2.0（本地整理与检索）
 
-两个客户端直接调用同一份 [KMP 快照](shared/shared/src/commonMain/kotlin/com/lazynotes/shared/TimelinePreview.kt)。验收时两端均应显示「懒人笔记」、demo-001 和同一条骑行笔记。此阶段没有录入、存储或网络功能。正式游客首页将以空时间线启动。
+已完成 [v0.1 本地文字](docs/specs/v0.1/04-native-timeline/tasks.md) 与 [v0.2 整理与检索](docs/specs/v0.2/04-native-ui/tasks.md) 的双端功能开发与验收：
 
-使用 Android Studio 自带的 JBR 25 运行 Android Gradle，准备 Android SDK Platform 37.1（应用）和 37.0（共享库）、完整 Xcode，分别进入上述工程目录按对应 README 构建。根目录没有 Gradle Wrapper。工程配置采用 Gradle 9.7.1、AGP 9.5.3 和 Kotlin 2.5.0，完整版本组合待标准构建验证。
+- **本地时间线**：游客空态启动、跟随系统深浅色、反向列表布局、多行输入与回车换行、5 分钟/跨日时间分组、长按复制正文、原位编辑与直接删除、发送失败重试。
+- **标签整理**：发送时自动提取空白分隔的 `#标签`（忽略大小写去重，保留 `C#` 等字面文本，纯标签不可发送）；正文下方展示可点击标签；长按气泡可打开标签编辑面板增删或新建标签；移除最后一个关联后自动归入未分类并清理零关联标签。
+- **聊天信息与标签管理**：首页顶栏提供「搜索」与「更多 → 聊天信息（查看聊天记录、标签管理）」，隐藏未上线的图片与账号入口；标签管理页展示关联笔记数，支持重名冲突校验与带影响数量确认的安全删除（保留所有笔记正文）。
+- **离线组合检索与定位**：支持关键词、本地日期（全部/今天/近 7 天/近 30 天/自定义起止日）、多标签交集与未分类（与具体标签互斥）实时离线筛选；点击结果直接返回首页定位原气泡并短暂高亮，普通返回保留首页输入与列表位置。
 
-iOS 使用 Kotlin 2.5 Swift Export 直接集成。Android 应用与共享库最低 API 26。迁移前的 Framework 链接结果不覆盖当前 Swift Export 构建，详见 [iOS 联调说明](iosApp/README.md)。
+后续版本按 [版本规划](docs/roadmap.md) 推进：v0.3 账号与云同步、v0.4 图片与图文、v1.0 公开演示。
 
-## 产品与数据库设计
+## 环境与构建
 
-可直接下载并用浏览器打开交互原型。使用 Python 3 在根目录运行以下命令，验证本地存储设计。
+根目录没有 Gradle Wrapper，请分别进入三个子工程按对应 README 构建：
+
+- **工具链**：Android Studio 自带 JBR 25（Java 编译目标 17）、Gradle 9.7.1、AGP 9.5.3、Kotlin 2.5.0、Android SDK Platform 37.1（应用）与 37.0（共享库）、完整 Xcode（Swift 6）。
+- **跨端集成**：Android 通过 Composite Build 引用本地 `com.lazynotes:shared`；iOS 通过 Kotlin 2.5 Swift Export 直接导出 `LazyNotesShared` 模块，由 Xcode 构建脚本自动触发。详见 [shared/API.md](shared/API.md) 与 [shared/CHANGELOG.md](shared/CHANGELOG.md)。
+
+## 原型与存储设计
+
+可直接用浏览器打开 [交互原型](docs/LazyNotes.html) 体验完整交互流程。使用 Python 3 在根目录运行以下命令可验证基础 SQL 设计用例：
 
 ```sh
 python3 docs/architecture/test_schema.py

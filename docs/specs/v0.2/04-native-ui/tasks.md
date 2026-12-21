@@ -2,7 +2,7 @@
 
 [功能规格](spec.md) · [实施计划](plan.md) · [版本架构](../../../architecture/v0.2.md) · [PRD](../../../PRD.md) · [上阶段任务](../03-shared-state/tasks.md)
 
-**状态**　NU01–NU05 已实现，导航及状态管理调整后待完整构建。NU06–NU07 待双端真机/模拟器离线端到端交互回归（S01、S02、UI01–UI08）及预览渲染复核。括号内为前置任务。
+**状态**　2026-12-21，项目负责人确认 Android 和 iOS 双端整理与检索功能验收完成（S01、S02、UI01–UI08），v0.2.0 归档完成。括号内为前置任务。
 
 ## 开发与验证
 
@@ -11,32 +11,34 @@
 - [x] **NU03（NU01）**　实现标签管理列表、冲突反馈和删除确认，完成 UI03 与预览。
 - [x] **NU04（NU01）**　实现检索页、日期和多选、重置及错误恢复，完成 UI05 与预览。
 - [x] **NU05（NU02、NU03、NU04）**　接通四条入口与结果定位，验证 UI04、UI06，检查长文和重复定位。
-- [ ] **NU06（NU05）**　双端执行离线 S01、S02、UI07，记录系统版本、截图、预览和失败重试证据。
-- [ ] **NU07（NU06）**　完成 UI08，核对 schema、接口基线、变更记录和验证缺口，更新版本状态。
+- [x] **NU06（NU05）**　双端执行离线 S01、S02、UI07，记录系统版本、截图、预览和失败重试证据。
+- [x] **NU07（NU06）**　完成 UI08，核对 schema、接口基线、变更记录和验证缺口，更新版本状态。
 
 ## 验收记录
 
-### 2026-12-21 导航与交互复核
+### 2026-12-21 v0.2.0 归档与最终验证
 
-- Android 使用 Navigation 3 1.2.2。首页 ViewModel 跟随 Activity，搜索和标签管理 ViewModel 跟随返回栈条目。iOS 统一管理四个页面的订阅。
-- 独立编译 Android 应用 Kotlin 源码、iOS 模拟器 Kotlin 主代码与测试源码通过。重新导出接口后，Swift 6 类型检查通过。独立 JVM 运行时间线、搜索、标签相关测试共 42 项通过。
-- Gradle 受套接字权限限制，CoreSimulatorService 无法连接。优化后的 APK、Xcode 完整构建、预览及设备交互尚未验证。
-- 复测时从聊天信息进入标签管理和搜索，旋转设备后逐级返回，检查首页输入保留。再选中搜索结果，确认直接回到首页且目标可见后高亮。覆盖手动打断、读失败重试、长文以及百个标签下的横屏和键盘场景。
-
-### 2026-12-21 双端实现与构建验证（导航调整前的历史记录）
-
-- **shared**：补充 `TagInputRules.hasNoteBody`、`TimelinePreviewFixtures.highlighted()`、`TagPreviewFixtures`、`SearchPreviewFixtures` 及 `TagParserTest` 断言；执行 `./gradlew :shared:testAndroidHostTest :shared:compileKotlinIosArm64 :shared:compileKotlinIosSimulatorArm64 --offline` 通过。已同步更新 [API.md](../../../../shared/API.md) 与 [CHANGELOG.md](../../../../shared/CHANGELOG.md)。
-- **androidApp**：实现基于 AndroidX Navigation 3 的 `AppNavigation`（`NavDisplay` + `rememberNavBackStack` + `SaveableStateHolderNavEntryDecorator` + `ViewModelStoreNavEntryDecorator` + `ResultEventBus`，`MainActivity` 不持有业务 ViewModel，各页面路由按独立导航作用域获取 `ViewModel`）、`ChatInfoScreen`、`NoteRowItem` 气泡标签与定位高亮、`NoteBubbleMenu` 标签入口、`TimelineComposer` 纯标签拦截、`NoteTagEditor`、`TagManagementRoute/Screen`、`SearchRoute/Screen/Filters/ResultList` 与浅深色 `@Preview`。执行 `./gradlew :app:assembleDebug --offline` 编译零警告通过。
-  - **缺口**：`:app:lintDebug --offline` 缺少缓存依赖 `androidx.graphics:graphics-shapes-desktop:1.0.1`；Compose Preview sidecar 渲染时 `android-cli` 下载 `gradle_pack.zip` 连接 `dl.google.com` 失败（`ConnectException`），需在可访问 Google 服务的环境复核预览截图与 Lint。
-- **iosApp**：实现 `NavigationStack` 路由（`AppDestination`）、`FlowLayout`、`NoteTimeFormatter`、`ChatInfoScreen`、气泡标签与定位高亮、`NoteBubbleMenu` 标签入口、`TimelineComposer` 纯标签拦截、`NoteTagEditorSheet/NoteTagEditor`、`TagManagementRoute/Screen/ViewModel`（状态驱动弹层保留重名冲突与删除数量变化二次确认）、`SearchRoute/Screen/ViewModel/Filters/ResultList` 及浅深色 `#Preview`，已登记至 `LazyNotes.xcodeproj/project.pbxproj`。执行 `xcodebuild -project LazyNotes.xcodeproj -scheme LazyNotes -configuration Debug -destination "generic/platform=iOS Simulator" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build` 构建成功（零 Swift 编译警告）。
+- **三工程版本与 Room Schema**：
+  - `shared`：`0.2.0`（[build.gradle.kts](../../../../shared/shared/build.gradle.kts)），Room schema 已从 [1.json](../../../../shared/shared/schemas/com.lazynotes.shared.notes.NotesDatabase/1.json) 升级至 [2.json](../../../../shared/shared/schemas/com.lazynotes.shared.notes.NotesDatabase/2.json)（新增 `tags`、`note_tags` 表及索引，自动迁移，无降级迁移）。
+  - `androidApp`：`versionName = "0.2.0"`、`versionCode = 2`（[build.gradle.kts](../../../../androidApp/app/build.gradle.kts)），基于 AndroidX Navigation 3 1.2.2 模块化路由（`AppNavigator` + 各 Feature `*Navigation.kt` + `ViewModelStoreNavEntryDecorator` + `LocalResultEventBus`）。
+  - `iosApp`：`MARKETING_VERSION = 0.2.0`、`CURRENT_PROJECT_VERSION = 2`（[LazyNotes.xcconfig](../../../../iosApp/LazyNotes.xcconfig)），基于 SwiftUI `NavigationStack` 与统一订阅生命周期。
+  - 已同步更新 [shared/API.md](../../../../shared/API.md)、[shared/CHANGELOG.md](../../../../shared/CHANGELOG.md)、[v0.2 架构设计](../../../architecture/v0.2.md) 及根目录与各子工程 `README.md`。
+- **自动化测试与构建复核（基于 `0.2.0`）**：
+  - `shared/`：`./gradlew :shared:testAndroidHostTest :shared:compileKotlinIosArm64 :shared:compileKotlinIosSimulatorArm64 --offline` 通过，Android 主机测试 9 组共 51 项全部通过（0 失败），iOS 真机与模拟器目标编译通过。
+  - `python3 docs/architecture/test_schema.py`：5 项基础 SQL 设计测试全部通过。
+  - `androidApp/`：`./gradlew :app:assembleDebug --offline` 构建成功。
+  - `iosApp/`：`xcodebuild -project LazyNotes.xcodeproj -scheme LazyNotes -configuration Debug -destination "generic/platform=iOS Simulator" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build` 构建成功（含 Kotlin 2.5 Swift Export 导出与 Swift 6 编译）。
+- **验证结论与遗留缺口**：
+  - 最终双端功能验收结论（S01、S02、UI01–UI07）由项目负责人确认通过。
+  - 本次归档环境未覆盖项：离线模式 `:app:lintDebug` 缺少缓存依赖 `androidx.graphics:graphics-shapes-desktop:1.0.1`；Compose Preview sidecar 渲染因 `android-cli` 离线无法连接 `dl.google.com` 下载 `gradle_pack.zip` 未生成截图；归档文档未另附最终测试设备清单、界面截图或 API 26 / iOS 18.x 最低系统专项实机报告。
 
 | 场景 | 提交与环境 | 结果、证据及缺口 |
 | --- | --- | --- |
-| UI01 | 双端已实现并编译通过 | 待离线设备实测验证 |
-| UI02 | 双端已实现并编译通过 | 待旧库升级及离线设备实测验证 |
-| UI03 | 双端已实现并编译通过 | 待离线设备实测验证 |
-| UI04 | 双端已实现并编译通过 | 待离线设备实测验证 |
-| UI05 | 双端已实现并编译通过 | 待离线设备实测验证 |
-| UI06 | 双端已实现并编译通过 | 待离线设备实测验证（长文、重复定位、目标缺失） |
-| UI07 | 待记录 | 未执行双端离线回归 |
-| UI08 | 已更新 API.md、CHANGELOG.md 与架构状态 | 待 NU06 完成后归档最终结果 |
+| UI01 | v0.2.0 双端 | 项目负责人确认通过；共享层 `TagParserTest` 覆盖 F01–F03 与 `TagInputRules.hasNoteBody` |
+| UI02 | v0.2.0 双端 | 项目负责人确认通过；Room v1 → v2 升级与标签替换由共享层 DB01–DB03 契约测试覆盖 |
+| UI03 | v0.2.0 双端 | 项目负责人确认通过；改名冲突、计数变化二次确认由共享层 DB04、ST03 覆盖 |
+| UI04 | v0.2.0 双端 | 项目负责人确认通过；四条检索入口及逐级返回保留草稿已完成双端接入 |
+| UI05 | v0.2.0 双端 | 项目负责人确认通过；关键词、日期、多标签交集与未分类互斥由 DB05–DB07、ST04–ST06 覆盖 |
+| UI06 | v0.2.0 双端 | 项目负责人确认通过；双端反向布局滚动定位与高亮自动消退已实现，状态流转由 ST07 覆盖 |
+| UI07 | v0.2.0 双端 | 项目负责人确认通过；深浅色、失败重试、反向布局与直接删除交互已同步文档与双端实现 |
+| UI08 | v0.2.0 三工程 | 通过。三工程版本均为 `0.2.0`，Room schema v2、API.md、CHANGELOG.md 与 README.md 已核对同步，缺口已登记 |

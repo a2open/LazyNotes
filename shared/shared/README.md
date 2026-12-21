@@ -11,7 +11,7 @@
 
 ## 从一条笔记读懂代码
 
-第一次读建议从 [TimelineStore.submit](src/commonMain/kotlin/com/lazynotes/shared/timeline/TimelineStore.kt) 开始。跟着「发送」读到写入，再沿「刷新」回到首页。图中四个 Store 已在共享层实现。首页已接入发送解析，标签展示、编辑弹窗、管理页和检索页由第四阶段接入。
+第一次读建议从 [TimelineStore.submit](src/commonMain/kotlin/com/lazynotes/shared/timeline/TimelineStore.kt) 开始。跟着「发送」读到写入，再沿「刷新」回到首页。图中四个 Store 已全部在共享层实现并完成 Android 与 iOS 双端接入（v0.2.0）。
 
 ```mermaid
 flowchart TD
