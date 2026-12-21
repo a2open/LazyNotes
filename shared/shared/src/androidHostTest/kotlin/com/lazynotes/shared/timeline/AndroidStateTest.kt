@@ -24,7 +24,7 @@ class AndroidStateTest {
         val old = subscribe(first)
         val active = subscribe(second)
         old.cancelAndJoin()
-        store.requestDelete("test-id")
+        store.requestEdit("test-id", hasDraft = true)
         yield()
         assertEquals(listOf(""), first)
         assertEquals(listOf("", "test-id"), second)

@@ -214,11 +214,6 @@ private func previewHost(_ state: timeline.TimelineState, draftText: String? = n
         .preferredColorScheme(.light)
 }
 
-#Preview("删除确认") {
-    previewHost(timeline.TimelinePreviewFixtures.shared.deleteConfirmation())
-        .preferredColorScheme(.light)
-}
-
 #Preview("放弃草稿确认 · 深色") {
     previewHost(timeline.TimelinePreviewFixtures.shared.discardConfirmation(), draftText: "周末去骑车，记得带相机")
         .preferredColorScheme(.dark)

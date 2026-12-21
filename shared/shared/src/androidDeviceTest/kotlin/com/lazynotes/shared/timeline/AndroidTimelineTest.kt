@@ -55,7 +55,7 @@ class AndroidTimelineTest {
                 val active = launch { store.state.collect { second += it.confirmation?.id.orEmpty() } }
                 yield()
                 old.cancelAndJoin()
-                store.requestDelete("test-id")
+                store.requestEdit("test-id", hasDraft = true)
                 yield()
                 assertEquals(listOf(""), first)
                 assertEquals(listOf("", "test-id"), second)

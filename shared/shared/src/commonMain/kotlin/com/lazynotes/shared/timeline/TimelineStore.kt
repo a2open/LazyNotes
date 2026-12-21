@@ -120,7 +120,7 @@ class TimelineStore internal constructor(
         if (!old.canWrite || timelineRows.status(id) != SaveStatus.Saved) return
         // 点击当前正在编辑的笔记时直接重载原文，无需再次弹出放弃确认。
         if (old.editingId != id && hasDraft) {
-            publish(old.copy(confirmation = Confirmation(ConfirmationKind.DiscardInput, id)))
+            publish(old.copy(confirmation = Confirmation(id)))
         } else loadEditor(id)
     }
 
@@ -140,36 +140,29 @@ class TimelineStore internal constructor(
         publish(old.copy(editingId = null, actionError = null), newDraft = "")
     }
 
-    /** 请求删除指定笔记，进入删除确认弹窗状态。 */
+    /** 长按菜单直接删除。尚未入库的失败气泡只从当前页面移除。 */
     fun requestDelete(id: String) {
-        val status = timelineRows.status(id)
-        if (status != SaveStatus.Saved && status != SaveStatus.Failed) return
-        if (snapshot.canWrite) publish(snapshot.copy(confirmation = Confirmation(ConfirmationKind.Delete, id)))
+        val old = snapshot
+        if (!lifetime.isActive || !old.canWrite) return
+        when (old.rows.firstOrNull { it.id == id }?.saveStatus) {
+            SaveStatus.Saved -> write(id, Write.Delete) { delete(id) }
+            SaveStatus.Failed -> publish(old.copy(
+                rows = timelineRows.removeTemporary(old.rows, id),
+                scrollRequest = old.scrollRequest?.takeUnless { it.id == id },
+            ))
+            SaveStatus.Pending, SaveStatus.Saving, null -> return
+        }
     }
 
     /** 仅关闭当前待确认弹窗，不改动输入草稿或编辑态。 */
     fun dismiss() = publish(snapshot.copy(confirmation = null))
 
-    /** 确认执行当前待确认操作（放弃草稿切换编辑，或删除笔记）。 */
+    /** 放弃当前输入并切换到待编辑的笔记。 */
     fun confirm() {
         val old = snapshot
         val pending = old.confirmation ?: return
         if (old.loading || old.readFailed || old.writing) return
-        val id = pending.id
-        if (pending.kind == ConfirmationKind.DiscardInput) {
-            loadEditor(id)
-        } else if (timelineRows.failed(id) != null) {
-            // 未落库的失败项只从页面移除，保留当前输入和编辑目标。
-            publish(old.copy(
-                rows = timelineRows.removeTemporary(old.rows, id), confirmation = null,
-                scrollRequest = old.scrollRequest?.takeUnless { it.id == id },
-            ))
-        } else if (old.rows.none { it.id == id }) {
-            // 弹窗期间目标可能已被外部删除，提前拦截并提示缺失。
-            publish(old.copy(confirmation = null, actionError = TimelineError.MissingNote))
-        } else {
-            write(id, Write.Delete) { delete(id) }
-        }
+        loadEditor(pending.id)
     }
 
     /** 新建仅解析一次，编辑原样保留井号和既有标签。 */

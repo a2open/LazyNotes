@@ -10,9 +10,9 @@ internal class TimelineActions(
     val onRequestEdit: (String) -> Unit = {},
     /** 退出编辑模式并清空输入框与关联错误。 */
     val onCancelEdit: () -> Unit = {},
-    /** 请求删除指定 ID 的笔记，进入删除确认弹窗。 */
+    /** 直接删除指定笔记，未入库的失败气泡仅从页面移除。 */
     val onRequestDelete: (String) -> Unit = {},
-    /** 确认执行当前待确认弹窗（放弃草稿切换编辑，或永久删除笔记）。 */
+    /** 确认放弃当前输入并切换编辑目标。 */
     val onConfirm: () -> Unit = {},
     /** 关闭当前待确认弹窗，不改动输入框草稿或编辑状态。 */
     val onDismiss: () -> Unit = {},

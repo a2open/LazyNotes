@@ -5,11 +5,8 @@ import com.lazynotes.shared.ViewState
 /** 时间线页面的错误类型：读取失败、写入失败、目标笔记已不存在。 */
 enum class TimelineError { ReadFailed, WriteFailed, MissingNote }
 
-/** 需要用户二次确认的操作类型。 */
-enum class ConfirmationKind { DiscardInput, Delete }
-
-/** 待确认弹窗状态，[id] 为将要编辑或删除的笔记 ID。 */
-class Confirmation internal constructor(val kind: ConfirmationKind, val id: String)
+/** 放弃当前输入后要编辑的笔记 ID。 */
+class Confirmation internal constructor(val id: String)
 
 /** 新建笔记先静默等待，超过 300ms 才显示保存进度。 */
 enum class SaveStatus { Pending, Saving, Saved, Failed }
@@ -58,7 +55,7 @@ data class TimelineState internal constructor(
     val editingId: String? = null,
     /** 编辑和删除独占输入区，新建笔记独立更新行状态。 */
     val writing: Boolean = false,
-    /** 待用户二次确认的弹窗（删除笔记或放弃当前草稿），为空表示无弹窗。 */
+    /** 切换编辑前等待用户确认放弃草稿，空值表示无弹窗。 */
     val confirmation: Confirmation? = null,
     /** 读取错误与操作错误分开保存，避免读取恢复时误清写入失败状态。 */
     internal val readFailed: Boolean = false,

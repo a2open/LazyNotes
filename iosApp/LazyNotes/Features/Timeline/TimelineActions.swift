@@ -8,9 +8,9 @@ struct TimelineActions {
     var onRequestEdit: (String) -> Void = { _ in }
     /// 退出编辑模式并清空输入框与关联错误。
     var onCancelEdit: () -> Void = {}
-    /// 请求删除指定 ID 的笔记，进入删除确认弹窗。
+    /// 直接删除指定笔记，未入库的失败气泡仅从页面移除。
     var onRequestDelete: (String) -> Void = { _ in }
-    /// 确认执行当前待确认弹窗（放弃草稿切换编辑，或永久删除笔记）。
+    /// 确认放弃当前输入并切换编辑目标。
     var onConfirm: () -> Void = {}
     /// 关闭当前待确认弹窗，不改动输入框草稿或编辑状态。
     var onDismiss: () -> Void = {}

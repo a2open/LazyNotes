@@ -110,7 +110,6 @@ private class Fixture(val scope: TestScope, val repo: FakeNotes = FakeNotes()) {
     }
     fun delete(id: String) {
         store.requestDelete(id)
-        store.confirm()
         flush()
     }
 }
@@ -480,7 +479,7 @@ class TimelineStoreTest {
         }
     }
 
-    // 失败项删除仍需确认，不能删除数据库记录或清空编辑草稿。
+    // 失败项直接移除，不能删除数据库记录或清空编辑草稿。
     @Test fun discardFailedInsert() = runTest {
         with(Fixture(this)) {
             show(a)
@@ -490,9 +489,8 @@ class TimelineStoreTest {
             edit(a.id)
             draft = "正在修改"
             store.requestDelete(id)
-            store.dismiss()
-            assertEquals(2, state.rows.size)
-            delete(id)
+            assertNull(state.confirmation)
+            assertEquals(a.id, state.rows.single().id)
             store.retrySave(id)
             flush()
             assertTrue(repo.deletes.isEmpty())
@@ -510,7 +508,7 @@ class TimelineStoreTest {
             show(a)
             draft = "X"
             edit("A")
-            assertEquals(ConfirmationKind.DiscardInput, state.confirmation?.kind)
+            assertEquals(a.id, state.confirmation?.id)
             store.dismiss()
             assertEquals("X", draft)
             edit("A")
@@ -527,7 +525,7 @@ class TimelineStoreTest {
             show(a)
             send("  \n")
             edit(a.id)
-            assertEquals(ConfirmationKind.DiscardInput, state.confirmation?.kind)
+            assertEquals(a.id, state.confirmation?.id)
             store.dismiss()
             assertEquals("  \n", draft)
             assertTrue(replacements.isEmpty())
@@ -577,9 +575,12 @@ class TimelineStoreTest {
             edit("A")
             draft = "未保存"
             store.requestDelete("B")
-            store.dismiss()
-            assertTrue(repo.deletes.isEmpty())
-            delete("B")
+            assertNull(state.confirmation)
+            assertTrue(state.writing)
+            // 写入完成前重复点击只允许一次删除。
+            store.requestDelete("B")
+            flush()
+            assertEquals(listOf("B"), repo.deletes)
             show(a)
             assertEquals("未保存", draft)
             delete("A")
@@ -751,13 +752,13 @@ class TimelineStoreTest {
             assertEquals(listOf(""), seen)
             one.cancel()
             one.cancel()
-            store.requestDelete("新值")
+            store.requestEdit(a.id, hasDraft = true)
             flush()
             assertEquals(1, seen.size)
             val two = scope.backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) {
                 store.state.collect { seen += it.confirmation?.id.orEmpty() }
             }
-            assertEquals("新值", seen.last())
+            assertEquals(a.id, seen.last())
             store.close()
             store.dismiss()
             flush()
@@ -795,7 +796,8 @@ class TimelineStoreTest {
                 show(a, b)
                 if (editing) edit("A")
                 draft = "未保存"
-                store.requestDelete("B")
+                edit("B")
+                assertEquals("B", state.confirmation?.id)
                 store.close()
                 val fresh = Fixture(scope, repo)
                 flush()

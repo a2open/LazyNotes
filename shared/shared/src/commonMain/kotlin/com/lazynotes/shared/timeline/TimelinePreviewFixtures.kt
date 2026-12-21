@@ -73,17 +73,10 @@ object TimelinePreviewFixtures {
         readFailed = true,
     )
 
-    /** 删除确认弹窗状态（T06）。 */
-    fun deleteConfirmation(): TimelineState = TimelineState(
-        rows = sampleRows(),
-        loading = false,
-        confirmation = Confirmation(ConfirmationKind.Delete, "preview-2"),
-    )
-
     /** 已有输入时切换编辑的放弃草稿确认弹窗状态（T05）。 */
     fun discardConfirmation(): TimelineState = TimelineState(
         rows = sampleRows(),
         loading = false,
-        confirmation = Confirmation(ConfirmationKind.DiscardInput, "preview-1"),
+        confirmation = Confirmation("preview-1"),
     )
 }

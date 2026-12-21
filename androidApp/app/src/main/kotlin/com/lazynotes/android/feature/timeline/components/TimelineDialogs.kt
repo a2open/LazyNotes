@@ -24,20 +24,15 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.lazynotes.android.ui.theme.LazyNotesTheme
 import com.lazynotes.android.ui.theme.LocalTimelineColors
-import com.lazynotes.shared.timeline.Confirmation
-import com.lazynotes.shared.timeline.ConfirmationKind
-import com.lazynotes.shared.timeline.TimelinePreviewFixtures
 
-/** 丢弃输入与永久删除共用的确认框窗口宿主。 */
+/** 切换编辑目标前确认放弃当前输入。 */
 @Composable
 internal fun TimelineConfirmationDialog(
-    confirmation: Confirmation,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     Dialog(onDismissRequest = onDismiss) {
         TimelineConfirmationDialogCard(
-            confirmation = confirmation,
             onConfirm = onConfirm,
             onDismiss = onDismiss,
         )
@@ -47,12 +42,10 @@ internal fun TimelineConfirmationDialog(
 /** 确认框纯 UI 卡片，脱离 Dialog 窗口便于独立预览。 */
 @Composable
 private fun TimelineConfirmationDialogCard(
-    confirmation: Confirmation,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val colors = LocalTimelineColors.current
-    val isDelete = confirmation.kind == ConfirmationKind.Delete
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -67,14 +60,13 @@ private fun TimelineConfirmationDialogCard(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                text = if (isDelete) "删除笔记" else "提示",
+                text = "提示",
                 color = colors.ink,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.SemiBold,
             )
             Text(
-                text = if (isDelete) "删除后无法恢复，确定要删除这条笔记吗？"
-                else "当前输入的内容将丢失，是否继续编辑？",
+                text = "当前输入的内容将丢失，是否继续编辑？",
                 color = colors.ink,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
@@ -89,8 +81,8 @@ private fun TimelineConfirmationDialogCard(
                 }
                 TextButton(onClick = onConfirm) {
                     Text(
-                        text = if (isDelete) "删除" else "继续编辑",
-                        color = if (isDelete) colors.danger else colors.primary,
+                        text = "继续编辑",
+                        color = colors.primary,
                         fontWeight = FontWeight.Medium,
                     )
                 }
@@ -99,8 +91,10 @@ private fun TimelineConfirmationDialogCard(
     }
 }
 
+@Preview(name = "放弃草稿弹窗 · 浅色", showBackground = true, widthDp = 390)
+@Preview(name = "放弃草稿弹窗 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
-private fun TimelineDialogPreviewHost(confirmation: Confirmation) {
+private fun TimelineDiscardConfirmationDialogPreview() {
     LazyNotesTheme {
         Box(
             modifier = Modifier
@@ -109,26 +103,9 @@ private fun TimelineDialogPreviewHost(confirmation: Confirmation) {
             contentAlignment = Alignment.Center,
         ) {
             TimelineConfirmationDialogCard(
-                confirmation = confirmation,
                 onConfirm = {},
                 onDismiss = {},
             )
         }
     }
-}
-
-@Preview(name = "删除确认弹窗 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "删除确认弹窗 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
-@Composable
-private fun TimelineDeleteConfirmationDialogPreview() {
-    val confirmation = requireNotNull(TimelinePreviewFixtures.deleteConfirmation().confirmation)
-    TimelineDialogPreviewHost(confirmation)
-}
-
-@Preview(name = "放弃草稿弹窗 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "放弃草稿弹窗 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
-@Composable
-private fun TimelineDiscardConfirmationDialogPreview() {
-    val confirmation = requireNotNull(TimelinePreviewFixtures.discardConfirmation().confirmation)
-    TimelineDialogPreviewHost(confirmation)
 }

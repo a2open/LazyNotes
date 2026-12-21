@@ -42,8 +42,8 @@ final class TimelineSubscriptionCheck {
         first.cancel()
         first.cancel()
         await first.value
-        // 仅请求确认，不执行删除。
-        store.requestDelete(id: "test-id")
+        // 仅触发放弃草稿确认，不写入数据库。
+        store.requestEdit(id: "test-id", hasDraft: true)
         precondition(store.state.value.confirmation?.id == "test-id")
         precondition(targets.count == 1)
         let second = subscribe()

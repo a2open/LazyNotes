@@ -73,9 +73,8 @@ internal fun TimelineScreen(
         }
     }
 
-    state.confirmation?.let {
+    if (state.confirmation != null) {
         TimelineConfirmationDialog(
-            confirmation = it,
             onConfirm = actions.onConfirm,
             onDismiss = actions.onDismiss,
         )
@@ -160,6 +159,7 @@ private fun TimelineEmptyDarkPreview() {
     TimelineScreenPreviewHost(TimelinePreviewFixtures.empty(), darkTheme = true)
 }
 
+@Preview(name = "时间线 · 小高度", showBackground = true, widthDp = 390, heightDp = 320)
 @Preview(name = "时间线 · 浅色", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
 private fun TimelinePopulatedLightPreview() {
