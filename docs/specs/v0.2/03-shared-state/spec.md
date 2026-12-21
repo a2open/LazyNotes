@@ -1,6 +1,6 @@
 # LazyNotes v0.2 · 第三阶段 · 共享状态与定位
 
-**状态**　规划草案。[版本架构](../../../architecture/v0.2.md) · [PRD](../../../PRD.md) · [上阶段任务](../02-local-storage/tasks.md)
+**状态**　共享层已实现，Android 验证通过，Swift Export 尚待运行。[版本架构](../../../architecture/v0.2.md) · [PRD](../../../PRD.md) · [上阶段任务](../02-local-storage/tasks.md)
 
 ## 问题陈述
 

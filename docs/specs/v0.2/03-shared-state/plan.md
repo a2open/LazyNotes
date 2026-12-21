@@ -1,12 +1,12 @@
 # LazyNotes v0.2 · 第三阶段 · 实施计划
 
-**状态**　待实施。依据[共享状态与定位规格](spec.md)。[版本架构](../../../architecture/v0.2.md) · [PRD](../../../PRD.md) · [上阶段任务](../02-local-storage/tasks.md)
+**状态**　已实施，验收缺口见[任务记录](tasks.md)。依据[共享状态与定位规格](spec.md)。[版本架构](../../../architecture/v0.2.md) · [PRD](../../../PRD.md) · [上阶段任务](../02-local-storage/tasks.md)
 
 ## 1　时间线接入
 
 - 扩展 `timeline/TimelineState.kt` 的 NoteRow，已提交行带稳定标签 ID 与名称，待写行仅展示名称。TimelineRows 的行复用判断纳入标签变化，仍支持 sharesRowsWith。
 - 在 TimelineStore 新建分支接入解析。PendingInserts 保存本次解析结果，TimelineWriter 负责原子写入，沿用现有进度延迟和失败重试。正文编辑沿用现有接口，不从展示文本反解析。
-- 标签选择只保留目标 ID、临时选择及写入状态。打开时观察可选标签，关闭时取消观察。将异步写入委托已有写入组件，基于最新快照发布，避免新建完整首页副本。
+- 标签选择只保留目标 ID、临时选择及写入状态。打开时观察可选标签，关闭时取消观察。NoteTagEditorStore 与 TagManagementStore 共用 TagSession 管理观察与写入，基于最新快照发布，避免新建完整首页副本。
 
 ## 2　独立页面状态
 
