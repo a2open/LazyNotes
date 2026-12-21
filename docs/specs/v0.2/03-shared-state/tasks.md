@@ -2,7 +2,7 @@
 
 [功能规格](spec.md) · [实施计划](plan.md) · [版本架构](../../../architecture/v0.2.md) · [PRD](../../../PRD.md) · [上阶段任务](../02-local-storage/tasks.md)
 
-**状态**　SS01–SS05 已完成。SS06 的平台入口与 Android 回归已完成，待 DBT06 和 macOS Swift Export 验证。
+**状态**　SS01–SS05 已完成。SS06 待 iOS 模拟器与 Swift Export 订阅运行验证。
 
 ## 开发与验证
 
@@ -31,4 +31,12 @@
 | ST05 | 主机及 API 30 | 旧查询迟到、错误重试与关闭回收通过 |
 | ST06 | 主机及 API 30 | 跨午夜、时区、自定义同日及逆序通过。主机另覆盖纽约 23 小时和 25 小时日界 |
 | ST07 | 主机及 API 30 | 冷加载、重复定位、旧回执、缺失与高亮到期通过 |
-| ST08 | API 30 | Android 平台创建、退订、重订和临时库联测通过。iOS 待执行 |
+| ST08 | API 30 | Android 平台创建、退订、重订和临时库联测通过。iOS 异常退出，待复测 |
+
+### 2026-12-21 macOS 复核（5d0f686）
+
+独立 Swift Export 生成的 LazyNotesShared 模块、四个 Store 的调用样例及 TimelineSubscriptionCheck.swift 通过 Swift 6 类型检查。共享状态测试及 st08Organization 已链接为模拟器程序。未取得 TS13 或 ST08 成功日志，SS06 仍待 DBT06 与运行验证。
+
+Gradle 守护进程创建套接字受限，Xcode 的共享层构建脚本未完成。CoreSimulatorService 拒绝连接。可从仓库根目录执行 [iOS 验证脚本](../../../../iosApp/verify-ios.py) 完成运行检查。
+
+后续本地 XML 显示 st08Organization 运行时进程异常退出，原因尚未确认。iOS 临时库测试改用独立串行调度器，逐阶段限制等待时间。测试源码已编译，真实主线程订阅仍需通过 -checkTimelineStore 验证。

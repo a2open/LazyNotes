@@ -2,7 +2,7 @@
 
 [功能规格](spec.md) · [实施计划](plan.md) · [版本架构](../../../architecture/v0.2.md) · [PRD](../../../PRD.md)
 
-**状态**　已完成本阶段开发及 Windows 可执行验证。Swift Export 实际接口和模拟器执行待 macOS 复核。括号内为前置任务。
+**状态**　已完成本阶段开发及 Windows 可执行验证。已核对 Swift Export 实际生成接口，模拟器执行待验证。括号内为前置任务。
 
 ## 开发与验证
 
@@ -24,4 +24,10 @@
 | F01 | Android 主机 | 通过。首次拼写、顺序、连续标签和跨大小写去重 |
 | F02 | Android 主机 | 通过。C#、连续井号、标点、缩进及换行 |
 | F03 | Android 主机 | 通过。空白、纯标签、非法手动名称和非英文大小写 |
-| F04 | JDK 25、Kotlin 2.5.0 | 11 个 JVM 类型前后输出一致。隔离副本将 submit 改为 submitProbe 后仅对应签名变化，定位到两端 TimelineViewModel。Swift 仅核对源码 |
+| F04 | JDK 25、Kotlin 2.5.0 | 11 个 JVM 类型前后输出一致。隔离副本将 submit 改为 submitProbe 后仅对应签名变化，定位到两端 TimelineViewModel。Swift 生成签名已核对，见下文 |
+
+### 2026-12-21 macOS 复核（5d0f686）
+
+以 Kotlin 2.5.0 独立导出 iOS Simulator arm64 的 LazyNotesShared。已核对时间线、标签与搜索工厂、四个 StateFlow 及数组和整数类型，详见[接口清单](../../../../shared/API.md)。Swift 6 对实际生成模块和订阅调用点的类型检查通过。
+
+Gradle 守护进程创建套接字受限，Xcode 的共享层构建脚本未完成。CoreSimulatorService 拒绝连接。可从仓库根目录执行 [iOS 验证脚本](../../../../iosApp/verify-ios.py) 完成运行检查。

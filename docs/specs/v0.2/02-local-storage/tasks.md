@@ -2,7 +2,7 @@
 
 [功能规格](spec.md) · [实施计划](plan.md) · [版本架构](../../../architecture/v0.2.md) · [PRD](../../../PRD.md) · [上阶段任务](../01-foundation/tasks.md)
 
-**状态**　DBT01–DBT05 已实现并通过 Android 模拟器验证。DBT06 待 macOS 上运行 iOS 文件测试。
+**状态**　DBT01–DBT05 已完成。DBT06 尚缺 iOS 规模测量与完整回归。
 
 ## 开发与验证
 
@@ -64,3 +64,11 @@ Android 主机 34 项、API 30 模拟器 52 项通过，应用 Debug 构建及 i
 | DB07 | API 30 模拟器 | 半开日期边界和编辑不改变创建日通过 |
 | DB08 | API 30 模拟器 | 第二条关系写入故障回滚、读取重试与数量复核通过 |
 | DB09 | API 30 模拟器 | 48,000 字正文关联 20 个标签，时间线和单标签检索各读取一次正文，标签完整有序 |
+
+### 2026-12-21 macOS 复核（5d0f686）
+
+本地旧报告仅含 2026-12-19 的 8 个 v0.1 用例，未计入本轮。使用 KSP 2.3.16 与 Room 3.1.0-rc01 在临时目录重新生成 v2 DAO、数据库及 1 → 2 自动迁移代码，schema 与仓库一致。模拟器 arm64 测试程序已链接，包含 S01–S08、DB01–DB09、规模测量与 ST08 共 19 个 IosNotesTest 用例。启动失败，未取得真实文件测试或规模耗时结果，DBT06 保持未完成。
+
+Gradle 守护进程创建套接字受限，Xcode 的共享层构建脚本未完成。CoreSimulatorService 拒绝连接。可从仓库根目录执行 [iOS 验证脚本](../../../../iosApp/verify-ios.py) 完成运行检查。
+
+后续本地 IosNotesTest XML 记录了 18 项，S01–S08、DB01–DB09 共 17 项通过，st08Organization 异常退出，未记录 searchScale。待重新执行完整套件。

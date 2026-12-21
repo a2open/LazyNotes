@@ -4,7 +4,7 @@
 
 ## Kotlin
 
-根包 `com.lazynotes.shared` 中，`TimelinePreview.snapshot(): TimelineSnapshot` 返回只读的 `title: String`、`noteId: String`、`text: String`。时间线接口位于子包 `timeline`。
+根包 `com.lazynotes.shared` 中，`TimelinePreview.snapshot(): TimelineSnapshot` 返回只读的 `title: String`、`noteId: String`、`text: String`；`ViewState`（`Loading`、`Failure`、`Empty`、`Success`）供双端通用多状态布局复用。时间线接口位于子包 `timeline`。
 
 ```kotlin
 // androidMain
@@ -24,46 +24,50 @@ fun confirm()
 fun dismiss()
 fun retryRead()
 fun locateNote(id: String)
-fun acknowledgeScroll(sequence: Long)
-fun cancelScroll(sequence: Long)
+fun acknowledgeScroll(id: String)
 fun refreshTime()
 fun close()
 ```
 
 | 只读类型 | 字段或方法 |
 | --- | --- |
-| TimelineState | rows: List<NoteRow>、loading: Boolean、editingId: String?、writing: Boolean、confirmation: Confirmation?、scrollTargetId: String?、scrollRequest: ScrollRequest?、highlightedId: String?、error: TimelineError?、title: String、canWrite: Boolean、isEmpty: Boolean、sharesRowsWith(previous: TimelineState): Boolean |
+| TimelineState | rows: List<NoteRow>、loading: Boolean、editingId: String?、writing: Boolean、confirmation: Confirmation?、scrollRequest: ScrollRequest?、readyScrollRequest: ScrollRequest?、highlightedId: String?、error: TimelineError?、title: String、canWrite: Boolean、isEmpty: Boolean、viewState: ViewState、showReadErrorBanner: Boolean、sharesRowsWith(previous: TimelineState): Boolean |
 | NoteRow | id: String、body: String、createdAtMs: Long、timeLabel: String?、saveStatus: SaveStatus、canShowMenu: Boolean、canEditTags: Boolean、tags: List<NoteTag> |
 | NoteTag | id: String?、name: String。临时标签 ID 为空 |
-| ScrollRequest | id: String、sequence: Long、fromSearch: Boolean |
+| ScrollMode | Tail、Locate |
+| ScrollRequest | id: String、mode: ScrollMode |
 | Confirmation | kind: ConfirmationKind、id: String |
 | ConfirmationKind | DiscardInput、Delete |
 | SaveStatus | Pending、Saving、Saved、Failed |
 | TimelineError | ReadFailed、WriteFailed、MissingNote |
-| TimelinePreviewFixtures | empty()、populated()、savingAndFailed()、editing()、readFailed()、deleteConfirmation()、discardConfirmation() 均返回 TimelineState |
+| TimelinePreviewFixtures | empty()、populated()、savingAndFailed()、editing()、highlighted()、readFailed()、deleteConfirmation()、discardConfirmation() 均返回 TimelineState |
 
 ## 整理与检索（0.2.0-SNAPSHOT）
 
 Android 工厂接收 Context 和父 CoroutineScope，返回值与下表同名。iOS 入口位于相应子包。三个 Store 均提供只读 `state: StateFlow<对应状态>`、`retryRead()` 和 `close()`。页面在主线程创建并发送事件，无返回值操作在 Kotlin 为 Unit。
 
-| 包与状态 | Android 工厂 | Swift 入口（待 Xcode 核实） |
+| 包与状态 | Android 工厂 | Swift 入口（已核对生成签名） |
 | --- | --- | --- |
-| tags / NoteTagEditorState | createNoteTagEditorStore(context, parent, row: NoteRow) | tags.IosTags.shared.createEditor(row:) |
+| tags / NoteTagEditorState | createNoteTagEditorStore(context, parent, noteId: String) | tags.IosTags.shared.createEditor(noteId:) |
 | tags / TagManagementState | createTagManagementStore(context, parent) | tags.IosTags.shared.createManagement() |
 | search / SearchState | createSearchStore(context, parent, initialTagId: String? = null) | search.IosSearch.shared.create(initialTagId:) |
 
-- 创建编辑器前检查最新行的 `canEditTags`，写入成功后可能仍需等待标签 ID。NoteTagEditorStore 提供 toggleTag(id: String)、addTag(name: String)、removeNewTag(name: String)、save()。状态包含 selected: List<NoteTag>、available: List<TagItem>、saved: Boolean。关闭即丢弃未提交选择。
-- TagManagementStore 提供 requestRename(id: String)、updateName(name: String)、requestDelete(id: String)、dismiss()、confirm()。状态包含 tags: List<TagItem>、renamingId: String?、name: String、deleting: TagItem?。
-- 两种标签状态都有 loading、readFailed、writing 三个布尔字段和 error: TagError?。TagItem 提供 id、name（String）与 count（Int）。TagError 包含 InvalidName、NameConflict、MissingTag、MissingNote、CountChanged、WriteFailed。
-- SearchStore 提供 updateKeyword(keyword: String)、toggleTag(id: String)、toggleUntagged()、setDates(period: SearchPeriod, start: SearchDay?, end: SearchDay?)、reset()、dismissRemovedTag()、refreshTime()。SearchPeriod 的 All、Today、LastWeek、LastMonth、Custom 分别为不限、今天、近七日、近三十日和自定义。SearchDay(year: Int, month: Int, day: Int) 使用本地公历。
-- SearchState 提供 keyword: String、dates: SearchDates（period、start、end 同 setDates 参数）、tags: List<TagItem>、selectedIds: List<String>、results: List<SearchResult> 以及布尔字段 untagged、removedTag、invalidDates、loading、readFailed、tagsFailed、isEmpty。SearchResult 提供 id、body（String）、createdAtMs（Long）和 tags: List<NoteTag>。
+- 按 `noteId` 打开编辑器，Store 会读取该笔记当前的标签（笔记不存在置 `MissingNote`，不标 `readFailed`）；从首页唤起时仍先检查 `canEditTags`。NoteTagEditorStore 提供 toggleTag(id: String)、addTag(name: String): Boolean、removeNewTag(name: String)、save()。状态包含 selectedTags: List<NoteTag>、availableTags: List<TagItem>、saved: Boolean、viewState: ViewState（加载、读错、正常，无 Empty）。关闭即丢弃未提交选择。
+- TagManagementStore 提供 requestRename(id: String)、updateName(name: String)、requestDelete(id: String)、dismiss()、confirmRename()、confirmDelete()。状态包含 tags: List<TagItem>、dialog: TagManagementDialog?（kind: TagDialogKind、tag: TagItem、renameInput: String）、canConfirm: Boolean、isEmpty: Boolean、viewState: ViewState、showReadErrorBanner: Boolean。读取失败、加载中或写入中禁止确认。
+- 两种标签状态都有 loading、readFailed、writing 三个布尔字段和 error: TagError?。TagItem 提供 id、name（String）与 count（Int）。TagDialogKind 包含 Rename、Delete。TagError 包含 InvalidName、NameConflict、MissingTag、MissingNote、CountChanged、WriteFailed。
+- SearchStore 提供 updateKeyword(keyword: String)、toggleTag(id: String)、toggleUntagged()、setDates(period: SearchPeriod, start: SearchDay?, end: SearchDay?)、reset()、refreshTime()。SearchPeriod 的 All、Today、LastWeek、LastMonth、Custom 分别为不限、今天、近七日、近三十日和自定义。SearchDay(year: Int, month: Int, day: Int) 使用本地公历。
+- SearchState 提供 keyword: String、dates: SearchDates（period、start、end 同 setDates 参数）、availableTags: List<TagItem>、selectedIds: List<String>、results: List<SearchResult> 以及布尔字段 untagged、invalidDates、loading、readFailed、tagsFailed、isEmpty、showReadErrorBanner 和派生状态 viewState: ViewState。SearchResult 提供 id、body（String）、createdAtMs（Long）和 tags: List<NoteTag>。
+- `tags.TagInputRules.hasNoteBody(input: String): Boolean` 供双端输入栏判定新建文本是否含标签外的有效正文。`tags.TagPreviewFixtures` 与 `search.SearchPreviewFixtures` 供双端预览复用纯内存虚构状态。
 
 ## Swift Export 调用面
 
-模块 LazyNotesShared 去掉 Kotlin 根包前缀。以下按 [iOS 调用点](../iosApp/LazyNotes/Features/Timeline/TimelineViewModel.swift)核对，未在 Windows 生成 Swift 接口。以 Xcode 构建产物复核精确签名及未使用成员。
+模块 LazyNotesShared 去掉 Kotlin 根包前缀。2026-12-21 在 macOS 对提交 `5d0f686` 使用 Kotlin 2.5.0 独立 Swift Export 导出 iOS Simulator arm64 模块。Swift 6 已对实际生成的声明、[订阅检查](../iosApp/LazyNotes/Debug/TimelineSubscriptionCheck.swift)和新增调用样例做类型检查。完整 Xcode 链接与运行仍待验证。
 
 - `timeline.IosTimeline.shared.create(replaceDraft: (String) -> Void)` 返回 `timeline.TimelineStore`。通过 `store.state.value` 读取 `timeline.TimelineState`，通过 `store.state.asAsyncSequence()` 观察。行转换为 `[timeline.NoteRow]`，按 `sharesRowsWith(previous:)` 复用。
-- 写操作为 `submit(text: String)`、`retrySave(id: String)`、`requestEdit(id: String, hasDraft: Bool)`、`requestDelete(id: String)`、`locateNote(id: String)`、`acknowledgeScroll(sequence: Int64)`、`cancelScroll(sequence: Int64)`，无参操作沿用上表名称，返回 Void。可空的编辑 ID、滚动 ID、时间文字、确认与错误按可选值处理。预览由 `timeline.TimelinePreviewFixtures.shared` 调用。
+- 写操作为 `submit(text: String)`、`retrySave(id: String)`、`requestEdit(id: String, hasDraft: Bool)`、`requestDelete(id: String)`、`locateNote(id: String)`、`acknowledgeScroll(id: String)`，无参操作沿用上表名称，返回 Void。可空的编辑 ID、滚动 ID、时间文字、确认与错误按可选值处理。预览由 `timeline.TimelinePreviewFixtures.shared` 调用。
+- 四个 Store 的 `state` 均导出为 `any KotlinCoroutineSupport.KotlinTypedStateFlow<对应状态>`。三个新增工厂分别返回 `tags.NoteTagEditorStore`、`tags.TagManagementStore`、`search.SearchStore`。`create(initialTagId:)` 接收 `String?`，无预选时显式传 `nil`。
+- `search.SearchDay(year:month:day:)` 的三个参数和 `tags.TagItem.count` 均为 `Int32`。`setDates(period:start:end:)` 接收 `search.SearchPeriod` 和两个 `search.SearchDay?`。`selectedIds` 为 `[String]`，`results` 为 `[search.SearchResult]`。
+- `tags.TagInputRules.shared.hasNoteBody(input:)`、`tags.TagPreviewFixtures.shared` 与 `search.SearchPreviewFixtures.shared` 已在 Xcode Debug 构建中编译验证。根包 `ViewState`（`.Loading`、`.Failure`、`.Empty`、`.Success`）随 `LazyNotesShared` 顶层导出，四个状态分别提供 `viewState`（有列表的三个状态另提供 `showReadErrorBanner`）。
 - 两端在主线程创建和操作，页面释放时取消收集并 close。Android 由父作用域管理，iOS 由主执行器上的模型持有。close 不自动结束 StateFlow 收集。
 
 ## 复核步骤
@@ -71,7 +75,7 @@ Android 工厂接收 Context 和父 CoroutineScope，返回值与下表同名。
 在 shared/ 使用 JDK 25、Gradle Wrapper 9.7.1、Kotlin 2.5.0、AGP 9.5.3。分别在基准与候选版本执行 `./gradlew :shared:compileAndroidMain`，用同一 JDK 在 PowerShell 中输出以下清单。用 Compare-Object 比较两次输出。javap 只辅助检查 JVM 签名，需另核对源码中新类型、参数名、可空性与平台入口。
 
 ```powershell
-$classes='TimelinePreview','TimelineSnapshot','timeline.AndroidTimelineKt','timeline.TimelineStore','timeline.TimelineState','timeline.NoteRow','timeline.TimelinePreviewFixtures','timeline.TimelineError','timeline.ConfirmationKind','timeline.Confirmation','timeline.SaveStatus','timeline.ScrollRequest','timeline.NoteTag','tags.TagItem','tags.TagError','tags.AndroidTagsKt','tags.NoteTagEditorState','tags.NoteTagEditorStore','tags.TagManagementState','tags.TagManagementStore','search.AndroidSearchKt','search.SearchStore','search.SearchState','search.SearchResult','search.SearchDay','search.SearchDates','search.SearchPeriod' | ForEach-Object {"com.lazynotes.shared.$_"}
+$classes='TimelinePreview','TimelineSnapshot','ViewState','timeline.AndroidTimelineKt','timeline.TimelineStore','timeline.TimelineState','timeline.NoteRow','timeline.TimelinePreviewFixtures','timeline.TimelineError','timeline.ConfirmationKind','timeline.Confirmation','timeline.SaveStatus','timeline.ScrollMode','timeline.ScrollRequest','timeline.NoteTag','tags.TagItem','tags.TagError','tags.TagDialogKind','tags.TagManagementDialog','tags.AndroidTagsKt','tags.NoteTagEditorState','tags.NoteTagEditorStore','tags.TagManagementState','tags.TagManagementStore','search.AndroidSearchKt','search.SearchStore','search.SearchState','search.SearchResult','search.SearchDay','search.SearchDates','search.SearchPeriod' | ForEach-Object {"com.lazynotes.shared.$_"}
 & "$env:JAVA_HOME/bin/javap" -public -classpath shared/build/classes/kotlin/android/main $classes
 ```
 

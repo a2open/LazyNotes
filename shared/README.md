@@ -23,6 +23,6 @@
 
 - Android 通过 `createTimelineStore(context, viewModelScope)` 创建，按生命周期收集只读 `store.state`。页面停止时取消收集，持有者释放时关闭 Store。
 - Swift 通过 `timeline.IosTimeline.shared.create()` 创建，使用 Swift Export 导出的 `store.state.value` 读取初始快照，并在 `@MainActor` `Task` 中通过 `store.state.asAsyncSequence()` 收集更新（弱捕获模型）。页面离开时取消 `Task`，模型释放时调用 Store 的 `close()` 并取消收集任务（`StateFlow` 不会随 `close()` 自动结束）。
-- 前台跨午夜由 Store 定时刷新。应用回到前台或系统时区变化时，平台需调用 `refreshTime()`。定位完成后将本次 `scrollRequest.sequence` 传给 `acknowledgeScroll`。中断时用 `cancelScroll(sequence)` 结束请求。
+- 前台跨午夜由 Store 定时刷新。应用回到前台或系统时区变化时，平台需调用 `refreshTime()`。目标行出现并发起定位后将本次 `scrollRequest.sequence` 传给 `acknowledgeScroll`。
 
 [v0.2 共享状态与定位](../docs/specs/v0.2/03-shared-state/tasks.md) · [v0.1 第三阶段测试与验收](../docs/specs/v0.1/03-timeline-store/tasks.md)
