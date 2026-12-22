@@ -48,6 +48,8 @@ struct NoteTagEditor: View {
     @Environment(\.timelineColors) private var palette
     @State private var newTagName = ""
 
+    private var canSave: Bool { canEdit && !state.tooManyTags }
+
     private var canEdit: Bool {
         !state.loading && !state.readFailed && !state.writing && state.error != .MissingNote
     }
@@ -60,6 +62,12 @@ struct NoteTagEditor: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     inputRow
+                    if !state.loading && !state.readFailed {
+                        let hint = state.tooManyTags ? "，请移除多余标签" : ""
+                        Text("已选标签 \(state.selectedTags.count)/\(state.tagLimit)\(hint)")
+                            .font(.system(size: 13))
+                            .foregroundStyle(state.tooManyTags ? palette.danger : palette.muted)
+                    }
                     if let errorText = errorMessage(state.error) {
                         Text(errorText)
                             .font(.system(size: 13))
@@ -90,10 +98,10 @@ struct NoteTagEditor: View {
                 } else {
                     Text("保存")
                         .font(.system(size: 15, weight: .medium))
-                        .foregroundStyle(canEdit ? palette.primary : palette.muted)
+                        .foregroundStyle(canSave ? palette.primary : palette.muted)
                 }
             }
-            .disabled(!canEdit)
+            .disabled(!canSave)
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
@@ -259,6 +267,19 @@ struct NoteTagEditor: View {
         state: tags.TagPreviewFixtures.shared.editorInvalidName(),
         onToggleTag: { _ in },
         onAddTag: { _ in false },
+        onRemoveNewTag: { _ in },
+        onSave: {},
+        onRetryRead: {},
+        onDismiss: {}
+    )
+    .preferredColorScheme(.dark)
+}
+
+#Preview("标签超限 · 深色") {
+    NoteTagEditor(
+        state: tags.TagPreviewFixtures.shared.editorOverLimit(),
+        onToggleTag: { _ in },
+        onAddTag: { _ in true },
         onRemoveNewTag: { _ in },
         onSave: {},
         onRetryRead: {},

@@ -22,6 +22,23 @@ struct TimelineComposerState: Equatable {
     }
 }
 
+/// 随输入栏释放，只在主线程复用最近一次展示校验，提交时仍由 Store 独立复核。
+@MainActor
+private final class ComposerValidationCache {
+    private var last: (text: String, editing: Bool, status: tags.NoteInputStatus)?
+
+    /// 仅文本和模式均未变化时复用结果。同一段「正文 #工作」在新建时提取标签，编辑时全部计入正文。
+    func status(for text: String, editing: Bool) -> tags.NoteInputStatus {
+        // Swift 字符串相等允许规范等价，标签去重依赖原始拼写，需区分组合与预组字符。
+        if let last, last.editing == editing, last.text.utf8.elementsEqual(text.utf8) {
+            return last.status
+        }
+        let status = tags.TagInputRules.shared.validate(input: text, editing: editing)
+        last = (text, editing, status)
+        return status
+    }
+}
+
 /// 底部输入栏：支持多行换行、编辑态提示条与「发送/保存」按钮；不持久化任何输入草稿。
 struct TimelineComposer: View {
     let state: TimelineComposerState
@@ -31,14 +48,12 @@ struct TimelineComposer: View {
     let onCancelEdit: () -> Void
 
     @Environment(\.timelineColors) private var palette
+    @State private var validation = ComposerValidationCache()
 
     var body: some View {
         let hasContent = text.contains { !$0.isWhitespace }
-        // 仅新建模式且包含 # 时调用共享解析规则判定是否含有正文，编辑模式不解析标签。
-        let hasValidBody = state.isEditing
-            ? hasContent
-            : (hasContent && (!text.contains("#") || tags.TagInputRules.shared.hasNoteBody(input: text)))
-        let canSubmit = state.canWrite && hasValidBody
+        let status = validation.status(for: text, editing: state.isEditing)
+        let canSubmit = state.canWrite && status.canSubmit
         VStack(spacing: 0) {
             Rectangle()
                 .fill(palette.divider)
@@ -58,7 +73,7 @@ struct TimelineComposer: View {
                 .padding(.horizontal, 14)
                 .padding(.top, 8)
                 .padding(.bottom, 2)
-            } else if hasContent && !hasValidBody {
+            } else if hasContent && !status.hasBody {
                 Text("仅标签无法发送，请补充正文")
                     .font(.system(size: 12))
                     .foregroundStyle(palette.muted)
@@ -67,6 +82,7 @@ struct TimelineComposer: View {
                     .padding(.top, 6)
             }
 
+            inputCounter(status)
             HStack(alignment: .bottom, spacing: 10) {
                 inputField
                 if state.isEditing || hasContent {
@@ -89,6 +105,19 @@ struct TimelineComposer: View {
             .padding(.vertical, 9)
         }
         .background(palette.bar.ignoresSafeArea(edges: .bottom))
+    }
+
+    private func inputCounter(_ status: tags.NoteInputStatus) -> some View {
+        var summary = "\(status.bodyCount)/\(status.bodyLimit) 字"
+        if status.excess > 0 { summary += "，超出 \(status.excess) 字" }
+        if status.tagCount > 0 { summary += " · 标签 \(status.tagCount)/\(status.tagLimit)" }
+        if status.tooManyTags { summary += "，请移除多余标签" }
+        return Text(summary)
+            .font(.system(size: 12))
+            .foregroundStyle(status.excess > 0 || status.tooManyTags ? palette.danger : palette.muted)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 14)
+            .padding(.top, 5)
     }
 
     private var inputField: some View {
@@ -158,6 +187,16 @@ private struct ComposerPreview: View {
             onCancelEdit: {}
         )
     }
+}
+
+#Preview("输入栏超限 · 浅色") {
+    ComposerPreview(initialText: String(repeating: "字", count: 1001))
+        .preferredColorScheme(.light)
+}
+
+#Preview("标签超限 · 深色") {
+    ComposerPreview(initialText: "正文" + (1...10).map { " #标签\($0)" }.joined())
+        .preferredColorScheme(.dark)
 }
 
 #Preview("输入栏 · 浅色") {

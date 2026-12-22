@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lazynotes.android.ui.theme.LazyNotesTheme
 import com.lazynotes.android.ui.theme.LocalTimelineColors
+import com.lazynotes.shared.tags.NoteInputStatus
 import com.lazynotes.shared.tags.TagInputRules
 import com.lazynotes.shared.timeline.TimelinePreviewFixtures
 import com.lazynotes.shared.timeline.TimelineState
@@ -58,12 +59,7 @@ internal fun TimelineComposer(
     val isEditing = state.editingId != null
     val rawText = input.text.toString()
     val hasContent = rawText.isNotBlank()
-    // 仅新建模式且包含 # 时调用共享解析规则判定是否含有正文，编辑模式不解析标签。
-    val hasValidBody = if (isEditing) {
-        hasContent
-    } else {
-        hasContent && ('#' !in rawText || TagInputRules.hasNoteBody(rawText))
-    }
+    val status = remember(rawText, isEditing) { TagInputRules.validate(rawText, isEditing) }
 
     Column(
         modifier = Modifier
@@ -91,7 +87,7 @@ internal fun TimelineComposer(
                         .padding(horizontal = 6.dp, vertical = 2.dp),
                 )
             }
-        } else if (hasContent && !hasValidBody) {
+        } else if (hasContent && !status.hasBody) {
             Text(
                 text = "仅标签无法发送，请补充正文",
                 color = colors.muted,
@@ -99,6 +95,7 @@ internal fun TimelineComposer(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp),
             )
         }
+        InputCounter(status)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -132,7 +129,7 @@ internal fun TimelineComposer(
             }
             // 新建模式下仅在有非空白输入时出现「发送」，纯标签输入时置灰不可点；编辑模式下始终展示「保存」。
             if (isEditing || hasContent) {
-                val enabled = state.canWrite && hasValidBody
+                val enabled = state.canWrite && status.canSubmit
                 Box(
                     modifier = Modifier
                         .height(40.dp)
@@ -152,6 +149,37 @@ internal fun TimelineComposer(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun InputCounter(status: NoteInputStatus) {
+    val colors = LocalTimelineColors.current
+    val summary = buildString {
+        append("${status.bodyCount}/${status.bodyLimit} 字")
+        if (status.excess > 0) append("，超出 ${status.excess} 字")
+        if (status.tagCount > 0) append(" · 标签 ${status.tagCount}/${status.tagLimit}")
+        if (status.tooManyTags) append("，请移除多余标签")
+    }
+    Text(
+        text = summary,
+        fontSize = 12.sp,
+        color = if (status.excess > 0 || status.tooManyTags) colors.danger else colors.muted,
+        modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 5.dp),
+    )
+}
+
+@Preview(name = "输入栏超限 · 浅色", showBackground = true, widthDp = 390)
+@Preview(name = "输入栏超限 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun TimelineComposerOverLimitPreview() {
+    LazyNotesTheme {
+        TimelineComposer(
+            state = TimelinePreviewFixtures.empty(),
+            input = rememberTextFieldState("字".repeat(1001) + (1..10).joinToString("") { " #标签$it" }),
+            onSubmit = {},
+            onCancelEdit = {},
+        )
     }
 }
 

@@ -163,7 +163,7 @@ internal fun NoteTagEditor(
     ) {
         EditorHeader(
             locked = locked,
-            canSave = canEdit,
+            canSave = canEdit && !state.tooManyTags,
             onDismiss = onDismiss,
             onSave = onSave,
         )
@@ -183,6 +183,14 @@ internal fun NoteTagEditor(
                 onSubmit = ::submitNewTag,
             )
 
+            if (!state.loading && !state.readFailed) {
+                val hint = if (state.tooManyTags) "，请移除多余标签" else ""
+                Text(
+                    text = "已选标签 ${state.selectedTags.size}/${state.tagLimit}$hint",
+                    color = if (state.tooManyTags) colors.danger else colors.muted,
+                    fontSize = 13.sp,
+                )
+            }
             state.error?.let { err ->
                 Text(
                     text = err.toEditorMessage(),
@@ -366,6 +374,25 @@ private fun TagError.toEditorMessage(): String = when (this) {
     TagError.MissingTag -> "部分标签已不存在，已自动移除"
     TagError.MissingNote -> "该笔记已不存在"
     TagError.WriteFailed -> "保存失败，请重试"
+}
+
+@Preview(name = "标签超限 · 浅色", showBackground = true, widthDp = 390)
+@Preview(name = "标签超限 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun NoteTagEditorOverLimitPreview() {
+    LazyNotesTheme {
+        Surface {
+            NoteTagEditor(
+                state = TagPreviewFixtures.editorOverLimit(),
+                onToggleTag = {},
+                onAddTag = { true },
+                onRemoveNewTag = {},
+                onSave = {},
+                onRetryRead = {},
+                onDismiss = {},
+            )
+        }
+    }
 }
 
 @Preview(name = "标签编辑面板 · 浅色", showBackground = true, widthDp = 390)
