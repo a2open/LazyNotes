@@ -1,5 +1,10 @@
 # LazyNotesShared 变更记录
 
+## 未发布
+
+- 共享输入校验按 Unicode 17 扩展字素簇限制正文 1,000 字，按已有比较键限制每条 9 个标签。新建先提取标签，编辑保留字面量。历史数据不迁移、不截断。
+- [属性表生成器](tools/graphemes.mjs)读取 [Unicode 17 UCD](https://www.unicode.org/Public/17.0.0/ucd/) 的 `auxiliary/GraphemeBreakProperty.txt`、`emoji/emoji-data.txt` 和 `DerivedCoreProperties.txt`。从 shared 运行 `node tools/graphemes.mjs <UCD目录>` 可重新生成。数据遵循 [Unicode 许可](UNICODE-LICENSE.txt)。
+
 ## 0.2.0 · 2026-12-21
 
 - 共享库版本升级至 `0.2.0`，Android 通过 Composite Build 引用本地模块，iOS 继续通过 Swift Export 源码导出 `LazyNotesShared`。

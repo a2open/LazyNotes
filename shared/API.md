@@ -2,6 +2,12 @@
 
 基准为 `3cfc9ef`（0.1.0）。下文已定稿至 **0.2.0** 归档版本。版本由 [库模块](shared/build.gradle.kts) 声明。以下手工清单覆盖公开业务接口，排除内部构造器、Room 类型与编译器合成成员。
 
+## v0.3 阶段 01 增量（未发布）
+
+- `tags.TagInputRules.validate(input: String, editing: Boolean): NoteInputStatus` 返回 `bodyCount`、`bodyLimit`、`excess`、`tagCount`、`tagLimit`、`hasBody`、`tooManyTags` 和 `canSubmit`。编辑只校验字面正文，标签数量由独立面板校验。原 `hasNoteBody` 仍只判断是否有正文。
+- `tags.NoteTagEditorState` 增加 `tagLimit` 和 `tooManyTags`。超限时可以移除标签，保存不触发写入。`tags.TagPreviewFixtures.editorOverLimit()` 提供虚构超限选择。
+- Swift 调用 `tags.TagInputRules.shared.validate(input:editing:)`，待 Xcode 验证。以下为 v0.2.0 归档基线。
+
 ## Kotlin
 
 根包 `com.lazynotes.shared` 中，`TimelinePreview.snapshot(): TimelineSnapshot` 返回只读的 `title: String`、`noteId: String`、`text: String`；`ViewState`（`Loading`、`Failure`、`Empty`、`Success`）供双端通用多状态布局复用。时间线接口位于子包 `timeline`。
