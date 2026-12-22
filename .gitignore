@@ -4,6 +4,7 @@
 .idea/
 *.iml
 build/
+/androidApp/app/release/
 local.properties
 *.jks
 *.keystore

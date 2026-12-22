@@ -1,6 +1,46 @@
 # LazyNotes · 懒人笔记
 
-像给自己发消息一样记录灵感、整理标签并离线找回旧记录。
+**像给自己发消息一样记笔记。** 打开就能写，用 `#标签` 整理，断网也能按关键词、日期和标签找回笔记。
+
+[版本发布](https://github.com/a2open/LazyNotes/releases) · [快速开始](#快速开始) · [更新日志](CHANGELOG.md) · [反馈问题](https://github.com/a2open/LazyNotes/issues/new/choose) · [参与贡献](CONTRIBUTING.md) · [Apache-2.0](LICENSE)
+
+| 记录灵感 | 组合搜索 | 管理标签 |
+| :---: | :---: | :---: |
+| ![时间线中的文字笔记和标签](docs/screenshots/timeline.jpg) | ![按关键词、日期和标签筛选笔记](docs/screenshots/search.jpg) | ![查看关联笔记数、重命名或删除标签](docs/screenshots/tags.jpg) |
+
+试着发送 `周六去看展 #周末 #清单`，再点气泡下方的标签，或在搜索中同时选中两个标签，点结果回到原笔记。
+
+**v0.2.0 无需注册，笔记保存在本机。** 当前没有跨设备同步。删除笔记会立即生效，卸载应用或清除数据前请自行留存重要内容。
+
+## 快速开始
+
+**Android 安装包**（Android 8.0 及以上）可在 [GitHub Releases](https://github.com/a2open/LazyNotes/releases) 的版本附件中查找。如暂无 APK，可按下方步骤从源码运行。
+
+只想预览交互？下载 [HTML 原型](docs/LazyNotes.html) 后用浏览器打开。原型也展示了规划中的图片和云同步功能，实际进度见[版本计划](docs/roadmap.md)。
+
+从源码运行时请保留三个子工程的相对路径。先克隆整个仓库，再任选一个平台。
+
+```sh
+git clone https://github.com/a2open/LazyNotes.git
+cd LazyNotes
+```
+
+### Android
+
+安装 JDK 25 和 Android SDK Platform 37.1、37.0，设置 `ANDROID_HOME`。用 Android Studio 打开 `androidApp/`，选择 API 26 或更高版本的设备运行。也可以在仓库根目录执行以下命令生成调试包。
+
+```sh
+cd androidApp
+./gradlew :app:assembleDebug
+```
+
+Windows PowerShell 下将最后一行换成 `.\gradlew.bat :app:assembleDebug`。生成的 APK 位于 `androidApp/app/build/outputs/apk/debug/app-debug.apk`（相对仓库根目录）。
+
+### iOS
+
+在 Mac 上准备完整 Xcode、JDK 25 和 Android SDK。用 Xcode 打开 `iosApp/LazyNotes.xcodeproj`，选择 `LazyNotes` scheme 和 iOS 18 或更高版本的 arm64 模拟器运行。Xcode 会自动构建共享模块。真机签名和命令行构建见 [iOS 说明](iosApp/README.md)。
+
+## 项目文档
 
 [产品需求](docs/PRD.md) · [交互原型](docs/LazyNotes.html) · [版本计划](docs/roadmap.md) · [v0.2 技术架构](docs/architecture/v0.2.md) · [v0.1 技术架构](docs/architecture/v0.1.md)
 
@@ -34,7 +74,7 @@
 
 ## 原型与存储设计
 
-可直接用浏览器打开 [交互原型](docs/LazyNotes.html) 体验完整交互流程。使用 Python 3 在根目录运行以下命令可验证基础 SQL 设计用例：
+使用 Python 3 在根目录运行以下命令可验证 [v1 SQL 设计](docs/architecture/schema-v1.sql)。当前 Room v2 的验证方式见[共享层说明](shared/README.md)。
 
 ```sh
 python3 docs/architecture/test_schema.py
