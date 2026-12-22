@@ -1,13 +1,44 @@
 package com.lazynotes.shared.tags
 
-/** 供双端输入栏判定新建输入是否包含标签之外的有效正文，不修改状态。 */
+/** 共享输入规则，实时预览与提交复用同一校验路径。 */
 object TagInputRules {
+    /** 编辑保留字面量，新建按实际入库正文和去重标签计数。 */
+    fun validate(input: String, editing: Boolean): NoteInputStatus = prepare(input, editing).status
+
+    internal fun prepare(input: String, editing: Boolean): ParsedNote =
+        if (editing) ParsedNote(input, emptyList()) else extractTags(input)
+
     /** 仅用于新建模式；编辑模式不解析标签，无需调用。 */
     fun hasNoteBody(input: String): Boolean = parseNewNote(input) != null
 }
 
 /** 一次新建提交的解析结果，标签保留首次出现的拼写与顺序。 */
-internal data class ParsedNote(val body: String, val tagNames: List<String>)
+internal data class ParsedNote(val body: String, val tagNames: List<String>) {
+    val status get() = NoteInputStatus(graphemeCount(body), tagNames.size, body.isNotBlank())
+}
+
+/** 输入快照的计数与提交资格，超限时保留完整原文。 */
+class NoteInputStatus internal constructor(
+    /** 提取标签后的扩展字素簇数。 */
+    val bodyCount: Int,
+    /** 新建时去重后的标签数，正文编辑时为零。 */
+    val tagCount: Int,
+    /** 是否含非空白正文。 */
+    val hasBody: Boolean,
+) {
+    /** 正文上限，空格与换行也计入。 */
+    val bodyLimit = 1000
+    /** 单条笔记允许的标签数。 */
+    val tagLimit = MAX_NOTE_TAGS
+    /** 调整到上限还需移除的字数。 */
+    val excess = (bodyCount - bodyLimit).coerceAtLeast(0)
+    /** 标签超限时仍允许修改输入。 */
+    val tooManyTags = tagCount > tagLimit
+    /** 仅代表内容有效，页面还需判断是否可写。 */
+    val canSubmit = hasBody && excess == 0 && !tooManyTags
+}
+
+internal const val MAX_NOTE_TAGS = 9
 
 /** 供手动创建和改名区分空名称与非法字符。 */
 internal enum class TagNameError { Empty, InvalidCharacter }
@@ -30,8 +61,11 @@ internal fun tagNameError(input: String): TagNameError? {
 internal fun tagNameKey(name: String): String = name.trim().lowercase().uppercase()
 
 /** 仅解析新建输入。剩余正文为空白时返回 null，编辑与迁移不得调用。 */
-internal fun parseNewNote(input: String): ParsedNote? {
-    if (input.isBlank()) return null
+internal fun parseNewNote(input: String): ParsedNote? =
+    extractTags(input).takeIf { it.body.isNotBlank() }
+
+// 纯标签输入也保留去重结果，供输入栏提示超限。
+private fun extractTags(input: String): ParsedNote {
     if ('#' !in input) return ParsedNote(input, emptyList())
 
     val body = StringBuilder()
@@ -59,6 +93,5 @@ internal fun parseNewNote(input: String): ParsedNote? {
             index++
         }
     }
-    if (body.isBlank()) return null
     return ParsedNote(body.toString(), names.values.toList())
 }

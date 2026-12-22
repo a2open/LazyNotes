@@ -24,6 +24,11 @@ object TagPreviewFixtures {
         loading = false,
     )
 
+    /** 超限时仍可逐个移除新标签。 */
+    fun editorOverLimit() = editorPopulated().copy(
+        selectedTags = (1..10).map { NoteTag(null, "标签$it") },
+    )
+
     /** 编辑器非法名称错误状态。 */
     fun editorInvalidName(): NoteTagEditorState = editorPopulated().copy(error = TagError.InvalidName)
 

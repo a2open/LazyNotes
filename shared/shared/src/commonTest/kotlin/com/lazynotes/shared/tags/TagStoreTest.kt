@@ -22,6 +22,32 @@ internal class FakeTags : TagRepository {
 }
 
 class TagStoreTest {
+    // L01：去重后第十个标签可见，移除后才允许一次事务。
+    @Test fun oversizedSelection() = runTest {
+        val fake = FakeNotes().apply { noteTagsById = mapOf("n" to emptyList()) }
+        var writes = 0
+        val notes = object : NoteRepository by fake {
+            override suspend fun replaceTags(noteId: String, choices: List<TagChoice>): TagResult {
+                assertEquals(9, choices.size)
+                writes++
+                return TagResult.Saved
+            }
+        }
+        val editor = NoteTagEditorStore(backgroundScope, "n", { FakeTags() }, { notes })
+        runCurrent()
+        repeat(10) { editor.addTag("tag$it") }
+        editor.addTag("TAG1")
+        editor.save()
+        runCurrent()
+        assertEquals(0, writes)
+        assertEquals(10, editor.state.value.selectedTags.size)
+        editor.removeNewTag("tag9")
+        editor.save()
+        runCurrent()
+        assertEquals(1, writes)
+        editor.close()
+    }
+
     // ST03：弹窗打开后读取中断，重试期间防止误提交，恢复后保留改名输入和删除数量。
     @Test fun confirmAfterReadRecovery() = runTest {
         for (rename in listOf(true, false)) {

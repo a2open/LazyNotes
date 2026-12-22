@@ -34,6 +34,10 @@ data class NoteTagEditorState internal constructor(
     /** 最近一次操作错误（含名称非法、重名/状态变化、笔记缺失或写入失败）；与 [readFailed] 相互独立。 */
     val error: TagError? = null,
 ) {
+    /** 已选标签在加入与候选刷新时完成去重，超限只阻止保存。 */
+    val tooManyTags get() = selectedTags.size > tagLimit
+    /** 单条笔记的标签上限。 */
+    val tagLimit get() = MAX_NOTE_TAGS
     /** 标签选择区展示状态：暂无已有标签时仍可新建标签，不进入空态。 */
     val viewState: ViewState
         get() = when {
@@ -166,7 +170,7 @@ class NoteTagEditorStore internal constructor(
 
     /** 原子替换，失败保留选择供重试。 */
     fun save() {
-        if (!editable) return
+        if (!editable || current.tooManyTags) return
         val choices = current.selectedTags.map { tag ->
             tag.id?.let { TagChoice.Existing(it) } ?: TagChoice.New(tag.name)
         }

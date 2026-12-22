@@ -115,6 +115,32 @@ private class Fixture(val scope: TestScope, val repo: FakeNotes = FakeNotes()) {
 }
 
 class TimelineStoreTest {
+    // L01：超限不触发草稿替换或乐观写入，旧长文仍可读、修正或删除。
+    @Test fun rejectExcessBeforeWriting() = runTest {
+        with(Fixture(this)) {
+            val long = "字".repeat(1001)
+            show(a.copy(body = long), b.copy(body = long))
+            for (input in listOf(long, "正文 " + (1..10).joinToString(" ") { "#t$it" })) {
+                send(input)
+                assertEquals(input, draft)
+                assertEquals(2, state.rows.size)
+                assertTrue(repo.inserts.isEmpty())
+                assertTrue(replacements.isEmpty())
+            }
+            send(long.dropLast(1))
+            assertEquals(1, repo.inserts.size)
+            edit(a.id)
+            assertEquals(long, draft)
+            send(long)
+            assertEquals(long, draft)
+            assertTrue(repo.edits.isEmpty())
+            send(long.dropLast(1))
+            assertEquals(1, repo.edits.size)
+            delete(b.id)
+            assertEquals(listOf(b.id), repo.deletes)
+        }
+    }
+
     // 大列表发送立即追加新气泡，仅清空一次。
     @Test fun submitAppendsAndClearsOnce() = runTest {
         with(Fixture(this)) {
