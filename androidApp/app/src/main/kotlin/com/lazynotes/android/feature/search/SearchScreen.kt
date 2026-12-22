@@ -32,36 +32,31 @@ import com.lazynotes.shared.search.SearchPeriod
 import com.lazynotes.shared.search.SearchPreviewFixtures
 import com.lazynotes.shared.search.SearchState
 
-/** 组合检索页事件分组，由路由一次绑定，预览使用无副作用的默认操作。 */
-internal class SearchActions(
-    val onBack: () -> Unit = {},
-    val onUpdateKeyword: (String) -> Unit = {},
-    val onSetDates: (SearchPeriod, SearchDay?, SearchDay?) -> Unit = { _, _, _ -> },
-    val onToggleTag: (String) -> Unit = {},
-    val onToggleUntagged: () -> Unit = {},
-    val onReset: () -> Unit = {},
-    val onRetryRead: () -> Unit = {},
-    val onSelectNote: (String) -> Unit = {},
-)
-
 /** 组合检索纯展示页面：消费 [SearchState]，将条件变更与结果定位事件转发给路由。 */
 @Composable
 internal fun SearchScreen(
     state: SearchState,
-    actions: SearchActions,
+    onBack: () -> Unit = {},
+    onUpdateKeyword: (String) -> Unit = {},
+    onSetDates: (SearchPeriod, SearchDay?, SearchDay?) -> Unit = { _, _, _ -> },
+    onToggleTag: (String) -> Unit = {},
+    onToggleUntagged: () -> Unit = {},
+    onReset: () -> Unit = {},
+    onRetryRead: () -> Unit = {},
+    onSelectNote: (String) -> Unit = {},
 ) {
     val colors = LocalTimelineColors.current
     var resetVersion by remember { mutableIntStateOf(0) }
 
-    fun handleReset() {
+    val handleReset: () -> Unit = {
         resetVersion++
-        actions.onReset()
+        onReset()
     }
 
     Surface(modifier = Modifier.fillMaxSize(), color = colors.background) {
         Column(modifier = Modifier.fillMaxSize()) {
-            PageTopBar(title = "查看聊天记录", onBack = actions.onBack) {
-                TextButton(onClick = ::handleReset) {
+            PageTopBar(title = "查看聊天记录", onBack = onBack) {
+                TextButton(onClick = handleReset) {
                     Text(
                         text = "重置",
                         color = colors.link,
@@ -78,18 +73,18 @@ internal fun SearchScreen(
                         SearchFilters(
                             state = state,
                             resetVersion = resetVersion,
-                            onUpdateKeyword = actions.onUpdateKeyword,
-                            onSetDates = actions.onSetDates,
-                            onToggleTag = actions.onToggleTag,
-                            onToggleUntagged = actions.onToggleUntagged,
-                            onRetryRead = actions.onRetryRead,
+                            onUpdateKeyword = onUpdateKeyword,
+                            onSetDates = onSetDates,
+                            onToggleTag = onToggleTag,
+                            onToggleUntagged = onToggleUntagged,
+                            onRetryRead = onRetryRead,
                         )
                     }
                     SearchResultList(
                         state = state,
-                        onSelectNote = actions.onSelectNote,
-                        onReset = ::handleReset,
-                        onRetryRead = actions.onRetryRead,
+                        onSelectNote = onSelectNote,
+                        onReset = handleReset,
+                        onRetryRead = onRetryRead,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -101,10 +96,7 @@ internal fun SearchScreen(
 @Composable
 private fun SearchScreenPreviewHost(state: SearchState, darkTheme: Boolean) {
     LazyNotesTheme(darkTheme = darkTheme) {
-        SearchScreen(
-            state = state,
-            actions = SearchActions(),
-        )
+        SearchScreen(state = state)
     }
 }
 

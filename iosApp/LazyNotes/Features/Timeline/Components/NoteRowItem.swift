@@ -1,15 +1,6 @@
 import SwiftUI
 import LazyNotesShared
 
-/// 向上传递各可见笔记气泡的布局锚点，仅在菜单打开时解析真实坐标，避免滚动期写入 `@State`。
-struct NoteBubbleAnchorKey: PreferenceKey {
-    static let defaultValue: [String: Anchor<CGRect>] = [:]
-
-    static func reduce(value: inout [String: Anchor<CGRect>], nextValue: () -> [String: Anchor<CGRect>]) {
-        value.merge(nextValue(), uniquingKeysWith: { _, new in new })
-    }
-}
-
 /// 单条时间线记录视图（含可选居中时间头、右侧绿色气泡、可点击标签区、高亮框与默认方形圆角头像）。
 struct NoteRowItem: View {
     let row: timeline.NoteRow
@@ -36,7 +27,14 @@ struct NoteRowItem: View {
                 // 保留同样的左侧空间，状态改变时长正文不会重新换行。
                 HStack(alignment: .top, spacing: 4) {
                     saveIndicator
-                    bubbleView
+                    NoteRowInteraction(
+                        row: row,
+                        showHighlight: isEditing || isHighlighted,
+                        onLongPress: onLongPress
+                    ) {
+                        bubbleView
+                    }
+                    .accessibilityLabel("笔记气泡")
                 }
                 .frame(maxWidth: 338, alignment: .trailing)
                 defaultAvatar
@@ -44,8 +42,6 @@ struct NoteRowItem: View {
             .padding(.vertical, 7)
         }
     }
-
-    private var showHighlight: Bool { isEditing || isHighlighted }
 
     private var bubbleView: some View {
         let noteTags = row.tags
@@ -75,26 +71,6 @@ struct NoteRowItem: View {
                     .offset(x: 5, y: 14)
             }
         )
-        .padding(showHighlight ? 3 : 0)
-        .overlay(
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
-                .stroke(palette.highlight, lineWidth: 2.5)
-                .opacity(showHighlight ? 1 : 0)
-        )
-        .animation(.easeInOut(duration: showHighlight ? 0.18 : 0.42), value: showHighlight)
-        .contentShape(Rectangle())
-        // 通过 Anchor 向上暴露气泡真实边界，避免硬编码坐标空间名。
-        .anchorPreference(key: NoteBubbleAnchorKey.self, value: .bounds) { [row.id: $0] }
-        .onLongPressGesture(minimumDuration: 0.45) {
-            if row.canShowMenu { onLongPress(row.id) }
-        }
-        .accessibilityLabel("笔记气泡")
-        .accessibilityValue(row.body)
-        .accessibilityActions {
-            if row.canShowMenu {
-                Button("更多操作") { onLongPress(row.id) }
-            }
-        }
     }
 
     @ViewBuilder

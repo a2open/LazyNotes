@@ -34,22 +34,19 @@ internal fun SearchRoute(
         viewModel.refreshTime()
     }
 
-    val actions = remember(viewModel, onBack, onFinishToTimeline, resultEventBus) {
-        SearchActions(
-            onBack = onBack,
-            onUpdateKeyword = viewModel::updateKeyword,
-            onSetDates = viewModel::setDates,
-            onToggleTag = viewModel::toggleTag,
-            onToggleUntagged = viewModel::toggleUntagged,
-            onReset = viewModel::reset,
-            onRetryRead = viewModel::retryRead,
-            onSelectNote = { noteId ->
-                // 业务页面自己投递回传结果，导航器仅负责通用退回根页动作。
-                resultEventBus.sendResult(LocateNoteResult(noteId))
-                onFinishToTimeline()
-            },
-        )
-    }
-
-    SearchScreen(state = state, actions = actions)
+    SearchScreen(
+        state = state,
+        onBack = onBack,
+        onUpdateKeyword = viewModel::updateKeyword,
+        onSetDates = viewModel::setDates,
+        onToggleTag = viewModel::toggleTag,
+        onToggleUntagged = viewModel::toggleUntagged,
+        onReset = viewModel::reset,
+        onRetryRead = viewModel::retryRead,
+        onSelectNote = { noteId ->
+            // 业务页面自己投递回传结果，导航器仅负责通用退回根页动作。
+            resultEventBus.sendResult(LocateNoteResult(noteId))
+            onFinishToTimeline()
+        },
+    )
 }

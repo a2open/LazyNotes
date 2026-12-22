@@ -9,13 +9,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.HorizontalDivider
@@ -27,14 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -44,9 +34,6 @@ import com.lazynotes.shared.tags.NoteInputStatus
 import com.lazynotes.shared.tags.TagInputRules
 import com.lazynotes.shared.timeline.TimelinePreviewFixtures
 import com.lazynotes.shared.timeline.TimelineState
-
-// 编辑保存、删除或确认期间冻结正文并保留键盘会话，新增和重试不冻结。
-private val freezeInput = InputTransformation { revertAllChanges() }
 
 /** 使用页面持有的原生输入状态，普通输入不触发共享层更新。 */
 @Composable
@@ -58,16 +45,6 @@ internal fun TimelineComposer(
     inputFocus: FocusRequester = remember { FocusRequester() },
 ) {
     val colors = LocalTimelineColors.current
-    // 保留首尾行间距，避免空文本和首个汉字的字体度量改变单行高度。
-    val inputStyle = TextStyle(
-        color = colors.ink,
-        fontSize = 16.sp,
-        lineHeight = 22.sp,
-        lineHeightStyle = LineHeightStyle(
-            alignment = LineHeightStyle.Alignment.Center,
-            trim = LineHeightStyle.Trim.None,
-        ),
-    )
     val isEditing = state.editingId != null
     val rawText = input.text.toString()
     val hasContent = rawText.isNotBlank()
@@ -81,24 +58,10 @@ internal fun TimelineComposer(
     ) {
         HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
         if (isEditing) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 7.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(text = "正在编辑", color = colors.highlight, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                Text(
-                    text = "取消",
-                    color = colors.muted,
-                    fontSize = 13.sp,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(4.dp))
-                        .clickable(enabled = !state.writing && state.confirmation == null, onClick = onCancelEdit)
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                )
-            }
+            ComposerEditingBar(
+                enabled = !state.writing && state.confirmation == null,
+                onCancelEdit = onCancelEdit,
+            )
         } else if (hasContent && !status.hasBody) {
             Text(
                 text = "仅标签无法发送，请补充正文",
@@ -115,59 +78,67 @@ internal fun TimelineComposer(
             verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 40.dp, max = 124.dp)
-                    .clip(RoundedCornerShape(7.dp))
-                    .background(colors.surface)
-                    .padding(horizontal = 10.dp, vertical = 9.dp),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                if (input.text.isEmpty()) {
-                    // 占位文字跟随输入框尺寸，不参与父布局测量。
-                    Text(
-                        text = "记下此刻…",
-                        style = inputStyle,
-                        color = colors.muted,
-                        maxLines = 1,
-                        modifier = Modifier.matchParentSize().wrapContentHeight(),
-                    )
-                }
-                BasicTextField(
-                    state = input,
-                    inputTransformation = if (state.writing) freezeInput else null,
-                    enabled = state.confirmation == null,
-                    textStyle = inputStyle,
-                    cursorBrush = SolidColor(colors.primary),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .focusRequester(inputFocus)
-                        .semantics { contentDescription = "笔记输入框" },
-                )
-            }
+            ComposerInputField(
+                input = input,
+                inputFocus = inputFocus,
+                isFrozen = state.writing,
+                enabled = state.confirmation == null,
+                modifier = Modifier.weight(1f),
+            )
             // 新建模式下仅在有非空白输入时出现「发送」，纯标签输入时置灰不可点；编辑模式下始终展示「保存」。
             if (isEditing || hasContent) {
-                val enabled = state.canWrite && status.canSubmit
-                Box(
-                    modifier = Modifier
-                        .height(40.dp)
-                        .alpha(if (enabled) 1f else 0.4f)
-                        .clip(RoundedCornerShape(7.dp))
-                        .background(colors.primary)
-                        .clickable(enabled = enabled, onClick = onSubmit)
-                        .padding(horizontal = 14.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = if (isEditing) "保存" else "发送",
-                        color = Color.White,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Medium,
-                    )
-                }
+                ComposerSubmitButton(
+                    isEditing = isEditing,
+                    enabled = state.canWrite && status.canSubmit,
+                    onSubmit = onSubmit,
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun ComposerEditingBar(enabled: Boolean, onCancelEdit: () -> Unit) {
+    val colors = LocalTimelineColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 7.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text = "正在编辑", color = colors.highlight, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        Text(
+            text = "取消",
+            color = colors.muted,
+            fontSize = 13.sp,
+            modifier = Modifier
+                .clip(RoundedCornerShape(4.dp))
+                .clickable(enabled = enabled, onClick = onCancelEdit)
+                .padding(horizontal = 6.dp, vertical = 2.dp),
+        )
+    }
+}
+
+@Composable
+private fun ComposerSubmitButton(isEditing: Boolean, enabled: Boolean, onSubmit: () -> Unit) {
+    val colors = LocalTimelineColors.current
+    Box(
+        modifier = Modifier
+            .height(40.dp)
+            .alpha(if (enabled) 1f else 0.4f)
+            .clip(RoundedCornerShape(7.dp))
+            .background(colors.primary)
+            .clickable(enabled = enabled, onClick = onSubmit)
+            .padding(horizontal = 14.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = if (isEditing) "保存" else "发送",
+            color = Color.White,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Medium,
+        )
     }
 }
 

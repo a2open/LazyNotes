@@ -56,18 +56,16 @@ internal fun TimelineList(
                 isEditing = row.id == editingId,
                 isHighlighted = row.id == highlightedId,
                 menuExpanded = menuRowId == row.id,
-                callbacks = NoteRowCallbacks(
-                    onLongClick = { onMenuChange(row.id) },
-                    onDismissMenu = { onMenuChange(null) },
-                    onCopy = { actions.onCopyFullText(row.body) },
-                    onEditOrRetry = if (!canWrite) null else ({
-                        if (row.saveStatus == SaveStatus.Failed) actions.onRetrySave(row.id)
-                        else actions.onRequestEdit(row.id)
-                    }),
-                    onEditTags = if (canWrite && row.canEditTags) ({ actions.onOpenTagEditor(row.id) }) else null,
-                    onDelete = { actions.onRequestDelete(row.id) },
-                    onTagClick = actions.onOpenTagSearch,
-                ),
+                onLongClick = { onMenuChange(row.id) },
+                onDismissMenu = { onMenuChange(null) },
+                onCopy = { actions.onCopyFullText(row.body) },
+                onEditOrRetry = if (!canWrite) null else ({
+                    if (row.saveStatus == SaveStatus.Failed) actions.onRetrySave(row.id)
+                    else actions.onRequestEdit(row.id)
+                }),
+                onEditTags = if (canWrite && row.canEditTags) ({ actions.onOpenTagEditor(row.id) }) else null,
+                onDelete = { actions.onRequestDelete(row.id) },
+                onTagClick = actions.onOpenTagSearch,
             )
         }
     }

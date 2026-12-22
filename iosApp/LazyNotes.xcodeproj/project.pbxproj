@@ -15,6 +15,7 @@
 		CC0000000000000000000001 /* TimelineComposer.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000001 /* TimelineComposer.swift */; };
 		CC0000000000000000000002 /* NoteBubbleMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000002 /* NoteBubbleMenu.swift */; };
 		CC0000000000000000000003 /* NoteRowItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000003 /* NoteRowItem.swift */; };
+		CC00000000000000000000D9 /* NoteRowInteraction.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000D9 /* NoteRowInteraction.swift */; };
 		CC0000000000000000000005 /* TimelineScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000005 /* TimelineScreen.swift */; };
 		CC0000000000000000000006 /* TimelineDialogs.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000006 /* TimelineDialogs.swift */; };
 		CC0000000000000000000007 /* TimelineList.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000007 /* TimelineList.swift */; };
@@ -52,6 +53,7 @@
 		CB0000000000000000000001 /* TimelineComposer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineComposer.swift; sourceTree = "<group>"; };
 		CB0000000000000000000002 /* NoteBubbleMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteBubbleMenu.swift; sourceTree = "<group>"; };
 		CB0000000000000000000003 /* NoteRowItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteRowItem.swift; sourceTree = "<group>"; };
+		CB00000000000000000000D9 /* NoteRowInteraction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteRowInteraction.swift; sourceTree = "<group>"; };
 		CB0000000000000000000005 /* TimelineScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineScreen.swift; sourceTree = "<group>"; };
 		CB0000000000000000000006 /* TimelineDialogs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineDialogs.swift; sourceTree = "<group>"; };
 		CB0000000000000000000007 /* TimelineList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineList.swift; sourceTree = "<group>"; };
@@ -117,6 +119,7 @@
 				CB0000000000000000000001 /* TimelineComposer.swift */,
 				CB0000000000000000000002 /* NoteBubbleMenu.swift */,
 				CB0000000000000000000003 /* NoteRowItem.swift */,
+				CB00000000000000000000D9 /* NoteRowInteraction.swift */,
 				CB0000000000000000000006 /* TimelineDialogs.swift */,
 				CB0000000000000000000007 /* TimelineList.swift */,
 			);
@@ -368,6 +371,7 @@
 				CC0000000000000000000001 /* TimelineComposer.swift in Sources */,
 				CC0000000000000000000002 /* NoteBubbleMenu.swift in Sources */,
 				CC0000000000000000000003 /* NoteRowItem.swift in Sources */,
+				CC00000000000000000000D9 /* NoteRowInteraction.swift in Sources */,
 				CC0000000000000000000005 /* TimelineScreen.swift in Sources */,
 				CC0000000000000000000006 /* TimelineDialogs.swift in Sources */,
 				CC0000000000000000000007 /* TimelineList.swift in Sources */,

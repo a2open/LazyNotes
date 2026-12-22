@@ -1,14 +1,9 @@
 package com.lazynotes.android.feature.timeline.components
 
 import android.content.res.Configuration
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,8 +23,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,17 +44,6 @@ import com.lazynotes.shared.timeline.NoteTag
 import com.lazynotes.shared.timeline.SaveStatus
 import com.lazynotes.shared.timeline.TimelinePreviewFixtures
 
-/** 单条气泡交互回调分组，避免组件参数过多。 */
-internal class NoteRowCallbacks(
-    val onLongClick: () -> Unit = {},
-    val onDismissMenu: () -> Unit = {},
-    val onCopy: () -> Unit = {},
-    val onEditOrRetry: (() -> Unit)? = null,
-    val onEditTags: (() -> Unit)? = null,
-    val onDelete: () -> Unit = {},
-    val onTagClick: (String) -> Unit = {},
-)
-
 /** 展示时间头、笔记气泡（正文与标签区分离）、编辑/定位高亮与头像。 */
 @Composable
 internal fun NoteRowItem(
@@ -69,15 +51,15 @@ internal fun NoteRowItem(
     isEditing: Boolean,
     isHighlighted: Boolean,
     menuExpanded: Boolean,
-    callbacks: NoteRowCallbacks,
+    onLongClick: () -> Unit = {},
+    onDismissMenu: () -> Unit = {},
+    onCopy: () -> Unit = {},
+    onEditOrRetry: (() -> Unit)? = null,
+    onEditTags: (() -> Unit)? = null,
+    onDelete: () -> Unit = {},
+    onTagClick: (String) -> Unit = {},
 ) {
     val colors = LocalTimelineColors.current
-    val highlightAlpha by animateFloatAsState(
-        targetValue = if (isEditing || isHighlighted) 1f else 0f,
-        animationSpec = tween(durationMillis = if (isEditing || isHighlighted) 180 else 420),
-        label = "bubbleHighlight",
-    )
-
     Column(modifier = Modifier.fillMaxWidth()) {
         row.timeLabel?.let { label ->
             Text(
@@ -93,34 +75,21 @@ internal fun NoteRowItem(
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.Top,
         ) {
-            SaveIndicator(row.saveStatus, callbacks.onEditOrRetry)
-            // 锚定容器供长按悬浮菜单计算气泡屏幕坐标。
-            Box(modifier = Modifier.weight(1f, fill = false), contentAlignment = Alignment.TopEnd) {
-                val highlightModifier = if (highlightAlpha > 0.01f) {
-                    Modifier
-                        .border(2.5.dp, colors.highlight.copy(alpha = highlightAlpha), RoundedCornerShape(9.dp))
-                        .padding(3.dp)
-                } else {
-                    Modifier
-                }
-                Box(modifier = highlightModifier) {
-                    BubbleTail(modifier = Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = 14.dp))
-                    NoteBubbleBody(
-                        row = row,
-                        menuExpanded = menuExpanded,
-                        callbacks = callbacks,
-                    )
-                }
-                if (menuExpanded && row.canShowMenu) {
-                    NoteBubbleMenu(
-                        onCopy = callbacks.onCopy,
-                        failed = row.saveStatus == SaveStatus.Failed,
-                        onEditOrRetry = callbacks.onEditOrRetry,
-                        onEditTags = callbacks.onEditTags,
-                        onDelete = callbacks.onDelete,
-                        onDismiss = callbacks.onDismissMenu,
-                    )
-                }
+            SaveIndicator(row.saveStatus, onEditOrRetry)
+            NoteRowInteraction(
+                row = row,
+                showHighlight = isEditing || isHighlighted,
+                menuExpanded = menuExpanded,
+                onLongClick = onLongClick,
+                onDismissMenu = onDismissMenu,
+                onCopy = onCopy,
+                onEditOrRetry = onEditOrRetry,
+                onEditTags = onEditTags,
+                onDelete = onDelete,
+                modifier = Modifier.weight(1f, fill = false),
+            ) {
+                BubbleTail(modifier = Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = 14.dp))
+                NoteBubbleBody(row, onTagClick)
             }
             Spacer(Modifier.size(11.dp))
             DefaultAvatar()
@@ -148,8 +117,7 @@ private fun BubbleTail(modifier: Modifier = Modifier) {
 @Composable
 private fun NoteBubbleBody(
     row: NoteRow,
-    menuExpanded: Boolean,
-    callbacks: NoteRowCallbacks,
+    onTagClick: (String) -> Unit,
 ) {
     val colors = LocalTimelineColors.current
     Column(
@@ -157,12 +125,6 @@ private fun NoteBubbleBody(
             .widthIn(max = 290.dp)
             .clip(RoundedCornerShape(6.dp))
             .background(colors.bubble)
-            .combinedClickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = { if (menuExpanded) callbacks.onDismissMenu() },
-                onLongClick = if (row.canShowMenu) callbacks.onLongClick else null,
-            )
             .padding(horizontal = 12.dp, vertical = 9.dp)
             .semantics { contentDescription = "笔记气泡" },
     ) {
@@ -181,7 +143,7 @@ private fun NoteBubbleBody(
                 row.tags.forEach { tag ->
                     BubbleTagChip(
                         tag = tag,
-                        onClick = tag.id?.let { id -> { callbacks.onTagClick(id) } },
+                        onClick = tag.id?.let { id -> { onTagClick(id) } },
                     )
                 }
             }
@@ -277,7 +239,6 @@ private fun NoteRowItemPreview() {
                         isEditing = false,
                         isHighlighted = false,
                         menuExpanded = false,
-                        callbacks = NoteRowCallbacks(),
                     )
                 }
             }
@@ -298,7 +259,6 @@ private fun NoteRowItemHighlightedPreview() {
                     isEditing = false,
                     isHighlighted = true,
                     menuExpanded = false,
-                    callbacks = NoteRowCallbacks(),
                 )
             }
         }
@@ -318,7 +278,7 @@ private fun NoteSaveStatusPreview() {
                         isEditing = false,
                         isHighlighted = false,
                         menuExpanded = false,
-                        callbacks = NoteRowCallbacks(onEditOrRetry = {}),
+                        onEditOrRetry = {},
                     )
                 }
             }

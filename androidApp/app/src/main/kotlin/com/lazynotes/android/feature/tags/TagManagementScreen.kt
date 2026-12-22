@@ -43,36 +43,31 @@ import com.lazynotes.shared.tags.TagManagementDialog
 import com.lazynotes.shared.tags.TagManagementState
 import com.lazynotes.shared.tags.TagPreviewFixtures
 
-/** 标签管理页事件分组，由路由一次绑定，预览使用无副作用的默认操作。 */
-internal class TagManagementActions(
-    val onBack: () -> Unit = {},
-    val onSelectTag: (String) -> Unit = {},
-    val onRequestRename: (String) -> Unit = {},
-    val onUpdateName: (String) -> Unit = {},
-    val onRequestDelete: (String) -> Unit = {},
-    val onDismissDialog: () -> Unit = {},
-    val onConfirmRename: () -> Unit = {},
-    val onConfirmDelete: () -> Unit = {},
-    val onRetryRead: () -> Unit = {},
-)
-
 /** 标签管理纯展示页面：展示标签名称与关联笔记数，支持点击预选检索、重命名与删除确认。 */
 @Composable
 internal fun TagManagementScreen(
     state: TagManagementState,
-    actions: TagManagementActions,
+    onBack: () -> Unit = {},
+    onSelectTag: (String) -> Unit = {},
+    onRequestRename: (String) -> Unit = {},
+    onUpdateName: (String) -> Unit = {},
+    onRequestDelete: (String) -> Unit = {},
+    onDismissDialog: () -> Unit = {},
+    onConfirmRename: () -> Unit = {},
+    onConfirmDelete: () -> Unit = {},
+    onRetryRead: () -> Unit = {},
 ) {
     val colors = LocalTimelineColors.current
     Surface(modifier = Modifier.fillMaxSize(), color = colors.background) {
         Column(modifier = Modifier.fillMaxSize()) {
-            PageTopBar(title = "标签管理", onBack = actions.onBack)
+            PageTopBar(title = "标签管理", onBack = onBack)
             if (state.showReadErrorBanner) {
-                ReadErrorBanner(onRetry = actions.onRetryRead)
+                ReadErrorBanner(onRetry = onRetryRead)
             }
             StateLayout(
                 state = state.viewState,
                 modifier = Modifier.weight(1f).fillMaxWidth(),
-                onRetry = actions.onRetryRead,
+                onRetry = onRetryRead,
                 empty = {
                     StateEmptyView(
                         title = "暂无标签",
@@ -80,34 +75,67 @@ internal fun TagManagementScreen(
                     )
                 },
             ) {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize().padding(top = 12.dp),
-                ) {
-                    itemsIndexed(items = state.tags, key = { _, tag -> tag.id }) { index, tag ->
-                        TagManagementRow(
-                            tag = tag,
-                            enabled = !state.writing,
-                            onSelect = { actions.onSelectTag(tag.id) },
-                            onRename = { actions.onRequestRename(tag.id) },
-                            onDelete = { actions.onRequestDelete(tag.id) },
-                        )
-                        if (index < state.tags.lastIndex) {
-                            HorizontalDivider(
-                                modifier = Modifier.padding(start = 16.dp),
-                                color = colors.divider,
-                                thickness = 0.5.dp,
-                            )
-                        }
-                    }
-                }
+                TagManagementList(
+                    tags = state.tags,
+                    enabled = !state.writing,
+                    onSelectTag = onSelectTag,
+                    onRequestRename = onRequestRename,
+                    onRequestDelete = onRequestDelete,
+                )
             }
         }
     }
 
     state.dialog?.let { dialog ->
-        when (dialog.kind) {
-            TagDialogKind.Rename -> TagRenameDialog(dialog, state, actions)
-            TagDialogKind.Delete -> TagDeleteDialog(dialog.tag, state, actions)
+        TagDialogHost(canDismiss = !state.writing, onDismiss = onDismissDialog) {
+            when (dialog.kind) {
+                TagDialogKind.Rename -> TagRenameDialogCard(
+                    dialog = dialog,
+                    state = state,
+                    onUpdateName = onUpdateName,
+                    onDismiss = onDismissDialog,
+                    onConfirm = onConfirmRename,
+                    onRetryRead = onRetryRead,
+                )
+                TagDialogKind.Delete -> TagDeleteDialogCard(
+                    tag = dialog.tag,
+                    state = state,
+                    onDismiss = onDismissDialog,
+                    onConfirm = onConfirmDelete,
+                    onRetryRead = onRetryRead,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TagManagementList(
+    tags: List<TagItem>,
+    enabled: Boolean,
+    onSelectTag: (String) -> Unit,
+    onRequestRename: (String) -> Unit,
+    onRequestDelete: (String) -> Unit,
+) {
+    val colors = LocalTimelineColors.current
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().padding(top = 12.dp),
+    ) {
+        itemsIndexed(items = tags, key = { _, tag -> tag.id }) { index, tag ->
+            TagManagementRow(
+                tag = tag,
+                enabled = enabled,
+                onSelect = { onSelectTag(tag.id) },
+                onRename = { onRequestRename(tag.id) },
+                onDelete = { onRequestDelete(tag.id) },
+            )
+            if (index < tags.lastIndex) {
+                HorizontalDivider(
+                    modifier = Modifier.padding(start = 16.dp),
+                    color = colors.divider,
+                    thickness = 0.5.dp,
+                )
+            }
         }
     }
 }
@@ -147,23 +175,15 @@ private fun TagManagementRow(
     }
 }
 
-@Composable
-private fun TagRenameDialog(
-    dialog: TagManagementDialog,
-    state: TagManagementState,
-    actions: TagManagementActions,
-) {
-    TagDialogHost(canDismiss = !state.writing, onDismiss = actions.onDismissDialog) {
-        TagRenameDialogCard(dialog = dialog, state = state, actions = actions)
-    }
-}
-
 /** 重命名标签纯 UI 卡片，脱离 Dialog 窗口便于独立预览。 */
 @Composable
 private fun TagRenameDialogCard(
     dialog: TagManagementDialog,
     state: TagManagementState,
-    actions: TagManagementActions,
+    onUpdateName: (String) -> Unit = {},
+    onDismiss: () -> Unit = {},
+    onConfirm: () -> Unit = {},
+    onRetryRead: () -> Unit = {},
 ) {
     val colors = LocalTimelineColors.current
     TagDialogCard(
@@ -172,14 +192,14 @@ private fun TagRenameDialogCard(
         confirmColor = colors.primary,
         canDismiss = !state.writing,
         canConfirm = state.canConfirm,
-        onDismiss = actions.onDismissDialog,
-        onConfirm = actions.onConfirmRename,
+        onDismiss = onDismiss,
+        onConfirm = onConfirm,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (state.readFailed) ReadErrorBanner(onRetry = actions.onRetryRead)
+            if (state.readFailed) ReadErrorBanner(onRetry = onRetryRead)
             OutlinedTextField(
                 value = dialog.renameInput,
-                onValueChange = actions.onUpdateName,
+                onValueChange = onUpdateName,
                 enabled = !state.writing,
                 singleLine = true,
                 placeholder = { Text("请输入新标签名", color = colors.muted) },
@@ -207,23 +227,14 @@ private fun TagRenameDialogCard(
     }
 }
 
-@Composable
-private fun TagDeleteDialog(
-    tag: TagItem,
-    state: TagManagementState,
-    actions: TagManagementActions,
-) {
-    TagDialogHost(canDismiss = !state.writing, onDismiss = actions.onDismissDialog) {
-        TagDeleteDialogCard(tag = tag, state = state, actions = actions)
-    }
-}
-
 /** 删除标签确认纯 UI 卡片，脱离 Dialog 窗口便于独立预览。 */
 @Composable
 private fun TagDeleteDialogCard(
     tag: TagItem,
     state: TagManagementState,
-    actions: TagManagementActions,
+    onDismiss: () -> Unit = {},
+    onConfirm: () -> Unit = {},
+    onRetryRead: () -> Unit = {},
 ) {
     val colors = LocalTimelineColors.current
     TagDialogCard(
@@ -232,11 +243,11 @@ private fun TagDeleteDialogCard(
         confirmColor = colors.danger,
         canDismiss = !state.writing,
         canConfirm = state.canConfirm,
-        onDismiss = actions.onDismissDialog,
-        onConfirm = actions.onConfirmDelete,
+        onDismiss = onDismiss,
+        onConfirm = onConfirm,
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (state.readFailed) ReadErrorBanner(onRetry = actions.onRetryRead)
+            if (state.readFailed) ReadErrorBanner(onRetry = onRetryRead)
             Text(
                 text = "移除 #${tag.name}？将从 ${tag.count} 条笔记中移除该标签，所有关联笔记的正文均会保留。",
                 color = colors.ink,
@@ -327,10 +338,7 @@ private fun TagDialogCard(
 @Composable
 private fun TagManagementPreviewHost(state: TagManagementState, darkTheme: Boolean) {
     LazyNotesTheme(darkTheme = darkTheme) {
-        TagManagementScreen(
-            state = state,
-            actions = TagManagementActions(),
-        )
+        TagManagementScreen(state = state)
     }
 }
 
@@ -373,7 +381,6 @@ private fun TagRenameDialogConflictPreview() {
         TagRenameDialogCard(
             dialog = dialog,
             state = state,
-            actions = TagManagementActions(),
         )
     }
 }
@@ -388,7 +395,6 @@ private fun TagDeleteDialogPreview() {
         TagDeleteDialogCard(
             tag = tag,
             state = state,
-            actions = TagManagementActions(),
         )
     }
 }
