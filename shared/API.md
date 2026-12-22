@@ -61,6 +61,7 @@ Android 工厂接收 Context 和父 CoroutineScope，返回值与下表同名。
 - TagManagementStore 提供 requestRename(id: String)、updateName(name: String)、requestDelete(id: String)、dismiss()、confirmRename()、confirmDelete()。状态包含 tags: List<TagItem>、dialog: TagManagementDialog?（kind: TagDialogKind、tag: TagItem、renameInput: String）、canConfirm: Boolean、isEmpty: Boolean、viewState: ViewState、showReadErrorBanner: Boolean。读取失败、加载中或写入中禁止确认。
 - 两种标签状态都有 loading、readFailed、writing 三个布尔字段和 error: TagError?。TagItem 提供 id、name（String）与 count（Int）。TagDialogKind 包含 Rename、Delete。TagError 包含 InvalidName、NameConflict、MissingTag、MissingNote、CountChanged、WriteFailed。
 - SearchStore 提供 updateKeyword(keyword: String)、toggleTag(id: String)、toggleUntagged()、setDates(period: SearchPeriod, start: SearchDay?, end: SearchDay?)、reset()、refreshTime()。SearchPeriod 的 All、Today、LastWeek、LastMonth、Custom 分别为不限、今天、近七日、近三十日和自定义。SearchDay(year: Int, month: Int, day: Int) 使用本地公历。
+- 关键词立即回显并进入加载态，停止输入 250 毫秒后查询。清空关键词、重置、切换标签或改变有效日期范围时立即查询，取消等待中的旧请求。
 - SearchState 提供 keyword: String、dates: SearchDates（period、start、end 同 setDates 参数）、availableTags: List<TagItem>、selectedIds: List<String>、results: List<SearchResult> 以及布尔字段 untagged、invalidDates、loading、readFailed、tagsFailed、isEmpty、showReadErrorBanner 和派生状态 viewState: ViewState。SearchResult 提供 id、body（String）、createdAtMs（Long）和 tags: List<NoteTag>。
 - `tags.TagInputRules.hasNoteBody(input: String): Boolean` 供双端输入栏判定新建文本是否含标签外的有效正文。`tags.TagPreviewFixtures` 与 `search.SearchPreviewFixtures` 供双端预览复用纯内存虚构状态。
 

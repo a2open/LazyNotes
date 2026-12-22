@@ -1,7 +1,11 @@
 package com.lazynotes.android.feature.search
 
 import android.content.res.Configuration
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -22,7 +26,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.lazynotes.android.feature.search.components.SearchFilters
+import com.lazynotes.android.feature.search.components.SearchDateFilters
+import com.lazynotes.android.feature.search.components.SearchKeywordField
+import com.lazynotes.android.feature.search.components.SearchTagFilters
 import com.lazynotes.android.feature.search.components.SearchResultList
 import com.lazynotes.android.ui.theme.LazyNotesTheme
 import com.lazynotes.android.ui.theme.LocalTimelineColors
@@ -69,19 +75,23 @@ internal fun SearchScreen(
             BoxWithConstraints(Modifier.weight(1f).navigationBarsPadding().imePadding()) {
                 val filterLimit = maxHeight * 0.6f
                 Column(Modifier.fillMaxSize()) {
-                    Column(Modifier.heightIn(max = filterLimit).verticalScroll(rememberScrollState())) {
-                        SearchFilters(
-                            state = state,
-                            resetVersion = resetVersion,
-                            onUpdateKeyword = onUpdateKeyword,
-                            onSetDates = onSetDates,
+                    SearchFilterPanel(Modifier.heightIn(max = filterLimit)) {
+                        SearchKeywordField(state.keyword, onUpdateKeyword)
+                        SearchDateFilters(state.dates, state.invalidDates, resetVersion, onSetDates)
+                        SearchTagFilters(
+                            availableTags = state.availableTags,
+                            selectedIds = state.selectedIds,
+                            untagged = state.untagged,
+                            tagsFailed = state.tagsFailed,
                             onToggleTag = onToggleTag,
                             onToggleUntagged = onToggleUntagged,
                             onRetryRead = onRetryRead,
                         )
                     }
                     SearchResultList(
-                        state = state,
+                        results = state.results,
+                        viewState = state.viewState,
+                        showReadErrorBanner = state.showReadErrorBanner,
                         onSelectNote = onSelectNote,
                         onReset = handleReset,
                         onRetryRead = onRetryRead,
@@ -90,6 +100,21 @@ internal fun SearchScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SearchFilterPanel(modifier: Modifier, content: @Composable () -> Unit) {
+    val colors = LocalTimelineColors.current
+    Column(modifier.verticalScroll(rememberScrollState())) {
+        Column(
+            modifier = Modifier.fillMaxWidth().background(colors.background)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            content()
+        }
+        HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
     }
 }
 

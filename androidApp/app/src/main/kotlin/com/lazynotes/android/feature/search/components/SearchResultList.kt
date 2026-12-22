@@ -28,6 +28,7 @@ import com.lazynotes.android.ui.format.formatNoteTimestamp
 import com.lazynotes.android.ui.layout.ReadErrorBanner
 import com.lazynotes.android.ui.layout.StateEmptyView
 import com.lazynotes.android.ui.layout.StateLayout
+import com.lazynotes.shared.ViewState
 import com.lazynotes.shared.search.SearchPreviewFixtures
 import com.lazynotes.shared.search.SearchResult
 import com.lazynotes.shared.search.SearchState
@@ -35,7 +36,9 @@ import com.lazynotes.shared.search.SearchState
 /** 检索结果区：区分加载、读错、零匹配与倒序结果列表。 */
 @Composable
 internal fun SearchResultList(
-    state: SearchState,
+    results: List<SearchResult>,
+    viewState: ViewState,
+    showReadErrorBanner: Boolean,
     onSelectNote: (String) -> Unit,
     onReset: () -> Unit,
     onRetryRead: () -> Unit,
@@ -43,12 +46,12 @@ internal fun SearchResultList(
 ) {
     val colors = LocalTimelineColors.current
     Column(modifier = modifier.fillMaxWidth()) {
-        if (state.showReadErrorBanner) {
+        if (showReadErrorBanner) {
             ReadErrorBanner(onRetry = onRetryRead)
         }
 
         StateLayout(
-            state = state.viewState,
+            state = viewState,
             modifier = Modifier.weight(1f).fillMaxWidth(),
             onRetry = onRetryRead,
             empty = {
@@ -62,18 +65,18 @@ internal fun SearchResultList(
             LazyColumn(modifier = Modifier.fillMaxSize()) {
                 item(key = "count") {
                     Text(
-                        text = "${state.results.size} 条笔记",
+                        text = "${results.size} 条笔记",
                         color = colors.muted,
                         fontSize = 13.sp,
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                     )
                 }
-                itemsIndexed(items = state.results, key = { _, item -> item.id }) { index, item ->
+                itemsIndexed(items = results, key = { _, item -> item.id }) { index, item ->
                     SearchResultRow(
                         result = item,
                         onClick = { onSelectNote(item.id) },
                     )
-                    if (index < state.results.lastIndex) {
+                    if (index < results.lastIndex) {
                         HorizontalDivider(
                             modifier = Modifier.padding(start = 16.dp),
                             color = colors.divider,
@@ -133,19 +136,7 @@ private fun SearchResultRow(
 @Preview(name = "检索结果 · 浅色", showBackground = true, widthDp = 390, heightDp = 360)
 @Preview(name = "检索结果 · 深色", showBackground = true, widthDp = 390, heightDp = 360, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
-private fun SearchResultListPopulatedPreview() {
-    LazyNotesTheme {
-        ComponentPreviewSurface {
-            SearchResultList(
-                state = SearchPreviewFixtures.populated(),
-                onSelectNote = {},
-                onReset = {},
-                onRetryRead = {},
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-    }
-}
+private fun SearchResultListPopulatedPreview() = ResultPreview(SearchPreviewFixtures.populated())
 
 @Preview(name = "检索无结果 · 浅色", showBackground = true, widthDp = 390, heightDp = 260)
 @Composable
@@ -160,7 +151,9 @@ private fun ResultPreview(preview: SearchState) {
     LazyNotesTheme {
         ComponentPreviewSurface {
             SearchResultList(
-                state = preview,
+                results = preview.results,
+                viewState = preview.viewState,
+                showReadErrorBanner = preview.showReadErrorBanner,
                 onSelectNote = {},
                 onReset = {},
                 onRetryRead = {},

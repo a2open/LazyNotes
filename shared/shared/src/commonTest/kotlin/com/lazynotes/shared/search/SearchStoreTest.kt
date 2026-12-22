@@ -78,12 +78,67 @@ class SearchStoreTest {
         }
     }
 
+    // 连续输入立即回显并取消旧订阅，只在最后一次输入满 250 毫秒后访问仓储。
+    @Test fun debounceKeyword() = runTest {
+        with(SearchFixture(this)) {
+            runCurrent()
+            val initial = queries.calls.size
+            store.updateKeyword("笔")
+            advanceTimeBy(200)
+            assertEquals(0, queries.active)
+            store.updateKeyword("笔记")
+            assertEquals("笔记", current.keyword)
+            assertTrue(current.loading)
+            assertTrue(current.results.isEmpty())
+            advanceTimeBy(249)
+            store.updateKeyword("笔记")
+            runCurrent()
+            assertEquals(initial, queries.calls.size)
+            advanceTimeBy(1)
+            assertEquals("笔记", last().keyword)
+            assertEquals(initial + 1, queries.calls.size)
+            assertEquals("笔记", current.results.single().body)
+            store.close()
+        }
+    }
+
+    // 立即操作应使用最新关键词，等待中的旧任务不能在重置或关闭后再次发起查询。
+    @Test fun interruptPendingKeyword() = runTest {
+        with(SearchFixture(this)) {
+            runCurrent()
+            val initial = queries.calls.size
+            store.updateKeyword("标签")
+            store.toggleUntagged()
+            assertEquals(NoteQuery(keyword = "标签", untagged = true), last())
+            store.updateKeyword("日期")
+            store.setDates(SearchPeriod.Today, null, null)
+            assertEquals("日期", last().keyword)
+            assertEquals(DAY, last().untilMs)
+            store.updateKeyword("待清空")
+            store.updateKeyword("")
+            assertEquals("", last().keyword)
+            store.updateKeyword("待重置")
+            store.reset()
+            assertEquals(NoteQuery(), last())
+            advanceTimeBy(300)
+            assertEquals(initial + 4, queries.calls.size)
+            store.updateKeyword("关闭")
+            runCurrent()
+            store.close()
+            advanceTimeBy(300)
+            assertEquals(initial + 4, queries.calls.size)
+            assertEquals(0, queries.active)
+        }
+    }
+
     // ST05、ST08：旧失败不能覆盖新结果，读取失败可重试，关闭后没有有效订阅。
     @Test fun staleQueryAndRetry() = runTest {
         with(SearchFixture(this)) {
             store.updateKeyword("旧")
+            advanceTimeBy(250)
             runCurrent()
             store.updateKeyword("新")
+            advanceTimeBy(250)
             runCurrent()
             queries.late.complete(Unit)
             runCurrent()
@@ -91,6 +146,7 @@ class SearchStoreTest {
             assertEquals("新", current.results.single().body)
             queries.fail = true
             store.updateKeyword("失败")
+            advanceTimeBy(250)
             runCurrent()
             assertTrue(current.readFailed)
             assertFalse(current.isEmpty)

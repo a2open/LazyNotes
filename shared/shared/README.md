@@ -46,7 +46,7 @@ flowchart TD
 - [TimelineStore](src/commonMain/kotlin/com/lazynotes/shared/timeline/TimelineStore.kt) 持有首页状态。搜索定位按请求序号回执，旧回执不能结束新定位。目标删除时结束定位并提示缺失。
 - [NoteTagEditorStore](src/commonMain/kotlin/com/lazynotes/shared/tags/NoteTagEditorStore.kt) 只保存单条笔记的临时选择。写入成功可能先于标签 ID 回传，打开前检查最新行的 `canEditTags`。
 - [TagManagementStore](src/commonMain/kotlin/com/lazynotes/shared/tags/TagManagementStore.kt) 管理全库改名和删除。确认数量以用户看到的值为准，变化后再次确认。
-- [SearchStore](src/commonMain/kotlin/com/lazynotes/shared/search/SearchStore.kt) 管理条件和结果。切换条件时取消旧查询，发布前再核对请求序号，防止旧结果覆盖新输入。
+- [SearchStore](src/commonMain/kotlin/com/lazynotes/shared/search/SearchStore.kt) 管理条件和结果。非空关键词防抖 250 毫秒，等待与查询共用同一个协程任务。切换条件时取消旧查询，发布前再核对请求序号，防止旧结果覆盖新输入。
 
 后三个 Store 各自持有一个 [TagSession](src/commonMain/kotlin/com/lazynotes/shared/tags/TagSession.kt)，关闭页面时取消本页任务。可从[真实临时库联测](src/commonTest/kotlin/com/lazynotes/shared/notes/OrganizationContract.kt)跟读四个 Store 的协作过程。
 

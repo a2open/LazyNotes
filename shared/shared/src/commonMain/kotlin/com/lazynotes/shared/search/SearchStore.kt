@@ -17,9 +17,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.launchIn
+
+private const val KEYWORD_DEBOUNCE_MS = 250L
 
 /** 每个检索页独立持有，主线程调用。切换条件时撤销旧查询，退出时关闭。 */
 class SearchStore internal constructor(
@@ -64,9 +63,10 @@ class SearchStore internal constructor(
         else query(next.copy(selectedIds = selected))
     }
 
-    /** 每次输入按正文子串检索。 */
+    /** 关键词立即回显，连续输入停止 250 毫秒后检索，清空时立即恢复结果。 */
     fun updateKeyword(keyword: String) {
-        if (current.keyword != keyword) query(current.copy(keyword = keyword))
+        if (current.keyword == keyword) return
+        query(current.copy(keyword = keyword), debounce = keyword.isNotEmpty())
     }
 
     /** 按稳定 ID 多选，选择后退出未分类。 */
@@ -126,13 +126,17 @@ class SearchStore internal constructor(
         if (invalid) mutable.value = current.copy(invalidDates = true)
     }
 
-    private fun query(next: SearchState, retain: Boolean = false) {
+    private fun query(next: SearchState, retain: Boolean = false, debounce: Boolean = false) {
         if (!session.scope.isActive) return
         val request = ++generation
         observation?.cancel()
         val criteria = NoteQuery(next.keyword, bounds.from, bounds.until, next.selectedIds.toSet(), next.untagged)
         mutable.value = next.copy(results = if (retain) next.results else emptyList(), loading = true, readFailed = false)
-        observation = flow { emitAll(repository().search(criteria)) }
+        // 延迟与结果订阅共用一个任务，切换筛选条件或关闭页面时一并取消。
+        observation = flow {
+            if (debounce) delay(KEYWORD_DEBOUNCE_MS)
+            emitAll(repository().search(criteria))
+        }
             .map { notes ->
                 // 大列表转换不占用主线程，完成后仍需核对条件是否有效。
                 withContext(mapping) {

@@ -11,7 +11,7 @@ Android 位于 `androidApp/app/src/main/kotlin/com/lazynotes/android/feature/`�
 | timeline | TimelineRoute、TimelineScreen、NoteRowItem、NoteBubbleMenu、TimelineList，新增 NoteTagEditor | 路由持有首页，标签换行和点击区域与长按菜单分开。编辑面板独立管理焦点 |
 | chatinfo / ChatInfo | ChatInfoScreen | 两个导航事件，无独立业务 Store |
 | tags / Tags | TagManagementRoute、TagManagementScreen | 标签数量、改名输入、删除确认、空态与重试 |
-| search / Search | SearchRoute、SearchScreen、SearchFilters、SearchResultList | 原生搜索框与日期选择、多选条件、无结果、重置与定位回调 |
+| search / Search | SearchRoute、SearchScreen、SearchResultList；Android 分为 SearchKeywordField、SearchDateFilters、SearchTagFilters，iOS 使用 SearchFilters | 原生搜索框与日期选择、多选条件、无结果、重置与定位回调 |
 
 两端仅传数据和事件给 UI。复用已有主题和错误提示。为新增及大改组件提供虚构数据的浅深色预览，覆盖空态、超长标签、重名、删除确认、日期无效、无结果和失败态。预览禁止打开正式数据库。
 
