@@ -4,7 +4,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -91,10 +90,7 @@ internal fun TimelineRoute(
             onCopyFullText = { body ->
                 val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 clipboard.setPrimaryClip(ClipData.newPlainText("note", body))
-                // Android 13 起系统会显示剪贴板预览，避免重复提示。
-                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                    Toast.makeText(context, "已复制", Toast.LENGTH_SHORT).show()
-                }
+                Toast.makeText(context, "已复制", Toast.LENGTH_SHORT).show()
             },
             onOpenSearch = { onOpenSearch(null) },
             onOpenChatInfo = onOpenChatInfo,

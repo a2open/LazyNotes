@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.InputTransformation
@@ -33,6 +34,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -56,6 +58,16 @@ internal fun TimelineComposer(
     inputFocus: FocusRequester = remember { FocusRequester() },
 ) {
     val colors = LocalTimelineColors.current
+    // 保留首尾行间距，避免空文本和首个汉字的字体度量改变单行高度。
+    val inputStyle = TextStyle(
+        color = colors.ink,
+        fontSize = 16.sp,
+        lineHeight = 22.sp,
+        lineHeightStyle = LineHeightStyle(
+            alignment = LineHeightStyle.Alignment.Center,
+            trim = LineHeightStyle.Trim.None,
+        ),
+    )
     val isEditing = state.editingId != null
     val rawText = input.text.toString()
     val hasContent = rawText.isNotBlank()
@@ -113,13 +125,20 @@ internal fun TimelineComposer(
                 contentAlignment = Alignment.CenterStart,
             ) {
                 if (input.text.isEmpty()) {
-                    Text(text = "记下此刻…", color = colors.muted, fontSize = 16.sp)
+                    // 占位文字跟随输入框尺寸，不参与父布局测量。
+                    Text(
+                        text = "记下此刻…",
+                        style = inputStyle,
+                        color = colors.muted,
+                        maxLines = 1,
+                        modifier = Modifier.matchParentSize().wrapContentHeight(),
+                    )
                 }
                 BasicTextField(
                     state = input,
                     inputTransformation = if (state.writing) freezeInput else null,
                     enabled = state.confirmation == null,
-                    textStyle = TextStyle(color = colors.ink, fontSize = 16.sp, lineHeight = 22.sp),
+                    textStyle = inputStyle,
                     cursorBrush = SolidColor(colors.primary),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -154,11 +173,16 @@ internal fun TimelineComposer(
 
 @Composable
 private fun InputCounter(status: NoteInputStatus) {
+    if (status.excess == 0 && status.tagCount == 0) return
     val colors = LocalTimelineColors.current
     val summary = buildString {
-        append("${status.bodyCount}/${status.bodyLimit} 字")
-        if (status.excess > 0) append("，超出 ${status.excess} 字")
-        if (status.tagCount > 0) append(" · 标签 ${status.tagCount}/${status.tagLimit}")
+        if (status.excess > 0) {
+            append("${status.bodyCount}/${status.bodyLimit} 字，超出 ${status.excess} 字")
+        }
+        if (status.tagCount > 0) {
+            if (isNotEmpty()) append(" · ")
+            append("标签 ${status.tagCount}/${status.tagLimit}")
+        }
         if (status.tooManyTags) append("，请移除多余标签")
     }
     Text(
@@ -183,22 +207,26 @@ private fun TimelineComposerOverLimitPreview() {
     }
 }
 
-@Preview(name = "输入栏空态 · 浅色", showBackground = true, widthDp = 390)
+@Preview(name = "输入栏高度对比 · 浅色", showBackground = true, widthDp = 390)
 @Preview(
-    name = "输入栏空态 · 深色",
+    name = "输入栏高度对比 · 深色",
     showBackground = true,
     widthDp = 390,
     uiMode = Configuration.UI_MODE_NIGHT_YES,
 )
 @Composable
-private fun TimelineComposerEmptyPreview() {
+private fun TimelineComposerHeightPreview() {
     LazyNotesTheme {
-        TimelineComposer(
-            state = TimelinePreviewFixtures.empty(),
-            input = rememberTextFieldState(),
-            onSubmit = {},
-            onCancelEdit = {},
-        )
+        Column {
+            for (sample in listOf("", "字", "第一行\n第二行")) {
+                TimelineComposer(
+                    state = TimelinePreviewFixtures.empty(),
+                    input = rememberTextFieldState(sample),
+                    onSubmit = {},
+                    onCancelEdit = {},
+                )
+            }
+        }
     }
 }
 

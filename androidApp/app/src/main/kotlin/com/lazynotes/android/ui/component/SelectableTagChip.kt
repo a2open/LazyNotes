@@ -1,9 +1,12 @@
 package com.lazynotes.android.ui.component
 
 import android.content.res.Configuration
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -14,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -54,8 +58,12 @@ internal fun SelectableTagChip(
     val bg = if (selected) colors.chipBackground else colors.background
     val fg = if (selected) colors.link else colors.ink
     val borderMod = if (selected) Modifier.border(1.dp, colors.link, shape) else Modifier
+    // 外层保留 48dp 触控热区，内层通过同一交互源在圆角边框内绘制水波纹。
+    val interactions = remember { MutableInteractionSource() }
     val interactionMod = if (isRemovalAction) {
         Modifier.clickable(
+            interactionSource = interactions,
+            indication = null,
             enabled = enabled,
             onClickLabel = onClickLabel,
             role = Role.Button,
@@ -63,6 +71,8 @@ internal fun SelectableTagChip(
         )
     } else {
         Modifier.toggleable(
+            interactionSource = interactions,
+            indication = null,
             value = selected,
             enabled = enabled,
             role = Role.Checkbox,
@@ -88,6 +98,7 @@ internal fun SelectableTagChip(
                 .clip(shape)
                 .background(bg)
                 .then(borderMod)
+                .indication(interactions, LocalIndication.current)
                 .padding(horizontal = 12.dp, vertical = 7.dp),
         ) {
             // 提供自定义无障碍描述时屏蔽视觉符号（如“×”），避免读屏播报重复或生硬。

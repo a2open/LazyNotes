@@ -5,6 +5,11 @@ object TagInputRules {
     /** 编辑保留字面量，新建按实际入库正文和去重标签计数。 */
     fun validate(input: String, editing: Boolean): NoteInputStatus = prepare(input, editing).status
 
+    /**
+     * 仅新建时将 `#词` 提取为标签。编辑时只修改正文，标签关联由标签面板单独管理，
+     * 因此 `#词` 原样保留并计入正文字数，避免保存时误删用户输入的文字。
+     * 编辑分支的空列表表示本次未提取标签，已有标签及其顺序保持不变。
+     */
     internal fun prepare(input: String, editing: Boolean): ParsedNote =
         if (editing) ParsedNote(input, emptyList()) else extractTags(input)
 
@@ -64,7 +69,11 @@ internal fun tagNameKey(name: String): String = name.trim().lowercase().uppercas
 internal fun parseNewNote(input: String): ParsedNote? =
     extractTags(input).takeIf { it.body.isNotBlank() }
 
-// 纯标签输入也保留去重结果，供输入栏提示超限。
+/**
+ * 从新建笔记中提取标签，按首次出现的顺序和拼写返回去重结果。
+ * 例如 `计划 #Work #work，明天继续` 的正文为 `计划，明天继续`，标签只有 `Work`。
+ * 纯标签输入也保留标签计数，供输入栏提示超限。提交时由 [parseNewNote] 排除空白正文。
+ */
 private fun extractTags(input: String): ParsedNote {
     if ('#' !in input) return ParsedNote(input, emptyList())
 
@@ -72,7 +81,8 @@ private fun extractTags(input: String): ParsedNote {
     val names = linkedMapOf<String, String>()
     var index = 0
     while (index < input.length) {
-        // 以原始输入判断边界，防止删除标签后把相邻的井号误判为新标签。
+        // # 必须位于输入开头或空白之后，且后面紧跟有效名称。C#、abc#词、## 都保留在正文中。
+        // 始终检查原文中的前一个字符，因此「正文 #一#二」只提取「一」，正文为「正文#二」。
         val startsTag = input[index] == '#' && (index == 0 || input[index - 1].isWhitespace()) &&
             index + 1 < input.length && !input[index + 1].isTagBoundary()
         if (!startsTag) {
@@ -80,13 +90,16 @@ private fun extractTags(input: String): ParsedNote {
             continue
         }
 
+        // 跳过 #，遇到空白、下一个 # 或指定标点时停止。边界字符不计入名称，留给后续处理。
         val start = ++index
         while (index < input.length && !input[index].isTagBoundary()) index++
         val name = input.substring(start, index)
+        // 比较键只用于忽略大小写去重。重复标签仍从正文移除，但不覆盖首次拼写。
         val key = tagNameKey(name)
         if (key !in names) names[key] = name
 
-        // 优先移除前方一个分隔符。行首连续标签则依次消费后方分隔符。
+        // 每个标签最多带走一个水平空白，优先取已拼接正文的末尾，其次取标签后方。
+        // 不做整体 trim，以保留换行、缩进和其余空格。
         if (body.lastOrNull()?.isHorizontalSpace() == true) {
             body.deleteAt(body.lastIndex)
         } else if (input.getOrNull(index)?.isHorizontalSpace() == true) {

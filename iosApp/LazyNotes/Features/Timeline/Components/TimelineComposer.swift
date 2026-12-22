@@ -82,7 +82,9 @@ struct TimelineComposer: View {
                     .padding(.top, 6)
             }
 
-            inputCounter(status)
+            if status.excess > 0 || status.tagCount > 0 {
+                inputCounter(status)
+            }
             HStack(alignment: .bottom, spacing: 10) {
                 inputField
                 if state.isEditing || hasContent {
@@ -108,9 +110,14 @@ struct TimelineComposer: View {
     }
 
     private func inputCounter(_ status: tags.NoteInputStatus) -> some View {
-        var summary = "\(status.bodyCount)/\(status.bodyLimit) 字"
-        if status.excess > 0 { summary += "，超出 \(status.excess) 字" }
-        if status.tagCount > 0 { summary += " · 标签 \(status.tagCount)/\(status.tagLimit)" }
+        var summary = ""
+        if status.excess > 0 {
+            summary = "\(status.bodyCount)/\(status.bodyLimit) 字，超出 \(status.excess) 字"
+        }
+        if status.tagCount > 0 {
+            if !summary.isEmpty { summary += " · " }
+            summary += "标签 \(status.tagCount)/\(status.tagLimit)"
+        }
         if status.tooManyTags { summary += "，请移除多余标签" }
         return Text(summary)
             .font(.system(size: 12))
@@ -121,49 +128,33 @@ struct TimelineComposer: View {
     }
 
     private var inputField: some View {
-        // 用隐藏 Text 驱动多行高度自适应（40pt~124pt），不干预 TextEditor 的中文输入法组合态。
         let textBinding = Binding<String>(
             get: { text },
             set: { newValue in
-                // 冻结时拦截绑定写入，避免禁用 TextEditor 导致键盘先收起再弹出。
+                // 冻结时拦截绑定写入，保留输入焦点，避免键盘先收起再弹出。
                 guard !state.isInputFrozen else { return }
                 text = newValue
             }
         )
-        let sizingText = text.isEmpty ? " " : (text.hasSuffix("\n") ? text + " " : text)
-        return ZStack(alignment: .topLeading) {
-            Text(sizingText)
-                .font(.system(size: 16))
-                .padding(.horizontal, 10)
-                .padding(.vertical, 10)
-                .frame(maxWidth: .infinity, minHeight: 40, maxHeight: 124, alignment: .leading)
-                .hidden()
-
-            TextEditor(text: textBinding)
-                .font(.system(size: 16))
-                .foregroundStyle(palette.ink)
-                .scrollContentBackground(.hidden)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 2)
-                .frame(minHeight: 40, maxHeight: 124)
-                .focused(isFocused)
-                .disabled(state.isDisabled)
-                .accessibilityLabel("笔记输入框")
-
-            if text.isEmpty {
-                Text("记下此刻…")
-                    .font(.system(size: 16))
-                    .foregroundStyle(palette.muted)
-                    .padding(.horizontal, 11)
-                    .padding(.vertical, 10)
-                    .allowsHitTesting(false)
-            }
-        }
-        .fixedSize(horizontal: false, vertical: true)
-        .background(
-            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                .fill(palette.surface)
+        return TextField(
+            "笔记输入框",
+            text: textBinding,
+            prompt: Text("记下此刻…").foregroundStyle(palette.muted),
+            axis: .vertical
         )
+            .textFieldStyle(.plain)
+            .font(.system(size: 16))
+            .foregroundStyle(palette.ink)
+            .lineLimit(1...5)
+            .focused(isFocused)
+            .disabled(state.isDisabled)
+            .padding(.horizontal, 11)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .fill(palette.surface)
+            )
     }
 }
 
@@ -199,9 +190,14 @@ private struct ComposerPreview: View {
         .preferredColorScheme(.dark)
 }
 
-#Preview("输入栏 · 浅色") {
-    ComposerPreview()
-        .preferredColorScheme(.light)
+#Preview("输入栏高度对比 · 浅色") {
+    VStack {
+        ComposerPreview()
+        ComposerPreview(initialText: "字")
+        ComposerPreview(initialText: "第一行\n第二行")
+        ComposerPreview(initialText: "一\n二\n三\n四\n五\n六")
+    }
+    .preferredColorScheme(.light)
 }
 
 #Preview("输入有内容 · 深色") {
