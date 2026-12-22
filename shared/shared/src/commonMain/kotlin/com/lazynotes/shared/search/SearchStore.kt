@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val KEYWORD_DEBOUNCE_MS = 250L
 
@@ -102,14 +103,18 @@ class SearchStore internal constructor(
     /** 清除关键词、日期与全部标签条件。 */
     fun reset() {
         bounds = Bounds()
-        query(SearchState(availableTags = current.availableTags, tagsFailed = current.tagsFailed))
+        // 只重置筛选条件，保留上次成功展示的列表或空态。
+        query(current.copy(
+            keyword = "", dates = SearchDates(), invalidDates = false,
+            selectedIds = emptyList(), untagged = false,
+        ))
     }
 
     /** 同条件重试保留上次成功结果。 */
     fun retryRead() {
         if (!session.scope.isActive) return
         if (current.tagsFailed) session.observe(::receiveTags)
-        if (current.readFailed) query(current, retain = true)
+        if (current.readFailed) query(current)
     }
 
     /** 从后台恢复或系统时区变化时重新计算本地日界。 */
@@ -126,15 +131,15 @@ class SearchStore internal constructor(
         if (invalid) mutable.value = current.copy(invalidDates = true)
     }
 
-    private fun query(next: SearchState, retain: Boolean = false, debounce: Boolean = false) {
+    private fun query(next: SearchState, debounce: Boolean = false) {
         if (!session.scope.isActive) return
         val request = ++generation
         observation?.cancel()
         val criteria = NoteQuery(next.keyword, bounds.from, bounds.until, next.selectedIds.toSet(), next.untagged)
-        mutable.value = next.copy(results = if (retain) next.results else emptyList(), loading = true, readFailed = false)
+        mutable.value = next.copy(loading = true, readFailed = false)
         // 延迟与结果订阅共用一个任务，切换筛选条件或关闭页面时一并取消。
         observation = flow {
-            if (debounce) delay(KEYWORD_DEBOUNCE_MS)
+            if (debounce) delay(KEYWORD_DEBOUNCE_MS.milliseconds)
             emitAll(repository().search(criteria))
         }
             .map { notes ->
@@ -142,7 +147,10 @@ class SearchStore internal constructor(
                 withContext(mapping) {
                     notes.map { note ->
                         ensureActive()
-                        SearchResult(note.id, note.body, note.createdAtMs, note.tags.map { NoteTag(it.id, it.name) })
+                        val tags = buildList(note.tags.size) {
+                            note.tags.forEach { add(NoteTag(it.id, it.name)) }
+                        }
+                        SearchResult(note.id, note.body, note.createdAtMs, tags)
                     }
                 }
             }
@@ -153,7 +161,7 @@ class SearchStore internal constructor(
             }
             .onEach { results ->
                 if (currentCoroutineContext().isActive && request == generation) {
-                    mutable.value = current.copy(results = results, loading = false, readFailed = false)
+                    mutable.value = current.copy(results = results, loading = false, readFailed = false, hasLoaded = true)
                 }
             }
             .launchIn(session.scope)

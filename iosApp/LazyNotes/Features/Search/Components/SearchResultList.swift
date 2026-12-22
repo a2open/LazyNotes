@@ -14,7 +14,7 @@ struct SearchResultList: View {
         let items = state.results
         VStack(spacing: 0) {
             if state.showReadErrorBanner {
-                ReadErrorBanner(onRetry: onRetryRead)
+                ReadErrorBanner(message: "搜索失败，当前显示上次结果，点击重试", onRetry: onRetryRead)
             }
 
             StateLayout(
@@ -80,7 +80,24 @@ struct SearchResultList: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .disabled(!state.canSelectResult)
     }
+}
+
+#Preview("静默刷新 · 浅色") {
+    SearchResultList(
+        state: search.SearchPreviewFixtures.shared.refreshing(),
+        onSelectNote: { _ in }, onReset: {}, onRetryRead: {}
+    )
+    .preferredColorScheme(.light)
+}
+
+#Preview("刷新失败 · 深色") {
+    SearchResultList(
+        state: search.SearchPreviewFixtures.shared.refreshFailed(),
+        onSelectNote: { _ in }, onReset: {}, onRetryRead: {}
+    )
+    .preferredColorScheme(.dark)
 }
 
 #Preview("检索结果 · 浅色") {

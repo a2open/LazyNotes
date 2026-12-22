@@ -2,6 +2,7 @@
 
 package com.lazynotes.shared.search
 
+import com.lazynotes.shared.ViewState
 import com.lazynotes.shared.notes.*
 import com.lazynotes.shared.tags.FakeTags
 import com.lazynotes.shared.timeline.LocalStamp
@@ -28,7 +29,7 @@ private class Queries : NoteSearchRepository {
                 error("旧请求")
             }
             check(!fail)
-            emit(listOf(Note("n", query.keyword, 1)))
+            emit(if (query.keyword == "无匹配") emptyList() else listOf(Note("n", query.keyword, 1)))
             awaitCancellation()
         } finally {
             active--
@@ -81,7 +82,9 @@ class SearchStoreTest {
     // 连续输入立即回显并取消旧订阅，只在最后一次输入满 250 毫秒后访问仓储。
     @Test fun debounceKeyword() = runTest {
         with(SearchFixture(this)) {
+            assertEquals(ViewState.Loading, current.viewState)
             runCurrent()
+            val previous = current.results
             val initial = queries.calls.size
             store.updateKeyword("笔")
             advanceTimeBy(200)
@@ -89,7 +92,9 @@ class SearchStoreTest {
             store.updateKeyword("笔记")
             assertEquals("笔记", current.keyword)
             assertTrue(current.loading)
-            assertTrue(current.results.isEmpty())
+            assertSame(previous, current.results)
+            assertEquals(ViewState.Success, current.viewState)
+            assertFalse(current.canSelectResult)
             advanceTimeBy(249)
             store.updateKeyword("笔记")
             runCurrent()
@@ -98,6 +103,60 @@ class SearchStoreTest {
             assertEquals("笔记", last().keyword)
             assertEquals(initial + 1, queries.calls.size)
             assertEquals("笔记", current.results.single().body)
+            assertTrue(current.canSelectResult)
+            store.close()
+        }
+    }
+
+    // 日期、标签与重置连续打断查询时，保留原列表直到最后一次查询完成。
+    @Test fun keepResultsUntilResetCompletes() = runTest {
+        with(SearchFixture(this)) {
+            store.updateKeyword("笔记")
+            advanceTimeBy(250)
+            runCurrent()
+            val previous = current.results
+            assertEquals("笔记", previous.single().body)
+            store.toggleUntagged()
+            assertSame(previous, current.results)
+            store.setDates(SearchPeriod.Today, null, null)
+            assertSame(previous, current.results)
+            store.reset()
+            assertTrue(current.keyword.isEmpty())
+            assertFalse(current.untagged)
+            assertEquals(SearchPeriod.All, current.dates.period)
+            assertEquals(ViewState.Success, current.viewState)
+            assertFalse(current.canSelectResult)
+            assertSame(previous, current.results)
+            assertEquals(NoteQuery(), last())
+            assertTrue(current.canSelectResult)
+            assertEquals("", current.results.single().body)
+            store.close()
+        }
+    }
+
+    // 零匹配也属于成功结果。刷新中保留空态，读取失败时不能把错误当作零匹配。
+    @Test fun keepEmptyUntilNextResult() = runTest {
+        with(SearchFixture(this)) {
+            store.updateKeyword("无匹配")
+            advanceTimeBy(250)
+            runCurrent()
+            assertTrue(current.isEmpty)
+            assertTrue(current.hasLoaded)
+            store.updateKeyword("新")
+            assertTrue(current.loading)
+            assertFalse(current.isEmpty)
+            assertEquals(ViewState.Empty, current.viewState)
+            queries.fail = true
+            store.reset()
+            assertEquals(ViewState.Empty, current.viewState)
+            runCurrent()
+            assertEquals(ViewState.Failure, current.viewState)
+            assertFalse(current.showReadErrorBanner)
+            queries.fail = false
+            store.retryRead()
+            assertEquals(ViewState.Empty, current.viewState)
+            runCurrent()
+            assertEquals(ViewState.Success, current.viewState)
             store.close()
         }
     }
@@ -150,10 +209,17 @@ class SearchStoreTest {
             runCurrent()
             assertTrue(current.readFailed)
             assertFalse(current.isEmpty)
-            assertTrue(current.results.isEmpty())
+            assertEquals("新", current.results.single().body)
+            assertTrue(current.showReadErrorBanner)
+            assertFalse(current.canSelectResult)
+            assertEquals(ViewState.Success, current.viewState)
             queries.fail = false
             store.retryRead()
+            assertEquals("新", current.results.single().body)
+            assertFalse(current.showReadErrorBanner)
+            assertFalse(current.canSelectResult)
             runCurrent()
+            assertTrue(current.canSelectResult)
             assertEquals("失败", current.results.single().body)
             assertEquals(1, queries.active)
             store.close()

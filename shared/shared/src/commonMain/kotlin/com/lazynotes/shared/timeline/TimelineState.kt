@@ -12,7 +12,8 @@ class Confirmation internal constructor(val id: String)
 enum class SaveStatus { Pending, Saving, Saved, Failed }
 
 /** 查询返回前只有名称，ID 为空时禁止按标签跳转。 */
-class NoteTag internal constructor(val id: String?, val name: String)
+@ConsistentCopyVisibility
+data class NoteTag internal constructor(val id: String?, val name: String)
 
 /** 滚动定位意图；使用枚举确保 Kotlin 与 Swift Export 均可进行穷尽分支检查。 */
 enum class ScrollMode {

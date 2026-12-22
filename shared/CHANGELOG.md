@@ -2,6 +2,8 @@
 
 ## 未发布
 
+- 搜索关键词防抖 250 毫秒。查询和重置期间保留上次结果或空态，收到新结果后一次替换。刷新失败时提示重试，旧笔记仍可浏览。
+
 - 共享输入校验按 Unicode 17 扩展字素簇限制正文 1,000 字，按已有比较键限制每条 9 个标签。新建先提取标签，编辑保留字面量。历史数据不迁移、不截断。
 - [属性表生成器](tools/graphemes.mjs)读取 [Unicode 17 UCD](https://www.unicode.org/Public/17.0.0/ucd/) 的 `auxiliary/GraphemeBreakProperty.txt`、`emoji/emoji-data.txt` 和 `DerivedCoreProperties.txt`。从 shared 运行 `node tools/graphemes.mjs <UCD目录>` 可重新生成。数据遵循 [Unicode 许可](UNICODE-LICENSE.txt)。
 

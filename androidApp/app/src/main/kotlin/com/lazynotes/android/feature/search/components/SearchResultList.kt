@@ -39,6 +39,7 @@ internal fun SearchResultList(
     results: List<SearchResult>,
     viewState: ViewState,
     showReadErrorBanner: Boolean,
+    canSelectResult: Boolean,
     onSelectNote: (String) -> Unit,
     onReset: () -> Unit,
     onRetryRead: () -> Unit,
@@ -47,7 +48,7 @@ internal fun SearchResultList(
     val colors = LocalTimelineColors.current
     Column(modifier = modifier.fillMaxWidth()) {
         if (showReadErrorBanner) {
-            ReadErrorBanner(onRetry = onRetryRead)
+            ReadErrorBanner(onRetry = onRetryRead, message = "搜索失败，当前显示上次结果，点击重试")
         }
 
         StateLayout(
@@ -74,6 +75,7 @@ internal fun SearchResultList(
                 itemsIndexed(items = results, key = { _, item -> item.id }) { index, item ->
                     SearchResultRow(
                         result = item,
+                        enabled = canSelectResult,
                         onClick = { onSelectNote(item.id) },
                     )
                     if (index < results.lastIndex) {
@@ -93,6 +95,7 @@ internal fun SearchResultList(
 @Composable
 private fun SearchResultRow(
     result: SearchResult,
+    enabled: Boolean,
     onClick: () -> Unit,
 ) {
     val colors = LocalTimelineColors.current
@@ -100,7 +103,7 @@ private fun SearchResultRow(
         modifier = Modifier
             .fillMaxWidth()
             .background(colors.surface)
-            .clickable(onClick = onClick)
+            .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 13.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -146,6 +149,14 @@ private fun SearchResultListEmptyPreview() = ResultPreview(SearchPreviewFixtures
 @Composable
 private fun SearchResultListFailurePreview() = ResultPreview(SearchPreviewFixtures.readFailed())
 
+@Preview(name = "静默刷新 · 浅色", showBackground = true, widthDp = 390, heightDp = 360)
+@Composable
+private fun SearchRefreshingPreview() = ResultPreview(SearchPreviewFixtures.refreshing())
+
+@Preview(name = "刷新失败 · 深色", showBackground = true, widthDp = 390, heightDp = 360, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun SearchRefreshFailedPreview() = ResultPreview(SearchPreviewFixtures.refreshFailed())
+
 @Composable
 private fun ResultPreview(preview: SearchState) {
     LazyNotesTheme {
@@ -154,6 +165,7 @@ private fun ResultPreview(preview: SearchState) {
                 results = preview.results,
                 viewState = preview.viewState,
                 showReadErrorBanner = preview.showReadErrorBanner,
+                canSelectResult = preview.canSelectResult,
                 onSelectNote = {},
                 onReset = {},
                 onRetryRead = {},

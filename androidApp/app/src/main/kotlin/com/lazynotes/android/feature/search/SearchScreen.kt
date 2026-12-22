@@ -92,6 +92,7 @@ internal fun SearchScreen(
                         results = state.results,
                         viewState = state.viewState,
                         showReadErrorBanner = state.showReadErrorBanner,
+                        canSelectResult = state.canSelectResult,
                         onSelectNote = onSelectNote,
                         onReset = handleReset,
                         onRetryRead = onRetryRead,

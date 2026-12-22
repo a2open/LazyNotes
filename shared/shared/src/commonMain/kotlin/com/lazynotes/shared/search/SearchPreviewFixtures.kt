@@ -25,10 +25,10 @@ object SearchPreviewFixtures {
             id = "note-a",
             body = "Bike 路线规划：沿湖绿道 35 公里，中途在驿站休整并拍照记录。",
             createdAtMs = 1_766_073_300_000L,
-            tags = listOf(
-                NoteTag("tag-1", "工作"),
-                NoteTag("tag-2", "灵感"),
-            ),
+            tags = buildList {
+                add(NoteTag("tag-1", "工作"))
+                add(NoteTag("tag-2", "灵感"))
+            },
         ),
     )
 
@@ -41,6 +41,12 @@ object SearchPreviewFixtures {
         results = sampleResults(),
         loading = false,
     )
+
+    /** 新关键词等待返回，旧列表保持可见。 */
+    fun refreshing(): SearchState = populated().copy(keyword = "公园", loading = true)
+
+    /** 新查询失败，旧列表上方显示重试提示。 */
+    fun refreshFailed(): SearchState = refreshing().copy(loading = false, readFailed = true)
 
     /** 无匹配结果的状态。 */
     fun empty(): SearchState = SearchState(

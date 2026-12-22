@@ -4,6 +4,7 @@
 
 ## v0.3 阶段 01 增量（未发布）
 
+- `search.SearchResult` 与 `timeline.NoteTag` 按值比较。结果包含笔记 ID、正文、创建时间及有序标签，标签包含可空 ID 与名称。构造器和 `copy` 仅共享层内部可用。
 - `tags.TagInputRules.validate(input: String, editing: Boolean): NoteInputStatus` 返回 `bodyCount`、`bodyLimit`、`excess`、`tagCount`、`tagLimit`、`hasBody`、`tooManyTags` 和 `canSubmit`。编辑只校验字面正文，标签数量由独立面板校验。原 `hasNoteBody` 仍只判断是否有正文。
 - `tags.NoteTagEditorState` 增加 `tagLimit` 和 `tooManyTags`。超限时可以移除标签，保存不触发写入。`tags.TagPreviewFixtures.editorOverLimit()` 提供虚构超限选择。
 - Swift 调用 `tags.TagInputRules.shared.validate(input:editing:)`，待 Xcode 验证。以下为 v0.2.0 归档基线。
@@ -61,7 +62,8 @@ Android 工厂接收 Context 和父 CoroutineScope，返回值与下表同名。
 - TagManagementStore 提供 requestRename(id: String)、updateName(name: String)、requestDelete(id: String)、dismiss()、confirmRename()、confirmDelete()。状态包含 tags: List<TagItem>、dialog: TagManagementDialog?（kind: TagDialogKind、tag: TagItem、renameInput: String）、canConfirm: Boolean、isEmpty: Boolean、viewState: ViewState、showReadErrorBanner: Boolean。读取失败、加载中或写入中禁止确认。
 - 两种标签状态都有 loading、readFailed、writing 三个布尔字段和 error: TagError?。TagItem 提供 id、name（String）与 count（Int）。TagDialogKind 包含 Rename、Delete。TagError 包含 InvalidName、NameConflict、MissingTag、MissingNote、CountChanged、WriteFailed。
 - SearchStore 提供 updateKeyword(keyword: String)、toggleTag(id: String)、toggleUntagged()、setDates(period: SearchPeriod, start: SearchDay?, end: SearchDay?)、reset()、refreshTime()。SearchPeriod 的 All、Today、LastWeek、LastMonth、Custom 分别为不限、今天、近七日、近三十日和自定义。SearchDay(year: Int, month: Int, day: Int) 使用本地公历。
-- 关键词立即回显并进入加载态，停止输入 250 毫秒后查询。清空关键词、重置、切换标签或改变有效日期范围时立即查询，取消等待中的旧请求。
+- 关键词立即回显，停止输入 250 毫秒后查询。清空关键词、重置、切换标签或改变有效日期范围时立即查询，取消等待中的旧请求。
+- `loading` 包含防抖等待时间。首次成功返回后 `hasLoaded` 保持为真，刷新时 `viewState` 保留原列表或空态，不显示刷新动画。仅当 `canSelectResult` 为真时允许定位。失败且有旧结果时显示重试横幅，无结果时显示失败页。
 - SearchState 提供 keyword: String、dates: SearchDates（period、start、end 同 setDates 参数）、availableTags: List<TagItem>、selectedIds: List<String>、results: List<SearchResult> 以及布尔字段 untagged、invalidDates、loading、readFailed、tagsFailed、isEmpty、showReadErrorBanner 和派生状态 viewState: ViewState。SearchResult 提供 id、body（String）、createdAtMs（Long）和 tags: List<NoteTag>。
 - `tags.TagInputRules.hasNoteBody(input: String): Boolean` 供双端输入栏判定新建文本是否含标签外的有效正文。`tags.TagPreviewFixtures` 与 `search.SearchPreviewFixtures` 供双端预览复用纯内存虚构状态。
 
