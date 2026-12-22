@@ -9,7 +9,6 @@
 
 - 区分 `Route`、`Screen` 和 `Component` 的职责。
 - 复杂 `LaunchedEffect` 等副作用逻辑独立封装。
-- 优先向子组件传递必要的数据与事件，减少不必要的状态依赖。
 
 ## 公共 UI 目录分类（`com.lazynotes.android.ui`）
 
@@ -28,7 +27,3 @@
 - 弹窗与弹层（`Dialog`、`AlertDialog`、`ModalBottomSheet` 等独立窗口组件）须将「纯展示卡片/内容组件」与「窗口宿主」拆分：
   - 生产代码只保留真实窗口宿主，不得使用 `LocalInspectionMode` 分支切换布局，也不得为预览额外包裹根容器。
   - 为纯展示卡片/内容组件编写独立 `@Preview`（覆盖浅色、深色及关键状态）；如需展示遮罩背景，仅写在 `@Preview` 内部，不侵入生产组件。
-
-## 代码注释
-
-公开 API、关键状态字段及生命周期和线程契约使用简短的 KDoc。

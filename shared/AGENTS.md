@@ -1,9 +1,5 @@
 # LazyNotes KMP 共享层
 
-## 代码注释
-
-公开 API（尤其是跨平台接口）、关键状态字段及生命周期和线程契约使用简短的 KDoc。
-
 ## Android 工具选择
 
 - 共享层的编译、测试、Lint 和依赖分析在 `shared/` 下使用 `./gradlew`。
