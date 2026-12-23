@@ -1,11 +1,13 @@
 import SwiftUI
 import LazyNotesShared
 
-/// 组合检索路由容器：首次显示时创建 [SearchViewModel]，响应前台恢复与系统时区变更以刷新本地日界。
+/// 组合检索路由容器：首次显示时创建 [SearchViewModel]，响应前台恢复与系统时区变更以刷新本地日界，
+/// 选中结果后通过窗口回传总线投递 [SelectedNoteResult]。
 struct SearchRoute: View {
     let initialTagId: String?
-    let onSelectNote: (String) -> Void
+    let onFinishToTimeline: () -> Void
 
+    @Environment(\.navigationResultBus) private var resultBus
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -19,7 +21,11 @@ struct SearchRoute: View {
                     onToggleUntagged: model.toggleUntagged,
                     onReset: model.reset,
                     onRetryRead: model.retryRead,
-                    onSelectNote: onSelectNote
+                    onSelectNote: { noteId in
+                        // 业务页面自行投递结果契约，导航容器仅负责通用退回根页动作。
+                        resultBus?.send(SelectedNoteResult(noteId: noteId))
+                        onFinishToTimeline()
+                    }
                 )
             )
             .onAppear {

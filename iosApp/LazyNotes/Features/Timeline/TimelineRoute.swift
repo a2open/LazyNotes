@@ -1,91 +1,70 @@
 import SwiftUI
 import LazyNotesShared
 
-/// 游客时间线首页及应用根导航容器：持有 [TimelineViewModel] 与 `NavigationStack` 路径，页面切换不重建首页。
+/// 首页持有时间线模型，离开页面时暂停观察并保留草稿。
 struct TimelineRoute: View {
-    @State private var path: [AppDestination] = []
+    let onOpenSearch: (String?) -> Void
+    let onOpenChatInfo: () -> Void
+
+    @Environment(\.navigationResultBus) private var resultBus	
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ViewModelHost(TimelineViewModel.init) { model in
-            NavigationStack(path: $path) {
-                timeline(model)
-                    .navigationDestination(for: AppDestination.self) { destination in
-                        switch destination {
-                        case .chatInfo:
-                            ChatInfoScreen(
-                                onOpenSearch: { path.append(.search(initialTagId: nil)) },
-                                onOpenTagManagement: { path.append(.tagManagement) }
-                            )
-                        case .tagManagement:
-                            TagManagementRoute(
-                                onOpenTagSearch: { tagId in path.append(.search(initialTagId: tagId)) }
-                            )
-                        case .search(let initialTagId):
-                            SearchRoute(
-                                initialTagId: initialTagId,
-                                onSelectNote: { noteId in
-                                    // 先把目标 ID 交给首页 Store，再一键退回根页执行滚动与高亮。
-                                    model.locateNote(id: noteId)
-                                    path.removeAll()
-                                }
-                            )
-                        }
-                    }
-            }
-            .sheet(
-                isPresented: Binding(
-                    get: { model.editingTagNoteId != nil },
-                    set: { presented in
-                        if !presented { model.dismissTagEditor() }
-                    }
+            TimelineScreen(
+                state: model.state,
+                rows: model.rows,
+                draft: model.draft,
+                actions: TimelineActions(
+                    onRetrySave: model.retrySave,
+                    onSubmit: model.submit,
+                    onRequestEdit: model.requestEdit,
+                    onCancelEdit: model.cancelEdit,
+                    onRequestDelete: model.requestDelete,
+                    onConfirm: model.confirm,
+                    onDismiss: model.dismiss,
+                    onRetryRead: model.retryRead,
+                    onAcknowledgeScroll: model.acknowledgeScroll,
+                    onOpenSearch: { onOpenSearch(nil) },
+                    onOpenChatInfo: onOpenChatInfo,
+                    onOpenTagSearch: { onOpenSearch($0) },
+                    onOpenTagEditor: model.openTagEditor
                 )
-            ) {
-                if let noteId = model.editingTagNoteId {
-                    NoteTagEditorSheet(noteId: noteId) {
-                        model.dismissTagEditor()
-                    }
-                    .presentationDetents([.medium, .large])
+            )
+            .onAppear {
+                model.startObserving()
+                model.refreshTime()
+                if let result = resultBus?.consume(SelectedNoteResult.self) {
+                    model.locateNote(id: result.noteId)
                 }
             }
+            .onDisappear {
+                model.stopObserving()
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active {
+                    model.refreshTime()
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in
+                model.refreshTime()
+            }
+                .sheet(
+                    isPresented: Binding(
+                        get: { model.editingTagNoteId != nil },
+                        set: { presented in
+                            if !presented { model.dismissTagEditor() }
+                        }
+                    )
+                ) {
+                    if let noteId = model.editingTagNoteId {
+                        NoteTagEditorSheet(noteId: noteId) {
+                            model.dismissTagEditor()
+                        }
+                        .presentationDetents([.medium, .large])
+                    }
+                }
         }
     }
 
-    private func timeline(_ model: TimelineViewModel) -> some View {
-        TimelineScreen(
-            state: model.state,
-            rows: model.rows,
-            draft: model.draft,
-            actions: TimelineActions(
-                onRetrySave: model.retrySave,
-                onSubmit: model.submit,
-                onRequestEdit: model.requestEdit,
-                onCancelEdit: model.cancelEdit,
-                onRequestDelete: model.requestDelete,
-                onConfirm: model.confirm,
-                onDismiss: model.dismiss,
-                onRetryRead: model.retryRead,
-                onAcknowledgeScroll: model.acknowledgeScroll,
-                onOpenSearch: { path.append(.search(initialTagId: nil)) },
-                onOpenChatInfo: { path.append(.chatInfo) },
-                onOpenTagSearch: { tagId in path.append(.search(initialTagId: tagId)) },
-                onOpenTagEditor: model.openTagEditor
-            )
-        )
-        .onAppear {
-            model.startObserving()
-            model.refreshTime()
-        }
-        .onDisappear {
-            model.stopObserving()
-        }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active {
-                model.refreshTime()
-            }
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in
-            model.refreshTime()
-        }
-    }
 }

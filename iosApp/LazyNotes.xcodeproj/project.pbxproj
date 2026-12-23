@@ -28,6 +28,8 @@
 		CC0000000000000000000099 /* StoreObservation.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000099 /* StoreObservation.swift */; };
 		CC00000000000000000000DD /* ViewModelHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000DD /* ViewModelHost.swift */; };
 		CC0000000000000000000011 /* AppDestination.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000011 /* AppDestination.swift */; };
+		CC00000000000000000000DA /* AppNavigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000DA /* AppNavigation.swift */; };
+		CC00000000000000000000DB /* NavigationResultBus.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000DB /* NavigationResultBus.swift */; };
 		CC0000000000000000000012 /* ChatInfoScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000012 /* ChatInfoScreen.swift */; };
 		CC0000000000000000000013 /* NoteTagEditorViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000013 /* NoteTagEditorViewModel.swift */; };
 		CC0000000000000000000014 /* NoteTagEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000014 /* NoteTagEditor.swift */; };
@@ -36,6 +38,7 @@
 		CC0000000000000000000017 /* TagManagementScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000017 /* TagManagementScreen.swift */; };
 		CC0000000000000000000018 /* SearchViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000018 /* SearchViewModel.swift */; };
 		CC0000000000000000000019 /* SearchRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000019 /* SearchRoute.swift */; };
+		CC00000000000000000000DC /* SelectedNoteResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000DC /* SelectedNoteResult.swift */; };
 		CC0000000000000000000020 /* SearchScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000020 /* SearchScreen.swift */; };
 		CC0000000000000000000021 /* SearchFilters.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000021 /* SearchFilters.swift */; };
 		CC0000000000000000000022 /* SearchResultList.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000022 /* SearchResultList.swift */; };
@@ -67,6 +70,8 @@
 		CB0000000000000000000099 /* StoreObservation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreObservation.swift; sourceTree = "<group>"; };
 		CB00000000000000000000DD /* ViewModelHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewModelHost.swift; sourceTree = "<group>"; };
 		CB0000000000000000000011 /* AppDestination.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDestination.swift; sourceTree = "<group>"; };
+		CB00000000000000000000DA /* AppNavigation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppNavigation.swift; sourceTree = "<group>"; };
+		CB00000000000000000000DB /* NavigationResultBus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationResultBus.swift; sourceTree = "<group>"; };
 		CB0000000000000000000012 /* ChatInfoScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatInfoScreen.swift; sourceTree = "<group>"; };
 		CB0000000000000000000013 /* NoteTagEditorViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTagEditorViewModel.swift; sourceTree = "<group>"; };
 		CB0000000000000000000014 /* NoteTagEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTagEditor.swift; sourceTree = "<group>"; };
@@ -75,6 +80,7 @@
 		CB0000000000000000000017 /* TagManagementScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagManagementScreen.swift; sourceTree = "<group>"; };
 		CB0000000000000000000018 /* SearchViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchViewModel.swift; sourceTree = "<group>"; };
 		CB0000000000000000000019 /* SearchRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchRoute.swift; sourceTree = "<group>"; };
+		CB00000000000000000000DC /* SelectedNoteResult.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectedNoteResult.swift; sourceTree = "<group>"; };
 		CB0000000000000000000020 /* SearchScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchScreen.swift; sourceTree = "<group>"; };
 		CB0000000000000000000021 /* SearchFilters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchFilters.swift; sourceTree = "<group>"; };
 		CB0000000000000000000022 /* SearchResultList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchResultList.swift; sourceTree = "<group>"; };
@@ -165,6 +171,7 @@
 			children = (
 				CB0000000000000000000018 /* SearchViewModel.swift */,
 				CB0000000000000000000019 /* SearchRoute.swift */,
+				CB00000000000000000000DC /* SelectedNoteResult.swift */,
 				CB0000000000000000000020 /* SearchScreen.swift */,
 				D10000000000000000000010 /* Components */,
 			);
@@ -268,6 +275,8 @@
 			isa = PBXGroup;
 			children = (
 				CB0000000000000000000011 /* AppDestination.swift */,
+				CB00000000000000000000DA /* AppNavigation.swift */,
+				CB00000000000000000000DB /* NavigationResultBus.swift */,
 			);
 			name = Navigation;
 			path = LazyNotes/Navigation;
@@ -387,6 +396,8 @@
 				CC0000000000000000000099 /* StoreObservation.swift in Sources */,
 				CC00000000000000000000DD /* ViewModelHost.swift in Sources */,
 				CC0000000000000000000011 /* AppDestination.swift in Sources */,
+				CC00000000000000000000DA /* AppNavigation.swift in Sources */,
+				CC00000000000000000000DB /* NavigationResultBus.swift in Sources */,
 				CC0000000000000000000012 /* ChatInfoScreen.swift in Sources */,
 				CC0000000000000000000013 /* NoteTagEditorViewModel.swift in Sources */,
 				CC0000000000000000000014 /* NoteTagEditor.swift in Sources */,
@@ -395,6 +406,7 @@
 				CC0000000000000000000017 /* TagManagementScreen.swift in Sources */,
 				CC0000000000000000000018 /* SearchViewModel.swift in Sources */,
 				CC0000000000000000000019 /* SearchRoute.swift in Sources */,
+				CC00000000000000000000DC /* SelectedNoteResult.swift in Sources */,
 				CC0000000000000000000020 /* SearchScreen.swift in Sources */,
 				CC0000000000000000000021 /* SearchFilters.swift in Sources */,
 				CC0000000000000000000022 /* SearchResultList.swift in Sources */,

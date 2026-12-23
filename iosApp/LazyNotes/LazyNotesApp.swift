@@ -22,10 +22,10 @@ struct LazyNotesApp: App {
             if runningCheck {
                 Color.clear
             } else {
-                TimelineRoute()
+                AppNavigation()
             }
             #else
-            TimelineRoute()
+            AppNavigation()
             #endif
         }
     }
