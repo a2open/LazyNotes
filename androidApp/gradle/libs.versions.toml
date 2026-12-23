@@ -9,6 +9,9 @@ navigation3 = "1.2.2"
 serialization = "1.13.0"
 
 [libraries]
+android-test-runner = { module = "androidx.test:runner", version = "1.7.0" }
+compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4" }
+compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 junit = { module = "junit:junit", version = "4.13.2" }
 navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3" }
 navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "navigation3" }

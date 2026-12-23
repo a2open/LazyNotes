@@ -20,10 +20,18 @@ android {
         applicationId = "com.lazynotes.android"
         minSdk = 26
         targetSdk = 37
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         versionCode = 2
         versionName = "0.2.0"
     }
+    // 设备测试会写入笔记，安装与卸载都必须和日常使用的应用隔离。
+    testBuildType = "uiTest"
     buildTypes {
+        create("uiTest") {
+            initWith(getByName("debug"))
+            applicationIdSuffix = ".uitest"
+            matchingFallbacks += "debug"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -38,6 +46,12 @@ android {
     }
 }
 
+// 保留原有的 debug 主机测试入口，避免同一组 JVM 用例随设备变体重复执行。
+androidComponents.beforeVariants { variant ->
+    variant.hostTests[com.android.build.api.variant.HostTestBuilder.UNIT_TEST_TYPE]?.enable =
+        variant.buildType == "debug"
+}
+
 dependencies {
     implementation(libs.shared)
     implementation(libs.navigation3.runtime)
@@ -48,10 +62,16 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.lifecycle.viewmodel.ktx)
-    implementation(platform(libs.compose.bom))
+    // 设备测试的运行时依赖独立解析，两个配置都需要 Compose 版本约束。
+    listOf(configurations.implementation, configurations.androidTestImplementation).forEach { configuration ->
+        add(configuration.name, platform(libs.compose.bom))
+    }
     implementation(libs.compose.foundation)
     implementation(libs.compose.material3)
     implementation(libs.compose.ui.tooling.preview)
     debugImplementation(libs.compose.ui.tooling)
     testImplementation(libs.junit)
+    androidTestImplementation(libs.compose.ui.test.junit4)
+    androidTestImplementation(libs.android.test.runner)
+    add("uiTestImplementation", libs.compose.ui.test.manifest)
 }

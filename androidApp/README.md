@@ -19,3 +19,16 @@
 ```
 
 输出包位于 `app/build/outputs/apk/debug/app-debug.apk`。在线环境可另执行 `./gradlew :app:lintDebug` 与 Android Compose Preview 渲染检查。
+
+## 自动化测试
+
+在 `androidApp/` 运行以下任务，Windows 使用 `.\gradlew.bat`。
+
+| 任务 | 验证范围 |
+| --- | --- |
+| `./gradlew :app:testDebugUnitTest` | JVM 上的输入反馈和时间格式化 |
+| `./gradlew :app:connectedUiTestAndroidTest` | 已连接设备或模拟器上的 Compose 交互、状态恢复、列表定位及导航回传 |
+
+组件测试用虚构状态和回调验证 Android 交互。定位测试通过真实 Store 写入虚构笔记，专用 `uiTest` 构建使用独立包名 `com.lazynotes.android.uitest`，与日常安装的数据隔离。设备任务结束后核对实际执行数和失败数，安装失败时构建成功也可能没有执行用例。
+
+业务规则、Store 状态转换和数据库契约在 [共享层](../shared/shared/README.md) 维护。在 `shared/` 运行 `./gradlew :shared:testAndroidHostTest`，涉及存储或平台入口的改动另运行 `./gradlew :shared:connectedAndroidDeviceTest`。
