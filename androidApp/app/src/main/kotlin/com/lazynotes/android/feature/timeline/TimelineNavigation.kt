@@ -11,9 +11,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 internal data object TimelineKey : NavKey
 
-/** 首页接收的一次性笔记定位结果契约。 */
-internal data class LocateNoteResult(val noteId: String)
-
 /** 向根导航注册首页时间线路由。 */
 internal fun EntryProviderScope<NavKey>.timelineEntry(navigator: AppNavigator) {
     entry<TimelineKey> {

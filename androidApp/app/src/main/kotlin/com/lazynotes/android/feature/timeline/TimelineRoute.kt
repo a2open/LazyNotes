@@ -17,6 +17,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.result.ResultEffect
+import com.lazynotes.android.feature.search.SelectedNoteResult
 import com.lazynotes.android.feature.timeline.components.NoteTagEditorSheet
 import com.lazynotes.android.ui.effect.CollectEventEffect
 import com.lazynotes.android.ui.effect.SystemBroadcastEffect
@@ -51,7 +52,7 @@ internal fun TimelineRoute(
     }
 
     // 接收检索页退回首页时投递的一次性定位目标。
-    ResultEffect<LocateNoteResult> { result ->
+    ResultEffect<SelectedNoteResult> { result ->
         viewModel.locateNote(result.noteId)
     }
 

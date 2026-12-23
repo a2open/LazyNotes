@@ -17,7 +17,7 @@ Android 位于 `androidApp/app/src/main/kotlin/com/lazynotes/android/feature/`�
 
 ## 2　导航与生命周期
 
-Android 使用 Navigation 3 1.2.2 的 rememberNavBackStack 与 NavDisplay 管理导航，各 Feature 自行注册 `entryProvider` 与路由键，`AppNavigator` 仅封装通用栈原语。首页与二级页面均通过 `ViewModelStoreNavEntryDecorator` 按导航条目作用域持有 ViewModel，检索结果通过 `LocalResultEventBus` 回传 `LocateNoteResult` 并退回根页，随生命周期收集。iOS 使用 NavigationStack，首次显示创建 @Observable 模型，离开暂停观察，释放时取消 Task 并关闭 Store。检查 Xcode 编译清单。页面切换不重新创建首页，不持久化草稿。
+Android 使用 Navigation 3 1.2.2 的 rememberNavBackStack 与 NavDisplay 管理导航，各 Feature 自行注册 `entryProvider` 与路由键，`AppNavigator` 仅封装通用栈原语。首页与二级页面均通过 `ViewModelStoreNavEntryDecorator` 按导航条目作用域持有 ViewModel，检索结果通过 `LocalResultEventBus` 回传 `SelectedNoteResult` 并退回根页，随生命周期收集。iOS 使用 NavigationStack，首次显示创建 @Observable 模型，离开暂停观察，释放时取消 Task 并关闭 Store。检查 Xcode 编译清单。页面切换不重新创建首页，不持久化草稿。
 
 结果点击将笔记 ID 交给首页再退回根页。Android 使用倒序视图与 LazyColumn 的 reverseLayout，最新笔记索引为 0，未满屏时通过 Arrangement.Top 靠上排列。搜索按 ID 查找倒序索引，按实测行高为笔记开头预留上方上下文。iOS 沿用 ScrollPosition 并检查目标出现。首页恢复与行就绪后执行请求，区分发送时行尾对齐与搜索时展示上下文。新请求或离页时取消旧动画。
 

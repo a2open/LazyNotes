@@ -12,7 +12,6 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.result.LocalResultEventBus
-import com.lazynotes.android.feature.timeline.LocateNoteResult
 import com.lazynotes.android.ui.effect.SystemBroadcastEffect
 import com.lazynotes.android.ui.format.NoteTimeFormatter
 
@@ -58,7 +57,7 @@ internal fun SearchRoute(
         onRetryRead = viewModel::retryRead,
         onSelectNote = { noteId ->
             // 业务页面自己投递回传结果，导航器仅负责通用退回根页动作。
-            resultEventBus.sendResult(LocateNoteResult(noteId))
+            resultEventBus.sendResult(SelectedNoteResult(noteId))
             onFinishToTimeline()
         },
     )
