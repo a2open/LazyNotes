@@ -3,11 +3,13 @@ package com.lazynotes.android.navigation
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
 import com.lazynotes.android.feature.timeline.TimelineActions
@@ -34,7 +36,7 @@ class SearchNavigationTest {
     private val latest = "占位 " + UUID.randomUUID() + "\n上下文".repeat(90)
 
     // 仅写入独立测试包。后发的长笔记占满首屏，避免目标原本可见导致定位用例误通过。
-    private fun prepareLocation(): TimelineState = runBlocking {
+    private fun prepareLocation(tag: String? = null): TimelineState = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         check(context.packageName == "com.lazynotes.android.uitest")
         withContext(Dispatchers.Main.immediate) {
@@ -43,7 +45,8 @@ class SearchNavigationTest {
                 withTimeout(15_000) {
                     store.state.first { it.canWrite }
                     for (body in listOf(target, latest)) {
-                        store.submit(body)
+                        // 新建时会从正文剥离标签，定位和保存断言仍使用原正文。
+                        store.submit(if (body == target && tag != null) "$body #$tag" else body)
                         store.state.first { state ->
                             state.rows.any { it.body == body && it.saveStatus == SaveStatus.Saved }
                         }
@@ -93,6 +96,48 @@ class SearchNavigationTest {
         awaitText("1 条笔记")
         compose.onNodeWithText(target).performClick()
         compose.onNodeWithContentDescription("笔记输入框").assertIsDisplayed()
+        compose.onNodeWithText(target).assertIsDisplayed()
+    }
+
+    @Test
+    fun backFromTagSearchReturnsThroughManagementAndChatInfo() {
+        openTagSearch()
+
+        compose.onNodeWithContentDescription("返回").performClick()
+        compose.onNodeWithText("标签管理").assertIsDisplayed()
+        compose.onNodeWithText("聊天信息").assertDoesNotExist()
+        compose.onNodeWithContentDescription("返回").performClick()
+        compose.onNodeWithText("聊天信息").assertIsDisplayed()
+        compose.onNodeWithContentDescription("返回").performClick()
+        compose.onNodeWithContentDescription("笔记输入框").assertIsDisplayed()
+        compose.onNodeWithText(target).assertIsNotDisplayed()
+    }
+
+    @Test
+    fun selectingTagSearchResultSkipsIntermediatePagesAndLocatesNote() {
+        openTagSearch()
+
+        compose.onNodeWithText(target).performClick()
+        compose.onNodeWithContentDescription("笔记输入框").assertIsDisplayed()
+        compose.onNodeWithText(target).assertIsDisplayed()
+    }
+
+    // 从聊天信息经标签管理进入搜索，唯一标签应只命中首屏外的目标笔记。
+    private fun openTagSearch() {
+        val tag = "导航${keyword.take(8)}"
+        prepareLocation(tag)
+        compose.setContent { LazyNotesTheme { LazyNotesApp() } }
+        awaitText(latest)
+        compose.onNodeWithText(target).assertIsNotDisplayed()
+        compose.onNodeWithContentDescription("更多").performClick()
+        compose.onNodeWithText("标签管理").performClick()
+        compose.waitUntil(timeoutMillis = 10_000) {
+            compose.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("#$tag"))
+        compose.onNodeWithText("#$tag").performClick()
+        awaitText("1 条笔记")
+        compose.onNodeWithText("全部标签（已选 1）").assertIsDisplayed()
         compose.onNodeWithText(target).assertIsDisplayed()
     }
 
