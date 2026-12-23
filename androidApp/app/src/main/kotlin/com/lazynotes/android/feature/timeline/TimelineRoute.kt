@@ -69,10 +69,10 @@ internal fun TimelineRoute(
     // 错误状态变化且非空时弹一次提示；ReadFailed 与空态或顶部横幅同时展示。
     LaunchedEffect(state.error) {
         val message = when (state.error) {
-            TimelineError.ReadFailed -> "加载失败，点击重试"
             TimelineError.WriteFailed -> "保存失败，请重试"
             TimelineError.MissingNote -> "笔记已不存在"
-            null -> return@LaunchedEffect
+            // 读取失败时，横幅或失败页已提供重试入口。
+            TimelineError.ReadFailed, null -> return@LaunchedEffect
         }
         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
     }

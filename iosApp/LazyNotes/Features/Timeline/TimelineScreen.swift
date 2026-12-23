@@ -70,10 +70,10 @@ struct TimelineScreen: View {
         }
         .onChange(of: state.error) { _, error in
             switch error {
-            case .ReadFailed: toast = ToastMessage(message: "加载失败，点击重试")
             case .WriteFailed: toast = ToastMessage(message: "保存失败，请重试")
             case .MissingNote: toast = ToastMessage(message: "笔记已不存在")
-            case nil: break
+            // 读取失败时，横幅或失败页已提供重试入口。
+            case .ReadFailed, nil: break
             }
         }
         .modifier(
