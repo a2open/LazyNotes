@@ -7,7 +7,7 @@
 
 ## Compose
 
-- 涉及 Compose UI 的开发、重构和代码审核时，使用 `jetpack-compose-performance` 技能指导实现与审查，避免过度优化。
+- 开发、重构或审核生产代码中的 Compose UI 时，使用 `jetpack-compose-performance` 技能，避免过度优化。仅涉及测试或构建配置时无需使用。
 - 区分 `Route`、`Screen` 和 `Component` 的职责。
 - 复杂 `LaunchedEffect` 等副作用逻辑独立封装。
 
