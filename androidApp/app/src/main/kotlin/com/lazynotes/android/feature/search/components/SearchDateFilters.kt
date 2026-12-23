@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -52,6 +53,7 @@ internal fun SearchDateFilters(
     resetVersion: Int,
     onSetDates: (SearchPeriod, SearchDay?, SearchDay?) -> Unit,
 ) {
+    val focusManager = LocalFocusManager.current
     var customExpanded by remember { mutableStateOf(dates.period == SearchPeriod.Custom || invalidDates) }
     var draftStart by remember { mutableStateOf(dates.start) }
     var draftEnd by remember { mutableStateOf(dates.end) }
@@ -75,6 +77,7 @@ internal fun SearchDateFilters(
         ) {
             SearchPeriod.entries.forEach { period ->
                 SearchFilterChip(period.label(), activePeriod == period) {
+                    focusManager.clearFocus()
                     customExpanded = period == SearchPeriod.Custom
                     if (customExpanded) onSetDates(period, draftStart, draftEnd)
                     else onSetDates(period, null, null)
@@ -87,8 +90,14 @@ internal fun SearchDateFilters(
                 start = draftStart,
                 end = draftEnd,
                 invalidDates = invalidDates,
-                onPickStart = { pickingStart = true },
-                onPickEnd = { pickingStart = false },
+                onPickStart = {
+                    focusManager.clearFocus()
+                    pickingStart = true
+                },
+                onPickEnd = {
+                    focusManager.clearFocus()
+                    pickingStart = false
+                },
             )
         }
     }

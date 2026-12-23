@@ -2,6 +2,7 @@ package com.lazynotes.android.feature.search
 
 import android.content.res.Configuration
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -23,6 +24,12 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -54,15 +61,22 @@ internal fun SearchScreen(
     onSelectNote: (String) -> Unit = {},
 ) {
     val colors = LocalTimelineColors.current
+    val focusManager = LocalFocusManager.current
     var resetVersion by remember { mutableIntStateOf(0) }
 
     val handleReset: () -> Unit = {
+        focusManager.clearFocus()
         resetVersion++
         onReset()
     }
 
     Surface(modifier = Modifier.fillMaxSize(), color = colors.background) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        // 子控件优先处理点击，输入框和清除按钮不触发空白区收键盘。
+        Column(
+            modifier = Modifier.fillMaxSize().pointerInput(focusManager) {
+                detectTapGestures(onTap = { focusManager.clearFocus() })
+            },
+        ) {
             PageTopBar(title = "查看聊天记录", onBack = onBack) {
                 TextButton(onClick = handleReset) {
                     Text(
@@ -99,12 +113,27 @@ internal fun SearchScreen(
                         onSelectNote = onSelectNote,
                         onReset = handleReset,
                         onRetryRead = onRetryRead,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).dismissKeyboardOnScroll(),
                     )
                 }
             }
         }
     }
+}
+
+/** 仅响应用户纵向拖动，不消耗结果列表的滚动距离。 */
+@Composable
+private fun Modifier.dismissKeyboardOnScroll(): Modifier {
+    val focusManager = LocalFocusManager.current
+    val connection = remember(focusManager) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput && available.y != 0f) focusManager.clearFocus()
+                return Offset.Zero
+            }
+        }
+    }
+    return nestedScroll(connection)
 }
 
 @Composable

@@ -4,14 +4,18 @@ import android.content.res.Configuration
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -24,10 +28,14 @@ import com.lazynotes.android.ui.theme.LocalTimelineColors
 @Composable
 internal fun SearchKeywordField(keyword: String, onUpdateKeyword: (String) -> Unit) {
     val colors = LocalTimelineColors.current
+    val focusManager = LocalFocusManager.current
     OutlinedTextField(
         value = keyword,
         onValueChange = onUpdateKeyword,
         singleLine = true,
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        // 输入已触发实时查询，搜索键只结束输入。
+        keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
         leadingIcon = { SearchIcon(color = colors.muted) },
         trailingIcon = if (keyword.isNotEmpty()) {
             {

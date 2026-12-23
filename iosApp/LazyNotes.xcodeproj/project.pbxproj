@@ -40,7 +40,11 @@
 		CC0000000000000000000019 /* SearchRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000019 /* SearchRoute.swift */; };
 		CC00000000000000000000DC /* SelectedNoteResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000DC /* SelectedNoteResult.swift */; };
 		CC0000000000000000000020 /* SearchScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000020 /* SearchScreen.swift */; };
-		CC0000000000000000000021 /* SearchFilters.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000021 /* SearchFilters.swift */; };
+		C7F390C2EEE74B20BE4891A6 /* SearchKeywordField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CABAE05A95047FC86ADBF43 /* SearchKeywordField.swift */; };
+		9CA7B28F915D4B03842674C0 /* SearchFilterChip.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6ED4F1C43794CF1B097AA15 /* SearchFilterChip.swift */; };
+		499CF0A55A354AEEBCD865BE /* SearchDateFilters.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAA7347E74594E31A84B4778 /* SearchDateFilters.swift */; };
+		86924211D09940F9BB531321 /* SearchTagSheetContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20A04A44A9CA4FF8A220D739 /* SearchTagSheetContent.swift */; };
+		89EE48FB73DF4A48A12918B3 /* SearchTagFilters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78A116064FF74D56BDAAA478 /* SearchTagFilters.swift */; };
 		CC0000000000000000000022 /* SearchResultList.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000022 /* SearchResultList.swift */; };
 		D00000000000000000000001 /* LazyNotes/Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000002 /* LazyNotes/Assets.xcassets */; };
 		D10000000000000000000005 /* TimelineSubscriptionCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000004 /* TimelineSubscriptionCheck.swift */; };
@@ -82,7 +86,11 @@
 		CB0000000000000000000019 /* SearchRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchRoute.swift; sourceTree = "<group>"; };
 		CB00000000000000000000DC /* SelectedNoteResult.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectedNoteResult.swift; sourceTree = "<group>"; };
 		CB0000000000000000000020 /* SearchScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchScreen.swift; sourceTree = "<group>"; };
-		CB0000000000000000000021 /* SearchFilters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchFilters.swift; sourceTree = "<group>"; };
+		5CABAE05A95047FC86ADBF43 /* SearchKeywordField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchKeywordField.swift; sourceTree = "<group>"; };
+		A6ED4F1C43794CF1B097AA15 /* SearchFilterChip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchFilterChip.swift; sourceTree = "<group>"; };
+		EAA7347E74594E31A84B4778 /* SearchDateFilters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchDateFilters.swift; sourceTree = "<group>"; };
+		20A04A44A9CA4FF8A220D739 /* SearchTagSheetContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchTagSheetContent.swift; sourceTree = "<group>"; };
+		78A116064FF74D56BDAAA478 /* SearchTagFilters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchTagFilters.swift; sourceTree = "<group>"; };
 		CB0000000000000000000022 /* SearchResultList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchResultList.swift; sourceTree = "<group>"; };
 		D00000000000000000000002 /* LazyNotes/Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = LazyNotes/Assets.xcassets; sourceTree = "<group>"; };
 		D10000000000000000000004 /* TimelineSubscriptionCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineSubscriptionCheck.swift; sourceTree = "<group>"; };
@@ -181,7 +189,11 @@
 		D10000000000000000000010 /* Components */ = {
 			isa = PBXGroup;
 			children = (
-				CB0000000000000000000021 /* SearchFilters.swift */,
+				5CABAE05A95047FC86ADBF43 /* SearchKeywordField.swift */,
+				A6ED4F1C43794CF1B097AA15 /* SearchFilterChip.swift */,
+				EAA7347E74594E31A84B4778 /* SearchDateFilters.swift */,
+				20A04A44A9CA4FF8A220D739 /* SearchTagSheetContent.swift */,
+				78A116064FF74D56BDAAA478 /* SearchTagFilters.swift */,
 				CB0000000000000000000022 /* SearchResultList.swift */,
 			);
 			path = Components;
@@ -408,7 +420,11 @@
 				CC0000000000000000000019 /* SearchRoute.swift in Sources */,
 				CC00000000000000000000DC /* SelectedNoteResult.swift in Sources */,
 				CC0000000000000000000020 /* SearchScreen.swift in Sources */,
-				CC0000000000000000000021 /* SearchFilters.swift in Sources */,
+				C7F390C2EEE74B20BE4891A6 /* SearchKeywordField.swift in Sources */,
+				9CA7B28F915D4B03842674C0 /* SearchFilterChip.swift in Sources */,
+				499CF0A55A354AEEBCD865BE /* SearchDateFilters.swift in Sources */,
+				86924211D09940F9BB531321 /* SearchTagSheetContent.swift in Sources */,
+				89EE48FB73DF4A48A12918B3 /* SearchTagFilters.swift in Sources */,
 				CC0000000000000000000022 /* SearchResultList.swift in Sources */,
 				D10000000000000000000005 /* TimelineSubscriptionCheck.swift in Sources */,
 			);

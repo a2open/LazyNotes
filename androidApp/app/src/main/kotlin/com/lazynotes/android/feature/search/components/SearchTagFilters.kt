@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -45,6 +46,7 @@ internal fun SearchTagFilters(
     onToggleUntagged: () -> Unit,
     onRetryRead: () -> Unit,
 ) {
+    val focusManager = LocalFocusManager.current
     var expanded by remember { mutableStateOf(false) }
     val selected = remember(selectedIds) { selectedIds.toSet() }
     val colors = LocalTimelineColors.current
@@ -65,9 +67,15 @@ internal fun SearchTagFilters(
             }
         }
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            SearchFilterChip("未分类", untagged, onToggleUntagged)
+            SearchFilterChip("未分类", untagged) {
+                focusManager.clearFocus()
+                onToggleUntagged()
+            }
             if (availableTags.isNotEmpty()) {
-                TextButton(onClick = { expanded = true }) {
+                TextButton(onClick = {
+                    focusManager.clearFocus()
+                    expanded = true
+                }) {
                     Text("全部标签（已选 ${selected.size}）", color = colors.link)
                 }
             }
@@ -75,7 +83,10 @@ internal fun SearchTagFilters(
         if (availableTags.isNotEmpty()) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 items(availableTags, key = { it.id }) { tag ->
-                    SearchFilterChip("#${tag.name}", tag.id in selected) { onToggleTag(tag.id) }
+                    SearchFilterChip("#${tag.name}", tag.id in selected) {
+                        focusManager.clearFocus()
+                        onToggleTag(tag.id)
+                    }
                 }
             }
         }

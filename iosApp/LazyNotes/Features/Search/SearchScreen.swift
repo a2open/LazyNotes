@@ -12,38 +12,54 @@ struct SearchActions {
     var onSelectNote: (String) -> Void = { _ in }
 }
 
-/// 组合检索纯 UI 视图：承接 [SearchFilters] 与 [SearchResultList]，提供顶栏「重置」操作。
+/// 组合检索纯 UI 视图：组合关键词、日期、标签和结果列表，提供顶栏「重置」操作。
 struct SearchScreen: View {
     let state: search.SearchState
     let actions: SearchActions
 
     @Environment(\.timelineColors) private var palette
-    @State private var filterHeight: CGFloat = 0
+    @FocusState private var keywordFocused: Bool
     @State private var resetVersion = 0
 
     var body: some View {
         GeometryReader { proxy in
             VStack(spacing: 0) {
-                ScrollView {
-                    SearchFilters(
-                        state: state,
+                SearchFilterPanel(maxHeight: proxy.size.height * 0.6, onTapBackground: dismissKeyboard) {
+                    SearchKeywordField(
+                        keyword: state.keyword,
+                        isFocused: $keywordFocused,
+                        onUpdateKeyword: actions.onUpdateKeyword
+                    )
+                    SearchDateFilters(
+                        dates: state.dates,
+                        invalidDates: state.invalidDates,
                         resetVersion: resetVersion,
-                        onUpdateKeyword: actions.onUpdateKeyword,
-                        onSetDates: actions.onSetDates,
+                        onSetDates: actions.onSetDates
+                    )
+                    .simultaneousGesture(TapGesture().onEnded { dismissKeyboard() })
+                    SearchTagFilters(
+                        availableTags: state.availableTags,
+                        selectedIds: Set(state.selectedIds),
+                        untagged: state.untagged,
+                        tagsFailed: state.tagsFailed,
                         onToggleTag: actions.onToggleTag,
                         onToggleUntagged: actions.onToggleUntagged,
                         onRetryRead: actions.onRetryRead
                     )
-                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { filterHeight = $0 }
+                    .simultaneousGesture(TapGesture().onEnded { dismissKeyboard() })
                 }
-                .scrollBounceBehavior(.basedOnSize)
-                .frame(height: min(filterHeight > 0 ? filterHeight : proxy.size.height, proxy.size.height * 0.6))
                 SearchResultList(
-                    state: state,
+                    results: state.results,
+                    viewState: state.viewState,
+                    showReadErrorBanner: state.showReadErrorBanner,
+                    canSelectResult: state.canSelectResult,
                     onSelectNote: actions.onSelectNote,
                     onReset: handleReset,
                     onRetryRead: actions.onRetryRead
                 )
+                // 空态和失败态没有可滚动列表，也允许点击留白结束输入。
+                .contentShape(Rectangle())
+                .onTapGesture(perform: dismissKeyboard)
             }
         }
         .background(palette.background.ignoresSafeArea())
@@ -56,9 +72,41 @@ struct SearchScreen: View {
         }
     }
 
+    private func dismissKeyboard() {
+        keywordFocused = false
+    }
+
     private func handleReset() {
+        dismissKeyboard()
         resetVersion += 1
         actions.onReset()
+    }
+}
+
+/// 筛选内容超过可用高度时独立滚动，为键盘上方的结果区留出空间。
+private struct SearchFilterPanel<Content: View>: View {
+    let maxHeight: CGFloat
+    let onTapBackground: () -> Void
+    @ViewBuilder let content: () -> Content
+
+    @Environment(\.timelineColors) private var palette
+    @State private var filterHeight: CGFloat = 0
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10, content: content)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .background {
+                    palette.background.onTapGesture(perform: onTapBackground)
+                }
+                .overlay(alignment: .bottom) {
+                    Rectangle().fill(palette.divider).frame(height: 0.5)
+                }
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { filterHeight = $0 }
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(height: filterHeight > 0 ? min(filterHeight, maxHeight) : maxHeight)
     }
 }
 

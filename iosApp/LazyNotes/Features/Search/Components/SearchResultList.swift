@@ -3,7 +3,10 @@ import LazyNotesShared
 
 /// 检索结果区：区分加载、读错、零匹配与创建时间倒序结果列表。
 struct SearchResultList: View {
-    let state: search.SearchState
+    let results: [search.SearchResult]
+    let viewState: ViewState
+    let showReadErrorBanner: Bool
+    let canSelectResult: Bool
     let onSelectNote: (String) -> Void
     let onReset: () -> Void
     let onRetryRead: () -> Void
@@ -11,14 +14,13 @@ struct SearchResultList: View {
     @Environment(\.timelineColors) private var palette
 
     var body: some View {
-        let items = state.results
         VStack(spacing: 0) {
-            if state.showReadErrorBanner {
+            if showReadErrorBanner {
                 ReadErrorBanner(message: "搜索失败，当前显示上次结果，点击重试", onRetry: onRetryRead)
             }
 
             StateLayout(
-                state: state.viewState,
+                state: viewState,
                 onRetry: onRetryRead
             ) {
                 StateEmptyView(
@@ -29,15 +31,16 @@ struct SearchResultList: View {
             } content: {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
-                        Text("\(items.count) 条笔记")
+                        Text("\(results.count) 条笔记")
                             .font(.system(size: 13))
                             .foregroundStyle(palette.muted)
                             .padding(.horizontal, 16)
                             .padding(.vertical, 10)
 
-                        ForEach(Array(items.enumerated()), id: \.element.id) { index, result in
-                            resultRow(result)
-                            if index < items.count - 1 {
+                        ForEach(results, id: \.id) { result in
+                            SearchResultRow(result: result, onSelectNote: onSelectNote)
+                                .disabled(!canSelectResult)
+                            if result.id != results.last?.id {
                                 Rectangle()
                                     .fill(palette.divider)
                                     .frame(height: 0.5)
@@ -46,12 +49,21 @@ struct SearchResultList: View {
                         }
                     }
                 }
-                .scrollDismissesKeyboard(.interactively)
+                // 短列表也允许纵向拖动，开始滚动即结束输入，无需将键盘拖到底部。
+                .scrollBounceBehavior(.always, axes: .vertical)
+                .scrollDismissesKeyboard(.immediately)
             }
         }
     }
+}
 
-    private func resultRow(_ result: search.SearchResult) -> some View {
+private struct SearchResultRow: View {
+    let result: search.SearchResult
+    let onSelectNote: (String) -> Void
+
+    @Environment(\.timelineColors) private var palette
+
+    var body: some View {
         let noteTags = result.tags
         return Button { onSelectNote(result.id) } label: {
             VStack(alignment: .leading, spacing: 6) {
@@ -80,44 +92,40 @@ struct SearchResultList: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(!state.canSelectResult)
     }
 }
 
-#Preview("静默刷新 · 浅色") {
+@MainActor
+private func previewSearchResultList(_ state: search.SearchState) -> some View {
     SearchResultList(
-        state: search.SearchPreviewFixtures.shared.refreshing(),
-        onSelectNote: { _ in }, onReset: {}, onRetryRead: {}
+        results: state.results,
+        viewState: state.viewState,
+        showReadErrorBanner: state.showReadErrorBanner,
+        canSelectResult: state.canSelectResult,
+        onSelectNote: { _ in },
+        onReset: {},
+        onRetryRead: {}
     )
-    .preferredColorScheme(.light)
+}
+
+#Preview("静默刷新 · 浅色") {
+    previewSearchResultList(search.SearchPreviewFixtures.shared.refreshing())
+        .preferredColorScheme(.light)
 }
 
 #Preview("刷新失败 · 深色") {
-    SearchResultList(
-        state: search.SearchPreviewFixtures.shared.refreshFailed(),
-        onSelectNote: { _ in }, onReset: {}, onRetryRead: {}
-    )
-    .preferredColorScheme(.dark)
+    previewSearchResultList(search.SearchPreviewFixtures.shared.refreshFailed())
+        .preferredColorScheme(.dark)
 }
 
 #Preview("检索结果 · 浅色") {
-    SearchResultList(
-        state: search.SearchPreviewFixtures.shared.populated(),
-        onSelectNote: { _ in },
-        onReset: {},
-        onRetryRead: {}
-    )
-    .background(TimelineColors.standard.background)
-    .preferredColorScheme(.light)
+    previewSearchResultList(search.SearchPreviewFixtures.shared.populated())
+        .background(TimelineColors.standard.background)
+        .preferredColorScheme(.light)
 }
 
 #Preview("检索无结果 · 深色") {
-    SearchResultList(
-        state: search.SearchPreviewFixtures.shared.empty(),
-        onSelectNote: { _ in },
-        onReset: {},
-        onRetryRead: {}
-    )
-    .background(TimelineColors.standard.background)
-    .preferredColorScheme(.dark)
+    previewSearchResultList(search.SearchPreviewFixtures.shared.empty())
+        .background(TimelineColors.standard.background)
+        .preferredColorScheme(.dark)
 }
