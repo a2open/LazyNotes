@@ -1,15 +1,12 @@
 import SwiftUI
 import LazyNotesShared
 
-/// 标签管理路由容器：首次显示时创建 [TagManagementViewModel]，按页面和前后台状态控制观察生命周期。
+/// 标签管理路由容器：首次显示时创建 [TagManagementViewModel]，按页面显隐控制观察生命周期。
 struct TagManagementRoute: View {
     let onOpenTagSearch: (String) -> Void
 
-    @State private var model: TagManagementViewModel?
-    @Environment(\.scenePhase) private var scenePhase
-
     var body: some View {
-        if let model {
+        ViewModelHost(TagManagementViewModel.init) { model in
             TagManagementScreen(
                 state: model.state,
                 onSelectTag: onOpenTagSearch,
@@ -23,17 +20,6 @@ struct TagManagementRoute: View {
             )
             .onAppear { model.startObserving() }
             .onDisappear { model.stopObserving() }
-            .onChange(of: scenePhase) { _, phase in
-                if phase == .active {
-                    model.startObserving()
-                } else if phase == .background {
-                    model.stopObserving()
-                }
-            }
-        } else {
-            Color.clear.onAppear {
-                if model == nil { model = TagManagementViewModel() }
-            }
         }
     }
 }

@@ -26,6 +26,7 @@
 		CC0000000000000000000023 /* StateLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000023 /* StateLayout.swift */; };
 		CC0000000000000000000024 /* ActionRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000024 /* ActionRow.swift */; };
 		CC0000000000000000000099 /* StoreObservation.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000099 /* StoreObservation.swift */; };
+		CC00000000000000000000DD /* ViewModelHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000DD /* ViewModelHost.swift */; };
 		CC0000000000000000000011 /* AppDestination.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000011 /* AppDestination.swift */; };
 		CC0000000000000000000012 /* ChatInfoScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000012 /* ChatInfoScreen.swift */; };
 		CC0000000000000000000013 /* NoteTagEditorViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000013 /* NoteTagEditorViewModel.swift */; };
@@ -64,6 +65,7 @@
 		CB0000000000000000000023 /* StateLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StateLayout.swift; sourceTree = "<group>"; };
 		CB0000000000000000000024 /* ActionRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionRow.swift; sourceTree = "<group>"; };
 		CB0000000000000000000099 /* StoreObservation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreObservation.swift; sourceTree = "<group>"; };
+		CB00000000000000000000DD /* ViewModelHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewModelHost.swift; sourceTree = "<group>"; };
 		CB0000000000000000000011 /* AppDestination.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDestination.swift; sourceTree = "<group>"; };
 		CB0000000000000000000012 /* ChatInfoScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatInfoScreen.swift; sourceTree = "<group>"; };
 		CB0000000000000000000013 /* NoteTagEditorViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTagEditorViewModel.swift; sourceTree = "<group>"; };
@@ -257,6 +259,7 @@
 			isa = PBXGroup;
 			children = (
 				CB0000000000000000000099 /* StoreObservation.swift */,
+				CB00000000000000000000DD /* ViewModelHost.swift */,
 			);
 			path = State;
 			sourceTree = "<group>";
@@ -382,6 +385,7 @@
 				CC0000000000000000000023 /* StateLayout.swift in Sources */,
 				CC0000000000000000000024 /* ActionRow.swift in Sources */,
 				CC0000000000000000000099 /* StoreObservation.swift in Sources */,
+				CC00000000000000000000DD /* ViewModelHost.swift in Sources */,
 				CC0000000000000000000011 /* AppDestination.swift in Sources */,
 				CC0000000000000000000012 /* ChatInfoScreen.swift in Sources */,
 				CC0000000000000000000013 /* NoteTagEditorViewModel.swift in Sources */,

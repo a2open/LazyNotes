@@ -6,30 +6,22 @@ struct NoteTagEditorSheet: View {
     let noteId: String
     let onDismiss: () -> Void
 
-    @State private var model: NoteTagEditorViewModel?
-
     var body: some View {
-        Group {
-            if let model {
-                NoteTagEditor(
-                    state: model.state,
-                    onToggleTag: model.toggleTag,
-                    onAddTag: model.addTag,
-                    onRemoveNewTag: model.removeNewTag,
-                    onSave: model.save,
-                    onRetryRead: model.retryRead,
-                    onDismiss: onDismiss
-                )
-                .onAppear { model.startObserving() }
-                .onDisappear { model.stopObserving() }
-                .interactiveDismissDisabled(model.state.writing)
-                .onChange(of: model.state.saved) { _, saved in
-                    if saved { onDismiss() }
-                }
-            } else {
-                Color.clear.onAppear {
-                    if model == nil { model = NoteTagEditorViewModel(noteId: noteId) }
-                }
+        ViewModelHost({ NoteTagEditorViewModel(noteId: noteId) }) { model in
+            NoteTagEditor(
+                state: model.state,
+                onToggleTag: model.toggleTag,
+                onAddTag: model.addTag,
+                onRemoveNewTag: model.removeNewTag,
+                onSave: model.save,
+                onRetryRead: model.retryRead,
+                onDismiss: onDismiss
+            )
+            .onAppear { model.startObserving() }
+            .onDisappear { model.stopObserving() }
+            .interactiveDismissDisabled(model.state.writing)
+            .onChange(of: model.state.saved) { _, saved in
+                if saved { onDismiss() }
             }
         }
     }

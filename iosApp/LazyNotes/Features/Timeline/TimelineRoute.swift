@@ -3,13 +3,11 @@ import LazyNotesShared
 
 /// 游客时间线首页及应用根导航容器：持有 [TimelineViewModel] 与 `NavigationStack` 路径，页面切换不重建首页。
 struct TimelineRoute: View {
-    // View 结构体可能反复初始化，首次显示时才为当前页面创建 KMP Store。
-    @State private var model: TimelineViewModel?
     @State private var path: [AppDestination] = []
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        if let model {
+        ViewModelHost(TimelineViewModel.init) { model in
             NavigationStack(path: $path) {
                 timeline(model)
                     .navigationDestination(for: AppDestination.self) { destination in
@@ -50,10 +48,6 @@ struct TimelineRoute: View {
                     .presentationDetents([.medium, .large])
                 }
             }
-        } else {
-            Color.clear.onAppear {
-                if model == nil { model = TimelineViewModel() }
-            }
         }
     }
 
@@ -87,10 +81,7 @@ struct TimelineRoute: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
-                model.startObserving()
                 model.refreshTime()
-            } else if phase == .background {
-                model.stopObserving()
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in

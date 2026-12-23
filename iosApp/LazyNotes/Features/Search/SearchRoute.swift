@@ -6,11 +6,10 @@ struct SearchRoute: View {
     let initialTagId: String?
     let onSelectNote: (String) -> Void
 
-    @State private var model: SearchViewModel?
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        if let model {
+        ViewModelHost({ SearchViewModel(initialTagId: initialTagId) }) { model in
             SearchScreen(
                 state: model.state,
                 actions: SearchActions(
@@ -30,18 +29,11 @@ struct SearchRoute: View {
             .onDisappear { model.stopObserving() }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active {
-                    model.startObserving()
                     model.refreshTime()
-                } else if phase == .background {
-                    model.stopObserving()
                 }
             }
             .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in
                 model.refreshTime()
-            }
-        } else {
-            Color.clear.onAppear {
-                if model == nil { model = SearchViewModel(initialTagId: initialTagId) }
             }
         }
     }
