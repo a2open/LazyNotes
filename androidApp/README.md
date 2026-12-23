@@ -20,6 +20,17 @@
 
 输出包位于 `app/build/outputs/apk/debug/app-debug.apk`。在线环境可另执行 `./gradlew :app:lintDebug` 与 Android Compose Preview 渲染检查。
 
+## 内存泄漏检测
+
+仅 Debug 构建接入 Studio LeakCanary。在 `androidApp/` 下连接一台 API 29 及以上的设备，执行以下命令构建、安装并启动监测。报告保存在本地构建目录。
+
+```sh
+mkdir -p build/leaks
+android profiler leakcanary start --project=. --module=:app --output=build/leaks/
+```
+
+反复进入搜索、聊天信息和标签管理页面，每次返回首页。等待几秒后运行 `android profiler leakcanary stop`，查看泄漏报告。堆快照可能包含笔记内容，请勿提交到仓库。
+
 ## 自动化测试
 
 在 `androidApp/` 运行以下任务，Windows 使用 `.\gradlew.bat`。
