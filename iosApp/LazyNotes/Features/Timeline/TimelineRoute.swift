@@ -49,22 +49,19 @@ struct TimelineRoute: View {
             .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in
                 model.refreshTime()
             }
-                .sheet(
-                    isPresented: Binding(
-                        get: { model.editingTagNoteId != nil },
-                        set: { presented in
-                            if !presented { model.dismissTagEditor() }
-                        }
-                    )
-                ) {
-                    if let noteId = model.editingTagNoteId {
-                        NoteTagEditorSheet(noteId: noteId) {
-                            model.dismissTagEditor()
-                        }
-                        .presentationDetents([.medium, .large])
+            .sheet(
+                isPresented: Binding(
+                    get: { model.editingTagNoteId != nil },
+                    set: { if !$0 { model.dismissTagEditor() } }
+                )
+            ) {
+                if let noteId = model.editingTagNoteId {
+                    NoteTagEditorSheet(noteId: noteId) {
+                        model.dismissTagEditor()
                     }
+                    .presentationDetents([.medium, .large])
                 }
+            }
         }
     }
-
 }

@@ -96,7 +96,9 @@ struct NoteTagEditor: View {
             .disabled(!canSave)
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 14)
+        // 为多档位 Sheet 顶部系统拖拽条预留空间，避免标题与拖拽条贴近。
+        .padding(.top, 24)
+        .padding(.bottom, 14)
     }
 
     private var inputRow: some View {
@@ -230,7 +232,7 @@ struct NoteTagEditor: View {
 
     private func errorMessage(_ error: tags.TagError?) -> String? {
         switch error {
-        case .InvalidName: "标签不能为空，且不能包含空格、# 或标点符号"
+        case .InvalidName: "标签不能为空，且不能包含空白字符或以下符号：#，。！？、,!?"
         case .NameConflict: "已存在同名标签，请重新保存"
         case .CountChanged: "标签状态已变化，请重新保存"
         case .MissingTag: "部分标签已不存在，已自动移除"

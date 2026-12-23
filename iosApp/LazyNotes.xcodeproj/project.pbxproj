@@ -36,6 +36,8 @@
 		CC0000000000000000000015 /* TagManagementViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000015 /* TagManagementViewModel.swift */; };
 		CC0000000000000000000016 /* TagManagementRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000016 /* TagManagementRoute.swift */; };
 		CC0000000000000000000017 /* TagManagementScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000017 /* TagManagementScreen.swift */; };
+		9ADACA54D8A344CFA81B8C64 /* TagDeleteAlertModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2657D5372946F199FB19E2 /* TagDeleteAlertModifier.swift */; };
+		9AF07C7060574D5AA11CF2EA /* TagRenameSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F705C58E3FC442C0A10F7A7A /* TagRenameSheet.swift */; };
 		CC0000000000000000000018 /* SearchViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000018 /* SearchViewModel.swift */; };
 		CC0000000000000000000019 /* SearchRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000019 /* SearchRoute.swift */; };
 		CC00000000000000000000DC /* SelectedNoteResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000DC /* SelectedNoteResult.swift */; };
@@ -82,6 +84,8 @@
 		CB0000000000000000000015 /* TagManagementViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagManagementViewModel.swift; sourceTree = "<group>"; };
 		CB0000000000000000000016 /* TagManagementRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagManagementRoute.swift; sourceTree = "<group>"; };
 		CB0000000000000000000017 /* TagManagementScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagManagementScreen.swift; sourceTree = "<group>"; };
+		CE2657D5372946F199FB19E2 /* TagDeleteAlertModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagDeleteAlertModifier.swift; sourceTree = "<group>"; };
+		F705C58E3FC442C0A10F7A7A /* TagRenameSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagRenameSheet.swift; sourceTree = "<group>"; };
 		CB0000000000000000000018 /* SearchViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchViewModel.swift; sourceTree = "<group>"; };
 		CB0000000000000000000019 /* SearchRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchRoute.swift; sourceTree = "<group>"; };
 		CB00000000000000000000DC /* SelectedNoteResult.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectedNoteResult.swift; sourceTree = "<group>"; };
@@ -170,6 +174,8 @@
 				CB0000000000000000000015 /* TagManagementViewModel.swift */,
 				CB0000000000000000000016 /* TagManagementRoute.swift */,
 				CB0000000000000000000017 /* TagManagementScreen.swift */,
+				CE2657D5372946F199FB19E2 /* TagDeleteAlertModifier.swift */,
+				F705C58E3FC442C0A10F7A7A /* TagRenameSheet.swift */,
 			);
 			path = Tags;
 			sourceTree = "<group>";
@@ -416,6 +422,8 @@
 				CC0000000000000000000015 /* TagManagementViewModel.swift in Sources */,
 				CC0000000000000000000016 /* TagManagementRoute.swift in Sources */,
 				CC0000000000000000000017 /* TagManagementScreen.swift in Sources */,
+				9ADACA54D8A344CFA81B8C64 /* TagDeleteAlertModifier.swift in Sources */,
+				9AF07C7060574D5AA11CF2EA /* TagRenameSheet.swift in Sources */,
 				CC0000000000000000000018 /* SearchViewModel.swift in Sources */,
 				CC0000000000000000000019 /* SearchRoute.swift in Sources */,
 				CC00000000000000000000DC /* SelectedNoteResult.swift in Sources */,
