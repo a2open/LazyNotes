@@ -4,16 +4,16 @@ import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,11 +28,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lazynotes.android.feature.search.components.SearchDateFilters
 import com.lazynotes.android.feature.search.components.SearchKeywordField
-import com.lazynotes.android.feature.search.components.SearchTagFilters
 import com.lazynotes.android.feature.search.components.SearchResultList
+import com.lazynotes.android.feature.search.components.SearchTagFilters
+import com.lazynotes.android.ui.component.PageTopBar
+import com.lazynotes.android.ui.format.NoteTimeFormatter
 import com.lazynotes.android.ui.theme.LazyNotesTheme
 import com.lazynotes.android.ui.theme.LocalTimelineColors
-import com.lazynotes.android.ui.component.PageTopBar
 import com.lazynotes.shared.search.SearchDay
 import com.lazynotes.shared.search.SearchPeriod
 import com.lazynotes.shared.search.SearchPreviewFixtures
@@ -41,6 +42,7 @@ import com.lazynotes.shared.search.SearchState
 /** 组合检索纯展示页面：消费 [SearchState]，将条件变更与结果定位事件转发给路由。 */
 @Composable
 internal fun SearchScreen(
+    timeFormatter: NoteTimeFormatter,
     state: SearchState,
     onBack: () -> Unit = {},
     onUpdateKeyword: (String) -> Unit = {},
@@ -89,6 +91,7 @@ internal fun SearchScreen(
                         )
                     }
                     SearchResultList(
+                        timeFormatter = timeFormatter,
                         results = state.results,
                         viewState = state.viewState,
                         showReadErrorBanner = state.showReadErrorBanner,
@@ -122,7 +125,7 @@ private fun SearchFilterPanel(modifier: Modifier, content: @Composable () -> Uni
 @Composable
 private fun SearchScreenPreviewHost(state: SearchState, darkTheme: Boolean) {
     LazyNotesTheme(darkTheme = darkTheme) {
-        SearchScreen(state = state)
+        SearchScreen(state = state, timeFormatter = remember { NoteTimeFormatter() })
     }
 }
 

@@ -2,6 +2,7 @@
 
 ## SwiftUI
 
+- 涉及 SwiftUI 的开发、重构和代码审核时，使用 `swiftui-performance-audit` 技能指导实现与审查，避免过度优化。
 - 具有独立职责的 UI 优先拆分为独立 `struct: View`。
 - `private func` 和计算属性适用于简单的局部视图。
 

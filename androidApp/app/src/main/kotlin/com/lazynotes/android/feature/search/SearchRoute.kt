@@ -3,7 +3,10 @@ package com.lazynotes.android.feature.search
 import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -11,6 +14,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.result.LocalResultEventBus
 import com.lazynotes.android.feature.timeline.LocateNoteResult
 import com.lazynotes.android.ui.effect.SystemBroadcastEffect
+import com.lazynotes.android.ui.format.NoteTimeFormatter
 
 /**
  * 组合检索路由容器：由当前导航条目作用域提供 [SearchViewModel]，
@@ -26,15 +30,24 @@ internal fun SearchRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val resultEventBus = LocalResultEventBus.current
 
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+    val locale = LocalConfiguration.current.locales[0]
+    var timeFormatter by remember(locale) { mutableStateOf(NoteTimeFormatter(locale = locale)) }
+
+    // 即使检索结果未变，跨日或切换时区后也要刷新已显示的相对日期。
+    fun refreshTime() {
+        timeFormatter = NoteTimeFormatter(locale = locale)
         viewModel.refreshTime()
     }
 
-    SystemBroadcastEffect(Intent.ACTION_TIMEZONE_CHANGED) {
-        viewModel.refreshTime()
-    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refreshTime() }
+    SystemBroadcastEffect(
+        Intent.ACTION_TIMEZONE_CHANGED,
+        Intent.ACTION_DATE_CHANGED,
+        Intent.ACTION_TIME_CHANGED,
+    ) { refreshTime() }
 
     SearchScreen(
+        timeFormatter = timeFormatter,
         state = state,
         onBack = onBack,
         onUpdateKeyword = viewModel::updateKeyword,

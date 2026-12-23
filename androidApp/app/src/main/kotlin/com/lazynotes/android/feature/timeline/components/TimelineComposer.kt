@@ -17,6 +17,7 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,22 +34,23 @@ import com.lazynotes.android.ui.theme.LocalTimelineColors
 import com.lazynotes.shared.tags.NoteInputStatus
 import com.lazynotes.shared.tags.TagInputRules
 import com.lazynotes.shared.timeline.TimelinePreviewFixtures
-import com.lazynotes.shared.timeline.TimelineState
 
 /** 使用页面持有的原生输入状态，普通输入不触发共享层更新。 */
 @Composable
 internal fun TimelineComposer(
-    state: TimelineState,
+    isEditing: Boolean,
+    writing: Boolean,
+    confirming: Boolean,
+    canWrite: Boolean,
     input: TextFieldState,
     onSubmit: () -> Unit,
     onCancelEdit: () -> Unit,
     inputFocus: FocusRequester = remember { FocusRequester() },
 ) {
     val colors = LocalTimelineColors.current
-    val isEditing = state.editingId != null
-    val rawText = input.text.toString()
-    val hasContent = rawText.isNotBlank()
-    val status = remember(rawText, isEditing) { TagInputRules.validate(rawText, isEditing) }
+    val feedback = remember(input, isEditing) {
+        derivedStateOf { composerFeedback(input.text.toString(), isEditing) }
+    }.value
 
     Column(
         modifier = Modifier
@@ -59,10 +61,10 @@ internal fun TimelineComposer(
         HorizontalDivider(color = colors.divider, thickness = 0.5.dp)
         if (isEditing) {
             ComposerEditingBar(
-                enabled = !state.writing && state.confirmation == null,
+                enabled = !writing && !confirming,
                 onCancelEdit = onCancelEdit,
             )
-        } else if (hasContent && !status.hasBody) {
+        } else if (feedback.tagsOnly) {
             Text(
                 text = "仅标签无法发送，请补充正文",
                 color = colors.muted,
@@ -70,7 +72,7 @@ internal fun TimelineComposer(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp),
             )
         }
-        InputCounter(status)
+        feedback.counter?.let { InputCounter(it, feedback.warning) }
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -81,15 +83,15 @@ internal fun TimelineComposer(
             ComposerInputField(
                 input = input,
                 inputFocus = inputFocus,
-                isFrozen = state.writing,
-                enabled = state.confirmation == null,
+                isFrozen = writing,
+                enabled = !confirming,
                 modifier = Modifier.weight(1f),
             )
             // 新建模式下仅在有非空白输入时出现「发送」，纯标签输入时置灰不可点；编辑模式下始终展示「保存」。
-            if (isEditing || hasContent) {
+            if (feedback.showSubmit) {
                 ComposerSubmitButton(
                     isEditing = isEditing,
-                    enabled = state.canWrite && status.canSubmit,
+                    enabled = canWrite && feedback.canSubmit,
                     onSubmit = onSubmit,
                 )
             }
@@ -142,24 +144,49 @@ private fun ComposerSubmitButton(isEditing: Boolean, enabled: Boolean, onSubmit:
     }
 }
 
-@Composable
-private fun InputCounter(status: NoteInputStatus) {
-    if (status.excess == 0 && status.tagCount == 0) return
-    val colors = LocalTimelineColors.current
-    val summary = buildString {
-        if (status.excess > 0) {
-            append("${status.bodyCount}/${status.bodyLimit} 字，超出 ${status.excess} 字")
+/** 比较可见反馈，避免正文逐字变化时重组整个输入栏。 */
+internal data class ComposerFeedback(
+    val showSubmit: Boolean,
+    val canSubmit: Boolean,
+    val tagsOnly: Boolean,
+    val counter: String?,
+    val warning: Boolean,
+)
+
+/** 同步复用提交校验规则，保留纯标签输入的不可提交提示。 */
+internal fun composerFeedback(text: String, isEditing: Boolean): ComposerFeedback {
+    val status = TagInputRules.validate(text, isEditing)
+    val hasContent = text.isNotBlank()
+    return ComposerFeedback(
+        showSubmit = isEditing || hasContent,
+        canSubmit = status.canSubmit,
+        tagsOnly = !isEditing && hasContent && !status.hasBody,
+        counter = status.counterText(),
+        warning = status.excess > 0 || status.tooManyTags,
+    )
+}
+
+private fun NoteInputStatus.counterText(): String? {
+    if (excess == 0 && tagCount == 0) return null
+    return buildString {
+        if (excess > 0) {
+            append("${bodyCount}/${bodyLimit} 字，超出 ${excess} 字")
         }
-        if (status.tagCount > 0) {
+        if (tagCount > 0) {
             if (isNotEmpty()) append(" · ")
-            append("标签 ${status.tagCount}/${status.tagLimit}")
+            append("标签 ${tagCount}/${tagLimit}")
         }
-        if (status.tooManyTags) append("，请移除多余标签")
+        if (tooManyTags) append("，请移除多余标签")
     }
+}
+
+@Composable
+private fun InputCounter(summary: String, warning: Boolean) {
+    val colors = LocalTimelineColors.current
     Text(
         text = summary,
         fontSize = 12.sp,
-        color = if (status.excess > 0 || status.tooManyTags) colors.danger else colors.muted,
+        color = if (warning) colors.danger else colors.muted,
         modifier = Modifier.padding(start = 14.dp, end = 14.dp, top = 5.dp),
     )
 }
@@ -170,7 +197,7 @@ private fun InputCounter(status: NoteInputStatus) {
 private fun TimelineComposerOverLimitPreview() {
     LazyNotesTheme {
         TimelineComposer(
-            state = TimelinePreviewFixtures.empty(),
+            isEditing = false, writing = false, confirming = false, canWrite = true,
             input = rememberTextFieldState("字".repeat(1001) + (1..10).joinToString("") { " #标签$it" }),
             onSubmit = {},
             onCancelEdit = {},
@@ -189,9 +216,9 @@ private fun TimelineComposerOverLimitPreview() {
 private fun TimelineComposerHeightPreview() {
     LazyNotesTheme {
         Column {
-            for (sample in listOf("", "字", "第一行\n第二行")) {
+            for (sample in listOf("", "字", "#仅标签", "第一行\n第二行")) {
                 TimelineComposer(
-                    state = TimelinePreviewFixtures.empty(),
+                    isEditing = false, writing = false, confirming = false, canWrite = true,
                     input = rememberTextFieldState(sample),
                     onSubmit = {},
                     onCancelEdit = {},
@@ -213,7 +240,7 @@ private fun TimelineComposerEditingPreview() {
     LazyNotesTheme {
         val state = TimelinePreviewFixtures.editing()
         TimelineComposer(
-            state = state,
+            isEditing = true, writing = false, confirming = false, canWrite = true,
             input = rememberTextFieldState(state.rows.first().body),
             onSubmit = {},
             onCancelEdit = {},

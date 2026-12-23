@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -26,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -80,17 +80,18 @@ internal fun NoteRowItem(
                 row = row,
                 showHighlight = isEditing || isHighlighted,
                 menuExpanded = menuExpanded,
-                onLongClick = onLongClick,
+                modifier = Modifier.weight(1f, fill = false),
                 onDismissMenu = onDismissMenu,
-                onCopy = onCopy,
+                onLongClick = onLongClick,
                 onEditOrRetry = onEditOrRetry,
                 onEditTags = onEditTags,
                 onDelete = onDelete,
-                modifier = Modifier.weight(1f, fill = false),
-            ) {
-                BubbleTail(modifier = Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = 14.dp))
-                NoteBubbleBody(row, onTagClick)
-            }
+                onCopy = onCopy,
+                {
+                    BubbleTail(modifier = Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = 14.dp))
+                    NoteBubbleBody(row, onTagClick)
+                },
+            )
             Spacer(Modifier.size(11.dp))
             DefaultAvatar()
         }
@@ -100,17 +101,17 @@ internal fun NoteRowItem(
 @Composable
 private fun BubbleTail(modifier: Modifier = Modifier) {
     val bubbleColor = LocalTimelineColors.current.bubble
-    Box(modifier = modifier.size(10.dp)) {
-        Canvas(Modifier.fillMaxSize()) {
+    Spacer(
+        modifier.size(10.dp).drawWithCache {
             val arrow = Path().apply {
                 moveTo(0f, 0f)
                 lineTo(size.width, size.height / 2f)
                 lineTo(0f, size.height)
                 close()
             }
-            drawPath(arrow, color = bubbleColor)
-        }
-    }
+            onDrawBehind { drawPath(arrow, color = bubbleColor) }
+        },
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -204,25 +205,26 @@ private fun SaveIndicator(status: SaveStatus, onRetry: (() -> Unit)?) {
 @Composable
 private fun DefaultAvatar() {
     val colors = LocalTimelineColors.current
-    Box(
-        modifier = Modifier
+    Spacer(
+        Modifier
             .size(39.dp)
-            .clip(RoundedCornerShape(6.dp))
-            .background(colors.avatarBackground),
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(Modifier.size(26.dp)) {
-            val ink = Color(0xFF4F3B1F)
-            drawCircle(ink, radius = size.minDimension * 0.19f, center = Offset(size.width * 0.5f, size.height * 0.34f))
-            val body = Path().apply {
-                moveTo(size.width * 0.16f, size.height * 0.88f)
-                quadraticTo(size.width * 0.16f, size.height * 0.58f, size.width * 0.5f, size.height * 0.58f)
-                quadraticTo(size.width * 0.84f, size.height * 0.58f, size.width * 0.84f, size.height * 0.88f)
-                close()
-            }
-            drawPath(body, color = ink)
-        }
-    }
+            .background(colors.avatarBackground, RoundedCornerShape(6.dp))
+            .padding(6.5.dp)
+            .drawWithCache {
+                val ink = Color(0xFF4F3B1F)
+                val center = Offset(size.width * 0.5f, size.height * 0.34f)
+                val body = Path().apply {
+                    moveTo(size.width * 0.16f, size.height * 0.88f)
+                    quadraticTo(size.width * 0.16f, size.height * 0.58f, size.width * 0.5f, size.height * 0.58f)
+                    quadraticTo(size.width * 0.84f, size.height * 0.58f, size.width * 0.84f, size.height * 0.88f)
+                    close()
+                }
+                onDrawBehind {
+                    drawCircle(ink, radius = size.minDimension * 0.19f, center = center)
+                    drawPath(body, color = ink)
+                }
+            },
+    )
 }
 
 @Preview(name = "带标签笔记气泡 · 浅色", showBackground = true, widthDp = 390)

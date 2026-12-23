@@ -2,11 +2,12 @@
 
 ## Android 工具选择
 
-- 需要安装或启动应用、管理模拟器、检查 UI 层级、截图、渲染 Compose 预览、分析 APK/AAB/AAR/JAR、管理 Android SDK 或查阅 Android 官方文档时，优先读取本地 `android-cli` 技能的 `SKILL.md`，使用其指导的 `android` 命令。命令参数不确定时查看对应子命令的 `--help`。
-- 编译、测试、Lint 和依赖分析使用对应工程目录下的 `./gradlew`。例如，先在 `androidApp/` 构建 APK，再优先用 Android CLI 安装、启动和检查界面。
+- Android 开发与验证优先使用 `android-cli`，参数不确定时查看对应子命令的 `--help`。无法满足需求时再使用其他工具。
+- 编译、测试、Lint 和依赖分析使用 `./gradlew`。
 
 ## Compose
 
+- 涉及 Compose UI 的开发、重构和代码审核时，使用 `jetpack-compose-performance` 技能指导实现与审查，避免过度优化。
 - 区分 `Route`、`Screen` 和 `Component` 的职责。
 - 复杂 `LaunchedEffect` 等副作用逻辑独立封装。
 

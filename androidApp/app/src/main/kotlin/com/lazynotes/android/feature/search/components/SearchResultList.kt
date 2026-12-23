@@ -15,27 +15,31 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.lazynotes.android.ui.theme.ComponentPreviewSurface
-import com.lazynotes.android.ui.theme.LazyNotesTheme
-import com.lazynotes.android.ui.theme.LocalTimelineColors
-import com.lazynotes.android.ui.format.formatNoteTimestamp
+import com.lazynotes.android.ui.format.NoteTimeFormatter
 import com.lazynotes.android.ui.layout.ReadErrorBanner
 import com.lazynotes.android.ui.layout.StateEmptyView
 import com.lazynotes.android.ui.layout.StateLayout
+import com.lazynotes.android.ui.theme.ComponentPreviewSurface
+import com.lazynotes.android.ui.theme.LazyNotesTheme
+import com.lazynotes.android.ui.theme.LocalTimelineColors
 import com.lazynotes.shared.ViewState
 import com.lazynotes.shared.search.SearchPreviewFixtures
 import com.lazynotes.shared.search.SearchResult
 import com.lazynotes.shared.search.SearchState
 
+private enum class SearchContentType { Count, Note }
+
 /** 检索结果区：区分加载、读错、零匹配与倒序结果列表。 */
 @Composable
 internal fun SearchResultList(
+    timeFormatter: NoteTimeFormatter,
     results: List<SearchResult>,
     viewState: ViewState,
     showReadErrorBanner: Boolean,
@@ -64,7 +68,7 @@ internal fun SearchResultList(
             },
         ) {
             LazyColumn(modifier = Modifier.fillMaxSize()) {
-                item(key = "count") {
+                item(key = "count", contentType = SearchContentType.Count) {
                     Text(
                         text = "${results.size} 条笔记",
                         color = colors.muted,
@@ -72,8 +76,13 @@ internal fun SearchResultList(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
                     )
                 }
-                itemsIndexed(items = results, key = { _, item -> item.id }) { index, item ->
+                itemsIndexed(
+                    items = results,
+                    key = { _, item -> item.id },
+                    contentType = { _, _ -> SearchContentType.Note },
+                ) { index, item ->
                     SearchResultRow(
+                        timeFormatter = timeFormatter,
                         result = item,
                         enabled = canSelectResult,
                         onClick = { onSelectNote(item.id) },
@@ -94,6 +103,7 @@ internal fun SearchResultList(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SearchResultRow(
+    timeFormatter: NoteTimeFormatter,
     result: SearchResult,
     enabled: Boolean,
     onClick: () -> Unit,
@@ -120,7 +130,9 @@ private fun SearchResultRow(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
-                text = formatNoteTimestamp(result.createdAtMs),
+                text = remember(result.createdAtMs, timeFormatter) {
+                    timeFormatter.format(result.createdAtMs)
+                },
                 color = colors.muted,
                 fontSize = 12.sp,
             )
@@ -162,6 +174,7 @@ private fun ResultPreview(preview: SearchState) {
     LazyNotesTheme {
         ComponentPreviewSurface {
             SearchResultList(
+                timeFormatter = remember { NoteTimeFormatter() },
                 results = preview.results,
                 viewState = preview.viewState,
                 showReadErrorBanner = preview.showReadErrorBanner,

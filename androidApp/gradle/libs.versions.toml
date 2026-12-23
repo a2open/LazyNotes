@@ -9,6 +9,7 @@ navigation3 = "1.2.2"
 serialization = "1.13.0"
 
 [libraries]
+junit = { module = "junit:junit", version = "4.13.2" }
 navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3" }
 navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "navigation3" }
 lifecycle-viewmodel-navigation3 = { module = "androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "lifecycle" }

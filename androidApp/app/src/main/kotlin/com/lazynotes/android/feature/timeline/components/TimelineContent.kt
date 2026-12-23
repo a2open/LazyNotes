@@ -13,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
@@ -23,14 +24,15 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.lazynotes.android.ui.theme.ComponentPreviewSurface
-import com.lazynotes.android.ui.theme.LazyNotesTheme
-import com.lazynotes.android.ui.theme.LocalTimelineColors
 import com.lazynotes.android.feature.timeline.TimelineActions
 import com.lazynotes.android.ui.layout.StateEmptyView
 import com.lazynotes.android.ui.layout.StateLayout
+import com.lazynotes.android.ui.theme.ComponentPreviewSurface
+import com.lazynotes.android.ui.theme.LazyNotesTheme
+import com.lazynotes.android.ui.theme.LocalTimelineColors
 import com.lazynotes.shared.ViewState
 import com.lazynotes.shared.timeline.TimelineState
+import kotlinx.coroutines.flow.first
 
 /** 保留列表位置，协调内容区的加载、重试、菜单和空白处点击。 */
 @Composable
@@ -44,8 +46,9 @@ internal fun TimelineContent(
     var menuRowId by remember { mutableStateOf<String?>(null) }
 
     // 列表开始拖动时收起悬浮菜单，避免气泡移位后菜单悬空。
-    LaunchedEffect(listState.isScrollInProgress) {
-        if (listState.isScrollInProgress) {
+    if (menuRowId != null) {
+        LaunchedEffect(listState) {
+            snapshotFlow { listState.isScrollInProgress }.first { it }
             menuRowId = null
         }
     }

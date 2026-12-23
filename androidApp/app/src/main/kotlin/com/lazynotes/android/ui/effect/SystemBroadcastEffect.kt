@@ -16,22 +16,29 @@ import androidx.compose.ui.platform.LocalContext
  * 仅适用于受保护的系统广播（如时区变化）或应用内广播。
  *
  * @param action 要监听的广播 Action 名称。
- * @param onReceive 匹配到 [action] 时的接收回调。
+ * @param additionalActions 与主广播共用接收器的其他动作，默认只监听主广播。
+ * @param onReceive 匹配到任一动作时的接收回调。
  */
 @Composable
-fun SystemBroadcastEffect(action: String, onReceive: (Intent) -> Unit) {
+fun SystemBroadcastEffect(
+    action: String,
+    vararg additionalActions: String,
+    onReceive: (Intent) -> Unit,
+) {
     val context = LocalContext.current
     val currentOnReceive by rememberUpdatedState(onReceive)
 
-    DisposableEffect(context, action) {
+    DisposableEffect(context, action, *additionalActions) {
+        val filter = IntentFilter(action).apply {
+            additionalActions.forEach { addAction(it) }
+        }
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context?, intent: Intent?) {
-                if (intent?.action == action) {
+                if (intent != null && filter.hasAction(intent.action)) {
                     currentOnReceive(intent)
                 }
             }
         }
-        val filter = IntentFilter(action)
         // Android 13+ 动态注册广播必须显式声明导出策略。
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)

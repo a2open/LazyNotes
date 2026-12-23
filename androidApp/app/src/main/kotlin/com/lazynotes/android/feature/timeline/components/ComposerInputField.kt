@@ -15,6 +15,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,7 +64,8 @@ internal fun ComposerInputField(
             .padding(horizontal = 10.dp, vertical = 9.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
-        if (input.text.isEmpty()) {
+        val isEmpty = remember(input) { derivedStateOf { input.text.isEmpty() } }
+        if (isEmpty.value) {
             // 占位文字跟随输入框尺寸，不参与父布局测量。
             Text(
                 text = "记下此刻…",

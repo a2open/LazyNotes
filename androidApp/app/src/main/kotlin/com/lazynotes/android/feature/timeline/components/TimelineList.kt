@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -78,9 +79,10 @@ private fun TimelineScrollEffect(
     scrollRequest: ScrollRequest?,
     onAcknowledgeScroll: (String) -> Unit,
 ) {
+    val request = scrollRequest ?: return
+    val acknowledge = rememberUpdatedState(onAcknowledgeScroll)
     val contextOffsetPx = with(LocalDensity.current) { 72.dp.roundToPx() }
-    LaunchedEffect(scrollRequest, rows) {
-        val request = scrollRequest ?: return@LaunchedEffect
+    LaunchedEffect(request, rows, listState, contextOffsetPx) {
         val index = rows.indexOfFirst { it.id == request.id }
         if (index < 0) return@LaunchedEffect
 
@@ -98,6 +100,6 @@ private fun TimelineScrollEffect(
             }.first { it != null } ?: return@LaunchedEffect
             if (adjustment != 0) listState.scrollBy(adjustment.toFloat())
         }
-        onAcknowledgeScroll(request.id)
+        acknowledge.value(request.id)
     }
 }

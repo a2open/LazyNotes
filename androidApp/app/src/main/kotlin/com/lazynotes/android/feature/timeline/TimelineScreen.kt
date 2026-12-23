@@ -68,7 +68,10 @@ internal fun TimelineScreen(
                 modifier = Modifier.weight(1f),
             )
             TimelineComposer(
-                state = state,
+                isEditing = state.editingId != null,
+                writing = state.writing,
+                confirming = state.confirmation != null,
+                canWrite = state.canWrite,
                 input = input,
                 inputFocus = inputFocus,
                 onSubmit = actions.onSubmit,

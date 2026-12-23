@@ -3,19 +3,21 @@ package com.lazynotes.android.feature.timeline.components
 import android.content.res.Configuration
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.lazynotes.android.ui.theme.ComponentPreviewSurface
@@ -31,29 +33,36 @@ internal fun NoteRowInteraction(
     row: NoteRow,
     showHighlight: Boolean,
     menuExpanded: Boolean,
-    onLongClick: () -> Unit = {},
+    modifier: Modifier = Modifier,
     onDismissMenu: () -> Unit = {},
-    onCopy: () -> Unit = {},
+    onLongClick: () -> Unit = {},
     onEditOrRetry: (() -> Unit)? = null,
     onEditTags: (() -> Unit)? = null,
     onDelete: () -> Unit = {},
-    modifier: Modifier = Modifier,
+    onCopy: () -> Unit = {},
     content: @Composable BoxScope.() -> Unit,
 ) {
     val colors = LocalTimelineColors.current
-    val highlightAlpha by animateFloatAsState(
+    val highlightAlpha = animateFloatAsState(
         targetValue = if (showHighlight) 1f else 0f,
         animationSpec = tween(durationMillis = if (showHighlight) 180 else 420),
         label = "noteHighlight",
     )
 
     Box(modifier = modifier, contentAlignment = Alignment.TopEnd) {
-        val highlightModifier = if (highlightAlpha > 0.01f) {
-            Modifier
-                .border(2.5.dp, colors.highlight.copy(alpha = highlightAlpha), RoundedCornerShape(9.dp))
-                .padding(3.dp)
-        } else {
-            Modifier
+        // 边框向气泡外绘制，动画只刷新绘制阶段，定位后行高和换行位置保持不变。
+        val highlightModifier = Modifier.drawWithCache {
+            val stroke = Stroke(width = 2.5.dp.toPx())
+            val outset = 3.dp.toPx() - stroke.width / 2
+            val origin = Offset(-outset, -outset)
+            val bounds = Size(size.width + outset * 2, size.height + outset * 2)
+            val radius = CornerRadius(9.dp.toPx() - stroke.width / 2)
+            onDrawBehind {
+                val alpha = highlightAlpha.value
+                if (alpha > 0.01f) {
+                    drawRoundRect(colors.highlight.copy(alpha = alpha), origin, bounds, radius, style = stroke)
+                }
+            }
         }
         Box(
             modifier = highlightModifier
@@ -85,9 +94,15 @@ private fun NoteRowInteractionPreview() {
     val row = TimelinePreviewFixtures.populated().rows.first()
     LazyNotesTheme {
         ComponentPreviewSurface {
-            NoteRowInteraction(row, showHighlight = true, menuExpanded = false) {
-                Text(row.body, modifier = Modifier.padding(12.dp), color = LocalTimelineColors.current.ink)
-            }
+            NoteRowInteraction(
+                row = row,
+                showHighlight = true,
+                menuExpanded = false,
+                modifier = Modifier.padding(8.dp),
+                content = {
+                    Text(row.body, modifier = Modifier.padding(12.dp), color = LocalTimelineColors.current.ink)
+                },
+            )
         }
     }
 }
