@@ -3,12 +3,19 @@ import LazyNotesShared
 
 /// 组合检索页事件分组，由路由一次绑定，预览使用空操作。
 struct SearchActions {
+    /// 更新搜索关键词输入。
     var onUpdateKeyword: (String) -> Void = { _ in }
-    var onSetDates: (search.SearchPeriod, search.SearchDay?, search.SearchDay?) -> Void = { _, _, _ in }
+    /// 更新日期预设或自定义起止日期筛选条件。
+    var onUpdateDateFilter: (search.SearchPeriod, search.SearchDay?, search.SearchDay?) -> Void = { _, _, _ in }
+    /// 切换指定 ID 标签的筛选选中态。
     var onToggleTag: (String) -> Void = { _ in }
+    /// 切换“未分类”筛选条件。
     var onToggleUntagged: () -> Void = {}
-    var onReset: () -> Void = {}
+    /// 清空全部关键词、日期与标签筛选条件。
+    var onResetFilters: () -> Void = {}
+    /// 读取或检索失败后重新加载。
     var onRetryRead: () -> Void = {}
+    /// 选中某条检索结果笔记并回传其稳定 ID。
     var onSelectNote: (String) -> Void = { _ in }
 }
 
@@ -34,7 +41,7 @@ struct SearchScreen: View {
                         dates: state.dates,
                         invalidDates: state.invalidDates,
                         resetVersion: resetVersion,
-                        onSetDates: actions.onSetDates
+                        onUpdateDateFilter: actions.onUpdateDateFilter
                     )
                     .simultaneousGesture(TapGesture().onEnded { dismissKeyboard() })
                     SearchTagFilters(
@@ -54,7 +61,7 @@ struct SearchScreen: View {
                     showReadErrorBanner: state.showReadErrorBanner,
                     canSelectResult: state.canSelectResult,
                     onSelectNote: actions.onSelectNote,
-                    onReset: handleReset,
+                    onResetFilters: handleReset,
                     onRetryRead: actions.onRetryRead
                 )
                 // 空态和失败态没有可滚动列表，也允许点击留白结束输入。
@@ -79,7 +86,7 @@ struct SearchScreen: View {
     private func handleReset() {
         dismissKeyboard()
         resetVersion += 1
-        actions.onReset()
+        actions.onResetFilters()
     }
 }
 

@@ -26,7 +26,7 @@ class SearchScreenTest {
         val state = SearchPreviewFixtures.populated()
         compose.setContent {
             LazyNotesTheme {
-                SearchScreen(NoteTimeFormatter(), state, onUpdateKeyword = { updates += it })
+                SearchScreen(NoteTimeFormatter(), state, SearchActions(onUpdateKeyword = { updates += it }))
             }
         }
         val field = compose.onNodeWithContentDescription("搜索输入框")
@@ -70,7 +70,7 @@ class SearchScreenTest {
         val selections = mutableListOf<String>()
         compose.setContent {
             LazyNotesTheme {
-                SearchScreen(NoteTimeFormatter(), state, onSelectNote = { selections += it })
+                SearchScreen(NoteTimeFormatter(), state, SearchActions(onSelectNote = { selections += it }))
             }
         }
         compose.onNodeWithText(target.body).performClick()

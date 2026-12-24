@@ -51,7 +51,7 @@ internal fun SearchDateFilters(
     dates: SearchDates,
     invalidDates: Boolean,
     resetVersion: Int,
-    onSetDates: (SearchPeriod, SearchDay?, SearchDay?) -> Unit,
+    onUpdateDateFilter: (SearchPeriod, SearchDay?, SearchDay?) -> Unit,
 ) {
     val focusManager = LocalFocusManager.current
     var customExpanded by remember { mutableStateOf(dates.period == SearchPeriod.Custom || invalidDates) }
@@ -79,8 +79,8 @@ internal fun SearchDateFilters(
                 SearchFilterChip(period.label(), activePeriod == period) {
                     focusManager.clearFocus()
                     customExpanded = period == SearchPeriod.Custom
-                    if (customExpanded) onSetDates(period, draftStart, draftEnd)
-                    else onSetDates(period, null, null)
+                    if (customExpanded) onUpdateDateFilter(period, draftStart, draftEnd)
+                    else onUpdateDateFilter(period, null, null)
                 }
             }
         }
@@ -112,7 +112,7 @@ internal fun SearchDateFilters(
                     draftEnd = day
                 }
                 pickingStart = null
-                onSetDates(SearchPeriod.Custom, draftStart, draftEnd)
+                onUpdateDateFilter(SearchPeriod.Custom, draftStart, draftEnd)
             },
         )
     }

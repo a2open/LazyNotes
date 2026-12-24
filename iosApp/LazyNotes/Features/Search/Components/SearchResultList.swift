@@ -8,7 +8,7 @@ struct SearchResultList: View {
     let showReadErrorBanner: Bool
     let canSelectResult: Bool
     let onSelectNote: (String) -> Void
-    let onReset: () -> Void
+    let onResetFilters: () -> Void
     let onRetryRead: () -> Void
 
     @Environment(\.timelineColors) private var palette
@@ -26,7 +26,7 @@ struct SearchResultList: View {
                 StateEmptyView(
                     description: "没有找到相关笔记",
                     actionLabel: "清除条件",
-                    onAction: onReset
+                    onAction: onResetFilters
                 )
             } content: {
                 ScrollView {
@@ -103,7 +103,7 @@ private func previewSearchResultList(_ state: search.SearchState) -> some View {
         showReadErrorBanner: state.showReadErrorBanner,
         canSelectResult: state.canSelectResult,
         onSelectNote: { _ in },
-        onReset: {},
+        onResetFilters: {},
         onRetryRead: {}
     )
 }

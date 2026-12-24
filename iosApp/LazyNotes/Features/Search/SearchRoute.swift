@@ -16,10 +16,10 @@ struct SearchRoute: View {
                 state: model.state,
                 actions: SearchActions(
                     onUpdateKeyword: model.updateKeyword,
-                    onSetDates: model.setDates,
+                    onUpdateDateFilter: model.updateDateFilter,
                     onToggleTag: model.toggleTag,
                     onToggleUntagged: model.toggleUntagged,
-                    onReset: model.reset,
+                    onResetFilters: model.resetFilters,
                     onRetryRead: model.retryRead,
                     onSelectNote: { noteId in
                         // 业务页面自行投递结果契约，导航容器仅负责通用退回根页动作。

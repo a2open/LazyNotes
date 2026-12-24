@@ -28,10 +28,10 @@ final class SearchViewModel {
     func updateKeyword(_ keyword: String) { store.updateKeyword(keyword: keyword) }
     func toggleTag(id: String) { store.toggleTag(id: id) }
     func toggleUntagged() { store.toggleUntagged() }
-    func setDates(period: search.SearchPeriod, start: search.SearchDay?, end: search.SearchDay?) {
+    func updateDateFilter(period: search.SearchPeriod, start: search.SearchDay?, end: search.SearchDay?) {
         store.setDates(period: period, start: start, end: end)
     }
-    func reset() { store.reset() }
+    func resetFilters() { store.reset() }
     func retryRead() { store.retryRead() }
     func refreshTime() { store.refreshTime() }
 }

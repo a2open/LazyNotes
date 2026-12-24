@@ -46,19 +46,32 @@ import com.lazynotes.shared.search.SearchPeriod
 import com.lazynotes.shared.search.SearchPreviewFixtures
 import com.lazynotes.shared.search.SearchState
 
+/** 组合检索页事件分组，由路由一次绑定，预览使用无副作用的默认操作。 */
+internal class SearchActions(
+    /** 返回上一级页面。 */
+    val onBack: () -> Unit = {},
+    /** 更新搜索关键词输入。 */
+    val onUpdateKeyword: (String) -> Unit = {},
+    /** 更新日期预设或自定义起止日期筛选条件。 */
+    val onUpdateDateFilter: (SearchPeriod, SearchDay?, SearchDay?) -> Unit = { _, _, _ -> },
+    /** 切换指定 ID 标签的筛选选中态。 */
+    val onToggleTag: (String) -> Unit = {},
+    /** 切换“未分类”筛选条件。 */
+    val onToggleUntagged: () -> Unit = {},
+    /** 清空全部关键词、日期与标签筛选条件。 */
+    val onResetFilters: () -> Unit = {},
+    /** 读取或检索失败后重新加载。 */
+    val onRetryRead: () -> Unit = {},
+    /** 选中某条检索结果笔记并回传其稳定 ID。 */
+    val onSelectNote: (String) -> Unit = {},
+)
+
 /** 组合检索纯展示页面：消费 [SearchState]，将条件变更与结果定位事件转发给路由。 */
 @Composable
 internal fun SearchScreen(
     timeFormatter: NoteTimeFormatter,
     state: SearchState,
-    onBack: () -> Unit = {},
-    onUpdateKeyword: (String) -> Unit = {},
-    onSetDates: (SearchPeriod, SearchDay?, SearchDay?) -> Unit = { _, _, _ -> },
-    onToggleTag: (String) -> Unit = {},
-    onToggleUntagged: () -> Unit = {},
-    onReset: () -> Unit = {},
-    onRetryRead: () -> Unit = {},
-    onSelectNote: (String) -> Unit = {},
+    actions: SearchActions = SearchActions(),
 ) {
     val colors = LocalTimelineColors.current
     val focusManager = LocalFocusManager.current
@@ -67,7 +80,7 @@ internal fun SearchScreen(
     val handleReset: () -> Unit = {
         focusManager.clearFocus()
         resetVersion++
-        onReset()
+        actions.onResetFilters()
     }
 
     Surface(modifier = Modifier.fillMaxSize(), color = colors.background) {
@@ -77,7 +90,7 @@ internal fun SearchScreen(
                 detectTapGestures(onTap = { focusManager.clearFocus() })
             },
         ) {
-            PageTopBar(title = "查看聊天记录", onBack = onBack) {
+            PageTopBar(title = "查看聊天记录", onBack = actions.onBack) {
                 TextButton(onClick = handleReset) {
                     Text(
                         text = "重置",
@@ -92,16 +105,16 @@ internal fun SearchScreen(
                 val filterLimit = maxHeight * 0.6f
                 Column(Modifier.fillMaxSize()) {
                     SearchFilterPanel(Modifier.heightIn(max = filterLimit)) {
-                        SearchKeywordField(state.keyword, onUpdateKeyword)
-                        SearchDateFilters(state.dates, state.invalidDates, resetVersion, onSetDates)
+                        SearchKeywordField(state.keyword, actions.onUpdateKeyword)
+                        SearchDateFilters(state.dates, state.invalidDates, resetVersion, actions.onUpdateDateFilter)
                         SearchTagFilters(
                             availableTags = state.availableTags,
                             selectedIds = state.selectedIds,
                             untagged = state.untagged,
                             tagsFailed = state.tagsFailed,
-                            onToggleTag = onToggleTag,
-                            onToggleUntagged = onToggleUntagged,
-                            onRetryRead = onRetryRead,
+                            onToggleTag = actions.onToggleTag,
+                            onToggleUntagged = actions.onToggleUntagged,
+                            onRetryRead = actions.onRetryRead,
                         )
                     }
                     SearchResultList(
@@ -110,9 +123,9 @@ internal fun SearchScreen(
                         viewState = state.viewState,
                         showReadErrorBanner = state.showReadErrorBanner,
                         canSelectResult = state.canSelectResult,
-                        onSelectNote = onSelectNote,
-                        onReset = handleReset,
-                        onRetryRead = onRetryRead,
+                        onSelectNote = actions.onSelectNote,
+                        onResetFilters = handleReset,
+                        onRetryRead = actions.onRetryRead,
                         modifier = Modifier.weight(1f).dismissKeyboardOnScroll(),
                     )
                 }

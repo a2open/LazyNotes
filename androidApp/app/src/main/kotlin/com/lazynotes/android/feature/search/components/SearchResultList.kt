@@ -45,7 +45,7 @@ internal fun SearchResultList(
     showReadErrorBanner: Boolean,
     canSelectResult: Boolean,
     onSelectNote: (String) -> Unit,
-    onReset: () -> Unit,
+    onResetFilters: () -> Unit,
     onRetryRead: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -63,7 +63,7 @@ internal fun SearchResultList(
                 StateEmptyView(
                     description = "没有找到相关笔记",
                     actionLabel = "清除条件",
-                    onAction = onReset,
+                    onAction = onResetFilters,
                 )
             },
         ) {
@@ -180,7 +180,7 @@ private fun ResultPreview(preview: SearchState) {
                 showReadErrorBanner = preview.showReadErrorBanner,
                 canSelectResult = preview.canSelectResult,
                 onSelectNote = {},
-                onReset = {},
+                onResetFilters = {},
                 onRetryRead = {},
                 modifier = Modifier.fillMaxSize(),
             )

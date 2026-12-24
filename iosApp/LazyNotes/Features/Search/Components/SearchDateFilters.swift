@@ -6,7 +6,7 @@ struct SearchDateFilters: View {
     let dates: search.SearchDates
     let invalidDates: Bool
     let resetVersion: Int
-    let onSetDates: (search.SearchPeriod, search.SearchDay?, search.SearchDay?) -> Void
+    let onUpdateDateFilter: (search.SearchPeriod, search.SearchDay?, search.SearchDay?) -> Void
 
     @Environment(\.timelineColors) private var palette
     @State private var customExpanded: Bool
@@ -18,12 +18,12 @@ struct SearchDateFilters: View {
         dates: search.SearchDates,
         invalidDates: Bool,
         resetVersion: Int,
-        onSetDates: @escaping (search.SearchPeriod, search.SearchDay?, search.SearchDay?) -> Void
+        onUpdateDateFilter: @escaping (search.SearchPeriod, search.SearchDay?, search.SearchDay?) -> Void
     ) {
         self.dates = dates
         self.invalidDates = invalidDates
         self.resetVersion = resetVersion
-        self.onSetDates = onSetDates
+        self.onUpdateDateFilter = onUpdateDateFilter
         _customExpanded = State(initialValue: dates.period == .Custom || invalidDates)
         _draftStart = State(initialValue: dates.start)
         _draftEnd = State(initialValue: dates.end)
@@ -39,7 +39,7 @@ struct SearchDateFilters: View {
                     preset("近 30 天", .LastMonth)
                     SearchFilterChip(label: "自定义", selected: customExpanded || dates.period == .Custom) {
                         customExpanded = true
-                        onSetDates(.Custom, draftStart, draftEnd)
+                        onUpdateDateFilter(.Custom, draftStart, draftEnd)
                     }
                 }
             }
@@ -65,7 +65,7 @@ struct SearchDateFilters: View {
                         draftEnd = selectedDay
                     }
                     activePicker = nil
-                    onSetDates(.Custom, draftStart, draftEnd)
+                    onUpdateDateFilter(.Custom, draftStart, draftEnd)
                 }
             )
             .presentationDetents([.medium, .large])
@@ -75,7 +75,7 @@ struct SearchDateFilters: View {
     private func preset(_ label: String, _ period: search.SearchPeriod) -> some View {
         SearchFilterChip(label: label, selected: !customExpanded && dates.period == period) {
             customExpanded = false
-            onSetDates(period, nil, nil)
+            onUpdateDateFilter(period, nil, nil)
         }
     }
 
@@ -202,12 +202,12 @@ private struct SearchDayPickerSheet: View {
 
 #Preview("日期预设 · 浅色") {
     let state = search.SearchPreviewFixtures.shared.populated()
-    SearchDateFilters(dates: state.dates, invalidDates: state.invalidDates, resetVersion: 0, onSetDates: { _, _, _ in })
+    SearchDateFilters(dates: state.dates, invalidDates: state.invalidDates, resetVersion: 0, onUpdateDateFilter: { _, _, _ in })
         .preferredColorScheme(.light)
 }
 
 #Preview("日期无效 · 深色") {
     let state = search.SearchPreviewFixtures.shared.invalidDates()
-    SearchDateFilters(dates: state.dates, invalidDates: state.invalidDates, resetVersion: 0, onSetDates: { _, _, _ in })
+    SearchDateFilters(dates: state.dates, invalidDates: state.invalidDates, resetVersion: 0, onUpdateDateFilter: { _, _, _ in })
         .preferredColorScheme(.dark)
 }
