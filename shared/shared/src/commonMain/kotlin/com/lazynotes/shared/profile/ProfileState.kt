@@ -108,6 +108,9 @@ data class ProfileStats internal constructor(
  * @property nicknameDraft 非空表示昵称编辑弹层已打开并持有当前草稿。
  * @property savingNickname 是否正在提交昵称修改。
  * @property uploadingAvatar 是否正在上传并替换头像。
+ * @property signOutDialog 非空表示正在展示退出登录二次确认弹窗。
+ * @property deleteAccountDialog 非空表示正在展示注销账号二次确认与邮箱复核弹层。
+ * @property deletionPostponed 已收起不可撤销的清理提示，保留继续处理入口。
  * @property error 最近一次可提示或可恢复的业务错误。
  */
 @ConsistentCopyVisibility
@@ -119,11 +122,16 @@ data class ProfileState internal constructor(
     val nicknameDraft: String? = null,
     val savingNickname: Boolean = false,
     val uploadingAvatar: Boolean = false,
+    val signOutDialog: SignOutDialogState? = null,
+    val deleteAccountDialog: DeleteAccountDialogState? = null,
+    val deletionPostponed: Boolean = false,
     val error: ProfileError? = null,
     internal val accountActive: Boolean = identity.signedIn,
 ) {
     /** 当前是否允许发起头像更换或打开昵称编辑；仅服务端核验通过的活跃会话可编辑资料。 */
-    val canEditProfile: Boolean get() = accountActive && !savingNickname && !uploadingAvatar
+    val canEditProfile: Boolean
+        get() = accountActive && !savingNickname && !uploadingAvatar &&
+            signOutDialog == null && deleteAccountDialog == null
 
     /** 昵称编辑弹层当前是否允许点击保存。 */
     val canSaveNickname: Boolean

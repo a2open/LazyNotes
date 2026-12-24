@@ -19,6 +19,7 @@ fun createProfileStore(
         parent = CoroutineScope(parent.coroutineContext + Dispatchers.Main.immediate),
         statsRepository = { notesRepository(app) },
         session = accountStore?.session,
+        exitCoordinator = accountStore?.exits,
         discardCachedAvatar = { path ->
             val file = File(path)
             if (file.parentFile == File(app.cacheDir, "avatars")) file.delete()

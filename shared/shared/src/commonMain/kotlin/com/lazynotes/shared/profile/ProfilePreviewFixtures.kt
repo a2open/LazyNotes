@@ -67,4 +67,55 @@ object ProfilePreviewFixtures {
         stats = ProfileStats(loading = false, readFailed = true),
         error = ProfileError.StatsReadFailed,
     )
+
+    /** 退出登录二次确认态。 */
+    fun confirmingSignOut(): ProfileState = signedInNamed().copy(
+        signOutDialog = SignOutDialogState(),
+    )
+
+    /** 退出登录本机清理失败重试态。 */
+    fun signOutFailed(): ProfileState = signedInNamed().copy(
+        signOutDialog = SignOutDialogState(failed = true),
+    )
+
+    /** 注销账号第一步：说明不可逆影响。 */
+    fun deleteAccountImpact(): ProfileState = signedInNamed().copy(
+        deleteAccountDialog = DeleteAccountDialogState(
+            email = "xiaoman@example.com",
+            step = DeleteAccountStep.ConfirmImpact,
+        ),
+    )
+
+    /** 注销账号第二步：输入邮箱验证码。 */
+    fun deleteAccountVerifyCode(): ProfileState = signedInNamed().copy(
+        deleteAccountDialog = DeleteAccountDialogState(
+            email = "xiaoman@example.com",
+            step = DeleteAccountStep.VerifyEmail,
+            code = "123456",
+        ),
+    )
+
+    /** 注销账号验证码已过期提示态。 */
+    fun deleteAccountCodeExpired(): ProfileState = signedInNamed().copy(
+        deleteAccountDialog = DeleteAccountDialogState(
+            email = "xiaoman@example.com",
+            step = DeleteAccountStep.VerifyEmail,
+            code = "000000",
+            error = DeleteAccountError.CodeExpired,
+        ),
+    )
+
+    /** 注销账号服务端清理中断重试态。 */
+    fun deleteAccountCleanupInterrupted(): ProfileState = signedInNamed().copy(
+        accountActive = false,
+        syncStatus = ProfileSyncStatus.ReauthenticationRequired,
+        deleteAccountDialog = DeleteAccountDialogState(
+            email = "xiaoman@example.com",
+            step = DeleteAccountStep.RetryCleanup,
+            error = DeleteAccountError.CleanupInterrupted,
+        ),
+    )
+
+    /** 暂时收起本机清理提示后，游客态仍可继续清理。 */
+    fun deletionPostponed(): ProfileState = guest().copy(deletionPostponed = true)
 }

@@ -32,6 +32,8 @@ class ProfileStore internal constructor(
     private val statsRepository: suspend () -> ProfileStatsRepository,
     private val session: AccountSession?,
     private val service: ProfileService = SimulatedProfileService,
+    private val exitCoordinator: AccountExitCoordinator? = null,
+    private val onClearLocalAccountData: suspend (userId: String) -> Unit = {},
     private val discardCachedAvatar: (String) -> Unit = {},
     private val onRequestSync: () -> Unit = {},
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -57,10 +59,25 @@ class ProfileStore internal constructor(
     init {
         observeAccount()
         observeStats()
+        exitCoordinator?.dialogs?.onEach(::applyDialogs)?.launchIn(scope)
     }
 
-    /** 释放统计订阅与在途资料修改任务；关闭后不可复用。 */
-    fun close() = lifetime.cancel()
+    /** 关闭未提交的表单，已确认的退出和注销由应用继续执行。 */
+    fun close() {
+        exitCoordinator?.leavePage()
+        lifetime.cancel()
+    }
+
+    // 两端共用协调器的判断。即使账号已切回游客，也要能从主页继续未完成的本机清理。
+    private fun applyDialogs(dialogs: ExitDialogs) {
+        publish(
+            snapshot.copy(
+                signOutDialog = dialogs.signOut,
+                deleteAccountDialog = dialogs.deletion.takeUnless { dialogs.postponed },
+                deletionPostponed = dialogs.postponed,
+            ),
+        )
+    }
 
     private fun publish(next: ProfileState) {
         if (!lifetime.isActive) return
@@ -252,6 +269,44 @@ class ProfileStore internal constructor(
     fun dismissError() {
         if (snapshot.error == null) return
         publish(snapshot.copy(error = null))
+    }
+
+    // 用户输入需要立即回显，异步结果由 dialogs 订阅更新。
+    private inline fun exitAction(action: AccountExitCoordinator.() -> Unit) {
+        val coordinator = exitCoordinator ?: return
+        if (!lifetime.isActive) return
+        coordinator.action()
+        applyDialogs(coordinator.dialogs.value)
+    }
+
+    /** 打开退出登录确认弹窗，保留账号及未同步数据。 */
+    fun requestSignOut() {
+        if (!snapshot.savingNickname && !snapshot.uploadingAvatar) exitAction { requestSignOut() }
+    }
+
+    /** 关闭退出提示。 */
+    fun dismissSignOutDialog() = exitAction { dismissSignOutDialog() }
+
+    /** 确认退出或重试清理凭据。 */
+    fun confirmSignOut() = exitAction { confirmSignOut() }
+
+    /** 打开注销说明或重新展示暂时收起的清理任务。 */
+    fun requestDeleteAccount() {
+        if (!snapshot.savingNickname && !snapshot.uploadingAvatar) exitAction { requestDeleteAccount() }
+    }
+
+    /** 冻结前取消注销，冻结后仅收起提示。 */
+    fun dismissDeleteAccountDialog() = exitAction { dismissDeleteAccountDialog() }
+
+    /** 向账号邮箱发送或重发验证码。 */
+    fun sendDeleteCode() = exitAction { sendDeleteCode() }
+
+    /** 更新注销验证码。 */
+    fun updateDeleteCode(input: String) = exitAction { updateDeleteCode(input) }
+
+    /** 确认注销或续跑尚未完成的清理。 */
+    fun confirmDeleteAccount() = exitAction {
+        confirmDeleteAccount(onClearLocalAccountData, discardCachedAvatar, ioDispatcher)
     }
 
     private fun discardAvatarAsync(path: String) {

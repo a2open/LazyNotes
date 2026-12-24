@@ -21,6 +21,7 @@ object IosProfile {
         parent = CoroutineScope(Dispatchers.Main.immediate),
         statsRepository = ::notesRepository,
         session = accountStore?.session,
+        exitCoordinator = accountStore?.exits,
         discardCachedAvatar = { path ->
             val files = NSFileManager.defaultManager
             val cache = files.URLForDirectory(NSCachesDirectory, NSUserDomainMask, null, false, null)

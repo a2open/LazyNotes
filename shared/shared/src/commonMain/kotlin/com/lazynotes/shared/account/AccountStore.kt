@@ -2,6 +2,9 @@ package com.lazynotes.shared.account
 
 import com.lazynotes.shared.cloudbase.CloudBaseClient
 import com.lazynotes.shared.cloudbase.isValidEnvironmentId
+import com.lazynotes.shared.profile.AccountExitCoordinator
+import com.lazynotes.shared.profile.AccountExitService
+import com.lazynotes.shared.profile.SimulatedAccountExitService
 import com.lazynotes.shared.trySuspend
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,6 +35,7 @@ class AccountStore internal constructor(
     private val authApi: AuthApi?,
     private val vault: SessionVault,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    exitService: AccountExitService = SimulatedAccountExitService,
     private val onClose: () -> Unit = {},
 ) {
     private enum class OperationKind { Refresh, Login, SignOut }
@@ -46,7 +50,7 @@ class AccountStore internal constructor(
     private val vaultLock = Mutex()
 
     /** 正在执行的认证或清理任务及递增编号，防止被取消的旧任务回写状态。 */
-    private var operationJob: Job? = null
+    private var operationJob: Deferred<AccountOperation>? = null
     private var operationKind: OperationKind? = null
     private var operationSequence = 0L
 
@@ -132,13 +136,23 @@ class AccountStore internal constructor(
         }
     }
 
-    /** 立即移除内存身份，异步清理本机凭据，保留账号和笔记。遇到 StorageError 可再次调用 signOut 重试。 */
+    /** 退出会让个人主页切回游客状态。由应用持有协调器，页面销毁后仍能完成凭据清理并保留重试结果。 */
+    internal val exits = AccountExitCoordinator(scope, session.state, exitService, ::beginSignOut, ::expireSession)
+
+    /** 立即移除内存身份，异步清理恢复凭据。清理失败时可再次调用。 */
     fun signOut() {
-        if (!lifetime.isActive || authApi == null) return
+        beginSignOut()
+    }
+
+    // 普通退出和注销收尾共用同一个应用级任务，沿用登录、刷新互斥和结果发布逻辑。
+    private fun beginSignOut(): Deferred<AccountOperation> {
+        if (authApi == null || !lifetime.isActive) return CompletableDeferred(AccountOperation.Unconfigured)
+        // 已有退出任务时共享同一结果，避免取消正在等待凭据写入的清理。
+        if (operationKind == OperationKind.SignOut) operationJob?.takeIf { it.isActive }?.let { return it }
         operationJob?.cancel()
         state.value?.scope?.let { session.signOut(it) }
         cancelRenewal()
-        launchOperation(OperationKind.SignOut) { withVault { clear() } }
+        return launchOperation(OperationKind.SignOut) { withVault { clear() } }
     }
 
     private suspend fun revokeSession(sessionScope: SessionScope) {
@@ -172,11 +186,12 @@ class AccountStore internal constructor(
         activeTokens = null
     }
 
-    private fun launchOperation(kind: OperationKind, block: suspend (AuthApi) -> Unit) {
+    private fun launchOperation(kind: OperationKind, block: suspend (AuthApi) -> Unit): Deferred<AccountOperation> {
         val sequence = ++operationSequence
         operationKind = kind
         _operation.value = AccountOperation.Working
-        operationJob = scope.launch {
+        // 主线程上协程可能立即执行并触发新的账号操作。先登记再启动，避免旧任务返回时覆盖新任务。
+        val task = scope.async(start = CoroutineStart.LAZY) {
             val result = trySuspend { block(checkNotNull(authApi)) }.fold(
                 onSuccess = { AccountOperation.Idle },
                 onFailure = { error ->
@@ -189,14 +204,18 @@ class AccountStore internal constructor(
             )
             // 被登录或退出取代的旧任务不能覆盖最新操作状态。
             ensureActive()
-            if (operationSequence != sequence) return@launch
+            if (operationSequence != sequence) return@async result
             // 离线优先：刷新遇到断网或存储锁定时不踢用户下线、不删凭据，仅停续期并切回 Pending 暂停同步。
             if (kind == OperationKind.Refresh && result != AccountOperation.Idle && result != AccountOperation.Rejected) {
                 cancelRenewal()
                 state.value?.scope?.let { session.onAccessChecked(it, AccountAccess.Pending) }
             }
             _operation.value = result
+            result
         }
+        operationJob = task
+        task.start()
+        return task
     }
 
     private suspend fun <T> withVault(action: SessionVault.() -> T): T = vaultLock.withLock {
