@@ -59,7 +59,7 @@ flowchart TD
 | 全库标签计数、改名、确认删除 | [TagRepository](src/commonMain/kotlin/com/lazynotes/shared/notes/TagRepository.kt) | [冲突与回滚](src/commonTest/kotlin/com/lazynotes/shared/notes/TagContract.kt) |
 | 空间隔离、待同步队列、合并批次与游标 | [RoomSyncRepository](src/commonMain/kotlin/com/lazynotes/shared/notes/RoomSyncRepository.kt) | [空间隔离](src/commonTest/kotlin/com/lazynotes/shared/notes/SpaceIsolationContract.kt)、[同步持久化](src/commonTest/kotlin/com/lazynotes/shared/notes/SyncQueueContract.kt) |
 
-业务读取与写入接口由按空间绑定的 [RoomNoteRepository](src/commonMain/kotlin/com/lazynotes/shared/notes/RoomNoteRepository.kt) 实现，[ProcessNotes](src/commonMain/kotlin/com/lazynotes/shared/notes/NotesDatabase.kt) 负责初始化单库并按空间复用仓储。页面只依赖所需接口，不各自打开数据库。
+[ProcessNotes](src/commonMain/kotlin/com/lazynotes/shared/notes/NotesDatabase.kt) 统一初始化进程数据库。页面按空间复用 [RoomNoteRepository](src/commonMain/kotlin/com/lazynotes/shared/notes/RoomNoteRepository.kt)，上传任务按账号直接创建 [RoomSyncRepository](src/commonMain/kotlin/com/lazynotes/shared/notes/RoomSyncRepository.kt)。两个仓储共用同一数据库，任一方都可先启动。
 
 ### 新建时传名称，读取后用 ID
 
@@ -97,16 +97,15 @@ sequenceDiagram
     BizDB-->>UI: 3. 表变化触发 observeNotes 拼装 List<Note>，气泡立刻上屏
 
     Note over QueueDB,Cloud: 异步上传与销账（游客模式 syncEnabled=false，跳过 2b 及以下步骤）
-    Cloud->>SyncRepo: 4. listPendingOperations()
-    SyncRepo->>QueueDB: 按自增 queue_seq 顺序读取 PENDING 操作
-    QueueDB-->>Cloud: 返回 op-1、op-2 及冻结的 payloadJson
-    Cloud->>SyncRepo: 5. markInFlight("op-2") 标记发送中并累加 attempts
+    Cloud->>SyncRepo: 4. observeHead() 唤醒同一会话的消费者
+    SyncRepo->>QueueDB: 5. claimHead() 按 queue_seq 取队首并标记发送中
+    QueueDB-->>Cloud: 逐条发送，op-1 确认后再处理 op-2
     Cloud->>Cloud: 6. 调用云函数 syncPush 上传
-    Cloud->>SyncRepo: 7. 收到回执后调用 acknowledgeOperation("op-2")
+    Cloud->>SyncRepo: 7. 收到匹配回执后调用 acceptReceipt("op-2", serverSeq)
     SyncRepo->>QueueDB: 8. 按 op_id 精确删除 op-2（期间产生的新修改 op-3 保留待发）
 ```
 
-**两个关键分支：**
+[AccountUploads](src/commonMain/kotlin/com/lazynotes/shared/account/AccountUploads.kt) 在有效会话内启动单个 [SyncPushWorker](src/commonMain/kotlin/com/lazynotes/shared/notes/SyncPushWorker.kt)。队首变化自动唤醒，`AccountStore.requestSync()` 合并手动请求。单次发送上限 30 秒，失败后按 1 至 60 秒指数退避。队首未确认时同账号后续操作等待，持续无效的请求会阻塞该账号队列。进程退出后依靠下次登录恢复。
 
 - **在途连续编辑与中断恢复**：若 `op-2`（`rev=1`）还在 `IN_FLIGHT` 时用户把正文改成 `"开会改期"`，`edit()` 会把 `local_rev` 升为 `2` 并新插入一条 `op-3`；`op-2` 的回执到达只删除 `op-2`，不会误清 `op-3`。若进程中断重启，启动时调用 `recoverInterruptedOperations()` 将残留的 `IN_FLIGHT` 复位回 `PENDING`，沿用原 `op_id` 供云端幂等去重。
 - **永久删除防复活**：调用 `delete("n1")` 时，同事务内删除 `notes` 行、在 `sync_tombstones` 写入删除墓碑、调用 `purgeUpserts` 擦除队列里尚未发完的旧正文快照，并入队一条 `payloadJson = null` 的 `DELETE` 操作。已立墓碑的 `id` 后续禁止通过本地 `insert` 复活。

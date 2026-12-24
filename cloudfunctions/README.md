@@ -12,6 +12,16 @@
 
 该接口只检查会话。后续业务函数须在各自的部署包内复用 `withActiveAccount`，将业务操作放进回调，只使用回调传入的 UID。禁止把客户端提交的 UID 或检查结果作为授权依据。注销与并发写入的事务约束见[架构说明](../docs/architecture/v0.3.md)。
 
+## 账号上传
+
+`syncPush` 使用 [checkAccountAccess](checkAccountAccess/index.js) 同一部署目录的独立事件入口 `index.push`。会话检查仍使用 `index.main`。上线前需创建并限制 `notes`、`tags`、`sync_operations`、`sync_counters`、`account_freezes` 仅管理端读写，验证普通用户不能直接访问。注销流程也依赖 `sync_counters`，必须先建集合。
+
+- 请求仅包含 `opId`、`entityType`（NOTE 或 TAG）、`entityId`、`action`（UPSERT 或 DELETE）及 `payload`。删除载荷为空。UID 取自运行时，文档键由 UID 和对象或操作 ID 共同生成。
+- [上传事务](checkAccountAccess/syncPush.js) 再查冻结记录，按账号和操作 ID 去重。账号计数器、对象和无正文回执一起提交。冻结事务覆盖同一计数器，保留冻结标志，阻止并发写入。已删除对象收到新编辑时沿用删除序号。
+- 成功响应包含 `access=ACTIVE`、`uid`、`opId`、`serverSeq`、`deleted`。只有匹配的回执才允许出队。`INVALID` 表示无效请求，`UNAVAILABLE` 表示暂时不可用，`REAUTHENTICATE` 要求重新登录。
+- 上海开发环境已通过[真实上传联调](../docs/specs/v0.3/04-sync/tasks.md)。PG Document 并发读后覆盖可能产生重复序号。上传与冻结必须先写 `sync_counters` 的 `gate-<uid>` 文档，再读取账号状态及计数器。该文档不参与序号计算。
+- 新建和更新 `syncPush` 时都要显式传入 `handler=index.push`，部署后核对入口和实际回执。省略时工具可能重置为 `index.main`，只检查身份。真实上传回归需显式设置 `LAZYNOTES_TEST_PUSH=1` 和 `LAZYNOTES_TEST_ENV`、`LAZYNOTES_TEST_EMAIL`、`LAZYNOTES_TEST_PASSWORD`。仅使用可清理的临时账号，测试后按 UID 清理操作、计数器、对象与冻结记录。
+
 ## 注销冻结
 
 部署前在 PG Document 创建 `account_freezes`，通过集合基础权限或 `ModifyDatabaseACL` 设置 `ADMINONLY`。以普通用户令牌确认直接读写被拒绝。每次检查先读取以 UID 为主键的冻结文档，只有明确返回文档不存在才继续查询身份。
@@ -34,7 +44,7 @@
 在仓库根目录运行以下命令。部署前先确认 CLI 所选环境，部署后用临时外部账号检查正常、冻结、恢复、删除四种状态，并清理测试账号。
 
 ```powershell
-node --test cloudfunctions/test/access.test.js cloudfunctions/test/deleteAccount.test.js
+node --test cloudfunctions/test/access.test.js cloudfunctions/test/deleteAccount.test.js cloudfunctions/test/syncPush.test.js
 $envId = (Get-Content .cloudbase/project.json | ConvertFrom-Json).envId
 tcb.cmd fn deploy checkAccountAccess --dir ./cloudfunctions/checkAccountAccess --runtime Nodejs20.19 --install-dependency true -e $envId
 ```
