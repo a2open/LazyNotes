@@ -99,4 +99,93 @@ class ProfileScreenTest {
         compose.onNodeWithText("保存").assertIsEnabled().performClick()
         compose.runOnIdle { assertEquals(1, saves) }
     }
+
+    // 02.5：退出登录弹窗区分取消与确认，并展示保留云端与未同步数据说明。
+    @Test
+    fun signOutDialogRoutesCancelAndConfirmSeparately() {
+        val events = mutableListOf<String>()
+        compose.setContent {
+            LazyNotesTheme {
+                ProfileScreen(
+                    state = ProfilePreviewFixtures.confirmingSignOut(),
+                    actions = ProfileActions(
+                        onDismissSignOutDialog = { events += "cancel" },
+                        onConfirmSignOut = { events += "confirm" },
+                    ),
+                )
+            }
+        }
+        compose.onNodeWithText("不会删除云端账号与数据", substring = true).assertExists()
+        compose.onNodeWithText("取消").performClick()
+        compose.onNodeWithText("退出").performClick()
+        compose.runOnIdle { assertEquals(listOf("cancel", "confirm"), events) }
+    }
+
+    // 02.5：注销弹窗说明影响后发码、展示验证码过期提示与清理中断重试按钮。
+    @Test
+    fun deleteAccountDialogsCoverImpactExpiredAndInterruptedRetry() {
+        val events = mutableListOf<String>()
+        compose.setContent {
+            LazyNotesTheme {
+                ProfileScreen(
+                    state = ProfilePreviewFixtures.deleteAccountImpact(),
+                    actions = ProfileActions(onSendDeleteCode = { events += "send" }),
+                )
+            }
+        }
+        compose.onNodeWithText("永久删除", substring = true).assertExists()
+        compose.onNodeWithText("发送验证码").assertIsEnabled().performClick()
+        compose.runOnIdle { assertEquals(listOf("send"), events) }
+    }
+
+    // 02.5：注销验证码过期时保留重发入口与错误说明。
+    @Test
+    fun deleteAccountExpiredShowsResendAndError() {
+        var resends = 0
+        compose.setContent {
+            LazyNotesTheme {
+                ProfileScreen(
+                    state = ProfilePreviewFixtures.deleteAccountCodeExpired(),
+                    actions = ProfileActions(onSendDeleteCode = { resends++ }),
+                )
+            }
+        }
+        compose.onNodeWithText("验证码已过期", substring = true).assertExists()
+        compose.onNodeWithText("重发").performClick()
+        compose.runOnIdle { assertEquals(1, resends) }
+    }
+
+    // 02.5：注销清理中断后展示断点重试按钮并回调确认续跑。
+    @Test
+    fun deleteAccountCleanupInterruptedRoutesRetry() {
+        var retries = 0
+        compose.setContent {
+            LazyNotesTheme {
+                ProfileScreen(
+                    state = ProfilePreviewFixtures.deleteAccountCleanupInterrupted(),
+                    actions = ProfileActions(onConfirmDeleteAccount = { retries++ }),
+                )
+            }
+        }
+        compose.onNodeWithText("云端清理中断", substring = true).assertExists()
+        compose.onNodeWithText("取消").assertDoesNotExist()
+        compose.onNodeWithText("稍后处理").assertIsEnabled()
+        compose.onNodeWithText("重试清理").assertIsEnabled().performClick()
+        compose.runOnIdle { assertEquals(1, retries) }
+    }
+
+    @Test
+    fun postponedCleanupRemainsAvailableAfterSignOut() {
+        var resumed = 0
+        compose.setContent {
+            LazyNotesTheme {
+                ProfileScreen(
+                    state = ProfilePreviewFixtures.deletionPostponed(),
+                    actions = ProfileActions(onRequestDeleteAccount = { resumed++ }),
+                )
+            }
+        }
+        compose.onNodeWithText("继续清理注销账号").performClick()
+        compose.runOnIdle { assertEquals(1, resumed) }
+    }
 }

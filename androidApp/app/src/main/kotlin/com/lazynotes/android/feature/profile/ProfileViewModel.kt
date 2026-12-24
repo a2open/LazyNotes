@@ -34,6 +34,14 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
     fun saveNickname() = store.saveNickname()
     fun retryStats() = store.retryStats()
     fun dismissError() = store.dismissError()
+    fun requestSignOut() = store.requestSignOut()
+    fun dismissSignOutDialog() = store.dismissSignOutDialog()
+    fun confirmSignOut() = store.confirmSignOut()
+    fun requestDeleteAccount() = store.requestDeleteAccount()
+    fun dismissDeleteAccountDialog() = store.dismissDeleteAccountDialog()
+    fun sendDeleteCode() = store.sendDeleteCode()
+    fun updateDeleteCode(input: String) = store.updateDeleteCode(input)
+    fun confirmDeleteAccount() = store.confirmDeleteAccount()
 
     /** 在后台生成头像缩略图后再交由共享层替换，失败时保留旧头像。 */
     fun replaceAvatarFromUri(uri: Uri) {

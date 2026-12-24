@@ -26,6 +26,18 @@ internal class ProfileActions(
     val onOpenChangePassword: (() -> Unit)? = null,
     /** 已登录态入口：退出登录。 */
     val onRequestSignOut: (() -> Unit)? = null,
+    /** 关闭退出登录弹窗。 */
+    val onDismissSignOutDialog: () -> Unit = {},
+    /** 确认退出登录或重试本机凭据清理。 */
+    val onConfirmSignOut: () -> Unit = {},
     /** 已登录态入口：注销账号。 */
     val onRequestDeleteAccount: (() -> Unit)? = null,
+    /** 关闭注销账号弹层。 */
+    val onDismissDeleteAccountDialog: () -> Unit = {},
+    /** 发送或重发注销确认邮箱验证码。 */
+    val onSendDeleteCode: () -> Unit = {},
+    /** 更新注销确认邮箱验证码输入。 */
+    val onUpdateDeleteCode: (String) -> Unit = {},
+    /** 确认永久注销或在清理中断后重试续跑。 */
+    val onConfirmDeleteAccount: () -> Unit = {},
 )

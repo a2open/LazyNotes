@@ -42,6 +42,14 @@ internal fun ProfileRoute(
             onRetryStats = viewModel::retryStats,
             onDismissError = viewModel::dismissError,
             onOpenAbout = { showAboutDialog = true },
+            onRequestSignOut = viewModel::requestSignOut,
+            onDismissSignOutDialog = viewModel::dismissSignOutDialog,
+            onConfirmSignOut = viewModel::confirmSignOut,
+            onRequestDeleteAccount = viewModel::requestDeleteAccount,
+            onDismissDeleteAccountDialog = viewModel::dismissDeleteAccountDialog,
+            onSendDeleteCode = viewModel::sendDeleteCode,
+            onUpdateDeleteCode = viewModel::updateDeleteCode,
+            onConfirmDeleteAccount = viewModel::confirmDeleteAccount,
         )
     }
 

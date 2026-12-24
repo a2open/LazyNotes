@@ -20,9 +20,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lazynotes.android.feature.profile.components.AboutDialogCard
+import com.lazynotes.android.feature.profile.components.DeleteAccountDialogCard
 import com.lazynotes.android.feature.profile.components.NicknameEditorDialogCard
 import com.lazynotes.android.feature.profile.components.ProfileDialogHost
 import com.lazynotes.android.feature.profile.components.ProfileHeaderCard
+import com.lazynotes.android.feature.profile.components.SignOutDialogCard
 import com.lazynotes.android.ui.component.ActionRow
 import com.lazynotes.android.ui.component.PageTopBar
 import com.lazynotes.android.ui.theme.LazyNotesTheme
@@ -61,7 +63,12 @@ internal fun ProfileScreen(
                     onRetryStats = actions.onRetryStats,
                 )
                 ProfileInlineError(state.error)
-                if (state.identity.signedIn) {
+                if (state.deletionPostponed) {
+                    actions.onRequestDeleteAccount?.let { resume ->
+                        Spacer(Modifier.height(12.dp))
+                        ActionRow(title = "继续清理注销账号", onClick = resume)
+                    }
+                } else if (state.identity.signedIn) {
                     SignedInSections(state = state, actions = actions)
                 }
                 Spacer(Modifier.height(12.dp))
@@ -88,6 +95,28 @@ internal fun ProfileScreen(
     if (showAboutDialog) {
         ProfileDialogHost(canDismiss = true, onDismiss = onDismissAboutDialog) {
             AboutDialogCard(onDismiss = onDismissAboutDialog)
+        }
+    }
+
+    state.signOutDialog?.let { dialog ->
+        ProfileDialogHost(canDismiss = dialog.canDismiss, onDismiss = actions.onDismissSignOutDialog) {
+            SignOutDialogCard(
+                dialog = dialog,
+                onDismiss = actions.onDismissSignOutDialog,
+                onConfirm = actions.onConfirmSignOut,
+            )
+        }
+    }
+
+    state.deleteAccountDialog?.let { dialog ->
+        ProfileDialogHost(canDismiss = dialog.canDismiss, onDismiss = actions.onDismissDeleteAccountDialog) {
+            DeleteAccountDialogCard(
+                dialog = dialog,
+                onSendCode = actions.onSendDeleteCode,
+                onUpdateCode = actions.onUpdateDeleteCode,
+                onDismiss = actions.onDismissDeleteAccountDialog,
+                onConfirm = actions.onConfirmDeleteAccount,
+            )
         }
     }
 }
@@ -190,7 +219,7 @@ private fun syncStatusLabel(status: ProfileSyncStatus, failedCount: Int): String
 private fun ProfilePreviewHost(
     state: ProfileState,
     darkTheme: Boolean,
-    showAccountActions: Boolean = state.identity.signedIn,
+    showAccountActions: Boolean = state.identity.signedIn || state.deletionPostponed,
 ) {
     LazyNotesTheme(darkTheme = darkTheme) {
         ProfileScreen(
@@ -243,3 +272,8 @@ private fun ProfileFailureLightPreview() =
 @Composable
 private fun ProfileFailureDarkPreview() =
     ProfilePreviewHost(ProfilePreviewFixtures.syncFailedWithAvatarError(), darkTheme = true)
+
+@Preview(name = "个人主页 · 稍后清理", showBackground = true, widthDp = 390, heightDp = 370)
+@Composable
+private fun ProfileCleanupPostponedPreview() =
+    ProfilePreviewHost(ProfilePreviewFixtures.deletionPostponed(), darkTheme = false)

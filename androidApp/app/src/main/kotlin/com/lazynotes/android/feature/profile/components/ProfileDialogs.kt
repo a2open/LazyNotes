@@ -66,7 +66,6 @@ internal fun NicknameEditorDialogCard(
         confirmText = if (saving) "保存中…" else "保存",
         canDismiss = !saving,
         canConfirm = canSave,
-        showCancel = true,
         onDismiss = onDismiss,
         onConfirm = onSave,
     ) {
@@ -112,7 +111,7 @@ internal fun AboutDialogCard(
         confirmText = "知道了",
         canDismiss = true,
         canConfirm = true,
-        showCancel = false,
+        dismissText = null,
         onDismiss = onDismiss,
         onConfirm = onDismiss,
     ) {
@@ -133,14 +132,15 @@ internal fun AboutDialogCard(
 }
 
 @Composable
-private fun ProfileDialogCard(
+internal fun ProfileDialogCard(
     title: String,
     confirmText: String,
     canDismiss: Boolean,
     canConfirm: Boolean,
-    showCancel: Boolean,
+    dismissText: String? = "取消",
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
+    confirmColor: Color = LocalTimelineColors.current.primary,
     content: @Composable () -> Unit,
 ) {
     val colors = LocalTimelineColors.current
@@ -167,15 +167,15 @@ private fun ProfileDialogCard(
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (showCancel) {
+                if (dismissText != null) {
                     TextButton(onClick = onDismiss, enabled = canDismiss) {
-                        Text("取消", color = colors.muted)
+                        Text(dismissText, color = colors.muted)
                     }
                 }
                 TextButton(onClick = onConfirm, enabled = canConfirm) {
                     Text(
                         text = confirmText,
-                        color = if (canConfirm) colors.primary else colors.muted,
+                        color = if (canConfirm) confirmColor else colors.muted,
                         fontWeight = FontWeight.Medium,
                     )
                 }
@@ -185,7 +185,7 @@ private fun ProfileDialogCard(
 }
 
 @Composable
-private fun ProfileDialogPreviewHost(content: @Composable () -> Unit) {
+internal fun ProfileDialogPreviewHost(content: @Composable () -> Unit) {
     LazyNotesTheme {
         Box(
             modifier = Modifier
