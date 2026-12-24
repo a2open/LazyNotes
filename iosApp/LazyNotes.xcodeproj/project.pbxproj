@@ -25,6 +25,13 @@
 		CC0000000000000000000010 /* NoteTimeFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000010 /* NoteTimeFormatter.swift */; };
 		CC0000000000000000000023 /* StateLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000023 /* StateLayout.swift */; };
 		CC0000000000000000000024 /* ActionRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000024 /* ActionRow.swift */; };
+		CC0000000000000000000031 /* UserAvatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000031 /* UserAvatar.swift */; };
+		CC0000000000000000000032 /* ProfileActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000032 /* ProfileActions.swift */; };
+		CC0000000000000000000033 /* ProfileViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000033 /* ProfileViewModel.swift */; };
+		CC0000000000000000000034 /* ProfileScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000034 /* ProfileScreen.swift */; };
+		CC0000000000000000000035 /* ProfileRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000035 /* ProfileRoute.swift */; };
+		CC0000000000000000000036 /* ProfileHeaderCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000036 /* ProfileHeaderCard.swift */; };
+		CC0000000000000000000037 /* NicknameEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000037 /* NicknameEditorSheet.swift */; };
 		CC0000000000000000000099 /* StoreObservation.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000099 /* StoreObservation.swift */; };
 		CC00000000000000000000DD /* ViewModelHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000DD /* ViewModelHost.swift */; };
 		CC0000000000000000000011 /* AppDestination.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000011 /* AppDestination.swift */; };
@@ -73,6 +80,13 @@
 		CB0000000000000000000010 /* NoteTimeFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTimeFormatter.swift; sourceTree = "<group>"; };
 		CB0000000000000000000023 /* StateLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StateLayout.swift; sourceTree = "<group>"; };
 		CB0000000000000000000024 /* ActionRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionRow.swift; sourceTree = "<group>"; };
+		CB0000000000000000000031 /* UserAvatar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserAvatar.swift; sourceTree = "<group>"; };
+		CB0000000000000000000032 /* ProfileActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileActions.swift; sourceTree = "<group>"; };
+		CB0000000000000000000033 /* ProfileViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileViewModel.swift; sourceTree = "<group>"; };
+		CB0000000000000000000034 /* ProfileScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileScreen.swift; sourceTree = "<group>"; };
+		CB0000000000000000000035 /* ProfileRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileRoute.swift; sourceTree = "<group>"; };
+		CB0000000000000000000036 /* ProfileHeaderCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileHeaderCard.swift; sourceTree = "<group>"; };
+		CB0000000000000000000037 /* NicknameEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NicknameEditorSheet.swift; sourceTree = "<group>"; };
 		CB0000000000000000000099 /* StoreObservation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreObservation.swift; sourceTree = "<group>"; };
 		CB00000000000000000000DD /* ViewModelHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewModelHost.swift; sourceTree = "<group>"; };
 		CB0000000000000000000011 /* AppDestination.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDestination.swift; sourceTree = "<group>"; };
@@ -150,12 +164,34 @@
 			isa = PBXGroup;
 			children = (
 				D10000000000000000000002 /* Timeline */,
+				D10000000000000000000020 /* Profile */,
 				D10000000000000000000007 /* ChatInfo */,
 				D10000000000000000000008 /* Tags */,
 				D10000000000000000000009 /* Search */,
 			);
 			name = Features;
 			path = LazyNotes/Features;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000020 /* Profile */ = {
+			isa = PBXGroup;
+			children = (
+				CB0000000000000000000035 /* ProfileRoute.swift */,
+				CB0000000000000000000034 /* ProfileScreen.swift */,
+				CB0000000000000000000033 /* ProfileViewModel.swift */,
+				CB0000000000000000000032 /* ProfileActions.swift */,
+				D10000000000000000000021 /* Components */,
+			);
+			path = Profile;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000021 /* Components */ = {
+			isa = PBXGroup;
+			children = (
+				CB0000000000000000000036 /* ProfileHeaderCard.swift */,
+				CB0000000000000000000037 /* NicknameEditorSheet.swift */,
+			);
+			path = Components;
 			sourceTree = "<group>";
 		};
 		D10000000000000000000007 /* ChatInfo */ = {
@@ -250,6 +286,7 @@
 			isa = PBXGroup;
 			children = (
 				CB0000000000000000000024 /* ActionRow.swift */,
+				CB0000000000000000000031 /* UserAvatar.swift */,
 			);
 			path = Components;
 			sourceTree = "<group>";
@@ -411,6 +448,13 @@
 				CC0000000000000000000010 /* NoteTimeFormatter.swift in Sources */,
 				CC0000000000000000000023 /* StateLayout.swift in Sources */,
 				CC0000000000000000000024 /* ActionRow.swift in Sources */,
+				CC0000000000000000000031 /* UserAvatar.swift in Sources */,
+				CC0000000000000000000032 /* ProfileActions.swift in Sources */,
+				CC0000000000000000000033 /* ProfileViewModel.swift in Sources */,
+				CC0000000000000000000034 /* ProfileScreen.swift in Sources */,
+				CC0000000000000000000035 /* ProfileRoute.swift in Sources */,
+				CC0000000000000000000036 /* ProfileHeaderCard.swift in Sources */,
+				CC0000000000000000000037 /* NicknameEditorSheet.swift in Sources */,
 				CC0000000000000000000099 /* StoreObservation.swift in Sources */,
 				CC00000000000000000000DD /* ViewModelHost.swift in Sources */,
 				CC0000000000000000000011 /* AppDestination.swift in Sources */,

@@ -28,10 +28,16 @@ struct LazyNotesApp: App {
                 Color.clear
             } else {
                 AppNavigation()
+                    .environment(\.accountStore, accountStore)
             }
             #else
             AppNavigation()
             #endif
         }
     }
+}
+
+extension EnvironmentValues {
+    /// 进程级账号会话协调器；Release 或预览环境为 `nil`（保持游客模式）。
+    @Entry var accountStore: account.AccountStore?
 }

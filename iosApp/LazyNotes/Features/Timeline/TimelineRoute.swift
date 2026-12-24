@@ -3,18 +3,22 @@ import LazyNotesShared
 
 /// 首页持有时间线模型，离开页面时暂停观察并保留草稿。
 struct TimelineRoute: View {
+    let onOpenProfile: () -> Void
     let onOpenSearch: (String?) -> Void
     let onOpenChatInfo: () -> Void
 
-    @Environment(\.navigationResultBus) private var resultBus	
+    @Environment(\.accountStore) private var accountStore
+    @Environment(\.navigationResultBus) private var resultBus
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        ViewModelHost(TimelineViewModel.init) { model in
+        ViewModelHost({ TimelineViewModel(accountStore: accountStore) }) { model in
             TimelineScreen(
                 state: model.state,
                 rows: model.rows,
                 draft: model.draft,
+                title: model.accountState?.timelineTitle,
+                avatarPath: model.accountState?.avatarUrl,
                 actions: TimelineActions(
                     onRetrySave: model.retrySave,
                     onSubmitNote: model.submitNote,
@@ -26,6 +30,7 @@ struct TimelineRoute: View {
                     onRetryRead: model.retryRead,
                     onAcknowledgeScroll: model.acknowledgeScroll,
                     onAcknowledgeEditFocus: model.acknowledgeEditFocus,
+                    onOpenProfile: onOpenProfile,
                     onOpenSearch: { onOpenSearch(nil) },
                     onOpenChatInfo: onOpenChatInfo,
                     onOpenTagSearch: { onOpenSearch($0) },
@@ -34,6 +39,9 @@ struct TimelineRoute: View {
             )
             .task {
                 await model.observe()
+            }
+            .task {
+                await model.observeAccount()
             }
             .onAppear {
                 model.refreshTime()

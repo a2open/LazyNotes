@@ -37,7 +37,8 @@ struct NoteRowItem: View {
                     .accessibilityLabel("笔记气泡")
                 }
                 .frame(maxWidth: 338, alignment: .trailing)
-                defaultAvatar
+                UserAvatar()
+                    .accessibilityHidden(true)
             }
             .padding(.vertical, 7)
         }
@@ -114,19 +115,6 @@ struct NoteRowItem: View {
         } else {
             Color.clear.frame(width: 44, height: 0)
         }
-    }
-
-    /// 统一默认方形圆角头像（v0.2 仍无点击跳转）。
-    private var defaultAvatar: some View {
-        RoundedRectangle(cornerRadius: 6, style: .continuous)
-            .fill(palette.avatarBackground)
-            .frame(width: 39, height: 39)
-            .overlay(
-                Image(systemName: "person.fill")
-                    .font(.system(size: 20))
-                    .foregroundStyle(palette.avatarInk)
-            )
-            .accessibilityHidden(true)
     }
 }
 

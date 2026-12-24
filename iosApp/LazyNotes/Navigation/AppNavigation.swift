@@ -8,11 +8,14 @@ struct AppNavigation: View {
     var body: some View {
         NavigationStack(path: $path) {
             TimelineRoute(
+                onOpenProfile: { path.append(.profile) },
                 onOpenSearch: { path.append(.search(initialTagId: $0)) },
                 onOpenChatInfo: { path.append(.chatInfo) }
             )
             .navigationDestination(for: AppDestination.self) { destination in
                 switch destination {
+                case .profile:
+                    ProfileRoute()
                 case .chatInfo:
                     ChatInfoScreen(
                         onOpenSearch: { path.append(.search(initialTagId: nil)) },

@@ -1,0 +1,45 @@
+import PhotosUI
+import SwiftUI
+import LazyNotesShared
+
+/// 个人主页路由容器：首次显示时创建 `ProfileViewModel`，负责状态订阅、原生相册选图与「关于」弹窗状态。
+struct ProfileRoute: View {
+    @Environment(\.accountStore) private var accountStore
+    @State private var showAboutAlert = false
+    @State private var showPhotoPicker = false
+    @State private var selectedPhotoItem: PhotosPickerItem?
+
+    var body: some View {
+        ViewModelHost({ ProfileViewModel(accountStore: accountStore) }) { model in
+            ProfileScreen(
+                state: model.state,
+                actions: ProfileActions(
+                    onPickAvatar: { showPhotoPicker = true },
+                    onOpenNicknameEditor: model.openNicknameEditor,
+                    onUpdateNicknameDraft: model.updateNicknameDraft,
+                    onDismissNicknameEditor: model.dismissNicknameEditor,
+                    onSaveNickname: model.saveNickname,
+                    onRetryStats: model.retryStats,
+                    onOpenAbout: { showAboutAlert = true }
+                ),
+                showAboutAlert: $showAboutAlert
+            )
+            .task {
+                await model.observe()
+            }
+            .photosPicker(
+                isPresented: $showPhotoPicker,
+                selection: $selectedPhotoItem,
+                matching: .images
+            )
+            .onChange(of: selectedPhotoItem) { _, item in
+                guard let item else { return }
+                selectedPhotoItem = nil
+                Task {
+                    let data = try? await item.loadTransferable(type: Data.self)
+                    await model.replaceAvatar(imageData: data)
+                }
+            }
+        }
+    }
+}
