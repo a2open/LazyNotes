@@ -20,7 +20,15 @@ struct ProfileRoute: View {
                     onDismissNicknameEditor: model.dismissNicknameEditor,
                     onSaveNickname: model.saveNickname,
                     onRetryStats: model.retryStats,
-                    onOpenAbout: { showAboutAlert = true }
+                    onOpenAbout: { showAboutAlert = true },
+                    onRequestSignOut: model.requestSignOut,
+                    onDismissSignOutDialog: model.dismissSignOutDialog,
+                    onConfirmSignOut: model.confirmSignOut,
+                    onRequestDeleteAccount: model.requestDeleteAccount,
+                    onDismissDeleteAccountDialog: model.dismissDeleteAccountDialog,
+                    onSendDeleteCode: model.sendDeleteCode,
+                    onUpdateDeleteCode: model.updateDeleteCode,
+                    onConfirmDeleteAccount: model.confirmDeleteAccount
                 ),
                 showAboutAlert: $showAboutAlert
             )

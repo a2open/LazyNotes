@@ -33,6 +33,14 @@ final class ProfileViewModel {
     func dismissNicknameEditor() { store.dismissNicknameEditor() }
     func saveNickname() { store.saveNickname() }
     func retryStats() { store.retryStats() }
+    func requestSignOut() { store.requestSignOut() }
+    func dismissSignOutDialog() { store.dismissSignOutDialog() }
+    func confirmSignOut() { store.confirmSignOut() }
+    func requestDeleteAccount() { store.requestDeleteAccount() }
+    func dismissDeleteAccountDialog() { store.dismissDeleteAccountDialog() }
+    func sendDeleteCode() { store.sendDeleteCode() }
+    func updateDeleteCode(_ input: String) { store.updateDeleteCode(input: input) }
+    func confirmDeleteAccount() { store.confirmDeleteAccount() }
 
     /// 后台生成头像缩略图，失败时沿用共享层的错误提示。
     func replaceAvatar(imageData: Data?) async {

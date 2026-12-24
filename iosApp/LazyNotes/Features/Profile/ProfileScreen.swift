@@ -36,7 +36,9 @@ struct ProfileScreen: View {
                         .padding(.horizontal, 17)
                 }
 
-                if state.identity.signedIn {
+                if state.deletionPostponed, let resume = actions.onRequestDeleteAccount {
+                    ActionRow(title: "继续清理注销账号", action: resume)
+                } else if state.identity.signedIn {
                     signedInSections
                 }
 
@@ -56,6 +58,22 @@ struct ProfileScreen: View {
                 onUpdateDraft: actions.onUpdateNicknameDraft,
                 onDismiss: actions.onDismissNicknameEditor,
                 onSave: actions.onSaveNickname
+            )
+        )
+        .modifier(
+            SignOutAlertModifier(
+                dialog: state.signOutDialog,
+                onDismiss: actions.onDismissSignOutDialog,
+                onConfirm: actions.onConfirmSignOut
+            )
+        )
+        .modifier(
+            DeleteAccountSheetModifier(
+                dialog: state.deleteAccountDialog,
+                onSendCode: actions.onSendDeleteCode,
+                onUpdateCode: actions.onUpdateDeleteCode,
+                onDismiss: actions.onDismissDeleteAccountDialog,
+                onConfirm: actions.onConfirmDeleteAccount
             )
         )
         .alert("懒人笔记", isPresented: $showAboutAlert) {
@@ -207,6 +225,16 @@ private func profilePreviewActions(signedIn: Bool) -> ProfileActions {
     let state = profile.ProfilePreviewFixtures.shared.syncFailedWithAvatarError()
     NavigationStack {
         ProfileScreen(state: state, actions: profilePreviewActions(signedIn: true))
+    }
+    .preferredColorScheme(.dark)
+}
+
+#Preview("个人主页 · 稍后清理") {
+    NavigationStack {
+        ProfileScreen(
+            state: profile.ProfilePreviewFixtures.shared.deletionPostponed(),
+            actions: ProfileActions(onRequestDeleteAccount: {})
+        )
     }
     .preferredColorScheme(.dark)
 }

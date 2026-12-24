@@ -20,6 +20,18 @@ struct ProfileActions {
     var onOpenChangePassword: (() -> Void)? = nil
     /// 已登录态入口：退出登录。
     var onRequestSignOut: (() -> Void)? = nil
+    /// 关闭退出登录弹窗。
+    var onDismissSignOutDialog: () -> Void = {}
+    /// 确认退出登录或重试本机凭据清理。
+    var onConfirmSignOut: () -> Void = {}
     /// 已登录态入口：注销账号。
     var onRequestDeleteAccount: (() -> Void)? = nil
+    /// 关闭注销账号弹层。
+    var onDismissDeleteAccountDialog: () -> Void = {}
+    /// 发送或重发注销确认邮箱验证码。
+    var onSendDeleteCode: () -> Void = {}
+    /// 更新注销确认邮箱验证码输入。
+    var onUpdateDeleteCode: (String) -> Void = { _ in }
+    /// 确认永久注销或在清理中断后重试续跑。
+    var onConfirmDeleteAccount: () -> Void = {}
 }
