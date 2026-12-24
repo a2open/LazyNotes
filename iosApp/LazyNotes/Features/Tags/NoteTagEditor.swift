@@ -17,8 +17,7 @@ struct NoteTagEditorSheet: View {
                 onRetryRead: model.retryRead,
                 onDismiss: onDismiss
             )
-            .onAppear { model.startObserving() }
-            .onDisappear { model.stopObserving() }
+            .task { await model.observe() }
             .interactiveDismissDisabled(model.state.writing)
             .onChange(of: model.state.saved) { _, saved in
                 if saved { onDismiss() }

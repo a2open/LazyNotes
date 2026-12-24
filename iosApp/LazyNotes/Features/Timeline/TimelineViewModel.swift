@@ -16,13 +16,12 @@ final class TimelineDraft {
 }
 
 /// 首页时间线视图模型：通过 Kotlin 2.5 Swift Export 直接消费 `TimelineStore.state`。
-/// 页面销毁时取消收集任务并关闭 Store，不持久化任何输入草稿。
+/// 由视图 `.task` 驱动状态收集，页面销毁时关闭 Store，不持久化任何输入草稿。
 @MainActor
 @Observable
 final class TimelineViewModel {
     let draft: TimelineDraft
     private let store: timeline.TimelineStore
-    private let observation = StoreObservation()
 
     /// 复用 Swift Export 转换出的数组，随 state 一起更新。
     private(set) var rows: [timeline.NoteRow]
@@ -47,23 +46,19 @@ final class TimelineViewModel {
 
     /// 析构时继承 MainActor 隔离，确保在主线程关闭 Store。
     isolated deinit {
-        observation.stop()
         store.close()
     }
 
-    /// 幂等启动状态流收集；重复进入前先取消旧任务，避免产生重复订阅。
-    func startObserving() {
-        observation.start(store.state) { [weak self] next in
-            guard let self else { return }
+    /// 持续收集共享状态流，随所属视图 `.task` 取消自动退订。
+    func observe() async {
+        await store.state.observe { next in
             // 共享层替换列表时才跨语言转换，其他状态更新复用已有行。
-            if !next.sharesRowsWith(previous: self.state) {
-                self.rows = next.rows
+            if !next.sharesRowsWith(previous: state) {
+                rows = next.rows
             }
-            self.state = next
+            state = next
         }
     }
-
-    func stopObserving() { observation.stop() }
 
     /// 重试指定气泡，不读取或覆盖输入区。
     func retrySave(id: String) { store.retrySave(id: id) }

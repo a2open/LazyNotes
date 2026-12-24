@@ -18,8 +18,7 @@ struct TagManagementRoute: View {
                 onConfirmDelete: model.confirmDelete,
                 onRetryRead: model.retryRead
             )
-            .onAppear { model.startObserving() }
-            .onDisappear { model.stopObserving() }
+            .task { await model.observe() }
         }
     }
 }

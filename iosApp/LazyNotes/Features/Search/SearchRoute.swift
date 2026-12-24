@@ -28,11 +28,8 @@ struct SearchRoute: View {
                     }
                 )
             )
-            .onAppear {
-                model.startObserving()
-                model.refreshTime()
-            }
-            .onDisappear { model.stopObserving() }
+            .task { await model.observe() }
+            .onAppear { model.refreshTime() }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active {
                     model.refreshTime()

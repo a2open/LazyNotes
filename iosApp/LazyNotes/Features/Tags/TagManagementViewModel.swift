@@ -2,12 +2,11 @@ import Foundation
 import Observation
 import LazyNotesShared
 
-/// 标签管理页视图模型：通过 Swift Export 消费 `TagManagementStore.state`，退出时取消订阅并关闭 Store。
+/// 标签管理页视图模型：通过 Swift Export 消费 `TagManagementStore.state`，由视图 `.task` 驱动状态收集，释放时关闭 Store。
 @MainActor
 @Observable
 final class TagManagementViewModel {
     private let store: tags.TagManagementStore
-    private let observation = StoreObservation()
 
     private(set) var state: tags.TagManagementState
 
@@ -18,17 +17,13 @@ final class TagManagementViewModel {
     }
 
     isolated deinit {
-        observation.stop()
         store.close()
     }
 
-    func startObserving() {
-        observation.start(store.state) { [weak self] next in
-            self?.state = next
-        }
+    /// 持续收集共享状态流，随所属视图 `.task` 取消自动退订。
+    func observe() async {
+        await store.state.observe { state = $0 }
     }
-
-    func stopObserving() { observation.stop() }
 
     func requestRename(id: String) { store.requestRename(id: id) }
     func updateName(_ name: String) { store.updateName(name: name) }

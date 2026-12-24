@@ -2,12 +2,11 @@ import Foundation
 import Observation
 import LazyNotesShared
 
-/// 组合检索页视图模型：独立持有 `SearchStore`，随页面销毁取消观察并关闭 Store。
+/// 组合检索页视图模型：独立持有 `SearchStore`，由视图 `.task` 驱动状态收集，页面销毁时关闭 Store。
 @MainActor
 @Observable
 final class SearchViewModel {
     private let store: search.SearchStore
-    private let observation = StoreObservation()
 
     private(set) var state: search.SearchState
 
@@ -18,17 +17,13 @@ final class SearchViewModel {
     }
 
     isolated deinit {
-        observation.stop()
         store.close()
     }
 
-    func startObserving() {
-        observation.start(store.state) { [weak self] next in
-            self?.state = next
-        }
+    /// 持续收集共享状态流，随所属视图 `.task` 取消自动退订。
+    func observe() async {
+        await store.state.observe { state = $0 }
     }
-
-    func stopObserving() { observation.stop() }
 
     func updateKeyword(_ keyword: String) { store.updateKeyword(keyword: keyword) }
     func toggleTag(id: String) { store.toggleTag(id: id) }

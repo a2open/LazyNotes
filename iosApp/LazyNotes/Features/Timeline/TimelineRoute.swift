@@ -32,15 +32,14 @@ struct TimelineRoute: View {
                     onOpenTagEditor: model.openTagEditor
                 )
             )
+            .task {
+                await model.observe()
+            }
             .onAppear {
-                model.startObserving()
                 model.refreshTime()
                 if let result = resultBus?.consume(SelectedNoteResult.self) {
                     model.locateNote(id: result.noteId)
                 }
-            }
-            .onDisappear {
-                model.stopObserving()
             }
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active {

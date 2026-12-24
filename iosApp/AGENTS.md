@@ -15,7 +15,7 @@
 - `Core/UI/Layouts`：通用布局与状态容器（如 `StateLayout`、`FlowLayout`）。
 - `Core/UI/Modifiers`：跨业务复用的通用 `ViewModifier`（如 `ToastModifier`）。
 - `Core/UI/Format`：展示层格式化工具（如 `NoteTimeFormatter`）。
-- `Core/State`：共享层订阅与通用状态支撑（如 `StoreObservation`）。
+- `Core/State`：共享层订阅与通用状态支撑（如 `StoreObservation.swift` 中的 `StateFlow.observe` 与 `ViewModelHost`）。
 
 ## 状态管理
 
