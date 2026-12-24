@@ -40,6 +40,16 @@ Windows PowerShell 下将最后一行换成 `.\gradlew.bat :app:assembleDebug`�
 
 在 Mac 上准备完整 Xcode、JDK 25 和 Android SDK。用 Xcode 打开 `iosApp/LazyNotes.xcodeproj`，选择 `LazyNotes` scheme 和 iOS 18 或更高版本的 arm64 模拟器运行。Xcode 会自动构建共享模块。真机签名和命令行构建见 [iOS 说明](iosApp/README.md)。
 
+### CloudBase 开发环境（可选）
+
+运行当前版本的本地笔记功能无需配置 CloudBase。使用 CloudBase MCP 开发云端功能时，每位开发者都需要绑定自己的开发环境。
+
+1. 在 CloudBase 控制台创建或选择自己的开发环境，复制完整的环境 ID（不要填写环境名称）。
+2. 在仓库根目录将 [配置示例](.cloudbase/project.example.json) 复制为 `.cloudbase/project.json`。已有本地配置时跳过复制。
+3. 编辑 `.cloudbase/project.json`，将 `your-env-id` 替换为自己的环境 ID，并核对站点 `site` 和地域 `region`。示例使用国内站（`domestic`）和上海地域（`ap-shanghai`）。
+
+Git 会忽略本地的 `.cloudbase/project.json`。请保留示例文件中的占位符，不要在这两个文件中填写服务端密钥。
+
 ## 项目文档
 
 [产品需求](docs/PRD.md) · [交互原型](docs/LazyNotes.html) · [版本计划](docs/roadmap.md) · [v0.2 技术架构](docs/architecture/v0.2.md) · [v0.1 技术架构](docs/architecture/v0.1.md)

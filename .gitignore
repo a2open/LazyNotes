@@ -13,3 +13,6 @@ DerivedData/
 *.xcuserstate
 .env
 .env.local
+
+# CloudBase 本地环境绑定
+/.cloudbase/project.json
