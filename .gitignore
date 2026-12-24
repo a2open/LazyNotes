@@ -16,3 +16,9 @@ DerivedData/
 
 # CloudBase 本地环境绑定
 /.cloudbase/project.json
+
+# 云函数依赖、日志和本地环境配置
+/cloudfunctions/**/node_modules/
+/cloudfunctions/**/*.log
+/cloudfunctions/**/.env.*
+!/cloudfunctions/**/.env.example

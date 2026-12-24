@@ -1,0 +1,9 @@
+{
+  "name": "lazynotes-check-account-access",
+  "private": true,
+  "main": "index.js",
+  "dependencies": {
+    "@cloudbase/node-sdk": "4.2.3",
+    "tencentcloud-sdk-nodejs-tcb": "4.1.370"
+  }
+}
