@@ -1,0 +1,80 @@
+'use strict'
+
+const test = require('node:test')
+const assert = require('node:assert/strict')
+const { createMemoryDeps } = require('./memoryDb')
+const { syncPush } = require('../checkAccountAccess/syncPush')
+const { advanceProgress } = require('../deleteAccountData/progress')
+
+const lookup = async uid => ({
+  Total: 1, UserList: [{ Uid: uid, UserStatus: 'ACTIVE', Type: 'externalUser' }]
+})
+const note = (opId, body) => ({
+  opId, entityType: 'NOTE', entityId: 'n', action: 'UPSERT',
+  payload: { body, createdAtMs: 1, updatedAtMs: 2, tagIds: [] }
+})
+
+function fixture() {
+  const { deps: { db }, store } = createMemoryDeps()
+  const send = (op, uid = 'a') => syncPush({ uid }, op, { db, lookup })
+  const rows = name => [...store].filter(([k]) => k.startsWith(name + '/')).map(([, v]) => v)
+  return { db, send, rows }
+}
+
+test('首个回执丢失，后续编辑成功后重放只返回原序号，账号间操作 ID 隔离', async () => {
+  const { send, rows } = fixture()
+  const first = note('one', '初稿')
+  const receipts = await Promise.all([send(first), send(first), send(note('two', '终稿'))])
+  assert.deepEqual(receipts.map(it => it.serverSeq), [1, 1, 2])
+  assert.deepEqual(await send(first), receipts[0])
+  assert.equal(rows('notes')[0].body, '终稿')
+  assert.equal(rows('sync_operations').length, 2)
+  assert.ok(rows('sync_operations').every(row => !('body' in row) && !('payload' in row)))
+  assert.equal((await send({ ...first, uid: 'a' }, 'b')).serverSeq, 1)
+  assert.deepEqual(rows('notes').map(row => row.uid), ['a', 'b'])
+})
+
+test('先删后改不复活，标签与笔记共享序号，拒绝复用操作 ID 改写目标', async () => {
+  const { send, rows } = fixture()
+  const remove = { ...note('delete', ''), action: 'DELETE', payload: null }
+  assert.equal((await send(remove)).deleted, true)
+  assert.equal((await send(note('late', '迟到'))).deleted, true)
+  assert.equal(rows('notes')[0].body, undefined)
+  assert.equal((await send({ ...remove, entityId: 'other' })).access, 'INVALID')
+  const tag = { entityType: 'TAG', action: 'UPSERT', opId: 'tag', entityId: 't', payload: { name: 'Work' } }
+  assert.equal((await send(tag)).serverSeq, 2)
+  assert.equal(rows('tags')[0].nameKey, 'WORK')
+})
+
+test('身份检查后发生冻结，事务内再次检查，禁止在途写入', async () => {
+  const { db, rows } = fixture()
+  const result = await syncPush({ uid: 'a' }, note('n', '草稿'), {
+    db, lookup: async uid => {
+      await advanceProgress(db, uid, 'FROZEN')
+      return lookup(uid)
+    }
+  })
+  assert.equal(result.access, 'REAUTHENTICATE')
+  assert.equal(rows('sync_operations').length, 0)
+  assert.equal(rows('notes').length, 0)
+  assert.equal(rows('sync_counters').find(row => !row.gate).frozen, true)
+  assert.equal(rows('sync_counters').find(row => row.gate).uid, 'a')
+})
+
+test('回执写入故障整笔回滚，原 ID 可重试，非法输入不占用序号', async () => {
+  const { db, send, rows } = fixture()
+  const op = note('one', '测试')
+  const original = db.runTransaction
+  db.runTransaction = block => original(tx => block({
+    collection: name => {
+      if (name !== 'sync_operations') return tx.collection(name)
+      return { doc: id => ({ ...tx.collection(name).doc(id), set: async () => { throw Error('conflict') } }) }
+    }
+  }))
+  assert.equal((await send(op)).access, 'UNAVAILABLE')
+  assert.equal(rows('notes').length, 0)
+  assert.equal(rows('sync_counters').length, 0)
+  db.runTransaction = original
+  assert.equal((await send(note('bad', '字'.repeat(1001)))).access, 'INVALID')
+  assert.equal((await send(op)).serverSeq, 1)
+})

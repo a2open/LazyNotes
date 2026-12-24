@@ -37,6 +37,9 @@ async function advanceProgress(db, uid, stage) {
     if (nextIndex !== index + 1) throw new Error('Unexpected deletion step')
     // 冻结与首个断点必须一起提交，否则账号可能已被禁用，补偿任务却找不到它。
     if (stage === 'FROZEN') {
+      // 与上传按同一顺序获取写锁，等待已开始的上传提交后再冻结。
+      await tx.collection('sync_counters').doc('gate-' + uid).set({ uid, gate: true })
+      await tx.collection('sync_counters').doc(uid).set({ uid, frozen: true })
       await tx.collection('account_freezes').doc(uid).set({ frozen: true })
     }
     await tx.collection(collection).doc(uid).set({ stage, updatedAtMs: Date.now() })

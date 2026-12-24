@@ -29,3 +29,8 @@ exports.main = async () => checkAccountAccess(
   app.auth().getUserInfo(),
   { lookup, isFrozen: uid => isFrozen(app.database(), uid) }
 )
+
+/** syncPush 与会话检查共享部署目录，独立事件入口仅采用运行时身份。 */
+exports.push = async event => require('./syncPush').syncPush(
+  app.auth().getUserInfo(), event, { db: app.database(), lookup }
+)

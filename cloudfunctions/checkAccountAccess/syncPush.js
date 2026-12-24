@@ -1,0 +1,89 @@
+'use strict'
+
+const { createHash } = require('node:crypto')
+const { withActiveAccount } = require('./access')
+const { isFrozen } = require('./freeze')
+
+// 账号和对象共同决定文档键，禁止客户端指定集合、路径或归属。
+const key = (uid, id) => createHash('sha256').update(JSON.stringify([uid, id])).digest('hex')
+const validId = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(value)
+const segments = new Intl.Segmenter('zh', { granularity: 'grapheme' })
+
+function parseOperation(event) {
+  const { opId, entityId, entityType, action, payload } = event || {}
+  if (!validId(opId) || !validId(entityId) || !['NOTE', 'TAG'].includes(entityType)) return null
+  const op = { opId, entityId, entityType, action }
+  if (action === 'DELETE') return payload == null ? op : null
+  if (action !== 'UPSERT' || !payload) return null
+  if (entityType === 'TAG') {
+    const { name } = payload
+    if (typeof name !== 'string' || !name || /[\s#，。！？、,!?]/u.test(name)) return null
+    return { ...op, payload: { name, nameKey: name.toLowerCase().toUpperCase() } }
+  }
+  const { body, createdAtMs, updatedAtMs, tagIds } = payload
+  if (typeof body !== 'string' || !body.trim() || !Number.isSafeInteger(createdAtMs) ||
+      !Number.isSafeInteger(updatedAtMs) || !Array.isArray(tagIds) || tagIds.length > 9 ||
+      new Set(tagIds).size !== tagIds.length || !tagIds.every(validId)) return null
+  let count = 0
+  for (const _ of segments.segment(body)) if (++count > 1000) return null
+  return { ...op, payload: { body, createdAtMs, updatedAtMs, tagIds } }
+}
+
+async function read(doc) {
+  try {
+    const { data } = await doc.get()
+    const value = Array.isArray(data) ? data[0] : data
+    if (!value) throw new Error('Invalid document')
+    return value
+  } catch (error) {
+    if (error.code === 'DOCUMENT_NOT_FOUND') return null
+    throw error
+  }
+}
+
+async function commit(tx, uid, op) {
+  // PG Document 的读后覆盖不会自动检测并发丢失更新。先写同一账号的独立文档，
+  // 让事务在读取冻结状态、回执和序号之前串行化。注销事务也先写这个键。
+  await tx.collection('sync_counters').doc('gate-' + uid).set({ uid, gate: true })
+  if (await isFrozen(tx, uid)) return { access: 'REAUTHENTICATE' }
+  const { opId, entityId, entityType, action } = op
+  const receipt = tx.collection('sync_operations').doc(key(uid, opId))
+  const previous = await read(receipt)
+  if (previous) {
+    if (previous.entityId !== entityId || previous.entityType !== entityType || previous.action !== action) {
+      return { access: 'INVALID' }
+    }
+    return { access: 'ACTIVE', uid, opId, serverSeq: previous.serverSeq, deleted: previous.deleted }
+  }
+
+  const counter = tx.collection('sync_counters').doc(uid)
+  const current = await read(counter)
+  if (current?.frozen) return { access: 'REAUTHENTICATE' }
+  const target = tx.collection(entityType === 'NOTE' ? 'notes' : 'tags').doc(key(uid, entityId))
+  const existing = await read(target)
+  const deleted = action === 'DELETE' || existing?.deleted === true
+  // 删除为终态，重复删除或迟到编辑沿用原删除序号，绝不回写旧正文。
+  const serverSeq = existing?.deleted ? existing.serverSeq : (current ? current.serverSeq : 0) + 1
+  if (!Number.isSafeInteger(serverSeq) || serverSeq < 1) throw new Error('Invalid sequence')
+  if (!existing?.deleted) {
+    await counter.set({ uid, serverSeq })
+    await target.set({ uid, entityId, serverSeq, deleted, ...(deleted ? {} : op.payload) })
+  }
+  await receipt.set({ uid, opId, entityId, entityType, action, serverSeq, deleted })
+  return { access: 'ACTIVE', uid, opId, serverSeq, deleted }
+}
+
+/** 每次调用先核验身份。事务冲突或回执丢失时用原操作 ID 重试。 */
+async function syncPush(identity, event, { db, lookup }) {
+  return withActiveAccount(identity, { lookup, isFrozen: uid => isFrozen(db, uid) }, async uid => {
+    const op = parseOperation(event)
+    if (!op) return { access: 'INVALID' }
+    try {
+      return await db.runTransaction(tx => commit(tx, uid, op))
+    } catch {
+      return { access: 'UNAVAILABLE' }
+    }
+  })
+}
+
+module.exports = { syncPush }
