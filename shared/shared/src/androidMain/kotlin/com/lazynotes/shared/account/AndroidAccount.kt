@@ -10,7 +10,7 @@ fun createAccountStore(
     parent: CoroutineScope,
     environment: String = DEVELOPMENT_ENVIRONMENT
 ): AccountStore =
-    accountStore(
+    buildAccountStore(
         CoroutineScope(parent.coroutineContext + Dispatchers.Main.immediate),
         environment,
         AndroidSessionVault(context.applicationContext, environment),

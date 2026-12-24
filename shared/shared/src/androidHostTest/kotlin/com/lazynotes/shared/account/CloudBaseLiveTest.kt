@@ -16,7 +16,6 @@ class CloudBaseLiveTest {
         assumeTrue(!env.isNullOrBlank() && !email.isNullOrBlank() && !password.isNullOrBlank())
         runBlocking {
             val vault = object : SessionVault {
-                override var clearPending = false
                 private var saved: String? = null
                 override fun read() = saved
                 override fun write(value: String) { saved = value }
@@ -26,7 +25,7 @@ class CloudBaseLiveTest {
                 val result = withTimeout(35_000) { operation.first { it != AccountOperation.Working } }
                 assertEquals(AccountOperation.Idle, result)
             }
-            val initial = accountStore(this, requireNotNull(env), vault)
+            val initial = buildAccountStore(this, requireNotNull(env), vault)
             val uid: String
             try {
                 initial.awaitIdle()
@@ -36,7 +35,7 @@ class CloudBaseLiveTest {
             } finally {
                 initial.close()
             }
-            val restored = accountStore(this, env, vault)
+            val restored = buildAccountStore(this, env, vault)
             try {
                 restored.awaitIdle()
                 assertEquals(uid, restored.state.value?.userId)

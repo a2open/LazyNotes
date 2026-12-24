@@ -4,6 +4,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.android.kmp.library)
     alias(libs.plugins.ksp)
     alias(libs.plugins.room3)
@@ -69,9 +70,14 @@ kotlin {
             implementation(libs.serialization.json)
             implementation(libs.room3.runtime)
             implementation(libs.sqlite.bundled)
-            api(libs.coroutines.core)
+            // Swift Export 通过 KotlinCoroutineSupport 桥接 StateFlow，不导出整个 kotlinx-coroutines-core，
+            // 避免 1.11.0 的 Flow.groupByTo 触发 Kotlin 2.5.0 Swift Export 桥接类型错误。
+            implementation(libs.coroutines.core)
         }
-        androidMain.dependencies { implementation(libs.ktor.okhttp) }
+        androidMain.dependencies {
+            implementation(libs.coroutines.core)
+            implementation(libs.ktor.okhttp)
+        }
         iosMain.dependencies { implementation(libs.ktor.darwin) }
         getByName("androidDeviceTest").dependencies {
             implementation(libs.android.test.runner)

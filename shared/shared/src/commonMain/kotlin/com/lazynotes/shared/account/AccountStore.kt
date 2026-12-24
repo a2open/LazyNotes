@@ -1,225 +1,232 @@
 package com.lazynotes.shared.account
 
+import com.lazynotes.shared.cloudbase.CloudBaseClient
+import com.lazynotes.shared.cloudbase.isValidEnvironmentId
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 /**
- * 最近一次操作的进度或结果。切换到 B 失败时，操作可以是 Rejected，账号 A 仍可保持 Active。
- * Unconfigured 表示缺少有效环境，Working 表示正在处理，Idle 表示操作已完成，游客也可以处于 Idle。
- * Rejected 表示认证被拒，Unavailable 表示服务或网络暂不可用，StorageError 表示本机凭据读写失败。
+ * 最近一次认证/清理操作的进度与结果，与长期登录态 [AccountStore.state] 独立发布：
+ * 例如已登录账号 A 时尝试切到账号 B 失败，操作为 [Rejected]，账号 A 仍可保持 [AccountAccess.Active]。
+ * - [Unconfigured]：缺少有效云环境，应用按本地游客模式运行。
+ * - [Working]：正在执行登录、刷新或清理。
+ * - [Idle]：操作完成（游客态也可以处于 Idle）。
+ * - [Rejected]：认证或账号状态被明确拒绝。
+ * - [Unavailable]：网络或服务暂时不可用，保留本地凭据待重试。
+ * - [StorageError]：本机安全存储临时不可读写（如设备锁定）。
  */
 enum class AccountOperation { Unconfigured, Idle, Working, Rejected, Unavailable, StorageError }
 
 /**
- * 每个应用进程持有一个实例，主线程创建、调用及关闭。冷启动自动恢复，不阻塞游客界面。
- * 同时只执行一次认证。退出可中断在途请求，清理排在已开始的安全存储写入之后。
+ * 应用级账号会话协调器，每个进程持有一个实例，主线程创建、调用及关闭。
+ * 遵循本地优先原则：冷启动异步恢复且不阻塞游客界面，未配置环境时不访问网络与安全存储。
+ * 登录可打断在途自动刷新，退出可打断在途认证；安全存储读写通过互斥锁串行化。
  */
 class AccountStore internal constructor(
     parent: CoroutineScope,
-    private val api: AuthApi?,
+    private val authApi: AuthApi?,
     private val vault: SessionVault,
-    private val io: CoroutineDispatcher = Dispatchers.Default,
-    private val dispose: () -> Unit = {},
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val onClose: () -> Unit = {},
 ) {
+    private enum class OperationKind { Refresh, Login, SignOut }
+
     private val lifetime = SupervisorJob(parent.coroutineContext[Job])
     private val scope = CoroutineScope(parent.coroutineContext + lifetime)
     private val session = AccountSession()
-    private val status =
-        MutableStateFlow(if (api == null) AccountOperation.Unconfigured else AccountOperation.Idle)
+    private val _operation =
+        MutableStateFlow(if (authApi == null) AccountOperation.Unconfigured else AccountOperation.Idle)
 
-    /** 取消协程无法中断已开始的同步写入。退出清理须等旧任务释放锁，避免写回已删除的凭据。 */
-    private val lock = Mutex()
+    /** 仅串行化安全存储读写，避免退出清理与已开始的写入并发，且不阻塞网络取消。 */
+    private val vaultLock = Mutex()
 
-    /** 正在执行的认证或清理任务。重复登录和刷新会被忽略，退出可以取消它。 */
-    private var request: Job? = null
+    /** 正在执行的认证或清理任务及递增编号，防止被取消的旧任务回写状态。 */
+    private var operationJob: Job? = null
+    private var operationKind: OperationKind? = null
+    private var operationSequence = 0L
 
     /** 每次激活会话都重新计时，退出、失效或关闭时取消。 */
-    private var renewal: Job? = null
+    private var renewalJob: Job? = null
 
     /** 仅在内存中持有。续期任务按实例判断自己是否仍对应最新一批令牌。 */
-    private var active: Tokens? = null
-
-    /** 即使平台暂时无法写标记，本进程也不能重新读取待删除的凭据。 */
-    private var clearRequested = false
+    private var activeTokens: AuthTokens? = null
 
     /** 当前账号及访问权限。null 也可能表示冷启动尚未读完凭据，只有 Active 允许发起同步。 */
     val state = session.state
 
     /** 当前操作进度及可重试错误，不包含服务器原文或凭据。 */
-    val operation = status.asStateFlow()
+    val operation = _operation.asStateFlow()
 
     init {
         // 等子任务全部结束再释放网络客户端，避免关闭时仍有请求在使用它。
-        lifetime.invokeOnCompletion { dispose() }
+        lifetime.invokeOnCompletion { onClose() }
         refresh()
     }
 
-    /** 用邮箱和密码登录。验证账号并保存成功后才替换当前会话。 */
-    fun login(email: String, password: String) = submit {
-        finishPendingClear()
-        // submit 传入的代码块以 AuthApi 为接收者。这里调用邮箱登录接口，取得令牌后还要核验访问权限。
-        val tokens = login(email, password)
-        try {
-            verify(tokens)
-        } catch (error: AuthRejected) {
-            // 密码错误和其他账号核验失败不影响当前身份，当前账号被拒绝则必须停用。
-            val current = state.value?.scope
-            if (current?.userId == tokens.uid) reject(current)
-            throw error
+    /** 用邮箱和密码登录。可打断在途的自动刷新，验证账号并保存成功后才替换当前会话。 */
+    fun login(email: String, password: String) {
+        if (!lifetime.isActive || authApi == null) return
+        if (operationJob?.isActive == true) {
+            if (operationKind != OperationKind.Refresh) return
+            operationJob?.cancel()
         }
-        storage { save(tokens) }
-        activate(session.start(tokens.uid), tokens)
+        launchOperation(OperationKind.Login) { api ->
+            val tokens = api.login(email, password)
+            // 登录与刷新顺序相反：登录时原会话可能仍在生效，必须先核验新账号再落盘替换，避免新账号被拒覆盖旧凭据。
+            try {
+                api.verifyAccess(tokens)
+            } catch (error: AuthRejectedException) {
+                // 密码错误和其他账号核验失败不影响当前身份，当前账号被拒绝则必须停用。
+                val currentScope = state.value?.scope
+                if (currentScope?.userId == tokens.userId) revokeSession(currentScope)
+                throw error
+            }
+            withVault { saveSession(tokens) }
+            activateSession(session.start(tokens.userId), tokens)
+        }
     }
 
     /** 冷启动、恢复联网或即将过期时调用。刷新令牌轮换后先持久化，再核对账号。 */
-    fun refresh() = submit(checkingSession = true) {
-        // 退出失败后的重试只负责清理，不能用残留令牌重新登录。
-        if (finishPendingClear()) return@submit
-        val previous = state.value
-        val saved = storage { restore() }
-        if (saved == null && previous == null) return@submit
-        if (saved == null || (previous != null && previous.userId != saved.uid)) {
-            // 凭据在外部被移除或替换，不能沿用内存身份，也不清除别的账号的凭据。
-            previous?.scope?.let(::invalidate)
-            throw AuthRejected()
-        }
-        if (previous?.access == AccountAccess.ReauthenticationRequired) throw AuthRejected()
-        // 冷启动先发布待验证身份。正常续期沿用原作用域，保留当前账号的资料和在途请求。
-        val current = previous?.scope ?: session.start(saved.uid)
-        try {
-            val tokens = refresh(saved.refresh)
-            if (tokens.uid != current.userId) throw AuthRejected()
-            // 服务端轮换后旧令牌可能已失效。先保存新令牌，核验断网时才有凭据可重试。
-            storage { save(tokens) }
-            verify(tokens)
-            activate(current, tokens)
-        } catch (error: AuthRejected) {
-            reject(current)
-            throw error
-        }
-    }
-
-    /** 立即移除内存身份，异步清理本机凭据，保留账号和笔记。遇到 StorageError 用 [refresh] 重试，等 Idle 再关闭。 */
-    fun signOut() {
-        if (!lifetime.isActive || api == null) return
-        request?.cancel()
-        clearRequested = true
-        state.value?.scope?.let { session.signOut(it) }
-        stopRenewal()
-        submit { finishPendingClear() }
-    }
-
-    private suspend fun reject(current: SessionScope) {
-        clearRequested = true
-        invalidate(current)
-        finishPendingClear()
-    }
-
-    /**
-     * 返回 true 表示本次完成了清理。先落盘退出意图，删除成功后才撤销标记。
-     * 若标记和删除都失败，仅本进程的 [clearRequested] 能阻止恢复，关闭前需重试。
-     */
-    private suspend fun finishPendingClear(): Boolean {
-        val requested = clearRequested
-        val cleared = storage {
-            if (!requested && !clearPending) return@storage false
-            // 标记所在目录可能无法写入，仍须尽力删除独立存储的凭据。
+    fun refresh() {
+        if (!lifetime.isActive || authApi == null || operationJob?.isActive == true) return
+        launchOperation(OperationKind.Refresh) { api ->
+            val previousState = state.value
+            if (previousState?.access == AccountAccess.ReauthenticationRequired) {
+                throw AuthRejectedException("Reauthentication required")
+            }
+            // 已在内存中持有有效令牌时直接续期，冷启动或断网重试时再从安全存储读取。
+            val refreshToken: String
+            val sessionScope: SessionScope
+            val cachedTokens = activeTokens
+            if (previousState != null && cachedTokens != null && cachedTokens.userId == previousState.userId) {
+                sessionScope = previousState.scope
+                refreshToken = cachedTokens.refreshToken
+            } else {
+                val stored = withVault { readSession() }
+                if (stored == null) {
+                    if (previousState == null) return@launchOperation
+                    expireSession(previousState.scope)
+                    throw AuthRejectedException("Stored credentials missing")
+                }
+                sessionScope = previousState?.scope ?: session.start(stored.userId)
+                refreshToken = stored.refreshToken
+            }
             try {
-                if (requested) clearPending = true
-            } finally {
-                clear()
+                val tokens = api.refresh(refreshToken)
+                if (tokens.userId != sessionScope.userId) {
+                    throw AuthRejectedException("Refreshed uid mismatch")
+                }
+                // 服务端轮换后旧令牌可能已失效。先保存新令牌，核验断网时才有凭据可重试。
+                withVault { saveSession(tokens) }
+                api.verifyAccess(tokens)
+                activateSession(sessionScope, tokens)
+            } catch (error: AuthRejectedException) {
+                revokeSession(sessionScope)
+                throw error
             }
-            clearPending = false
-            true
         }
-        clearRequested = false
-        return cleared
     }
 
-    private fun activate(current: SessionScope, tokens: Tokens) {
-        stopRenewal()
-        active = tokens
-        session.onAccessChecked(current, AccountAccess.Active, tokens.uid)
-        renewal = scope.launch {
+    /** 立即移除内存身份，异步清理本机凭据，保留账号和笔记。遇到 StorageError 可再次调用 signOut 重试。 */
+    fun signOut() {
+        if (!lifetime.isActive || authApi == null) return
+        operationJob?.cancel()
+        state.value?.scope?.let { session.signOut(it) }
+        cancelRenewal()
+        launchOperation(OperationKind.SignOut) { withVault { clear() } }
+    }
+
+    private suspend fun revokeSession(sessionScope: SessionScope) {
+        expireSession(sessionScope)
+        withVault { clear() }
+    }
+
+    private fun activateSession(sessionScope: SessionScope, tokens: AuthTokens) {
+        cancelRenewal()
+        activeTokens = tokens
+        session.onAccessChecked(sessionScope, AccountAccess.Active, tokens.userId)
+        renewalJob = scope.launch {
             // 通常提前 60 秒续期。短期令牌至少等半个有效期，最短等待 1 秒，避免连续刷新。
-            val timeMillis =
-                (tokens.expiresIn - 60).coerceAtLeast(tokens.expiresIn / 2).coerceAtLeast(1) * 1000
-            delay(timeMillis.milliseconds)
+            val delaySeconds = (tokens.expiresInSeconds - 60)
+                .coerceAtLeast(tokens.expiresInSeconds / 2)
+                .coerceAtLeast(1)
+            delay(delaySeconds.seconds)
             // 计时结束时可能正在切换账号。等待切换结果，令牌未被替换或清空时才发起续期。
-            request?.join()
-            if (active === tokens) refresh()
+            operationJob?.join()
+            if (activeTokens === tokens) refresh()
         }
     }
 
-    private fun invalidate(current: SessionScope) {
-        stopRenewal()
-        session.onAccessChecked(current, AccountAccess.ReauthenticationRequired)
+    private fun expireSession(sessionScope: SessionScope) {
+        cancelRenewal()
+        session.onAccessChecked(sessionScope, AccountAccess.ReauthenticationRequired)
     }
 
-    private fun stopRenewal() {
-        renewal?.cancel()
-        active = null
+    private fun cancelRenewal() {
+        renewalJob?.cancel()
+        activeTokens = null
     }
 
-    /** [checkingSession] 仅用于核验已有会话，临时故障时暂停该账号的同步，保留身份供重试。 */
-    private fun submit(checkingSession: Boolean = false, action: suspend AuthApi.() -> Unit) {
-        if (!lifetime.isActive || api == null || request?.isActive == true) return
-        status.value = AccountOperation.Working
-        request = scope.launch {
-            lock.withLock {
-                val result = try {
-                    api.action()
-                    AccountOperation.Idle
-                } catch (cancel: CancellationException) {
-                    throw cancel
-                } catch (_: AuthRejected) {
-                    AccountOperation.Rejected
-                } catch (_: VaultFailure) {
-                    AccountOperation.StorageError
-                } catch (_: Exception) {
-                    AccountOperation.Unavailable
-                }
-                // 退出可能已接管操作状态，取消的旧任务不能覆盖清理进度。
-                ensureActive()
-                // 尝试切换账号时网络失败，不中断原有会话的续期。
-                if (checkingSession && result != AccountOperation.Idle && result != AccountOperation.Rejected) {
-                    stopRenewal()
-                    state.value?.scope?.let { session.onAccessChecked(it, AccountAccess.Pending) }
-                }
-                status.value = result
+    private fun launchOperation(kind: OperationKind, block: suspend (AuthApi) -> Unit) {
+        val sequence = ++operationSequence
+        operationKind = kind
+        _operation.value = AccountOperation.Working
+        operationJob = scope.launch {
+            val result = try {
+                block(checkNotNull(authApi))
+                AccountOperation.Idle
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: AuthRejectedException) {
+                AccountOperation.Rejected
+            } catch (_: VaultException) {
+                AccountOperation.StorageError
+            } catch (_: Exception) {
+                AccountOperation.Unavailable
             }
+            // 被登录或退出取代的旧任务不能覆盖最新操作状态。
+            ensureActive()
+            if (operationSequence != sequence) return@launch
+            // 离线优先：刷新遇到断网或存储锁定时不踢用户下线、不删凭据，仅停续期并切回 Pending 暂停同步。
+            if (kind == OperationKind.Refresh && result != AccountOperation.Idle && result != AccountOperation.Rejected) {
+                cancelRenewal()
+                state.value?.scope?.let { session.onAccessChecked(it, AccountAccess.Pending) }
+            }
+            _operation.value = result
         }
     }
 
-    private suspend fun <T> storage(action: SessionVault.() -> T): T = withContext(io) {
-        try {
-            vault.action()
-        } catch (cancel: CancellationException) {
-            throw cancel
-        } catch (_: Exception) {
-            throw VaultFailure()
+    private suspend fun <T> withVault(action: SessionVault.() -> T): T = vaultLock.withLock {
+        withContext(ioDispatcher) {
+            try {
+                vault.action()
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (error: Exception) {
+                throw VaultException(error)
+            }
         }
     }
 
     /** 释放任务和网络客户端，保留下次启动的恢复凭据。 */
     fun close() {
-        stopRenewal()
+        cancelRenewal()
         lifetime.cancel()
     }
 }
 
-private class VaultFailure : Exception()
+private class VaultException(cause: Throwable) : Exception(cause)
 
-internal fun accountStore(
+internal fun buildAccountStore(
     parent: CoroutineScope,
     environment: String,
-    vault: SessionVault
+    vault: SessionVault,
 ): AccountStore {
-    if (!validEnvironment(environment)) return AccountStore(parent, null, vault)
-    val api = CloudBaseAuth(environment)
-    return AccountStore(parent, api, vault, dispose = api::close)
+    if (!isValidEnvironmentId(environment)) return AccountStore(parent, null, vault)
+    val client = CloudBaseClient(environment)
+    return AccountStore(parent, CloudBaseAuth(client), vault, onClose = client::close)
 }

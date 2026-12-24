@@ -1,31 +1,46 @@
 package com.lazynotes.shared.account
 
-import kotlinx.serialization.json.*
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 
-/** 各平台按环境独立存储，调用方负责在后台串行读写。null 表示没有凭据，读取异常不能当作退出。 */
+/** 各平台按环境独立存储，调用方负责在后台串行读写。null 表示没有凭据，临时锁定等读取故障会抛出异常。 */
 internal interface SessionVault {
-    /** 按环境持久化，不含身份或令牌。删除凭据失败后，冷启动必须先完成清理。 */
-    var clearPending: Boolean
     fun read(): String?
     fun write(value: String)
-    /** 只删除凭据，允许重复调用。待清理标记由调用方在本方法成功返回后撤销。 */
+    /** 删除当前环境的本地凭据，允许重复调用。 */
     fun clear()
 }
 
-/** 冷启动只需账号标识和刷新凭据。恢复后重新换取访问令牌，重新核验身份。 */
-internal class SavedSession(val uid: String, val refresh: String)
+/** 只持久化账号标识和刷新凭据，不落盘短期访问令牌与密码；冷启动恢复后再重新换取访问令牌并核验身份。 */
+@Serializable
+internal class StoredSession(
+    @SerialName("uid") val userId: String,
+    @SerialName("refresh") val refreshToken: String,
+)
 
-internal fun SessionVault.restore(): SavedSession? {
-    // 只有记录不存在才返回 null。格式损坏或字段缺失交给 Store 报告存储故障。
-    val json = Json.parseToJsonElement(read() ?: return null).jsonObject
-    fun field(key: String) = json.getValue(key).jsonPrimitive.run {
-        check(isString && content.isNotBlank())
-        content
+private val sessionJson = Json { ignoreUnknownKeys = true }
+
+internal fun SessionVault.readSession(): StoredSession? {
+    val raw = read() ?: return null
+    val parsed = runCatching {
+        sessionJson.decodeFromString<StoredSession>(raw).also {
+            check(it.userId.isNotBlank() && it.refreshToken.isNotBlank())
+        }
+    }.getOrNull()
+    if (parsed == null) {
+        // 本地凭据格式损坏无法恢复，直接清理并回退为无凭据，避免冷启动死循环。
+        clearQuietly()
     }
-    return SavedSession(field("uid"), field("refresh"))
+    return parsed
 }
 
-internal fun SessionVault.save(tokens: Tokens) = write(buildJsonObject {
-    put("uid", tokens.uid)
-    put("refresh", tokens.refresh)
-}.toString())
+internal fun SessionVault.clearQuietly() {
+    try {
+        clear()
+    } catch (_: Exception) {
+    }
+}
+
+internal fun SessionVault.saveSession(tokens: AuthTokens) =
+    write(sessionJson.encodeToString(StoredSession(tokens.userId, tokens.refreshToken)))

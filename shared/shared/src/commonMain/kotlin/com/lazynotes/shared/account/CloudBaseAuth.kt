@@ -1,104 +1,130 @@
 package com.lazynotes.shared.account
 
-import io.ktor.client.HttpClient
-import io.ktor.client.plugins.HttpTimeout
-import io.ktor.client.request.*
-import io.ktor.client.statement.bodyAsText
-import io.ktor.http.*
-import kotlinx.serialization.json.*
+import com.lazynotes.shared.cloudbase.CloudBaseClient
+import com.lazynotes.shared.cloudbase.CloudBaseHttpException
+import com.lazynotes.shared.cloudbase.CloudBaseProtocolException
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 
 /**
  * 登录和刷新共用的返回值。使用普通类，避免自动生成包含凭据的 toString。
- * @property uid 认证服务返回的账号标识，须与云函数识别的身份一致。
- * @property access 调用云函数时使用的访问令牌，仅保留在内存中。
- * @property refresh 换取下一批令牌的刷新凭据，轮换后需替换本地旧值。
- * @property expiresIn 访问令牌的有效时长，单位为秒。
+ * @property userId 认证服务返回的账号标识，须与云函数识别的身份一致。
+ * @property accessToken 调用云函数时使用的访问令牌，仅保留在内存中。
+ * @property refreshToken 换取下一批令牌的刷新凭据，轮换后需替换本地旧值。
+ * @property expiresInSeconds 访问令牌的有效时长，单位为秒。
  */
-internal class Tokens(val uid: String, val access: String, val refresh: String, val expiresIn: Long)
+internal class AuthTokens(
+    val userId: String,
+    val accessToken: String,
+    val refreshToken: String,
+    val expiresInSeconds: Long,
+)
 
-internal class AuthRejected : Exception()
-internal class AuthUnavailable : Exception()
+/** 认证或账号状态被服务端明确拒绝（密码错误、刷新凭据失效、账号冻结/删除），须清除本地凭据并要求重新登录。 */
+internal class AuthRejectedException(message: String? = null) : Exception(message)
 
-/** 登录和刷新负责取得令牌，[verify] 单独核验服务端当前是否允许该账号访问。 */
+/** 网络抖动、网关异常或限流等临时故障；离线优先策略下不得踢用户下线，仅暂停同步保留重试机会。 */
+internal class AuthUnavailableException(message: String? = null, cause: Throwable? = null) :
+    Exception(message, cause)
+
+/**
+ * 登录和刷新负责换取令牌，[verifyAccess] 单独调用云函数实时核验账号状态。
+ * CloudBase 账号被冻结或删除后旧访问令牌过期前仍可能有效，因此拿到令牌后不能直接放行同步。
+ */
 internal interface AuthApi {
-    suspend fun login(email: String, password: String): Tokens
-    suspend fun refresh(refreshToken: String): Tokens
-    suspend fun verify(tokens: Tokens)
+    suspend fun login(email: String, password: String): AuthTokens
+    suspend fun refresh(refreshToken: String): AuthTokens
+    suspend fun verifyAccess(tokens: AuthTokens)
 }
 
-internal fun authClient() = HttpClient {
-    // 认证请求携带密码或令牌，禁止跟随重定向将请求转发到其他地址。
-    followRedirects = false
-    install(HttpTimeout) { requestTimeoutMillis = 15_000 }
-}
-
-/** 只接受单个环境标识，禁止把用户凭据发送到自定义主机。 */
-internal class CloudBaseAuth(environment: String, clientFactory: () -> HttpClient = ::authClient) :
-    AuthApi {
-    private val base = "https://$environment.api.tcloudbasegateway.com"
-
-    // 游客启动只读取本地凭据，不初始化网络引擎。
-    private val client = lazy(clientFactory)
-
-    fun close() {
-        if (client.isInitialized()) client.value.close()
+/** 仅负责账号认证与访问核验的业务协议映射，底层传输与连接池委托给 [CloudBaseClient]。 */
+internal class CloudBaseAuth(private val client: CloudBaseClient) : AuthApi {
+    override suspend fun login(email: String, password: String): AuthTokens = executeAuth {
+        client.postAuth<SignInRequest, TokenResponse>(
+            endpoint = "signin",
+            body = SignInRequest(username = email.trim(), password = password),
+        ).toAuthTokens()
     }
 
-    init {
-        require(validEnvironment(environment))
+    override suspend fun refresh(refreshToken: String): AuthTokens = executeAuth {
+        client.postAuth<RefreshTokenRequest, TokenResponse>(
+            endpoint = "token",
+            body = RefreshTokenRequest(refreshToken = refreshToken),
+        ).toAuthTokens()
     }
 
-    override suspend fun login(email: String, password: String) = tokens("signin", buildJsonObject {
-        put("username", email.trim())
-        put("password", password)
-    })
+    override suspend fun verifyAccess(tokens: AuthTokens) = executeAuth {
+        // 请求体不传 UID。云函数从访问令牌识别调用者，客户端再与认证服务返回的 UID 核对。
+        val response = client.callFunction<EmptyRequest, AccessCheckResponse>(
+            name = "checkAccountAccess",
+            body = EmptyRequest(),
+            accessToken = tokens.accessToken,
+        )
+        when (val access = response.access.requireNonBlank("access")) {
+            "ACTIVE" -> if (response.uid.requireNonBlank("uid") != tokens.userId) {
+                throw AuthRejectedException("Verified uid mismatch")
+            }
+            "REAUTHENTICATE" -> throw AuthRejectedException("Reauthentication required")
+            else -> throw AuthUnavailableException("Unexpected access state: $access")
+        }
+    }
 
-    override suspend fun refresh(refreshToken: String) = tokens("token", buildJsonObject {
-        put("grant_type", "refresh_token")
-        put("refresh_token", refreshToken)
-    })
+    private suspend inline fun <T> executeAuth(block: () -> T): T = try {
+        block()
+    } catch (error: CloudBaseHttpException) {
+        // 只认明确的密码错误或刷新凭据失效，网关错误、限流等保留重试机会。
+        if (error.statusCode == 400 && error.errorCode in REJECTED_ERROR_CODES) {
+            throw AuthRejectedException("Auth error ${error.errorCode}")
+        }
+        throw AuthUnavailableException(error.message, error)
+    } catch (error: CloudBaseProtocolException) {
+        throw AuthUnavailableException(error.message, error)
+    }
 
-    private suspend fun tokens(path: String, body: JsonObject): Tokens {
-        val json = post("/auth/v1/$path", body)
-        val lifetime = json["expires_in"]?.jsonPrimitive?.longOrNull ?: throw AuthUnavailable()
-        if (lifetime !in 1..31_536_000) throw AuthUnavailable()
-        return Tokens(
-            json.field("sub"),
-            json.field("access_token"),
-            json.field("refresh_token"),
-            lifetime
+    private fun TokenResponse.toAuthTokens(): AuthTokens {
+        val lifetime = expiresIn?.takeIf { it > 0 }
+            ?: throw AuthUnavailableException("Missing or invalid expires_in")
+        return AuthTokens(
+            userId = sub.requireNonBlank("sub"),
+            accessToken = accessToken.requireNonBlank("access_token"),
+            refreshToken = refreshToken.requireNonBlank("refresh_token"),
+            expiresInSeconds = lifetime,
         )
     }
 
-    override suspend fun verify(tokens: Tokens) {
-        // 请求体不传 UID。云函数从访问令牌识别调用者，客户端再与认证服务返回的 UID 核对。
-        val json = post("/v1/functions/checkAccountAccess", buildJsonObject {}, tokens.access)
-        when (json.field("access")) {
-            "ACTIVE" -> if (json.field("uid") != tokens.uid) throw AuthRejected()
-            "REAUTHENTICATE" -> throw AuthRejected()
-            else -> throw AuthUnavailable()
-        }
-    }
+    private fun String?.requireNonBlank(field: String): String =
+        this?.takeIf { it.isNotBlank() } ?: throw AuthUnavailableException("Missing field $field")
 
-    private suspend fun post(path: String, body: JsonObject, token: String? = null): JsonObject {
-        val response = client.value.post(base + path) {
-            contentType(ContentType.Application.Json)
-            if (token != null) bearerAuth(token)
-            setBody(body.toString())
-        }
-        val json = Json.parseToJsonElement(response.bodyAsText()).jsonObject
-        if (!response.status.isSuccess()) {
-            // 只认明确的密码错误或刷新凭据失效，网关错误、限流等保留重试机会。
-            val code = json["error_code"]?.jsonPrimitive?.content
-            if (response.status.value == 400 && code in setOf("4026", "4043")) throw AuthRejected()
-            throw AuthUnavailable()
-        }
-        return json
-    }
+    @Serializable
+    private data class SignInRequest(
+        val username: String,
+        val password: String,
+    )
 
-    private fun JsonObject.field(key: String): String =
-        this[key]?.jsonPrimitive?.takeIf { it.isString }?.content?.takeIf { it.isNotBlank() }
-            ?: throw AuthUnavailable()
+    @Serializable
+    private data class RefreshTokenRequest(
+        @SerialName("grant_type") val grantType: String = "refresh_token",
+        @SerialName("refresh_token") val refreshToken: String,
+    )
+
+    @Serializable
+    private data class TokenResponse(
+        val sub: String? = null,
+        @SerialName("access_token") val accessToken: String? = null,
+        @SerialName("refresh_token") val refreshToken: String? = null,
+        @SerialName("expires_in") val expiresIn: Long? = null,
+    )
+
+    @Serializable
+    private class EmptyRequest
+
+    @Serializable
+    private data class AccessCheckResponse(
+        val access: String? = null,
+        val uid: String? = null,
+    )
+
+    private companion object {
+        val REJECTED_ERROR_CODES = setOf("4026", "4043")
+    }
 }
-
-internal fun validEnvironment(value: String) = Regex("[a-z0-9][a-z0-9-]{0,62}").matches(value)

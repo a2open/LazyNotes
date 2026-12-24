@@ -7,31 +7,25 @@ import kotlin.test.*
 
 class AndroidSessionVaultTest {
     @Test
-    fun survivesRecreationAndRejectsTampering() {
+    fun survivesRecreationAndClearsTamperedCiphertext() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val id = UUID.randomUUID().toString()
         val vault = AndroidSessionVault(context, id)
         val file = File(context.noBackupFilesDir, "com.lazynotes.session.$id")
         try {
             assertNull(vault.read())
-            assertFalse(vault.clearPending)
             vault.write("fake-refresh-token")
             assertFalse(file.readText().contains("fake-refresh-token"))
             val restored = AndroidSessionVault(context, id)
             assertEquals("fake-refresh-token", restored.read())
-            // 退出清理中断后，新实例必须能看到标记，且可独立清除标记。
-            vault.clearPending = true
-            assertTrue(restored.clearPending)
-            restored.clearPending = false
-            assertFalse(vault.clearPending)
             restored.write("rotated")
             assertEquals("rotated", vault.read())
-            // 修改密文后必须拒绝恢复。
+            // 密文被篡改或损坏时必须拒绝恢复并自动清理，避免冷启动永久报错。
             file.writeBytes(file.readBytes().apply { this[lastIndex] = (last().toInt() xor 1).toByte() })
-            assertFails { vault.read() }
+            assertNull(vault.read())
+            assertFalse(file.exists())
         } finally {
             vault.clear()
-            vault.clearPending = false
         }
         assertNull(vault.read())
     }
