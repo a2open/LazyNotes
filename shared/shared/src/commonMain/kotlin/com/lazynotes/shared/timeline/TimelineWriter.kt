@@ -1,7 +1,7 @@
 package com.lazynotes.shared.timeline
 
 import com.lazynotes.shared.notes.NoteRepository
-import kotlinx.coroutines.CancellationException
+import com.lazynotes.shared.trySuspend
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -22,12 +22,8 @@ internal class TimelineWriter(private val scope: CoroutineScope) {
                 onStatus(note.id, SaveStatus.Saving)
             }
             val result = try {
-                repo.insert(note, pending.names)
-                SaveStatus.Saved
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                SaveStatus.Failed
+                trySuspend { repo.insert(note, pending.names) }
+                    .fold(onSuccess = { SaveStatus.Saved }, onFailure = { SaveStatus.Failed })
             } finally {
                 progress.cancel()
             }
@@ -38,13 +34,8 @@ internal class TimelineWriter(private val scope: CoroutineScope) {
     /** 编辑和删除共用仓储的布尔返回值契约，区分目标缺失与存储异常。 */
     fun writeExisting(operation: suspend () -> Boolean, onResult: (TimelineError?) -> Unit) {
         scope.launch {
-            val error = try {
-                if (operation()) null else TimelineError.MissingNote
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                TimelineError.WriteFailed
-            }
+            val error = trySuspend { if (operation()) null else TimelineError.MissingNote }
+                .getOrElse { TimelineError.WriteFailed }
             if (isActive) onResult(error)
         }
     }

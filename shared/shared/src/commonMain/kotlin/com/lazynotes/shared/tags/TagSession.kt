@@ -2,6 +2,7 @@ package com.lazynotes.shared.tags
 
 import com.lazynotes.shared.notes.TagRepository
 import com.lazynotes.shared.notes.TagResult
+import com.lazynotes.shared.trySuspend
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emitAll
@@ -38,13 +39,7 @@ internal class TagSession(parent: CoroutineScope, private val source: suspend ()
 
     fun write(operation: suspend () -> TagResult, complete: (TagResult?) -> Unit) {
         scope.launch {
-            val result = try {
-                operation()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                null
-            }
+            val result = trySuspend { operation() }.getOrNull()
             if (isActive) complete(result)
         }
     }

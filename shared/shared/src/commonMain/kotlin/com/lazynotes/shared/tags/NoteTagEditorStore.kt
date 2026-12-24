@@ -5,8 +5,8 @@ import com.lazynotes.shared.notes.NoteRepository
 import com.lazynotes.shared.notes.TagChoice
 import com.lazynotes.shared.notes.TagRepository
 import com.lazynotes.shared.notes.TagResult
+import com.lazynotes.shared.trySuspend
 import com.lazynotes.shared.timeline.NoteTag
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -75,14 +75,11 @@ class NoteTagEditorStore internal constructor(
             return
         }
         session.scope.launch {
-            val loaded = try {
-                notes().noteTags(noteId)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                if (isActive) mutable.value = current.copy(loading = false, readFailed = true)
-                return@launch
-            }
+            val loaded = trySuspend { notes().noteTags(noteId) }
+                .getOrElse {
+                    if (isActive) mutable.value = current.copy(loading = false, readFailed = true)
+                    return@launch
+                }
             if (!isActive) return@launch
             if (loaded == null) {
                 // 笔记已不存在，不再浪费一次候选标签流订阅。
