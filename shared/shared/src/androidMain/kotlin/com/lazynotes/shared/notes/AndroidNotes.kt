@@ -10,6 +10,11 @@ import kotlinx.coroutines.withContext
 internal fun androidNotesBuilder(context: Context, path: String): RoomDatabase.Builder<NotesDatabase> =
     Room.databaseBuilder<NotesDatabase>(context = context.applicationContext, name = path)
 
+private fun appNotesBuilder(context: Context): RoomDatabase.Builder<NotesDatabase> {
+    val app = context.applicationContext
+    return androidNotesBuilder(app, app.getDatabasePath(DATABASE_NAME).absolutePath)
+}
+
 /** 获取游客空间仓储（兼容既有调用点）。 */
 internal suspend fun notesRepository(context: Context): RoomNoteRepository =
     notesRepository(context, NoteSpace.Guest)
@@ -19,14 +24,16 @@ internal suspend fun notesRepository(
     context: Context,
     space: NoteSpace,
 ): RoomNoteRepository = withContext(Dispatchers.IO) {
-    val app = context.applicationContext
-    ProcessNotes.get(space) { androidNotesBuilder(app, app.getDatabasePath(DATABASE_NAME).absolutePath) }
+    ProcessNotes.notesRepository(space) { appNotesBuilder(context) }
 }
+
+/** 在 IO 线程为当前账号打开同步仓储，与笔记仓储使用同一进程库。 */
+internal suspend fun syncRepository(context: Context, space: NoteSpace.Account): RoomSyncRepository =
+    withContext(Dispatchers.IO) {
+        ProcessNotes.syncRepository(space) { appNotesBuilder(context) }
+    }
 
 /** 注销账号时清空该账号在本地库中的独立空间数据，不影响游客及其他账号。 */
 internal suspend fun clearAccountNotes(context: Context, userId: String) = withContext(Dispatchers.IO) {
-    val app = context.applicationContext
-    ProcessNotes.clearAccountSpace(userId) {
-        androidNotesBuilder(app, app.getDatabasePath(DATABASE_NAME).absolutePath)
-    }
+    ProcessNotes.clearAccountSpace(userId) { appNotesBuilder(context) }
 }

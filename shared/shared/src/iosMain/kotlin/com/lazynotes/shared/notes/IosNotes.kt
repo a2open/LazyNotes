@@ -32,16 +32,24 @@ private fun iosDatabasePath(): String {
     return "$directory/$DATABASE_NAME"
 }
 
+private fun appNotesBuilder() = iosNotesBuilder(iosDatabasePath())
+
 /** 获取游客空间仓储（兼容 `::notesRepository` 函数引用）。 */
 internal suspend fun notesRepository(): RoomNoteRepository = notesRepository(NoteSpace.Guest)
 
 /** 在 `Dispatchers.IO` 上确保数据目录存在，并获取或初始化 iOS 进程级指定空间笔记仓储。 */
 internal suspend fun notesRepository(space: NoteSpace): RoomNoteRepository =
     withContext(Dispatchers.IO) {
-        ProcessNotes.get(space) { iosNotesBuilder(iosDatabasePath()) }
+        ProcessNotes.notesRepository(space, ::appNotesBuilder)
+    }
+
+/** 在 IO 线程为当前账号打开同步仓储，与笔记仓储使用同一进程库。 */
+internal suspend fun syncRepository(space: NoteSpace.Account): RoomSyncRepository =
+    withContext(Dispatchers.IO) {
+        ProcessNotes.syncRepository(space, ::appNotesBuilder)
     }
 
 /** 注销账号时清空该账号在本地库中的独立空间数据，不影响游客及其他账号。 */
 internal suspend fun clearAccountNotes(userId: String) = withContext(Dispatchers.IO) {
-    ProcessNotes.clearAccountSpace(userId) { iosNotesBuilder(iosDatabasePath()) }
+    ProcessNotes.clearAccountSpace(userId, ::appNotesBuilder)
 }

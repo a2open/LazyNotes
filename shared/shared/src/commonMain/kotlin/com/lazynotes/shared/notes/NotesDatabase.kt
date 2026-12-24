@@ -55,19 +55,30 @@ internal fun openNotesDatabase(
     .fallbackToDestructiveMigration(dropAllTables = true)
     .build()
 
-// 进程级入口只保存成功创建的数据库实例，并按空间返回隔离仓储。测试独立建库，关闭测试库不会影响应用。
+/** 两类仓储共用进程库，任一入口都可先初始化。测试独立建库，不占用进程实例。 */
 internal object ProcessNotes {
     private val mutex = Mutex()
     private var database: NotesDatabase? = null
-    private val repositories = mutableMapOf<String, RoomNoteRepository>()
+    private val noteRepositories = mutableMapOf<String, RoomNoteRepository>()
 
-    /** 通过 [mutex] 串行化首次初始化，避免并发建库；创建失败时不会缓存半成品。 */
-    suspend fun get(
-        space: NoteSpace = NoteSpace.Guest,
+    // 调用方持有 mutex，只有建库成功才缓存，首次打开失败时允许后续调用重试。
+    private fun databaseLocked(builder: () -> RoomDatabase.Builder<NotesDatabase>): NotesDatabase =
+        database ?: openNotesDatabase(builder()).also { database = it }
+
+    /** 页面按空间复用笔记仓储，游客和各账号互相隔离。 */
+    suspend fun notesRepository(
+        space: NoteSpace,
         builder: () -> RoomDatabase.Builder<NotesDatabase>,
     ): RoomNoteRepository = mutex.withLock {
-        val db = database ?: openNotesDatabase(builder()).also { database = it }
-        repositories.getOrPut(space.spaceId) { RoomNoteRepository(db, space) }
+        noteRepositories.getOrPut(space.spaceId) { RoomNoteRepository(databaseLocked(builder), space) }
+    }
+
+    /** 同步任务只接受账号空间，按需创建仓储，无需先打开笔记页面。 */
+    suspend fun syncRepository(
+        space: NoteSpace.Account,
+        builder: () -> RoomDatabase.Builder<NotesDatabase>,
+    ): RoomSyncRepository = mutex.withLock {
+        RoomSyncRepository(databaseLocked(builder), space)
     }
 
     /** 注销账号时在单事务内清空该账号空间在本地库中的全部笔记、标签与同步元数据，不影响游客或其他账号。 */
@@ -77,8 +88,8 @@ internal object ProcessNotes {
     ) {
         val space = NoteSpace.Account(userId)
         val db = mutex.withLock {
-            repositories.remove(space.spaceId)
-            database ?: openNotesDatabase(builder()).also { database = it }
+            noteRepositories.remove(space.spaceId)
+            databaseLocked(builder)
         }
         db.clearAccountSpace(space)
     }

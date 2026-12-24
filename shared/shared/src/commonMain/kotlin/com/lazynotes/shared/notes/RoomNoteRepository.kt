@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
  */
 internal class RoomNoteRepository(
     private val database: NotesDatabase,
-    internal val space: NoteSpace = NoteSpace.Guest,
+    private val space: NoteSpace = NoteSpace.Guest,
     private val now: () -> Long = { Clock.System.now().toEpochMilliseconds() },
     private val newOpId: () -> String = { Uuid.random().toString() },
 ) : NoteRepository, NoteSearchRepository, TagRepository, ProfileStatsRepository {
