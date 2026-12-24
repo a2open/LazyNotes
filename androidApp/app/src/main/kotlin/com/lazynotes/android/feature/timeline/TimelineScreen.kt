@@ -34,16 +34,18 @@ import androidx.compose.ui.unit.sp
 import com.lazynotes.android.feature.timeline.components.TimelineComposer
 import com.lazynotes.android.feature.timeline.components.TimelineConfirmationDialog
 import com.lazynotes.android.feature.timeline.components.TimelineContent
+import com.lazynotes.android.ui.component.UserAvatar
 import com.lazynotes.android.ui.icon.MoreIcon
 import com.lazynotes.android.ui.icon.SearchIcon
 import com.lazynotes.android.ui.layout.ReadErrorBanner
 import com.lazynotes.android.ui.theme.LazyNotesTheme
 import com.lazynotes.android.ui.theme.LocalTimelineColors
+import com.lazynotes.shared.profile.DEFAULT_TIMELINE_TITLE
 import com.lazynotes.shared.timeline.TimelinePreviewFixtures
 import com.lazynotes.shared.timeline.TimelineState
 
 /**
- * 游客时间线首页纯 UI 组件：不持有 Store 或持久化状态，仅渲染 [state] 并转发回调。
+ * 首页独立接收账号标题和头像，[title] 为空时展示游客默认标题。
  */
 @Composable
 internal fun TimelineScreen(
@@ -51,11 +53,15 @@ internal fun TimelineScreen(
     state: TimelineState,
     actions: TimelineActions,
     inputFocus: FocusRequester,
+    title: String? = null,
+    avatarPath: String? = null,
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = LocalTimelineColors.current.background) {
         Column(modifier = Modifier.fillMaxSize().imePadding()) {
             TimelineTopBar(
-                title = state.title,
+                title = title ?: DEFAULT_TIMELINE_TITLE,
+                avatarPath = avatarPath,
+                onOpenProfile = actions.onOpenProfile,
                 onOpenSearch = actions.onOpenSearch,
                 onOpenChatInfo = actions.onOpenChatInfo,
             )
@@ -91,6 +97,8 @@ internal fun TimelineScreen(
 @Composable
 private fun TimelineTopBar(
     title: String,
+    avatarPath: String?,
+    onOpenProfile: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenChatInfo: () -> Unit,
 ) {
@@ -102,6 +110,21 @@ private fun TimelineTopBar(
                 .height(54.dp)
                 .padding(horizontal = 6.dp),
         ) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(onClick = onOpenProfile)
+                    .semantics { contentDescription = "个人主页" },
+                contentAlignment = Alignment.Center,
+            ) {
+                UserAvatar(
+                    avatarPath = avatarPath,
+                    size = 32.dp,
+                    cornerRadius = 6.dp,
+                )
+            }
             Text(
                 text = title,
                 color = colors.ink,

@@ -22,6 +22,8 @@ internal class TimelineActions(
     val onAcknowledgeScroll: (String) -> Unit = {},
     /** 将指定笔记的正文写入系统剪贴板（不含标签）。 */
     val onCopyFullText: (String) -> Unit = {},
+    /** 从顶栏左侧头像进入个人主页。 */
+    val onOpenProfile: () -> Unit = {},
     /** 从顶栏打开无预选条件的组合检索页。 */
     val onOpenSearch: () -> Unit = {},
     /** 打开聊天信息页。 */

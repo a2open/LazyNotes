@@ -26,8 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -36,6 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lazynotes.android.ui.component.UserAvatar
 import com.lazynotes.android.ui.theme.ComponentPreviewSurface
 import com.lazynotes.android.ui.theme.LazyNotesTheme
 import com.lazynotes.android.ui.theme.LocalTimelineColors
@@ -93,7 +92,7 @@ internal fun NoteRowItem(
                 },
             )
             Spacer(Modifier.size(11.dp))
-            DefaultAvatar()
+            UserAvatar()
         }
     }
 }
@@ -199,32 +198,6 @@ private fun SaveIndicator(status: SaveStatus, onRetry: (() -> Unit)?) {
         }
         SaveStatus.Pending, SaveStatus.Saved -> Unit
     }
-}
-
-/** 统一默认方形圆角头像（v0.2 仍无点击跳转）。 */
-@Composable
-private fun DefaultAvatar() {
-    val colors = LocalTimelineColors.current
-    Spacer(
-        Modifier
-            .size(39.dp)
-            .background(colors.avatarBackground, RoundedCornerShape(6.dp))
-            .padding(6.5.dp)
-            .drawWithCache {
-                val ink = Color(0xFF4F3B1F)
-                val center = Offset(size.width * 0.5f, size.height * 0.34f)
-                val body = Path().apply {
-                    moveTo(size.width * 0.16f, size.height * 0.88f)
-                    quadraticTo(size.width * 0.16f, size.height * 0.58f, size.width * 0.5f, size.height * 0.58f)
-                    quadraticTo(size.width * 0.84f, size.height * 0.58f, size.width * 0.84f, size.height * 0.88f)
-                    close()
-                }
-                onDrawBehind {
-                    drawCircle(ink, radius = size.minDimension * 0.19f, center = center)
-                    drawPath(body, color = ink)
-                }
-            },
-    )
 }
 
 @Preview(name = "带标签笔记气泡 · 浅色", showBackground = true, widthDp = 390)

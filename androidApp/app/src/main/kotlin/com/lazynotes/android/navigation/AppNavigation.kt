@@ -13,6 +13,7 @@ import androidx.navigation3.runtime.result.LocalResultEventBus
 import androidx.navigation3.runtime.result.rememberResultEventBus
 import androidx.navigation3.ui.NavDisplay
 import com.lazynotes.android.feature.chatinfo.chatInfoEntry
+import com.lazynotes.android.feature.profile.profileEntry
 import com.lazynotes.android.feature.search.searchEntry
 import com.lazynotes.android.feature.tags.tagManagementEntry
 import com.lazynotes.android.feature.timeline.TimelineKey
@@ -62,6 +63,7 @@ internal fun LazyNotesApp() {
             ),
             entryProvider = entryProvider {
                 timelineEntry(navigator)
+                profileEntry(navigator)
                 chatInfoEntry(navigator)
                 tagManagementEntry(navigator)
                 searchEntry(navigator)

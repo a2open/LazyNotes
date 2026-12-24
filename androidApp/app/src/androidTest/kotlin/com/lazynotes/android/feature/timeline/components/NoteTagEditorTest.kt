@@ -3,10 +3,12 @@ package com.lazynotes.android.feature.timeline.components
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -62,5 +64,29 @@ class NoteTagEditorTest {
         compose.onNode(hasSetTextAction()).performTextInput("待整理")
         restoration.emulateSavedInstanceStateRestore()
         compose.onNode(hasSetTextAction()).assertTextEquals("待整理")
+    }
+
+    // L01：标签面板超过 9 个时展示红色超限提示、保留第 10 个标签可见并禁用保存。
+    @Test
+    fun overLimitShowsTenthTagAndDisablesSave() {
+        var saves = 0
+        compose.setContent {
+            LazyNotesTheme {
+                NoteTagEditor(
+                    state = TagPreviewFixtures.editorOverLimit(),
+                    onToggleTag = {},
+                    onAddNewTag = { true },
+                    onRemoveNewTag = {},
+                    onSave = { saves++ },
+                    onRetryRead = {},
+                    onDismiss = {},
+                )
+            }
+        }
+        compose.onNodeWithText("已选标签 10/9，请移除多余标签").assertExists()
+        compose.onNodeWithContentDescription("移除待新建标签 标签10").assertExists()
+        compose.onNodeWithText("保存").assertIsNotEnabled()
+        compose.onNodeWithText("保存").performClick()
+        compose.runOnIdle { assertEquals(0, saves) }
     }
 }

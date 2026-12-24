@@ -5,6 +5,8 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.lazynotes.android.findAccountStore
+import com.lazynotes.shared.account.AccountState
 import com.lazynotes.shared.timeline.TimelineState
 import com.lazynotes.shared.timeline.TimelineStore
 import com.lazynotes.shared.timeline.createTimelineStore
@@ -43,6 +45,10 @@ class TimelineViewModel(application: Application) : AndroidViewModel(application
 
     /** 供 Compose 按生命周期收集的只读时间线状态流。 */
     val state: StateFlow<TimelineState> = store.state
+
+    /** 独立订阅进程级账号会话，用于驱动首页标题（自定义昵称）与头像展示。 */
+    val accountState: StateFlow<AccountState?> =
+        application.findAccountStore()?.state ?: MutableStateFlow(null)
     private val _editingTagNoteId = MutableStateFlow<String?>(null)
     /** 当前正在编辑标签的笔记 ID，为 `null` 时关闭标签编辑面板。 */
     val editingTagNoteId: StateFlow<String?> = _editingTagNoteId.asStateFlow()

@@ -30,11 +30,13 @@ import kotlinx.coroutines.android.awaitFrame
  */
 @Composable
 internal fun TimelineRoute(
+    onOpenProfile: () -> Unit,
     onOpenSearch: (String?) -> Unit,
     onOpenChatInfo: () -> Unit,
     viewModel: TimelineViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val accountState by viewModel.accountState.collectAsStateWithLifecycle()
     val editingTagNoteId by viewModel.editingTagNoteId.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val inputFocus = remember { FocusRequester() }
@@ -77,7 +79,7 @@ internal fun TimelineRoute(
         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
     }
 
-    val actions = remember(viewModel, context, onOpenSearch, onOpenChatInfo) {
+    val actions = remember(viewModel, context, onOpenProfile, onOpenSearch, onOpenChatInfo) {
         TimelineActions(
             onRetrySave = viewModel::retrySave,
             onSubmitNote = viewModel::submitNote,
@@ -93,6 +95,7 @@ internal fun TimelineRoute(
                 clipboard.setPrimaryClip(ClipData.newPlainText("note", body))
                 Toast.makeText(context, "已复制", Toast.LENGTH_SHORT).show()
             },
+            onOpenProfile = onOpenProfile,
             onOpenSearch = { onOpenSearch(null) },
             onOpenChatInfo = onOpenChatInfo,
             onOpenTagSearch = { tagId -> onOpenSearch(tagId) },
@@ -105,6 +108,8 @@ internal fun TimelineRoute(
         input = viewModel.input,
         actions = actions,
         inputFocus = inputFocus,
+        title = accountState?.timelineTitle,
+        avatarPath = accountState?.avatarUrl,
     )
 
     editingTagNoteId?.let { noteId ->
