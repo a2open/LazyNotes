@@ -30,6 +30,33 @@ internal class RoomSyncRepository(
     private val syncDao = database.syncDao()
     private val spaceId = space.spaceId
 
+    fun observeHead(): Flow<String?> = syncDao.observeHead(spaceId).distinctUntilChanged()
+
+    /** 单次只加载队首载荷，重试沿用冻结版本。 */
+    suspend fun claimHead(): SyncOperationEntity? = database.withWriteTransaction {
+        val op = syncDao.head(spaceId) ?: return@withWriteTransaction null
+        check(markInFlight(op.opId))
+        op
+    }
+
+    /** 远端删除优先。拒收迁入时保留游客源，避免把拒绝当成成功复制。 */
+    suspend fun acceptRemoteDeletion(opId: String, serverSeq: Long) = database.withWriteTransaction {
+        val op = syncDao.findOperation(spaceId, opId) ?: return@withWriteTransaction
+        check(op.action == SyncAction.UPSERT)
+        syncDao.purgeUpserts(spaceId, op.entityType, op.entityId)
+        syncDao.upsertTombstone(SyncTombstoneEntity(spaceId, op.entityType, op.entityId, now(), serverSeq))
+        if (op.entityType == SyncEntityType.NOTE) {
+            dao.deleteNote(spaceId, op.entityId)
+            syncDao.pendingMergeTarget(spaceId, op.entityId)?.let {
+                syncDao.markMergeItemConfirmed(spaceId, it.batchId, it.sourceNoteId)
+                markMergeBatchCompleted(it.batchId)
+            }
+        } else {
+            dao.removeTag(spaceId, op.entityId)
+        }
+        Unit
+    }
+
     fun observeFailedCount(): Flow<Int> = syncDao.observeFailedCount(spaceId).distinctUntilChanged()
 
     suspend fun listOperations(): List<SyncOperationEntity> = syncDao.listOperations(spaceId)
