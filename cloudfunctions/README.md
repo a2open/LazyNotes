@@ -16,14 +16,25 @@
 
 部署前在 PG Document 创建 `account_freezes`，通过集合基础权限或 `ModifyDatabaseACL` 设置 `ADMINONLY`。以普通用户令牌确认直接读写被拒绝。每次检查先读取以 UID 为主键的冻结文档，只有明确返回文档不存在才继续查询身份。
 
-注销流程完成二次验证后，由可信服务端用已验证的 UID 调用 `freezeAccount(db, uid)`，等待写入成功再清理数据和删除身份。失败重试保留冻结记录。该方法没有公开调用入口，当前检查函数也不接受客户端发起冻结。管理端单独修改账号状态有传播延迟，不能代替这一步。
+注销入口从运行时取得 UID 并完成邮箱二次验证。冻结和首个注销断点必须同事务提交。禁止先单独调用 `freezeAccount` 再启动注销，否则进度写入失败时账号可能已被冻结。冻结记录在身份删除后仍保留，旧会话不能恢复写入。
+
+## 注销清理编排
+
+[deleteAccount.js](deleteAccountData/deleteAccount.js) 提供编排逻辑，尚未部署。进度保存在 `account_deletions`，以 UID 为主键，集合权限设为 `ADMINONLY`。
+
+1. 用户入口调用 `deleteAccount(identity, request, deps)`。身份来自运行时，请求体只提供验证码。没有断点时先校验验证码，失败不会冻结账号。
+2. [progress.js](deleteAccountData/progress.js) 用 `deps.db.runTransaction` 将冻结记录与 `FROZEN` 一起提交。后续事务读取最新进度，仅允许按顺序推进到 `DATA_CLEARED`、`AVATAR_CLEARED`、`COMPLETED`，并发迟到的请求沿用较新的进度。
+3. 业务数据、私有头像及认证身份分别由 `clearBusinessData`、`clearAvatars` 和 `deleteIdentity` 清理。外部操作放在事务外，可能因并发或写入回执丢失而重放，适配器必须支持重复执行。只有明确确认目标认证身份已不存在时才映射为 `IDENTITY_NOT_FOUND`，其余失败保留断点。
+4. 仅服务端调度任务调用 `retryPendingDeletions(deps, afterUid)`，每次最多处理 20 个未完成账号。将返回的 `nextCursor` 传给下一批，空页返回 `null`，下一轮从头扫描以重试之前失败的账号。单账号恢复入口 `resumeDeletion` 只接受已提交的断点。两者均不得直接暴露给客户端。
+
+当前单测使用内存事务和模拟适配器。上线前仍需绑定真实验证码校验、数据和身份删除适配器、定时触发器，验证数据库事务、分页查询与并发写入冻结规则。
 
 ## 验证与部署
 
 在仓库根目录运行以下命令。部署前先确认 CLI 所选环境，部署后用临时外部账号检查正常、冻结、恢复、删除四种状态，并清理测试账号。
 
 ```powershell
-node --test cloudfunctions/test/access.test.js
+node --test cloudfunctions/test/access.test.js cloudfunctions/test/deleteAccount.test.js
 $envId = (Get-Content .cloudbase/project.json | ConvertFrom-Json).envId
 tcb.cmd fn deploy checkAccountAccess --dir ./cloudfunctions/checkAccountAccess --runtime Nodejs20.19 --install-dependency true -e $envId
 ```
