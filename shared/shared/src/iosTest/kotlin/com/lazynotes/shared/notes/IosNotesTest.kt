@@ -48,4 +48,7 @@ class IosNotesTest {
         organization(Dispatchers.Default.limitedParallelism(1))
     }
     @Test fun searchScale() = verify { measureSearch() }
+    @Test fun v03SpaceIsolation() = verify { spaceIsolation() }
+    @Test fun v03TransactionalSyncQueue() = verify { transactionalSyncQueue() }
+    @Test fun v03SyncPersistenceAndRecovery() = verify { syncPersistenceAndRecovery() }
 }

@@ -2,10 +2,10 @@
 
 | 源集 | 当前职责 |
 |---|---|
-| commonMain | 时间线状态、笔记与标签管理、组合检索、标签解析和 Room 存储 |
-| androidMain | Android 本地数据库路径和平台构造入口 |
-| iosMain | iOS 本地数据库路径和 Swift 可取消订阅桥接 |
-| commonTest | 时间线与标签规则、旧库迁移、组合检索、异常回滚和并发测试 |
+| commonMain | 时间线状态、账号与个人主页、笔记与标签管理、组合检索、标签解析及 Room v3 多空间与同步持久化 |
+| androidMain | Android 本地数据库路径、Keystore 会话存储和平台构造入口 |
+| iosMain | iOS 本地数据库路径、Keychain 会话存储和 Swift 可取消订阅桥接 |
+| commonTest | 时间线与标签规则、空间隔离、同步队列与恢复、组合检索、异常回滚和并发测试 |
 
 共享库向上提供数据和行为，保持对两端应用模块零依赖。Room 导出的版本化结构放在本模块的 schemas/。
 
@@ -38,8 +38,8 @@ flowchart TD
 ### 发送与刷新
 
 1. **发送**　首页创建带 ID 的笔记，先显示待保存行。[TimelineWriter](src/commonMain/kotlin/com/lazynotes/shared/timeline/TimelineWriter.kt) 调用 `insert(note, pending.names)`。失败重试复用 PendingNote 中的 ID、正文和标签名，不读取新草稿。
-2. **写入**　[RoomNoteRepository](src/commonMain/kotlin/com/lazynotes/shared/notes/RoomNoteRepository.kt) 校验输入，[NoteDao.insertTagged](src/commonMain/kotlin/com/lazynotes/shared/notes/NoteDao.kt) 在一个写事务内插入笔记、复用或创建标签、保存有序关联。任一步写入失败，整次回滚。
-3. **刷新**　[NoteQueries.observeNotes](src/commonMain/kotlin/com/lazynotes/shared/notes/NoteQueries.kt) 监听三张表。每次在同一读事务内读取正文和标签，按笔记 ID 装配。时间线升序，检索倒序。首页收到已提交列表后按 ID 与待保存行合并。
+2. **写入**　[RoomNoteRepository](src/commonMain/kotlin/com/lazynotes/shared/notes/RoomNoteRepository.kt) 按绑定的 [NoteSpace](src/commonMain/kotlin/com/lazynotes/shared/notes/NoteSpace.kt)（`guest` 或 `account:<uid>`）校验输入，并在同一个 `withWriteTransaction` 写事务内完成笔记与标签关联更新；若属于账号空间，同事务递增 `local_rev` 并写入 [SyncDao](src/commonMain/kotlin/com/lazynotes/shared/notes/SyncDao.kt) 待发队列或删除标记。任一步写入失败，整次回滚。
+3. **刷新**　[NoteQueries.observeNotes](src/commonMain/kotlin/com/lazynotes/shared/notes/NoteQueries.kt) 监听三张业务表并按 `space_id` 过滤与去重。每次在同一读事务内读取正文和标签，按笔记 ID 装配。时间线升序，检索倒序。首页收到已提交列表后按 ID 与待保存行合并。
 
 ### 页面状态如何协作
 
@@ -57,8 +57,9 @@ flowchart TD
 | 发送、编辑、删除、给单条笔记换标签 | [NoteRepository](src/commonMain/kotlin/com/lazynotes/shared/notes/NoteRepository.kt) | [基础读写](src/commonTest/kotlin/com/lazynotes/shared/notes/NoteRepositoryContract.kt)、[标签替换](src/commonTest/kotlin/com/lazynotes/shared/notes/TagContract.kt) |
 | 关键词、日期、多个标签取交集 | [NoteSearchRepository 和 NoteQuery](src/commonMain/kotlin/com/lazynotes/shared/notes/NoteSearchRepository.kt) | [组合检索](src/commonTest/kotlin/com/lazynotes/shared/notes/TagContract.kt)、[正文读取次数](src/commonTest/kotlin/com/lazynotes/shared/notes/NoteReadContract.kt) |
 | 全库标签计数、改名、确认删除 | [TagRepository](src/commonMain/kotlin/com/lazynotes/shared/notes/TagRepository.kt) | [冲突与回滚](src/commonTest/kotlin/com/lazynotes/shared/notes/TagContract.kt) |
+| 空间隔离、待同步队列、合并批次与游标 | [RoomSyncRepository](src/commonMain/kotlin/com/lazynotes/shared/notes/RoomSyncRepository.kt) | [空间隔离](src/commonTest/kotlin/com/lazynotes/shared/notes/SpaceIsolationContract.kt)、[同步持久化](src/commonTest/kotlin/com/lazynotes/shared/notes/SyncQueueContract.kt) |
 
-三个接口由同一个 Room 实例实现。[ProcessNotes](src/commonMain/kotlin/com/lazynotes/shared/notes/NotesDatabase.kt) 负责创建并复用仓储。页面只依赖所需接口，不各自打开数据库。
+业务读取与写入接口由按空间绑定的 [RoomNoteRepository](src/commonMain/kotlin/com/lazynotes/shared/notes/RoomNoteRepository.kt) 实现，[ProcessNotes](src/commonMain/kotlin/com/lazynotes/shared/notes/NotesDatabase.kt) 负责初始化单库并按空间复用仓储。页面只依赖所需接口，不各自打开数据库。
 
 ### 新建时传名称，读取后用 ID
 

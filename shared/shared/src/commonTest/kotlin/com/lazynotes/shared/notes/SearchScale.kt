@@ -14,17 +14,17 @@ import kotlin.time.measureTimedValue
 internal suspend fun NoteRepositoryContract.measureSearch() {
     open { assertEquals(emptyList(), observeTimeline().first()) }
     raw {
-        execSQL("INSERT INTO tags VALUES ('a','工作','工作'), ('b','灵感','灵感')")
+        execSQL("INSERT INTO tags(space_id, id, name, name_key, local_rev) VALUES ('$GUEST_SPACE_ID','a','工作','工作',1), ('$GUEST_SPACE_ID','b','灵感','灵感',1)")
     }
     for (size in listOf(1000, 10000)) {
         raw {
             execSQL("DELETE FROM note_tags")
             execSQL("DELETE FROM notes")
             execSQL("""WITH RECURSIVE seq(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM seq WHERE i < $size)
-                INSERT INTO notes(id, body, created_at_ms, updated_at_ms)
-                SELECT CAST(i AS TEXT), 'Bike ' || i, i, i FROM seq""")
-            execSQL("INSERT INTO note_tags SELECT id,'a',0 FROM notes WHERE created_at_ms % 2 = 0")
-            execSQL("INSERT INTO note_tags SELECT id,'b',1 FROM notes WHERE created_at_ms % 5 = 0")
+                INSERT INTO notes(space_id, id, body, created_at_ms, updated_at_ms, local_rev)
+                SELECT '$GUEST_SPACE_ID', CAST(i AS TEXT), 'Bike ' || i, i, i, 1 FROM seq""")
+            execSQL("INSERT INTO note_tags(space_id, note_id, tag_id, position) SELECT '$GUEST_SPACE_ID', id,'a',0 FROM notes WHERE created_at_ms % 2 = 0")
+            execSQL("INSERT INTO note_tags(space_id, note_id, tag_id, position) SELECT '$GUEST_SPACE_ID', id,'b',1 FROM notes WHERE created_at_ms % 5 = 0")
             // 与下方查询使用相同的两个标签占位符，避免把筛选值拼入生产 SQL。
             val sql = SEARCH_ROWS.replace(":ids", "?,?")
             prepare("EXPLAIN QUERY PLAN $sql").use {

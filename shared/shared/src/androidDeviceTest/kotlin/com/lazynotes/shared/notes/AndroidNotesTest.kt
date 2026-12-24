@@ -35,11 +35,11 @@ class AndroidNotesTest {
 
     @Test fun db01Migration() = verify { migration() }
 
-    // DB01：旧版 Room 实际创建的文件只复制到临时目录，原始样本可重复使用。
+    // 03.1（方案 B）：开发期遇到历史 v1 库文件时重置重建为干净 v3，验证表结构与重开持久化。
     @Test fun db01HistoricalFile() = verify {
         val input = checkNotNull(AndroidNotesTest::class.java.getResourceAsStream("/notes-v1-3cfc9ef.db"))
         input.use { source -> File(path).outputStream().use { source.copyTo(it) } }
-        verifyV1Upgrade()
+        verifyV3ResetFromLegacy()
     }
 
     @Test fun db02Attach() = verify { attach() }
@@ -52,4 +52,7 @@ class AndroidNotesTest {
     @Test fun db09ReadBodyOnce() = verify { readBodyOnce() }
     @Test fun st08Organization() = verify { organization() }
     @Test fun searchScale() = verify { measureSearch() }
+    @Test fun v03SpaceIsolation() = verify { spaceIsolation() }
+    @Test fun v03TransactionalSyncQueue() = verify { transactionalSyncQueue() }
+    @Test fun v03SyncPersistenceAndRecovery() = verify { syncPersistenceAndRecovery() }
 }

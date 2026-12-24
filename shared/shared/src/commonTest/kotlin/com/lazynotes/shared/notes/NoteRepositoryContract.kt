@@ -29,11 +29,20 @@ internal class NoteRepositoryContract(
     // 每次创建新实例，但同一用例始终使用同一文件，避免把内存缓存误当作持久化。
     suspend fun open(
         driver: SQLiteDriver = BundledSQLiteDriver(),
+        space: NoteSpace = NoteSpace.Guest,
         block: suspend RoomNoteRepository.() -> Unit,
+    ) = openDatabase(driver) { db ->
+        RoomNoteRepository(db, space).block()
+    }
+
+    /** 直接打开底层数据库实例，供多空间隔离与同步持久化测试共用同一文件。 */
+    suspend fun openDatabase(
+        driver: SQLiteDriver = BundledSQLiteDriver(),
+        block: suspend (NotesDatabase) -> Unit,
     ) {
         val database = openNotesDatabase(builder(), driver)
         try {
-            RoomNoteRepository(database).block()
+            block(database)
         } finally {
             database.close()
         }
