@@ -137,7 +137,7 @@ sequenceDiagram
 
 ### 流向 3：游客笔记确认合并与源记录清理
 
-游客笔记迁入登录账号不是原地修改 `space_id`，而是**“先按版本冻结加锁并复制入队 → 云端确认成功后 → 同事务核对版本并删除游客源”**，防止半路断网丢数据或切号重复导入。
+[GuestMergeCoordinator](src/commonMain/kotlin/com/lazynotes/shared/notes/GuestMergeCoordinator.kt) 由调用方传入数据库和当前账号会话直接创建。预览提供目标邮箱和可迁入数量，拒绝时直接丢弃预览。确认时复核会话代次、邮箱、源集合与版本。批次、目标笔记和待发操作一起提交。重启后按原账号读取未完成批次与队列，保留原目标 ID 和操作 ID。见 [GuestMergeContract](src/commonTest/kotlin/com/lazynotes/shared/notes/GuestMergeContract.kt)。以下云端回执在 04.1 由测试模拟。
 
 ```mermaid
 sequenceDiagram
@@ -147,14 +147,15 @@ sequenceDiagram
     participant SyncRepo as RoomSyncRepository
     participant Cloud as 同步协调器与云端
 
-    GuestDB-->>Cloud: 1. 登录后统计并读取游客笔记 g1 (当前 local_rev=1)
+    participant Merge as GuestMergeCoordinator
+    GuestDB-->>Merge: 1. 预览未锁定源 g1 (当前 local_rev=1)
     Note over MergeDB,AcctDB: 用户点击「确认合并」
-    Cloud->>SyncRepo: 2a. createMergeBatch("b1", [g1 -> u1_g1, sourceLocalRev=1])
+    Merge->>SyncRepo: 2a. createMergeBatch("b1", [g1 -> u1_g1, sourceLocalRev=1])
     SyncRepo->>MergeDB: 写入批次与明细 (confirmed=0，跨账号锁定 g1 防止其他账号重复迁入)
-    Cloud->>AcctDB: 2b. 复制写入账号 u1 业务表并入队 sync_operations
+    Merge->>AcctDB: 2b. 同事务复制写入账号 u1 业务表并入队 sync_operations
 
     Cloud->>Cloud: 3. 按【流向 1】将 u1_g1 上传云端并收到成功回执
-    Cloud->>SyncRepo: 4. confirmMergeItem("b1", "g1")
+    Cloud->>SyncRepo: 4. acceptReceipt(opId) 按账号和目标 ID 匹配映射
     Note over GuestDB,SyncRepo: 同一个 SQLite 写事务核对版本并清理源记录
     SyncRepo->>MergeDB: 5a. 标记该明细 confirmed = 1
     SyncRepo->>GuestDB: 5b. 若 g1 的 local_rev 仍为 1 则删除游客源及孤儿标签；若已被改过则保留并返回 SourceChanged
