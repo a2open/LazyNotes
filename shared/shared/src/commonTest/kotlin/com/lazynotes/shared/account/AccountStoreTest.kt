@@ -38,7 +38,10 @@ class AccountStoreTest {
             refreshRequests += refreshToken
             return refreshedTokens
         }
-        override suspend fun verifyAccess(tokens: AuthTokens) = onVerifyAccess()
+        override suspend fun verifyAccess(tokens: AuthTokens): String {
+            onVerifyAccess()
+            return "a@example.invalid"
+        }
     }
 
     private fun TestScope.openStore(api: AuthApi? = authApi): AccountStore =
@@ -55,6 +58,8 @@ class AccountStoreTest {
         initial.close()
         val restored = openStore()
         assertEquals("a", restored.state.value?.userId)
+        assertEquals("a@example.invalid", restored.state.value?.email)
+        assertFalse(vault.value!!.contains("a@example.invalid"))
         assertEquals(listOf("first-refresh"), refreshRequests)
         advanceTimeBy(60_000)
         runCurrent()

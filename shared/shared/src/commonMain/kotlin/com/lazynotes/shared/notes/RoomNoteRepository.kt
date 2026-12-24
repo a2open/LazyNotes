@@ -2,15 +2,19 @@ package com.lazynotes.shared.notes
 
 import com.lazynotes.shared.tags.tagNameError
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 
-/** 三个仓储接口共享同一数据库，读取和写入均由 Room 在后台执行。 */
+/** 仓储接口共享同一数据库，读取和写入均由 Room 在后台执行。 */
 internal class RoomNoteRepository(private val database: NotesDatabase) :
-    NoteRepository, NoteSearchRepository, TagRepository {
+    NoteRepository, NoteSearchRepository, TagRepository, ProfileStatsRepository {
     private val dao = database.noteDao()
 
     override fun observeTimeline() = database.observeNotes()
 
     override fun observeTags() = dao.observeTags()
+
+    override fun observeCounts(): Flow<SpaceCounts> =
+        combine(dao.observeNoteCount(), dao.observeTagCount(), ::SpaceCounts)
 
     override fun search(query: NoteQuery): Flow<List<Note>> {
         return database.observeNotes(query.copy(keyword = query.keyword.trim(), tagIds = query.tagIds.toSet()))

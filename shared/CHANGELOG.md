@@ -2,6 +2,9 @@
 
 ## 未发布
 
+- 移除 `TimelineState.title`，首页标题由账号状态与共享默认标题提供。
+- 个人主页的身份字段和空间统计分别归入 `ProfileState.identity` 和 `ProfileState.stats`，编辑昵称草稿时复用两份快照。
+- 新增个人主页状态机 `profile.ProfileStore`、空间统计订阅（笔记数/标签数）、昵称规范化与展示标题规则（`ProfileInputRules`）及 `ProfilePreviewFixtures`。保存昵称和替换头像成功后统一按会话代次发布，昵称与头像各自更新对应字段，替换失败保留会话中的最新头像，账号切换忽略旧会话迟到写响应。
 - 新增应用级会话管理。Ktor 处理 CloudBase 邮箱密码登录、刷新与账号核验。Android Keystore 和 iOS Keychain 分环境保护恢复凭据，损坏凭据自动清理回退游客态。游客路径不创建网络客户端。
 - 当前账号核验遭拒时立即停用会话。登录可打断在途自动刷新，退出串行清理安全存储。
 

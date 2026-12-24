@@ -43,7 +43,7 @@ class CloudBaseAuthTest {
         val responses = listOf(
             """{"sub":"u-1","access_token":"a-1","refresh_token":"r-1","expires_in":7200}""",
             """{"sub":"u-1","access_token":"a-2","refresh_token":"r-2","expires_in":3600}""",
-            """{"access":"ACTIVE","uid":"u-1"}""",
+            """{"access":"ACTIVE","uid":"u-1","email":"user@example.com"}""",
         ).iterator()
         val httpClient = HttpClient(MockEngine { request ->
             paths += request.url.encodedPath
@@ -63,7 +63,7 @@ class CloudBaseAuthTest {
             assertEquals("r-2", refreshed.refreshToken)
             assertEquals(3600L, refreshed.expiresInSeconds)
 
-            api.verifyAccess(refreshed)
+            assertEquals("user@example.com", api.verifyAccess(refreshed))
             assertEquals(
                 listOf("/auth/v1/signin", "/auth/v1/token", "/v1/functions/checkAccountAccess"),
                 paths,

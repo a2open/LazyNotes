@@ -34,7 +34,8 @@ internal class AuthUnavailableException(message: String? = null, cause: Throwabl
 internal interface AuthApi {
     suspend fun login(email: String, password: String): AuthTokens
     suspend fun refresh(refreshToken: String): AuthTokens
-    suspend fun verifyAccess(tokens: AuthTokens)
+    /** 核验成功时返回展示邮箱，旧版云函数未提供时返回空值。 */
+    suspend fun verifyAccess(tokens: AuthTokens): String?
 }
 
 /** 仅负责账号认证与访问核验的业务协议映射，底层传输与连接池委托给 [CloudBaseClient]。 */
@@ -67,6 +68,7 @@ internal class CloudBaseAuth(private val client: CloudBaseClient) : AuthApi {
             "REAUTHENTICATE" -> throw AuthRejectedException("Reauthentication required")
             else -> throw AuthUnavailableException("Unexpected access state: $access")
         }
+        response.email?.trim()?.ifEmpty { null }
     }
 
     private suspend inline fun <T> executeAuth(block: () -> T): T = try {
@@ -122,6 +124,7 @@ internal class CloudBaseAuth(private val client: CloudBaseClient) : AuthApi {
     private data class AccessCheckResponse(
         val access: String? = null,
         val uid: String? = null,
+        val email: String? = null,
     )
 
     private companion object {

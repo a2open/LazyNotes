@@ -1,5 +1,6 @@
 package com.lazynotes.shared.account
 
+import com.lazynotes.shared.profile.ProfileInputRules
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -27,16 +28,26 @@ enum class AccountAccess { Pending, Active, ReauthenticationRequired }
 /**
  * 只发布业务状态，访问令牌和刷新令牌不进入页面状态。
  * @property access 当前会话的同步权限，建立会话时默认待验证。
- * @property nickname 最近一次接受的昵称，尚未加载或内容为空时为 null。
+ * @property nickname 最近一次接受的自定义昵称，尚未加载、跳过或清空时为 null。
+ * @property email 当前账号的登录邮箱，仅用于身份信息展示，不替代 [userId]。
+ * @property avatarUrl 当前生效的头像路径或地址，未设置时为 null。
  */
 @ConsistentCopyVisibility
 data class AccountState internal constructor(
     internal val scope: SessionScope,
     val access: AccountAccess = AccountAccess.Pending,
     val nickname: String? = null,
+    val email: String? = null,
+    val avatarUrl: String? = null,
 ) {
     /** 当前空间的稳定标识，不能用邮箱替代。 */
     val userId: String get() = scope.userId
+
+    /** 首页顶栏标题：未设置自定义昵称时显示「懒人笔记」，主动填写「懒人」则显示「懒人」。 */
+    val timelineTitle: String get() = ProfileInputRules.timelineTitle(true, nickname)
+
+    /** 个人主页主名称：未设置自定义昵称时显示默认称呼「懒人」。 */
+    val displayName: String get() = ProfileInputRules.profileDisplayName(true, nickname)
 }
 
 /** null 表示游客。异步调用必须回传发起请求时持有的作用域。 */
@@ -44,32 +55,44 @@ internal class AccountSession {
     private val _state = MutableStateFlow<AccountState?>(null)
     val state = _state.asStateFlow()
 
-    fun start(userId: String): SessionScope {
+    fun start(userId: String, email: String? = null): SessionScope {
         val scope = SessionScope(userId)
-        _state.value = AccountState(scope)
+        _state.value = AccountState(scope, email = email?.trim()?.ifEmpty { null })
         return scope
     }
 
     /** 对应 checkAccountAccess 的响应。网络故障或未知响应保持待验证，不能离线放行。 */
-    fun onAccessChecked(scope: SessionScope, access: AccountAccess, userId: String? = null) {
+    fun onAccessChecked(scope: SessionScope, access: AccountAccess, userId: String? = null, email: String? = null) {
         val next = if (access == AccountAccess.Active && userId != scope.userId) {
             AccountAccess.ReauthenticationRequired
         } else access
         _state.update { state ->
             // 已拒绝的会话只能通过重新登录建立新代次，迟到的成功不得恢复访问。
             if (state?.scope !== scope || state.access == AccountAccess.ReauthenticationRequired) state
-            else if (next == AccountAccess.ReauthenticationRequired) AccountState(scope, next)
-            else state.copy(access = next)
+            else if (next == AccountAccess.ReauthenticationRequired) AccountState(scope, next, email = state.email)
+            else state.copy(access = next, email = email ?: state.email)
         }
     }
 
-    fun onProfileLoaded(scope: SessionScope, nickname: String?) {
+    fun publishNickname(scope: SessionScope, nickname: String?): Boolean =
+        updateProfile(scope) { it.copy(nickname = ProfileInputRules.normalizeNickname(nickname)) }
+
+    fun publishAvatar(scope: SessionScope, avatarUrl: String): Boolean =
+        updateProfile(scope) { it.copy(avatarUrl = avatarUrl) }
+
+    // 按会话代次更新单个字段，保留请求期间收到的其他资料变化；返回是否已写入当前活跃会话。
+    private inline fun updateProfile(scope: SessionScope, change: (AccountState) -> AccountState): Boolean {
+        var applied = false
         _state.update { state ->
-            // 即使 UID 相同，退出前发出的资料请求也不能覆盖重新登录后的昵称。
             if (state?.scope === scope && state.access == AccountAccess.Active) {
-                state.copy(nickname = nickname?.trim()?.ifEmpty { null })
-            } else state
+                applied = true
+                change(state)
+            } else {
+                applied = false
+                state
+            }
         }
+        return applied
     }
 
     fun signOut(scope: SessionScope) {

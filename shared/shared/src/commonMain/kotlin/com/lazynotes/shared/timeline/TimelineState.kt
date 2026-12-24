@@ -71,7 +71,6 @@ data class TimelineState internal constructor(
         get() = scrollRequest?.takeUnless { it.mode == ScrollMode.Locate && (loading || readFailed) }
     // 重试读取仅清除读取错误，不能覆盖并发写入的失败结果。
     val error: TimelineError? get() = if (readFailed) TimelineError.ReadFailed else actionError
-    val title: String get() = "懒人笔记"
     /** 是否允许发起编辑或删除等交互（不含提交校验）。 */
     val canWrite: Boolean get() = !loading && !readFailed &&
         !writing && confirmation == null

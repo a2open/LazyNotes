@@ -13,7 +13,7 @@ class AccountSessionTest {
         val scope = session.start("a")
         assertEquals(AccountAccess.Pending, session.state.value?.access)
         session.onAccessChecked(scope, AccountAccess.Active, "a")
-        session.onProfileLoaded(scope, " 小满 ")
+        session.publishNickname(scope, " 小满 ")
         session.onAccessChecked(scope, AccountAccess.Pending)
         assertEquals(AccountState(scope, AccountAccess.Pending, "小满"), session.state.value)
         session.signOut(scope)
@@ -32,10 +32,10 @@ class AccountSessionTest {
     fun deniedSessionCannotBeRevivedByLateSuccess() {
         val scope = session.start("a")
         session.onAccessChecked(scope, AccountAccess.Active, "a")
-        session.onProfileLoaded(scope, "旧昵称")
+        session.publishNickname(scope, "旧昵称")
         session.onAccessChecked(scope, AccountAccess.ReauthenticationRequired)
         session.onAccessChecked(scope, AccountAccess.Active, "a")
-        session.onProfileLoaded(scope, "迟到")
+        session.publishNickname(scope, "迟到")
         assertEquals(AccountState(scope, AccountAccess.ReauthenticationRequired), session.state.value)
     }
 
@@ -45,7 +45,7 @@ class AccountSessionTest {
         for (id in listOf("a", "b")) {
             val current = session.start(id)
             session.onAccessChecked(current, AccountAccess.Active, id)
-            session.onProfileLoaded(old, "迟到")
+            session.publishNickname(old, "迟到")
             session.onAccessChecked(old, AccountAccess.ReauthenticationRequired)
             session.signOut(old)
             assertEquals(AccountState(current, AccountAccess.Active), session.state.value)

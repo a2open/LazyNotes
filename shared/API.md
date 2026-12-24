@@ -4,18 +4,21 @@
 
 ## v0.3 阶段 02 增量（未发布）
 
+- 移除 `timeline.TimelineState.title`。双端首页使用 `AccountState.timelineTitle`，游客和无账号预览使用 `profile.DEFAULT_TIMELINE_TITLE`。
 - Android 用 `createAccountStore(context, parent, environment)`，iOS 用 `account.IosAccount.shared.create(environment:)`。Android 省略环境参数、iOS 调用 `createDevelopmentStore()` 时使用构建时的本地开发配置。空环境保持游客模式。
 - 每个应用进程在主线程创建一个 `account.AccountStore`，构造时异步恢复。主线程调用 `login(email, password)`、`refresh()`、`signOut()`、`close()`。`login` 可中断在途自动刷新，操作期间忽略重复请求，退出可中断在途认证。退出后等待 `Idle` 确认本机凭据已清除，遇到 `StorageError` 可再次调用 `signOut()` 重试；单独关闭不会退出账号。
-- `state` 发布可空的 `AccountState`，包含 `userId`、`nickname` 与 `access`。空值表示无当前账号，`Pending` 表示等待验证，只有 `Active` 可进入同步，`ReauthenticationRequired` 必须重新登录。访问令牌和刷新令牌不经 Swift Export 传递。
+- `state` 发布可空的 `AccountState`，包含 `userId`、`nickname`、`email`、`avatarUrl`、`access` 及派生名称 `timelineTitle`、`displayName`。空值表示无当前账号，`Pending` 表示等待验证，只有 `Active` 可进入同步，`ReauthenticationRequired` 必须重新登录。访问令牌和刷新令牌不经 Swift Export 传递。冷启动核验通过后从 `checkAccountAccess` 恢复展示邮箱，旧版响应未提供邮箱时保持空值。邮箱不写入恢复凭据。
 - `operation` 发布 `AccountOperation`。缺少配置为 `Unconfigured`，执行中为 `Working`，完成为 `Idle`。认证拒绝为 `Rejected`，服务或网络故障为 `Unavailable`，安全存储异常为 `StorageError`。本地凭据损坏或解密失效会自动清理并回退为游客态；恢复联网或设备解锁后可调用 `refresh()` 重试。
 - 密码错误或其他账号核验失败保留当前会话。当前 UID 经身份核验明确拒绝时，停止续期、要求重新登录并清理凭据。
+- 新增 `profile` 子包：Android 用 `createProfileStore(context, parent, accountStore, onRequestSync)`，iOS 用 `profile.IosProfile.shared.create(accountStore:onRequestSync:)`。`ProfileStore` 订阅当前空间笔记与标签统计并同步会话资料，提供 `openNicknameEditor()`、`updateNicknameDraft(input)`、`dismissNicknameEditor()`、`saveNickname()`、`replaceAvatar(sourcePath)`、`requestManualSync()`、`retryStats()`、`dismissError()`、`close()`。`ProfileInputRules` 统一昵称规范化与首页/个人主页标题规则，`ProfilePreviewFixtures` 提供游客、已登录默认昵称、自定义昵称及失败态虚构状态。
+- `ProfileState.identity`（`ProfileIdentity`）提供登录状态、邮箱、已保存的自定义昵称和头像路径，派生 `displayName`、`subtitle`、`nicknameSummary` 与 `timelineTitle`。`ProfileState.stats`（`ProfileStats`）提供 `noteCount`、`tagCount`、`loading` 和 `readFailed`。双端顶卡直接接收这两份快照和重试回调，编辑草稿及提交进度留在页面状态。
 
 ## v0.3 阶段 01 增量（未发布）
 
 - `search.SearchResult` 与 `timeline.NoteTag` 按值比较。结果包含笔记 ID、正文、创建时间及有序标签，标签包含可空 ID 与名称。构造器和 `copy` 仅共享层内部可用。
 - `tags.TagInputRules.validate(input: String, editing: Boolean): NoteInputStatus` 返回 `bodyCount`、`bodyLimit`、`excess`、`tagCount`、`tagLimit`、`hasBody`、`tooManyTags` 和 `canSubmit`。编辑只校验字面正文，标签数量由独立面板校验。原 `hasNoteBody` 仍只判断是否有正文。
 - `tags.NoteTagEditorState` 增加 `tagLimit` 和 `tooManyTags`。超限时可以移除标签，保存不触发写入。`tags.TagPreviewFixtures.editorOverLimit()` 提供虚构超限选择。
-- Swift 调用 `tags.TagInputRules.shared.validate(input:editing:)`，待 Xcode 验证。以下为 v0.2.0 归档基线。
+- Swift 调用 `tags.TagInputRules.shared.validate(input:editing:)`，已通过 Xcode 模拟器构建验证。以下为 v0.2.0 归档基线。
 
 ## Kotlin
 

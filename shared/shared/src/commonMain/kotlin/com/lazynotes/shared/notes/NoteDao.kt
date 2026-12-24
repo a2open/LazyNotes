@@ -72,6 +72,14 @@ internal abstract class NoteDao {
         "GROUP BY t.id ORDER BY t.name_key")
     abstract fun observeTags(): Flow<List<TagCount>>
 
+    /** 统计当前空间的已保存笔记数，供个人主页实时订阅。 */
+    @Query("SELECT COUNT(*) FROM notes")
+    abstract fun observeNoteCount(): Flow<Int>
+
+    /** 统计当前空间仍有关联的标签数，与标签管理页展示口径一致。 */
+    @Query("SELECT COUNT(DISTINCT tag_id) FROM note_tags")
+    abstract fun observeTagCount(): Flow<Int>
+
     /** 新增记录；使用默认 ABORT 策略，重复 `id` 会抛出异常。 */
     @Insert
     protected abstract suspend fun insert(note: NoteEntity)

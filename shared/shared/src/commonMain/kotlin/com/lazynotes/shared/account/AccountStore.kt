@@ -2,6 +2,7 @@ package com.lazynotes.shared.account
 
 import com.lazynotes.shared.cloudbase.CloudBaseClient
 import com.lazynotes.shared.cloudbase.isValidEnvironmentId
+import com.lazynotes.shared.trySuspend
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -37,7 +38,7 @@ class AccountStore internal constructor(
 
     private val lifetime = SupervisorJob(parent.coroutineContext[Job])
     private val scope = CoroutineScope(parent.coroutineContext + lifetime)
-    private val session = AccountSession()
+    internal val session = AccountSession()
     private val _operation =
         MutableStateFlow(if (authApi == null) AccountOperation.Unconfigured else AccountOperation.Idle)
 
@@ -86,7 +87,7 @@ class AccountStore internal constructor(
                 throw error
             }
             withVault { saveSession(tokens) }
-            activateSession(session.start(tokens.userId), tokens)
+            activateSession(session.start(tokens.userId, email = email), tokens)
         }
     }
 
@@ -122,8 +123,8 @@ class AccountStore internal constructor(
                 }
                 // 服务端轮换后旧令牌可能已失效。先保存新令牌，核验断网时才有凭据可重试。
                 withVault { saveSession(tokens) }
-                api.verifyAccess(tokens)
-                activateSession(sessionScope, tokens)
+                val email = api.verifyAccess(tokens)
+                activateSession(sessionScope, tokens, email)
             } catch (error: AuthRejectedException) {
                 revokeSession(sessionScope)
                 throw error
@@ -145,10 +146,10 @@ class AccountStore internal constructor(
         withVault { clear() }
     }
 
-    private fun activateSession(sessionScope: SessionScope, tokens: AuthTokens) {
+    private fun activateSession(sessionScope: SessionScope, tokens: AuthTokens, email: String? = null) {
         cancelRenewal()
         activeTokens = tokens
-        session.onAccessChecked(sessionScope, AccountAccess.Active, tokens.userId)
+        session.onAccessChecked(sessionScope, AccountAccess.Active, tokens.userId, email)
         renewalJob = scope.launch {
             // 通常提前 60 秒续期。短期令牌至少等半个有效期，最短等待 1 秒，避免连续刷新。
             val delaySeconds = (tokens.expiresInSeconds - 60)
@@ -176,18 +177,16 @@ class AccountStore internal constructor(
         operationKind = kind
         _operation.value = AccountOperation.Working
         operationJob = scope.launch {
-            val result = try {
-                block(checkNotNull(authApi))
-                AccountOperation.Idle
-            } catch (cancel: CancellationException) {
-                throw cancel
-            } catch (_: AuthRejectedException) {
-                AccountOperation.Rejected
-            } catch (_: VaultException) {
-                AccountOperation.StorageError
-            } catch (_: Exception) {
-                AccountOperation.Unavailable
-            }
+            val result = trySuspend { block(checkNotNull(authApi)) }.fold(
+                onSuccess = { AccountOperation.Idle },
+                onFailure = { error ->
+                    when (error) {
+                        is AuthRejectedException -> AccountOperation.Rejected
+                        is VaultException -> AccountOperation.StorageError
+                        else -> AccountOperation.Unavailable
+                    }
+                },
+            )
             // 被登录或退出取代的旧任务不能覆盖最新操作状态。
             ensureActive()
             if (operationSequence != sequence) return@launch
@@ -202,13 +201,7 @@ class AccountStore internal constructor(
 
     private suspend fun <T> withVault(action: SessionVault.() -> T): T = vaultLock.withLock {
         withContext(ioDispatcher) {
-            try {
-                vault.action()
-            } catch (cancel: CancellationException) {
-                throw cancel
-            } catch (error: Exception) {
-                throw VaultException(error)
-            }
+            trySuspend { vault.action() }.getOrElse { throw VaultException(it) }
         }
     }
 
