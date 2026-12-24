@@ -53,13 +53,27 @@ internal class RoomSyncRepository(
     suspend fun acknowledgeOperation(
         opId: String,
         serverSeq: Long? = null,
-    ): Boolean = database.withWriteTransaction {
-        val op = syncDao.findOperation(spaceId, opId) ?: return@withWriteTransaction false
-        val removed = syncDao.deleteOperation(spaceId, opId) == 1
-        if (removed && op.action == SyncAction.DELETE && serverSeq != null) {
+    ): Boolean = acceptReceipt(opId, serverSeq) != null
+
+    /** 空值表示过期回执。源变更时上层应提示复核。 */
+    internal data class Receipt(val mergeResult: MergeConfirmResult?)
+
+    /** 队列出队、源清理和批次收尾同事务提交，避免重启后源永久锁定。 */
+    suspend fun acceptReceipt(opId: String, serverSeq: Long? = null): Receipt? = database.withWriteTransaction {
+        val op = syncDao.findOperation(spaceId, opId) ?: return@withWriteTransaction null
+        check(syncDao.deleteOperation(spaceId, opId) == 1)
+        if (op.action == SyncAction.DELETE && serverSeq != null) {
             syncDao.updateTombstoneServerSeq(spaceId, op.entityType, op.entityId, serverSeq)
         }
-        removed
+        // 目标在首次上传前被删除时，删除操作取代原新增，等待其回执后再解除源锁。
+        val item = if (op.entityType == SyncEntityType.NOTE) {
+            syncDao.pendingMergeTarget(spaceId, op.entityId)
+        } else null
+        Receipt(item?.let {
+            val result = confirmMergeItem(it.batchId, it.sourceNoteId)
+            markMergeBatchCompleted(it.batchId)
+            result
+        })
     }
 
     suspend fun isTombstoned(entityType: String, entityId: String): Boolean =
@@ -99,9 +113,9 @@ internal class RoomSyncRepository(
         database.withWriteTransaction {
             val item = syncDao.findMergeItem(spaceId, batchId, sourceNoteId)
                 ?: return@withWriteTransaction MergeConfirmResult.Missing
-            if (!item.confirmed) {
-                syncDao.markMergeItemConfirmed(spaceId, batchId, sourceNoteId)
-            }
+            // 重放时不得再次删除后来以相同 ID 新建的源记录。
+            if (item.confirmed) return@withWriteTransaction MergeConfirmResult.Cleaned
+            syncDao.markMergeItemConfirmed(spaceId, batchId, sourceNoteId)
             val guestNote = dao.findNote(GUEST_SPACE_ID, sourceNoteId)
                 ?: return@withWriteTransaction MergeConfirmResult.Cleaned
             if (guestNote.localRev != item.sourceLocalRev) {
