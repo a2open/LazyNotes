@@ -11,7 +11,7 @@ struct NoteTagEditorSheet: View {
             NoteTagEditor(
                 state: model.state,
                 onToggleTag: model.toggleTag,
-                onAddTag: model.addTag,
+                onAddNewTag: model.addNewTag,
                 onRemoveNewTag: model.removeNewTag,
                 onSave: model.save,
                 onRetryRead: model.retryRead,
@@ -30,7 +30,7 @@ struct NoteTagEditorSheet: View {
 struct NoteTagEditor: View {
     let state: tags.NoteTagEditorState
     let onToggleTag: (String) -> Void
-    let onAddTag: (String) -> Bool
+    let onAddNewTag: (String) -> Bool
     let onRemoveNewTag: (String) -> Void
     let onSave: () -> Void
     let onRetryRead: () -> Void
@@ -224,7 +224,7 @@ struct NoteTagEditor: View {
     private func submitNewTag() {
         guard canEdit, newTagName.contains(where: { !$0.isWhitespace }) else { return }
         // 直接根据同步返回值清空，避免切换其他标签清除错误时误删正在编辑的文本。
-        if onAddTag(newTagName) {
+        if onAddNewTag(newTagName) {
             newTagName = ""
         }
     }
@@ -246,7 +246,7 @@ struct NoteTagEditor: View {
     NoteTagEditor(
         state: tags.TagPreviewFixtures.shared.editorPopulated(),
         onToggleTag: { _ in },
-        onAddTag: { _ in true },
+        onAddNewTag: { _ in true },
         onRemoveNewTag: { _ in },
         onSave: {},
         onRetryRead: {},
@@ -259,7 +259,7 @@ struct NoteTagEditor: View {
     NoteTagEditor(
         state: tags.TagPreviewFixtures.shared.editorInvalidName(),
         onToggleTag: { _ in },
-        onAddTag: { _ in false },
+        onAddNewTag: { _ in false },
         onRemoveNewTag: { _ in },
         onSave: {},
         onRetryRead: {},
@@ -272,7 +272,7 @@ struct NoteTagEditor: View {
     NoteTagEditor(
         state: tags.TagPreviewFixtures.shared.editorOverLimit(),
         onToggleTag: { _ in },
-        onAddTag: { _ in true },
+        onAddNewTag: { _ in true },
         onRemoveNewTag: { _ in },
         onSave: {},
         onRetryRead: {},
@@ -285,7 +285,7 @@ struct NoteTagEditor: View {
     NoteTagEditor(
         state: tags.TagPreviewFixtures.shared.editorReadFailed(),
         onToggleTag: { _ in },
-        onAddTag: { _ in false },
+        onAddNewTag: { _ in false },
         onRemoveNewTag: { _ in },
         onSave: {},
         onRetryRead: {},
@@ -298,7 +298,7 @@ struct NoteTagEditor: View {
     NoteTagEditor(
         state: tags.TagPreviewFixtures.shared.editorWriting(),
         onToggleTag: { _ in },
-        onAddTag: { _ in false },
+        onAddNewTag: { _ in false },
         onRemoveNewTag: { _ in },
         onSave: {},
         onRetryRead: {},
@@ -311,7 +311,7 @@ struct NoteTagEditor: View {
     NoteTagEditor(
         state: tags.TagPreviewFixtures.shared.editorEmpty(),
         onToggleTag: { _ in },
-        onAddTag: { _ in true },
+        onAddNewTag: { _ in true },
         onRemoveNewTag: { _ in },
         onSave: {},
         onRetryRead: {},
@@ -324,7 +324,7 @@ struct NoteTagEditor: View {
     NoteTagEditor(
         state: tags.TagPreviewFixtures.shared.editorMissingNote(),
         onToggleTag: { _ in },
-        onAddTag: { _ in false },
+        onAddNewTag: { _ in false },
         onRemoveNewTag: { _ in },
         onSave: {},
         onRetryRead: {},

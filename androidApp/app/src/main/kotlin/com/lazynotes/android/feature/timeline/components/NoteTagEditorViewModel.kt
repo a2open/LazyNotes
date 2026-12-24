@@ -48,7 +48,7 @@ class NoteTagEditorViewModel(application: Application) : AndroidViewModel(applic
     }
 
     fun toggleTag(id: String) { store?.toggleTag(id) }
-    fun addTag(name: String): Boolean = store?.addTag(name) ?: false
+    fun addNewTag(name: String): Boolean = store?.addTag(name) ?: false
     fun removeNewTag(name: String) { store?.removeNewTag(name) }
     fun save() { store?.save() }
     fun retryRead() { store?.retryRead() }

@@ -17,9 +17,9 @@ class TagManagementViewModel(application: Application) : AndroidViewModel(applic
     val state: StateFlow<TagManagementState> = store.state
 
     fun requestRename(id: String) = store.requestRename(id)
-    fun updateName(name: String) = store.updateName(name)
+    fun updateRenameInput(name: String) = store.updateName(name)
     fun requestDelete(id: String) = store.requestDelete(id)
-    fun dismiss() = store.dismiss()
+    fun dismissDialog() = store.dismiss()
     fun confirmRename() = store.confirmRename()
     fun confirmDelete() = store.confirmDelete()
     fun retryRead() = store.retryRead()

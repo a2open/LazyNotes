@@ -28,7 +28,7 @@ class NoteTagEditorTest {
                 NoteTagEditor(
                     state = state,
                     onToggleTag = {},
-                    onAddTag = onAdd,
+                    onAddNewTag = onAdd,
                     onRemoveNewTag = {},
                     onSave = {},
                     onRetryRead = {},

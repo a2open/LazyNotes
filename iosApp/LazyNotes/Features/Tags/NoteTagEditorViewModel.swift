@@ -26,7 +26,7 @@ final class NoteTagEditorViewModel {
     }
 
     func toggleTag(id: String) { store.toggleTag(id: id) }
-    func addTag(name: String) -> Bool { store.addTag(name: name) }
+    func addNewTag(name: String) -> Bool { store.addTag(name: name) }
     func removeNewTag(name: String) { store.removeNewTag(name: name) }
     func save() { store.save() }
     func retryRead() { store.retryRead() }

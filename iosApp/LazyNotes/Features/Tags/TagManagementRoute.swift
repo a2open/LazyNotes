@@ -11,9 +11,9 @@ struct TagManagementRoute: View {
                 state: model.state,
                 onSelectTag: onOpenTagSearch,
                 onRequestRename: model.requestRename,
-                onUpdateName: model.updateName,
+                onUpdateRenameInput: model.updateRenameInput,
                 onRequestDelete: model.requestDelete,
-                onDismissDialog: model.dismiss,
+                onDismissDialog: model.dismissDialog,
                 onConfirmRename: model.confirmRename,
                 onConfirmDelete: model.confirmDelete,
                 onRetryRead: model.retryRead

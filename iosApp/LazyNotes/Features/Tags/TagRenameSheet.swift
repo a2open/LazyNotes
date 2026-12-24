@@ -9,7 +9,7 @@ struct TagRenameSheetModifier: ViewModifier {
     let error: tags.TagError?
     let readFailed: Bool
     let canConfirm: Bool
-    let onUpdateName: (String) -> Void
+    let onUpdateRenameInput: (String) -> Void
     let onCancel: () -> Void
     let onSave: () -> Void
     let onRetryRead: () -> Void
@@ -18,7 +18,7 @@ struct TagRenameSheetModifier: ViewModifier {
         content.sheet(isPresented: isPresented) {
             if let draft {
                 TagRenameSheet(
-                    name: Binding(get: { draft }, set: { onUpdateName($0) }),
+                    name: Binding(get: { draft }, set: { onUpdateRenameInput($0) }),
                     writing: writing,
                     loading: loading,
                     readFailed: readFailed,

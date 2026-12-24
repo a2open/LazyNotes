@@ -50,7 +50,7 @@ internal fun TagManagementScreen(
     onBack: () -> Unit = {},
     onSelectTag: (String) -> Unit = {},
     onRequestRename: (String) -> Unit = {},
-    onUpdateName: (String) -> Unit = {},
+    onUpdateRenameInput: (String) -> Unit = {},
     onRequestDelete: (String) -> Unit = {},
     onDismissDialog: () -> Unit = {},
     onConfirmRename: () -> Unit = {},
@@ -92,7 +92,7 @@ internal fun TagManagementScreen(
                 TagDialogKind.Rename -> TagRenameDialogCard(
                     dialog = dialog,
                     state = state,
-                    onUpdateName = onUpdateName,
+                    onUpdateRenameInput = onUpdateRenameInput,
                     onDismiss = onDismissDialog,
                     onConfirm = onConfirmRename,
                     onRetryRead = onRetryRead,
@@ -180,7 +180,7 @@ private fun TagManagementRow(
 private fun TagRenameDialogCard(
     dialog: TagManagementDialog,
     state: TagManagementState,
-    onUpdateName: (String) -> Unit = {},
+    onUpdateRenameInput: (String) -> Unit = {},
     onDismiss: () -> Unit = {},
     onConfirm: () -> Unit = {},
     onRetryRead: () -> Unit = {},
@@ -199,7 +199,7 @@ private fun TagRenameDialogCard(
             if (state.readFailed) ReadErrorBanner(onRetry = onRetryRead)
             OutlinedTextField(
                 value = dialog.renameInput,
-                onValueChange = onUpdateName,
+                onValueChange = onUpdateRenameInput,
                 enabled = !state.writing,
                 singleLine = true,
                 placeholder = { Text("请输入新标签名", color = colors.muted) },

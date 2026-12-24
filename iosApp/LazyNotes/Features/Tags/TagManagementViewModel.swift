@@ -26,9 +26,9 @@ final class TagManagementViewModel {
     }
 
     func requestRename(id: String) { store.requestRename(id: id) }
-    func updateName(_ name: String) { store.updateName(name: name) }
+    func updateRenameInput(_ name: String) { store.updateName(name: name) }
     func requestDelete(id: String) { store.requestDelete(id: id) }
-    func dismiss() { store.dismiss() }
+    func dismissDialog() { store.dismiss() }
     func confirmRename() { store.confirmRename() }
     func confirmDelete() { store.confirmDelete() }
     func retryRead() { store.retryRead() }

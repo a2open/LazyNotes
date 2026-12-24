@@ -118,7 +118,7 @@ internal fun NoteTagEditorSheet(
         NoteTagEditor(
             state = currentState,
             onToggleTag = editorViewModel::toggleTag,
-            onAddTag = editorViewModel::addTag,
+            onAddNewTag = editorViewModel::addNewTag,
             onRemoveNewTag = editorViewModel::removeNewTag,
             onSave = { if (sheetState.targetValue != SheetValue.Hidden) editorViewModel.save() },
             onRetryRead = editorViewModel::retryRead,
@@ -135,7 +135,7 @@ internal fun NoteTagEditorSheet(
 internal fun NoteTagEditor(
     state: NoteTagEditorState,
     onToggleTag: (String) -> Unit,
-    onAddTag: (String) -> Boolean,
+    onAddNewTag: (String) -> Boolean,
     onRemoveNewTag: (String) -> Unit,
     onSave: () -> Unit,
     onRetryRead: () -> Unit,
@@ -149,7 +149,7 @@ internal fun NoteTagEditor(
     fun submitNewTag() {
         if (!canEdit || newTagName.isBlank()) return
         // 直接根据同步返回值清空，避免切换其他标签清除错误时误删正在编辑的文本。
-        if (onAddTag(newTagName)) {
+        if (onAddNewTag(newTagName)) {
             newTagName = ""
         }
     }
@@ -385,7 +385,7 @@ private fun NoteTagEditorOverLimitPreview() {
             NoteTagEditor(
                 state = TagPreviewFixtures.editorOverLimit(),
                 onToggleTag = {},
-                onAddTag = { true },
+                onAddNewTag = { true },
                 onRemoveNewTag = {},
                 onSave = {},
                 onRetryRead = {},
@@ -404,7 +404,7 @@ private fun NoteTagEditorPopulatedPreview() {
             NoteTagEditor(
                 state = TagPreviewFixtures.editorPopulated(),
                 onToggleTag = {},
-                onAddTag = { true },
+                onAddNewTag = { true },
                 onRemoveNewTag = {},
                 onSave = {},
                 onRetryRead = {},
@@ -423,7 +423,7 @@ private fun NoteTagEditorInvalidNamePreview() {
             NoteTagEditor(
                 state = TagPreviewFixtures.editorInvalidName(),
                 onToggleTag = {},
-                onAddTag = { false },
+                onAddNewTag = { false },
                 onRemoveNewTag = {},
                 onSave = {},
                 onRetryRead = {},
@@ -442,7 +442,7 @@ private fun NoteTagEditorWritingPreview() {
             NoteTagEditor(
                 state = TagPreviewFixtures.editorWriting(),
                 onToggleTag = {},
-                onAddTag = { false },
+                onAddNewTag = { false },
                 onRemoveNewTag = {},
                 onSave = {},
                 onRetryRead = {},
@@ -461,7 +461,7 @@ private fun NoteTagEditorLoadingPreview() {
             NoteTagEditor(
                 state = TagPreviewFixtures.editorLoading(),
                 onToggleTag = {},
-                onAddTag = { false },
+                onAddNewTag = { false },
                 onRemoveNewTag = {},
                 onSave = {},
                 onRetryRead = {},
@@ -480,7 +480,7 @@ private fun NoteTagEditorReadFailedPreview() {
             NoteTagEditor(
                 state = TagPreviewFixtures.editorReadFailed(),
                 onToggleTag = {},
-                onAddTag = { false },
+                onAddNewTag = { false },
                 onRemoveNewTag = {},
                 onSave = {},
                 onRetryRead = {},
@@ -499,7 +499,7 @@ private fun NoteTagEditorEmptyPreview() {
             NoteTagEditor(
                 state = TagPreviewFixtures.editorEmpty(),
                 onToggleTag = {},
-                onAddTag = { true },
+                onAddNewTag = { true },
                 onRemoveNewTag = {},
                 onSave = {},
                 onRetryRead = {},
@@ -518,7 +518,7 @@ private fun NoteTagEditorMissingNotePreview() {
             NoteTagEditor(
                 state = TagPreviewFixtures.editorMissingNote(),
                 onToggleTag = {},
-                onAddTag = { false },
+                onAddNewTag = { false },
                 onRemoveNewTag = {},
                 onSave = {},
                 onRetryRead = {},

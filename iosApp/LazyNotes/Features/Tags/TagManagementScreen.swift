@@ -6,7 +6,7 @@ struct TagManagementScreen: View {
     let state: tags.TagManagementState
     let onSelectTag: (String) -> Void
     let onRequestRename: (String) -> Void
-    let onUpdateName: (String) -> Void
+    let onUpdateRenameInput: (String) -> Void
     let onRequestDelete: (String) -> Void
     let onDismissDialog: () -> Void
     let onConfirmRename: () -> Void
@@ -38,7 +38,7 @@ struct TagManagementScreen: View {
                 error: state.error,
                 readFailed: state.readFailed,
                 canConfirm: state.canConfirm,
-                onUpdateName: onUpdateName,
+                onUpdateRenameInput: onUpdateRenameInput,
                 onCancel: onDismissDialog,
                 onSave: onConfirmRename,
                 onRetryRead: onRetryRead
@@ -141,7 +141,7 @@ private func tagManagementPreview(_ state: tags.TagManagementState) -> some View
             state: state,
             onSelectTag: { _ in },
             onRequestRename: { _ in },
-            onUpdateName: { _ in },
+            onUpdateRenameInput: { _ in },
             onRequestDelete: { _ in },
             onDismissDialog: {},
             onConfirmRename: {},
