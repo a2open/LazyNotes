@@ -65,7 +65,7 @@ internal fun TimelineList(
                     else actions.onRequestEdit(row.id)
                 }),
                 onEditTags = if (canWrite && row.canEditTags) ({ actions.onOpenTagEditor(row.id) }) else null,
-                onDelete = { actions.onRequestDelete(row.id) },
+                onDelete = { actions.onDeleteNote(row.id) },
                 onTagClick = actions.onOpenTagSearch,
             )
         }

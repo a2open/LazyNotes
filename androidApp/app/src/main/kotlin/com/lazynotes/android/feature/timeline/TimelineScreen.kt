@@ -74,7 +74,7 @@ internal fun TimelineScreen(
                 canWrite = state.canWrite,
                 input = input,
                 inputFocus = inputFocus,
-                onSubmit = actions.onSubmit,
+                onSubmit = actions.onSubmitNote,
                 onCancelEdit = actions.onCancelEdit,
             )
         }
@@ -82,8 +82,8 @@ internal fun TimelineScreen(
 
     if (state.confirmation != null) {
         TimelineConfirmationDialog(
-            onConfirm = actions.onConfirm,
-            onDismiss = actions.onDismiss,
+            onConfirm = actions.onConfirmDiscardDraft,
+            onDismiss = actions.onDismissDiscardConfirmation,
         )
     }
 }

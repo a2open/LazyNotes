@@ -62,12 +62,12 @@ final class TimelineViewModel {
 
     /// 重试指定气泡，不读取或覆盖输入区。
     func retrySave(id: String) { store.retrySave(id: id) }
-    func submit() { store.submit(text: draft.text) }
+    func submitNote() { store.submit(text: draft.text) }
     func requestEdit(id: String) { store.requestEdit(id: id, hasDraft: !draft.text.isEmpty) }
     func cancelEdit() { store.cancelEdit() }
-    func requestDelete(id: String) { store.requestDelete(id: id) }
-    func confirm() { store.confirm() }
-    func dismiss() { store.dismiss() }
+    func deleteNote(id: String) { store.requestDelete(id: id) }
+    func confirmDiscardDraft() { store.confirm() }
+    func dismissDiscardConfirmation() { store.dismiss() }
     func retryRead() { store.retryRead() }
     func locateNote(id: String) { store.locateNote(id: id) }
     func acknowledgeScroll(id: String) { store.acknowledgeScroll(id: id) }

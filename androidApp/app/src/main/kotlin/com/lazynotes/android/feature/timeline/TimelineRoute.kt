@@ -80,12 +80,12 @@ internal fun TimelineRoute(
     val actions = remember(viewModel, context, onOpenSearch, onOpenChatInfo) {
         TimelineActions(
             onRetrySave = viewModel::retrySave,
-            onSubmit = viewModel::submit,
+            onSubmitNote = viewModel::submitNote,
             onRequestEdit = viewModel::requestEdit,
             onCancelEdit = viewModel::cancelEdit,
-            onRequestDelete = viewModel::requestDelete,
-            onConfirm = viewModel::confirm,
-            onDismiss = viewModel::dismiss,
+            onDeleteNote = viewModel::deleteNote,
+            onConfirmDiscardDraft = viewModel::confirmDiscardDraft,
+            onDismissDiscardConfirmation = viewModel::dismissDiscardConfirmation,
             onRetryRead = viewModel::retryRead,
             onAcknowledgeScroll = viewModel::acknowledgeScroll,
             onCopyFullText = { body ->

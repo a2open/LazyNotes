@@ -49,12 +49,12 @@ class TimelineViewModel(application: Application) : AndroidViewModel(application
 
     /** 重试指定气泡，保留原生草稿及光标。 */
     fun retrySave(id: String) = store.retrySave(id)
-    fun submit() = store.submit(input.text.toString())
+    fun submitNote() = store.submit(input.text.toString())
     fun requestEdit(id: String) = store.requestEdit(id, hasDraft = input.text.isNotEmpty())
     fun cancelEdit() = store.cancelEdit()
-    fun requestDelete(id: String) = store.requestDelete(id)
-    fun confirm() = store.confirm()
-    fun dismiss() = store.dismiss()
+    fun deleteNote(id: String) = store.requestDelete(id)
+    fun confirmDiscardDraft() = store.confirm()
+    fun dismissDiscardConfirmation() = store.dismiss()
     fun retryRead() = store.retryRead()
     fun locateNote(id: String) = store.locateNote(id)
     fun acknowledgeScroll(id: String) = store.acknowledgeScroll(id)

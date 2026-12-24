@@ -5,17 +5,17 @@ internal class TimelineActions(
     /** 重试保存指定 ID 的新建失败笔记，不影响输入框草稿。 */
     val onRetrySave: (String) -> Unit = {},
     /** 提交当前输入框正文：新建模式直接发送，编辑模式保存修改。 */
-    val onSubmit: () -> Unit = {},
+    val onSubmitNote: () -> Unit = {},
     /** 请求编辑指定 ID 的笔记；已有未发送草稿时先触发放弃确认。 */
     val onRequestEdit: (String) -> Unit = {},
     /** 退出编辑模式并清空输入框与关联错误。 */
     val onCancelEdit: () -> Unit = {},
     /** 直接删除指定笔记，未入库的失败气泡仅从页面移除。 */
-    val onRequestDelete: (String) -> Unit = {},
+    val onDeleteNote: (String) -> Unit = {},
     /** 确认放弃当前输入并切换编辑目标。 */
-    val onConfirm: () -> Unit = {},
+    val onConfirmDiscardDraft: () -> Unit = {},
     /** 关闭当前待确认弹窗，不改动输入框草稿或编辑状态。 */
-    val onDismiss: () -> Unit = {},
+    val onDismissDiscardConfirmation: () -> Unit = {},
     /** 读取失败后重新订阅时间线。 */
     val onRetryRead: () -> Unit = {},
     /** 列表发起指定笔记的滚动定位后回执，清除请求并在定位既有笔记时触发高亮。 */

@@ -34,7 +34,7 @@ struct TimelineScreen: View {
                 // 通过 Bindable 创建绑定不会在父视图 body 读取 draft.text，保持打字隔离。
                 text: Bindable(draft).text,
                 isFocused: $composerFocused,
-                onSubmit: actions.onSubmit,
+                onSubmit: actions.onSubmitNote,
                 onCancelEdit: actions.onCancelEdit
             )
             .simultaneousGesture(TapGesture().onEnded { dismissMenu() })
@@ -79,8 +79,8 @@ struct TimelineScreen: View {
         .modifier(
             TimelineConfirmationDialogModifier(
                 confirmation: state.confirmation,
-                onConfirm: actions.onConfirm,
-                onDismiss: actions.onDismiss
+                onConfirm: actions.onConfirmDiscardDraft,
+                onDismiss: actions.onDismissDiscardConfirmation
             )
         )
     }
@@ -127,7 +127,7 @@ struct TimelineScreen: View {
                             },
                             onDelete: {
                                 dismissMenu()
-                                actions.onRequestDelete(row.id)
+                                actions.onDeleteNote(row.id)
                             }
                         )
                     }

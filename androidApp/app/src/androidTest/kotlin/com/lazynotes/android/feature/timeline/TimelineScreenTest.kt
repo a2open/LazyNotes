@@ -29,7 +29,7 @@ class TimelineScreenTest {
     @Test
     fun typingThenSendingSubmitsOnce() {
         var submits = 0
-        show(TimelinePreviewFixtures.empty(), TimelineActions(onSubmit = { submits++ }))
+        show(TimelinePreviewFixtures.empty(), TimelineActions(onSubmitNote = { submits++ }))
         compose.onNodeWithText("发送").assertDoesNotExist()
         compose.onNodeWithContentDescription("笔记输入框").performTextInput("周末计划")
         compose.onNodeWithText("发送").performClick()
@@ -41,7 +41,7 @@ class TimelineScreenTest {
         val events = mutableListOf<String>()
         show(
             TimelinePreviewFixtures.editing(),
-            TimelineActions(onCancelEdit = { events += "取消" }, onSubmit = { events += "保存" }),
+            TimelineActions(onCancelEdit = { events += "取消" }, onSubmitNote = { events += "保存" }),
         )
         compose.onNodeWithContentDescription("笔记输入框").performTextInput("更新计划")
         compose.onNodeWithText("取消").performClick()
@@ -63,7 +63,10 @@ class TimelineScreenTest {
         val events = mutableListOf<String>()
         show(
             TimelinePreviewFixtures.discardConfirmation(),
-            TimelineActions(onDismiss = { events += "取消" }, onConfirm = { events += "继续" }),
+            TimelineActions(
+                onDismissDiscardConfirmation = { events += "取消" },
+                onConfirmDiscardDraft = { events += "继续" },
+            ),
         )
         compose.onNodeWithText("取消").performClick()
         compose.onNodeWithText("继续编辑").performClick()

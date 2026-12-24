@@ -3,17 +3,17 @@ struct TimelineActions {
     /// 重试保存指定 ID 的新建失败笔记，不影响输入框草稿。
     var onRetrySave: (String) -> Void = { _ in }
     /// 提交当前输入框正文：新建模式直接发送，编辑模式保存修改。
-    var onSubmit: () -> Void = {}
+    var onSubmitNote: () -> Void = {}
     /// 请求编辑指定 ID 的笔记；已有未发送草稿时先触发放弃确认。
     var onRequestEdit: (String) -> Void = { _ in }
     /// 退出编辑模式并清空输入框与关联错误。
     var onCancelEdit: () -> Void = {}
     /// 直接删除指定笔记，未入库的失败气泡仅从页面移除。
-    var onRequestDelete: (String) -> Void = { _ in }
+    var onDeleteNote: (String) -> Void = { _ in }
     /// 确认放弃当前输入并切换编辑目标。
-    var onConfirm: () -> Void = {}
+    var onConfirmDiscardDraft: () -> Void = {}
     /// 关闭当前待确认弹窗，不改动输入框草稿或编辑状态。
-    var onDismiss: () -> Void = {}
+    var onDismissDiscardConfirmation: () -> Void = {}
     /// 读取失败后重新订阅时间线。
     var onRetryRead: () -> Void = {}
     /// 列表发起指定笔记的滚动定位后回执，清除请求并在定位既有笔记时触发高亮。
