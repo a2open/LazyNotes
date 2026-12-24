@@ -44,3 +44,13 @@
 - iOS 设备及模拟器 Kotlin 目标编译通过。Windows 无法运行 Xcode、Swift Export 集成和 Keychain 测试，需在 Mac 复验。
 
 审核修复后，当前账号核验遭拒会停用会话，退出清理中断后按环境标记重试删除。新增 6 项共享层回归测试，主机测试 79 项通过，真实账号联调 1 项跳过。Android 设备测试和 iOS 模拟器测试代码编译通过。此次 Android 真机拒绝安装测试包，新增标记读写仍需双端运行验证。
+
+### 02.3 补测与 02.4 个人主页及资料编辑（部分通过）
+
+2026-12-24，macOS、JBR 25、Xcode 27，基于 `0ebb029`：
+
+- **02.3 补测**：`:shared:connectedAndroidDeviceTest` 在 `medium_phone`（Android 16 AVD）全部通过（含 `AndroidSessionVaultTest`）；`:shared:iosSimulatorArm64Test` 其余 96 项通过，但 `IosSessionVaultTest` 在无 App 宿主 entitlements 的独立 `.kexe` 模拟器测试进程中返回 `Keychain delete failed (-25291)`，需后续通过带宿主 App 的 XCTest 或真机补充 Keychain 读写断言。
+- **02.4 共享层**：新增 `profile` 子包（`ProfileStore`、`ProfileState`、`ProfileInputRules`、`ProfileService`、`ProfilePreviewFixtures`）及 Room 空间统计只读查询（`observeNoteCount` / `observeTagCount`），扩展 `AccountState` 统一发布自定义昵称、邮箱、头像地址与派生标题（`timelineTitle` / `displayName`）。`ProfileStoreTest` 7 项测试在 Android Host 与 iOS Simulator ARM64 均通过，覆盖游客、跳过、空白、清空、主动填写「懒人」、保存「小满」、退出恢复默认、超限与保存失败保留草稿、头像替换失败保留旧值、账号切换忽略迟到资料响应、统计重试、手动同步事件及身份与统计快照的独立更新。
+- **02.4 双端 UI**：抽取跨页面复用头像组件 `UserAvatar`；首页顶栏左侧接入头像进入 `ProfileScreen`，标题联动自定义昵称；双端顶卡 `ProfileHeaderCard` 分别通过 `ProfileIdentityRow` 和 `ProfileStatsRow` 展示身份与统计。双端实现 `ProfileScreen`、昵称编辑弹层、原生相册选图、关于弹窗及浅/深色预览（真实登录/注册入口按计划继续隐藏）。Android `:app:assembleDebug`、`:app:testDebugUnitTest` 及 `:app:connectedUiTestAndroidTest`（23 项，含 `ProfileScreenTest` 4 项）全部通过，并通过 Android Compose Preview 渲染检查了 `ProfileScreen`、`NicknameEditorDialog` 与 `TimelineScreen` 预览；iOS `xcodebuild` 模拟器 Debug 构建通过并已启动 `iPhone 17` 模拟器验证顶栏头像布局。
+- **02.4 资料更新**：已保存昵称和头像统一从账号会话读取，上传失败时保留等待期间收到的最新头像。双端在后台生成最长边 512 像素的缩略图，替换成功后清理旧缓存。未接入同步回调时隐藏同步行。冷启动复用会话核验响应中的可选邮箱，不增加本地凭据字段。
+- **待补项**：部署并联调返回邮箱的 `checkAccountAccess`。真实 CloudBase 资料表与私有头像云存储上传/旧文件清理将在接通真实云端资料接口时补验。
