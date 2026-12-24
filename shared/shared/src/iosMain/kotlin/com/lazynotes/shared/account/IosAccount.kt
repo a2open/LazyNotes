@@ -1,5 +1,6 @@
 package com.lazynotes.shared.account
 
+import com.lazynotes.shared.notes.syncRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 
@@ -13,6 +14,7 @@ object IosAccount {
         buildAccountStore(
             CoroutineScope(Dispatchers.Main.immediate),
             environment,
-            IosSessionVault(environment)
+            IosSessionVault(environment),
+            openSync = ::syncRepository,
         )
 }

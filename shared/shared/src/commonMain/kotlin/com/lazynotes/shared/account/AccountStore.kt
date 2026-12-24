@@ -2,6 +2,9 @@ package com.lazynotes.shared.account
 
 import com.lazynotes.shared.cloudbase.CloudBaseClient
 import com.lazynotes.shared.cloudbase.isValidEnvironmentId
+import com.lazynotes.shared.notes.NoteSpace
+import com.lazynotes.shared.notes.RoomSyncRepository
+import com.lazynotes.shared.notes.push
 import com.lazynotes.shared.profile.AccountExitCoordinator
 import com.lazynotes.shared.profile.AccountExitService
 import com.lazynotes.shared.profile.SimulatedAccountExitService
@@ -38,7 +41,7 @@ class AccountStore internal constructor(
     exitService: AccountExitService = SimulatedAccountExitService,
     private val onClose: () -> Unit = {},
 ) {
-    private enum class OperationKind { Refresh, Login, SignOut }
+    private enum class OperationKind { Refresh, Login, SignOut, Revoke }
 
     private val lifetime = SupervisorJob(parent.coroutineContext[Job])
     private val scope = CoroutineScope(parent.coroutineContext + lifetime)
@@ -59,6 +62,20 @@ class AccountStore internal constructor(
 
     /** 仅在内存中持有。续期任务按实例判断自己是否仍对应最新一批令牌。 */
     private var activeTokens: AuthTokens? = null
+
+    private var uploads: AccountUploads? = null
+
+    /** 主线程调用。重连、回前台和手动重试共用此入口；待核验时先恢复认证，已激活时只唤醒上传。 */
+    fun requestSync() {
+        if (state.value?.access == AccountAccess.Pending) refresh() else uploads?.requestSync()
+    }
+
+    /** 每个应用级账号实例只绑定一次，关闭时随账号作用域取消。 */
+    internal fun bindSync(client: CloudBaseClient, open: suspend (NoteSpace.Account) -> RoomSyncRepository) {
+        check(uploads == null)
+        uploads = AccountUploads(session, open, { activeTokens }, client::push, ::revokeAfterPush, ::refresh)
+            .also { it.start(scope) }
+    }
 
     /** 当前账号及访问权限。null 也可能表示冷启动尚未读完凭据，只有 Active 允许发起同步。 */
     val state = session.state
@@ -160,6 +177,21 @@ class AccountStore internal constructor(
         withVault { clear() }
     }
 
+    // 失效会取消上传协程，凭据清理交给账号作用域。中断旧续期，防止它稍后写回凭据。
+    private fun revokeAfterPush(owner: SessionScope) {
+        if (operationKind == OperationKind.Refresh) operationJob?.cancel()
+        expireSession(owner)
+        scope.launch {
+            // 登录其他账号时仍可能收到旧账号的拒绝。登录成功后不能清除新会话的凭据。
+            if (operationKind == OperationKind.Login) operationJob?.join()
+            if (state.value?.scope !== owner) return@launch
+            launchOperation(OperationKind.Revoke) {
+                withVault { clear() }
+                throw AuthRejectedException()
+            }
+        }
+    }
+
     private fun activateSession(sessionScope: SessionScope, tokens: AuthTokens, email: String? = null) {
         cancelRenewal()
         activeTokens = tokens
@@ -237,8 +269,11 @@ internal fun buildAccountStore(
     parent: CoroutineScope,
     environment: String,
     vault: SessionVault,
+    openSync: (suspend (NoteSpace.Account) -> RoomSyncRepository)? = null,
 ): AccountStore {
     if (!isValidEnvironmentId(environment)) return AccountStore(parent, null, vault)
     val client = CloudBaseClient(environment)
-    return AccountStore(parent, CloudBaseAuth(client), vault, onClose = client::close)
+    return AccountStore(parent, CloudBaseAuth(client), vault, onClose = client::close).also {
+        if (openSync != null) it.bindSync(client, openSync)
+    }
 }

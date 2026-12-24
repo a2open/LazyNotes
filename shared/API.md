@@ -2,6 +2,10 @@
 
 基准为 `3cfc9ef`（0.1.0）。下文已定稿至 **0.2.0** 归档版本。版本由 [库模块](shared/build.gradle.kts) 声明。以下手工清单覆盖公开业务接口，排除内部构造器、Room 类型与编译器合成成员。
 
+## v0.3 阶段 04 增量（未发布）
+
+- 网络恢复、回到前台和手动重试时，在主线程调用 `AccountStore.requestSync()`。已激活的账号只唤醒已有上传任务，连续调用会合并。待核验的账号先调用 `refresh()` 恢复认证。游客和需要重新登录的账号不会启动上传。
+
 ## v0.3 阶段 02 增量（未发布）
 
 - 移除 `timeline.TimelineState.title`。双端首页使用 `AccountState.timelineTitle`，游客和无账号预览使用 `profile.DEFAULT_TIMELINE_TITLE`。

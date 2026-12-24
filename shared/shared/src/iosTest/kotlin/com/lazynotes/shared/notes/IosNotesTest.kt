@@ -53,5 +53,10 @@ class IosNotesTest {
     @Test fun v03GuestMergeRecovery() = verify { guestMergeRecovery() }
     @Test fun v03GuestMergeChanges() = verify { guestMergeChanges() }
     @Test fun v03GuestMergeRollback() = verify { guestMergeRollback() }
+    @Test fun v03PushSession() = verify { pushSession() }
+    @Test fun v03PushSwitchInFlight() = verify { pushSwitchInFlight() }
+    @Test fun v03PushAuthentication() = verify { pushAuthentication() }
+    @Test fun v03PushRecovery() = verify { pushRecovery() }
+    @Test fun v03PushOrdering() = verify { pushOrdering() }
     @Test fun v03SyncPersistenceAndRecovery() = verify { syncPersistenceAndRecovery() }
 }

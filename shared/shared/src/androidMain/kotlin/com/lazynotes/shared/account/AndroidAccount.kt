@@ -1,6 +1,7 @@
 package com.lazynotes.shared.account
 
 import android.content.Context
+import com.lazynotes.shared.notes.syncRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 
@@ -9,9 +10,12 @@ fun createAccountStore(
     context: Context,
     parent: CoroutineScope,
     environment: String = DEVELOPMENT_ENVIRONMENT
-): AccountStore =
-    buildAccountStore(
+): AccountStore {
+    val app = context.applicationContext
+    return buildAccountStore(
         CoroutineScope(parent.coroutineContext + Dispatchers.Main.immediate),
         environment,
-        AndroidSessionVault(context.applicationContext, environment),
+        AndroidSessionVault(app, environment),
+        openSync = { syncRepository(app, it) },
     )
+}
