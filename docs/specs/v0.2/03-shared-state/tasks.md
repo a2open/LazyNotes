@@ -37,6 +37,6 @@
 
 独立 Swift Export 生成的 LazyNotesShared 模块、四个 Store 的调用样例及 TimelineSubscriptionCheck.swift 通过 Swift 6 类型检查。共享状态测试及 st08Organization 已链接为模拟器程序。未取得 TS13 或 ST08 成功日志，SS06 仍待 DBT06 与运行验证。
 
-Gradle 守护进程创建套接字受限，Xcode 的共享层构建脚本未完成。CoreSimulatorService 拒绝连接。可从仓库根目录执行 [iOS 验证脚本](../../../../iosApp/verify-ios.py) 完成运行检查。
+Gradle 守护进程创建套接字受限，Xcode 的共享层构建脚本未完成。CoreSimulatorService 拒绝连接。
 
 后续本地 XML 显示 st08Organization 运行时进程异常退出，原因尚未确认。iOS 临时库测试改用独立串行调度器，逐阶段限制等待时间。测试源码已编译，真实主线程订阅仍需通过 -checkTimelineStore 验证。

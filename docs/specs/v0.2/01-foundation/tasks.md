@@ -30,4 +30,4 @@
 
 以 Kotlin 2.5.0 独立导出 iOS Simulator arm64 的 LazyNotesShared。已核对时间线、标签与搜索工厂、四个 StateFlow 及数组和整数类型，详见[接口清单](../../../../shared/API.md)。Swift 6 对实际生成模块和订阅调用点的类型检查通过。
 
-Gradle 守护进程创建套接字受限，Xcode 的共享层构建脚本未完成。CoreSimulatorService 拒绝连接。可从仓库根目录执行 [iOS 验证脚本](../../../../iosApp/verify-ios.py) 完成运行检查。
+Gradle 守护进程创建套接字受限，Xcode 的共享层构建脚本未完成。CoreSimulatorService 拒绝连接。
