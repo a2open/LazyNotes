@@ -2,7 +2,7 @@
 
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { withActiveAccount: authorize } = require('../checkAccountAccess/access')
+const { checkAccountAccess, withActiveAccount: authorize } = require('../checkAccountAccess/access')
 const { freezeAccount, isFrozen } = require('../checkAccountAccess/freeze')
 const withActiveAccount = (user, lookup, handle) => authorize(user, { lookup, isFrozen: () => false }, handle)
 
@@ -63,4 +63,10 @@ test('管理接口故障、身份不匹配、状态不明确时均拒绝访问�
   }
   const unavailable = async () => { throw new Error('timeout') }
   assert.deepEqual(await withActiveAccount(identity, unavailable, forbidden), { access: 'UNAVAILABLE' })
+})
+
+test('会话恢复仅返回当前账号的展示邮箱和身份，不透传管理端资料', async () => {
+  const email = 'a@example.invalid'
+  const checks = { lookup: async () => result({ ...active, Email: email }), isFrozen: () => false }
+  assert.deepEqual(await checkAccountAccess(identity, checks), { access: 'ACTIVE', uid: 'a', email })
 })

@@ -29,7 +29,7 @@ async function checkAccountAccess(identity, { lookup, isFrozen }) {
   if (account.UserStatus !== 'ACTIVE' || account.Type !== 'externalUser') {
     return { access: 'UNAVAILABLE' }
   }
-  return { access: 'ACTIVE', uid }
+  return { access: 'ACTIVE', uid, email: account.Email }
 }
 
 /** 每次请求重新核验，只有通过检查的 UID 能进入业务回调。 */
@@ -38,4 +38,4 @@ async function withActiveAccount(identity, checks, handle) {
   return result.access === 'ACTIVE' ? handle(result.uid) : result
 }
 
-module.exports = { withActiveAccount }
+module.exports = { checkAccountAccess, withActiveAccount }

@@ -2,7 +2,7 @@
 
 const app = require('@cloudbase/node-sdk').init({})
 const { tcb } = require('tencentcloud-sdk-nodejs-tcb')
-const { withActiveAccount } = require('./access')
+const { checkAccountAccess } = require('./access')
 const { isFrozen } = require('./freeze')
 
 /** 使用本次云函数运行时的临时凭据，不接受请求体指定的环境、账号或密钥。 */
@@ -25,8 +25,7 @@ async function lookup(uid) {
 }
 
 /** 供客户端恢复会话时核对账号，结果不能作为后续业务请求的授权凭据。 */
-exports.main = async () => withActiveAccount(
+exports.main = async () => checkAccountAccess(
   app.auth().getUserInfo(),
-  { lookup, isFrozen: uid => isFrozen(app.database(), uid) },
-  uid => ({ access: 'ACTIVE', uid })
+  { lookup, isFrozen: uid => isFrozen(app.database(), uid) }
 )
