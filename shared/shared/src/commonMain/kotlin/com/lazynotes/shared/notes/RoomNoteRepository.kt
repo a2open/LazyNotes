@@ -42,19 +42,27 @@ internal class RoomNoteRepository(
         require(note.tags.isEmpty()) { "新建笔记请通过 tagNames 传入标签名" }
         require(tagNames.all { tagNameError(it) == null })
         database.withWriteTransaction {
-            if (space.syncEnabled) {
-                check(!syncDao.isTombstoned(spaceId, SyncEntityType.NOTE, note.id)) {
-                    "已删除的笔记不能通过本地新增恢复"
-                }
+            insertSnapshot(NoteEntity(spaceId, note.id, note.body, note.createdAtMs, note.createdAtMs), tagNames)
+        }
+    }
+
+    /** 调用方持有写事务。合并保留原始编辑时间，普通新建使用创建时间。 */
+    internal suspend fun insertSnapshot(entity: NoteEntity, tagNames: List<String>) {
+        require(entity.spaceId == spaceId)
+        if (space.syncEnabled) {
+            check(!syncDao.isTombstoned(spaceId, SyncEntityType.NOTE, entity.id)) {
+                "已删除的笔记不能通过本地新增恢复"
             }
-            val entity = NoteEntity(spaceId, note.id, note.body, note.createdAtMs, note.createdAtMs)
-            dao.insert(entity)
-            val attached = dao.attach(spaceId, note.id, tagNames.map { TagChoice.New(it) })
-            if (space.syncEnabled) {
-                val ts = now()
-                enqueueCreatedTags(attached.createdTags, ts)
-                enqueueNoteUpsert(entity, attached.orderedTagIds, ts)
-            }
+        } else {
+            // 删除后重建会从修订号 1 开始，旧回执无法区分同 ID 的新笔记。
+            check(!syncDao.isSourceLockedByMerge(entity.id)) { "合并确认前不能复用游客源 ID" }
+        }
+        dao.insert(entity)
+        val attached = dao.attach(spaceId, entity.id, tagNames.map { TagChoice.New(it) })
+        if (space.syncEnabled) {
+            val ts = now()
+            enqueueCreatedTags(attached.createdTags, ts)
+            enqueueNoteUpsert(entity, attached.orderedTagIds, ts)
         }
     }
 
@@ -118,6 +126,11 @@ internal class RoomNoteRepository(
             val key = tagNameKey(trimmed)
             val owner = dao.findTag(spaceId, key)
             if (owner != null && owner != id) return@withWriteTransaction TagResult.NameConflict
+            // 原名保存不推进修订号，仅大小写变化仍按改名处理。
+            if (owner == id && dao.findTagEntity(spaceId, id)?.name == trimmed) {
+                return@withWriteTransaction TagResult.Saved
+            }
+            if (!space.syncEnabled) dao.bumpTaggedRevisions(spaceId, id)
             dao.updateTag(spaceId, id, trimmed, key)
             if (space.syncEnabled) {
                 val updated = checkNotNull(dao.findTagEntity(spaceId, id))
@@ -131,6 +144,7 @@ internal class RoomNoteRepository(
         val count = dao.countNotes(spaceId, id)
         if (count == 0) return@withWriteTransaction TagResult.MissingTag
         if (count != expectedCount) return@withWriteTransaction TagResult.CountChanged(count)
+        if (!space.syncEnabled) dao.bumpTaggedRevisions(spaceId, id)
         dao.removeTag(spaceId, id)
         if (space.syncEnabled) {
             recordTombstoneAndDelete(SyncEntityType.TAG, id, now())

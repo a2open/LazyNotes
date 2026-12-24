@@ -43,9 +43,20 @@ internal data class AttachedTags(
  */
 @Dao
 internal abstract class NoteDao {
+    /** 游客标签改名或删除会改变合并快照，在解除关联前更新源修订号。 */
+    @Query(
+        "UPDATE notes SET local_rev = local_rev + 1 WHERE space_id = :spaceId AND id IN " +
+            "(SELECT note_id FROM note_tags WHERE space_id = :spaceId AND tag_id = :tagId)",
+    )
+    abstract suspend fun bumpTaggedRevisions(spaceId: String, tagId: String)
+
     /** 首页按创建时间从早到晚展示当前空间笔记，同毫秒按本机序号排列。 */
     @Query("SELECT * FROM notes WHERE space_id = :spaceId ORDER BY created_at_ms, local_seq")
     abstract suspend fun timeline(spaceId: String): List<NoteEntity>
+
+    /** 合并时只读取本批次已授权的笔记。 */
+    @Query("SELECT * FROM notes WHERE space_id = :spaceId AND id IN (:ids)")
+    abstract suspend fun notesByIds(spaceId: String, ids: List<String>): List<NoteEntity>
 
     /** 按空间检索笔记，详见 [SEARCH_ROWS]。 */
     @Query(SEARCH_ROWS)

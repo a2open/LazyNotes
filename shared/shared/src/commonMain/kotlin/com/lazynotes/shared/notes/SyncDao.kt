@@ -9,6 +9,21 @@ import kotlinx.coroutines.flow.Flow
 /** 同步队列、删除标记、合并批次与拉取游标的持久化 DAO。账号数据按空间隔离，游客源占用情况跨账号共享。 */
 @Dao
 internal interface SyncDao {
+    /** 预览只读取可授权的源身份和版本，排除所有账号已占用的源。 */
+    @Query(
+        "SELECT id, local_rev AS revision, local_seq AS sequence FROM notes n WHERE space_id = 'guest' " +
+            "AND NOT EXISTS (SELECT 1 FROM merge_items WHERE source_note_id = n.id AND confirmed = 0) " +
+            "ORDER BY created_at_ms, local_seq",
+    )
+    suspend fun availableGuestSources(): List<GuestSource>
+
+    /** 仅匹配本账号尚未确认的迁入目标。 */
+    @Query(
+        "SELECT i.* FROM merge_items i JOIN merge_batches b ON b.batch_id = i.batch_id " +
+            "WHERE b.target_space_id = :spaceId AND i.target_note_id = :targetId AND i.confirmed = 0",
+    )
+    suspend fun pendingMergeTarget(spaceId: String, targetId: String): MergeItemEntity?
+
     /** 登记新的待同步操作。 */
     @Insert
     suspend fun enqueue(operation: SyncOperationEntity)
