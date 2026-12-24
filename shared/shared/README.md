@@ -66,3 +66,106 @@ flowchart TD
 以「骑行 #户外 #运动 #户外」为例，首页在新建分支调用 [parseNewNote](src/commonMain/kotlin/com/lazynotes/shared/tags/TagParser.kt)，得到正文「骑行」和有序名称「户外、运动」。写入时调用 `insert(note, tagNames)`，此时 `note.tags` 必须为空。编辑正文和升级旧库都跳过解析。
 
 保存后，[tags 和 note_tags](src/commonMain/kotlin/com/lazynotes/shared/notes/TagEntity.kt) 分别保存标签身份和笔记关联。已有标签用 `TagChoice.Existing(id)`，新名称用 `TagChoice.New(name)`。移除单条笔记的标签用 `replaceTags`，传空列表即未分类。全局删除用 `deleteTag`，先复核关联数量，保留正文。
+
+## 空间隔离与同步队列数据流向
+
+Room v3 采用**单库分空间 + 事务发件箱（Transactional Outbox）**设计。理解这部分代码时，先抓住两个职责边界：
+
+- **本地业务入口 [RoomNoteRepository](src/commonMain/kotlin/com/lazynotes/shared/notes/RoomNoteRepository.kt)**：绑定单个 [NoteSpace](src/commonMain/kotlin/com/lazynotes/shared/notes/NoteSpace.kt)（游客 `"guest"` 或账号 `"account:<uid>"`）。页面增删改只调它；当绑定的是账号空间时，它会在**同一个 SQLite 写事务**内同时更新业务表并把操作登记进待发队列。
+- **同步持久化入口 [RoomSyncRepository](src/commonMain/kotlin/com/lazynotes/shared/notes/RoomSyncRepository.kt)**：仅接受 `NoteSpace.Account`，专供云端同步协调器（v0.3 阶段 04 接入，阶段 03 由 [SyncQueueContract](src/commonTest/kotlin/com/lazynotes/shared/notes/SyncQueueContract.kt) 模拟驱动）读取待发队列、确认云端回执、管理游客合并锁及落库远端增量页。
+
+所有数据按以下 **3 条独立流向**运转：
+
+### 流向 1：本地写入、即时上屏与后台上传销账
+
+以账号 `u1` 发送 **`"开会 #日常"`**（`id = "n1"`）为例，数据进入 `RoomNoteRepository` 后在同一写事务内一分为二：左路写业务表立即刷新 UI（不等网络），右路压成 JSON 快照进入 `sync_operations` 等待上传与回执销账。
+
+```mermaid
+sequenceDiagram
+    participant UI as 页面 TimelineStore
+    participant NoteRepo as RoomNoteRepository
+    participant BizDB as 业务表 notes+tags
+    participant QueueDB as 同步表 operations+tombstones
+    participant SyncRepo as RoomSyncRepository
+    participant Cloud as 同步协调器与云端
+
+    UI->>NoteRepo: 1. insert(Note("n1","开会"), ["日常"])
+    Note over NoteRepo,QueueDB: 同一个 SQLite 写事务（入队异常则业务表一并回滚）
+    NoteRepo->>BizDB: 2a. 写入笔记与标签关联 (space_id 为账号 u1, local_rev=1)
+    NoteRepo->>QueueDB: 2b. SyncPayloadCodec 编码 JSON，依序追加 PENDING (op-1标签, op-2笔记)
+
+    BizDB-->>UI: 3. 表变化触发 observeNotes 拼装 List<Note>，气泡立刻上屏
+
+    Note over QueueDB,Cloud: 异步上传与销账（游客模式 syncEnabled=false，跳过 2b 及以下步骤）
+    Cloud->>SyncRepo: 4. listPendingOperations()
+    SyncRepo->>QueueDB: 按自增 queue_seq 顺序读取 PENDING 操作
+    QueueDB-->>Cloud: 返回 op-1、op-2 及冻结的 payloadJson
+    Cloud->>SyncRepo: 5. markInFlight("op-2") 标记发送中并累加 attempts
+    Cloud->>Cloud: 6. 调用云函数 syncPush 上传
+    Cloud->>SyncRepo: 7. 收到回执后调用 acknowledgeOperation("op-2")
+    SyncRepo->>QueueDB: 8. 按 op_id 精确删除 op-2（期间产生的新修改 op-3 保留待发）
+```
+
+**两个关键分支：**
+
+- **在途连续编辑与中断恢复**：若 `op-2`（`rev=1`）还在 `IN_FLIGHT` 时用户把正文改成 `"开会改期"`，`edit()` 会把 `local_rev` 升为 `2` 并新插入一条 `op-3`；`op-2` 的回执到达只删除 `op-2`，不会误清 `op-3`。若进程中断重启，启动时调用 `recoverInterruptedOperations()` 将残留的 `IN_FLIGHT` 复位回 `PENDING`，沿用原 `op_id` 供云端幂等去重。
+- **永久删除防复活**：调用 `delete("n1")` 时，同事务内删除 `notes` 行、在 `sync_tombstones` 写入删除墓碑、调用 `purgeUpserts` 擦除队列里尚未发完的旧正文快照，并入队一条 `payloadJson = null` 的 `DELETE` 操作。已立墓碑的 `id` 后续禁止通过本地 `insert` 复活。
+
+### 流向 2：远端增量拉取落库（防死循环回传）
+
+从云端拉取另一台设备的修改时，通过 `RoomSyncRepository.applyPullPage` **绕开 `RoomNoteRepository`，直接调用底层 [NoteDao](src/commonMain/kotlin/com/lazynotes/shared/notes/NoteDao.kt) 与 [SyncDao](src/commonMain/kotlin/com/lazynotes/shared/notes/SyncDao.kt)**：既触发 UI 刷新，又不会写入 `sync_operations` 造成死循环回传。
+
+```mermaid
+sequenceDiagram
+    participant Cloud as 同步协调器与云端
+    participant SyncRepo as RoomSyncRepository
+    participant CursorDB as 游标表 sync_cursors
+    participant BizDB as 业务表 notes+tags
+    participant QueueDB as 队列表 sync_operations
+    participant UI as 页面 TimelineStore
+
+    Cloud->>SyncRepo: 1. loadCursor() 读取上次拉取断点 (如 seq=10)
+    Cloud->>Cloud: 2. 调用云函数 syncPull(after=10)，取回远端变更页与新游标 seq=20
+    Cloud->>SyncRepo: 3. applyPullPage(nextCursor=20) { noteDao, syncDao, spaceId -> ... }
+    Note over SyncRepo,BizDB: 同一个 SQLite 写事务（中途抛错则业务变更与游标一起回滚）
+    SyncRepo->>BizDB: 4a. 直调 noteDao 写入或 applyRemoteNoteUpdate/TagUpdate（保留 local_seq）
+    SyncRepo->>CursorDB: 4b. upsertCursor 推进游标至 seq=20
+    Note over QueueDB: 全程不写 sync_operations，远端数据不会触发回传
+
+    BizDB-->>UI: 5. 业务表变化触发 observeNotes，页面自动展示远端最新内容
+```
+
+### 流向 3：游客笔记确认合并与源记录清理
+
+游客笔记迁入登录账号不是原地修改 `space_id`，而是**“先按版本冻结加锁并复制入队 → 云端确认成功后 → 同事务核对版本并删除游客源”**，防止半路断网丢数据或切号重复导入。
+
+```mermaid
+sequenceDiagram
+    participant GuestDB as 游客业务表 guest
+    participant MergeDB as 合并表 merge_batches+items
+    participant AcctDB as 账号业务表+队列 u1
+    participant SyncRepo as RoomSyncRepository
+    participant Cloud as 同步协调器与云端
+
+    GuestDB-->>Cloud: 1. 登录后统计并读取游客笔记 g1 (当前 local_rev=1)
+    Note over MergeDB,AcctDB: 用户点击「确认合并」
+    Cloud->>SyncRepo: 2a. createMergeBatch("b1", [g1 -> u1_g1, sourceLocalRev=1])
+    SyncRepo->>MergeDB: 写入批次与明细 (confirmed=0，跨账号锁定 g1 防止其他账号重复迁入)
+    Cloud->>AcctDB: 2b. 复制写入账号 u1 业务表并入队 sync_operations
+
+    Cloud->>Cloud: 3. 按【流向 1】将 u1_g1 上传云端并收到成功回执
+    Cloud->>SyncRepo: 4. confirmMergeItem("b1", "g1")
+    Note over GuestDB,SyncRepo: 同一个 SQLite 写事务核对版本并清理源记录
+    SyncRepo->>MergeDB: 5a. 标记该明细 confirmed = 1
+    SyncRepo->>GuestDB: 5b. 若 g1 的 local_rev 仍为 1 则删除游客源及孤儿标签；若已被改过则保留并返回 SourceChanged
+```
+
+### 8 张表的数据进出与清理速查
+
+| 表名 | 数据写入入口 | 数据读取出口 | 何时删除或清空 |
+|---|---|---|---|
+| `notes` / `tags` / `note_tags` | 本地操作经 [RoomNoteRepository](src/commonMain/kotlin/com/lazynotes/shared/notes/RoomNoteRepository.kt)；远端拉取经 `applyPullPage` 直写 [NoteDao](src/commonMain/kotlin/com/lazynotes/shared/notes/NoteDao.kt) | [NoteQueries.observeNotes](src/commonMain/kotlin/com/lazynotes/shared/notes/NoteQueries.kt) 与计数流（均按 `space_id` 隔离并 `distinctUntilChanged` 去重） | 用户删除 / `confirmMergeItem` 清理未变游客源 / 注销账号 `clearAccountSpace` |
+| `sync_operations` | 仅 `RoomNoteRepository` 在账号空间本地增删改时同事务写入 | `RoomSyncRepository.listPendingOperations()` 按 `queue_seq` 顺序取出待发载荷 | 云端回执 `acknowledgeOperation(opId)` 精确删除；删除对象时 `purgeUpserts` 清除旧正文；注销清空 |
+| `sync_tombstones` | 账号空间本地删笔记/标签时写入，或拉取远端删除记录时写入 | `RoomNoteRepository.insert` 拦截同 ID 复活、`findTombstone` 核对服务端序号 | 持久保留防止离线旧修改复活（仅注销账号 `clearAccountSpace` 时清空） |
+| `merge_batches` / `merge_items` | 用户确认合并时 `createMergeBatch` 同事务写入 | `activeMergeBatches` 断点恢复、`isSourceLockedByMerge` 查源锁、`confirmMergeItem` 核对冻结修订号 | 明细全部确认后 `markMergeBatchCompleted` 标为 `COMPLETED`（注销账号时外键级联清空） |
+| `sync_cursors` | 仅 `applyPullPage` 在整页远端变更落库同事务内 `upsertCursor` | 下次增量拉取前 `loadCursor()` 读取断点 | 注销账号 `clearAccountSpace` 时清空 |

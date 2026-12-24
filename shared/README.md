@@ -15,7 +15,7 @@
 
 上述任务验证共享层规则、状态机与本地存储测试及 iOS 目标编译；Swift Export 由 [Xcode 构建](../iosApp/README.md) 触发。当前 v0.2.0 已在双端接入完整的时间线、标签编辑、标签管理与组合检索能力，详见 [v0.2 架构设计](../docs/architecture/v0.2.md)。
 
-[从一条笔记读懂共享层](shared/README.md#从一条笔记读懂代码) · [v0.1 架构设计](../docs/architecture/v0.1.md)
+[从一条笔记读懂共享层](shared/README.md#从一条笔记读懂代码) · [空间隔离与同步队列数据流向](shared/README.md#空间隔离与同步队列数据流向) · [v0.1 架构设计](../docs/architecture/v0.1.md)
 
 ## 共享状态与订阅契约
 
