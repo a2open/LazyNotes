@@ -25,6 +25,7 @@ struct TimelineRoute: View {
                     onDismiss: model.dismiss,
                     onRetryRead: model.retryRead,
                     onAcknowledgeScroll: model.acknowledgeScroll,
+                    onAcknowledgeEditFocus: model.acknowledgeEditFocus,
                     onOpenSearch: { onOpenSearch(nil) },
                     onOpenChatInfo: onOpenChatInfo,
                     onOpenTagSearch: { onOpenSearch($0) },

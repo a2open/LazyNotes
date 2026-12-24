@@ -18,6 +18,8 @@ struct TimelineActions {
     var onRetryRead: () -> Void = {}
     /// 列表发起指定笔记的滚动定位后回执，清除请求并在定位既有笔记时触发高亮。
     var onAcknowledgeScroll: (String) -> Void = { _ in }
+    /// 视图消费编辑回填触发的聚焦请求后回执，清除一次性标记。
+    var onAcknowledgeEditFocus: () -> Void = {}
     /// 从顶栏打开无预选条件的组合检索页。
     var onOpenSearch: () -> Void = {}
     /// 打开聊天信息页。

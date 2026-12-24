@@ -7,8 +7,8 @@ import LazyNotesShared
 @Observable
 final class TimelineDraft {
     var text: String
-    /// 仅由共享层回填正文触发，普通输入不会重新唤起键盘。
-    var editFocusRequested = false
+    /// 仅由共享层回填正文触发，普通输入不会重新唤起键盘；视图只能读取并通过回调回执清除。
+    fileprivate(set) var editFocusRequested = false
 
     init(_ text: String = "") {
         self.text = text
@@ -76,6 +76,8 @@ final class TimelineViewModel {
     func retryRead() { store.retryRead() }
     func locateNote(id: String) { store.locateNote(id: id) }
     func acknowledgeScroll(id: String) { store.acknowledgeScroll(id: id) }
+    /// 视图消费编辑回填聚焦请求后回执清除标记。
+    func acknowledgeEditFocus() { draft.editFocusRequested = false }
     func refreshTime() { store.refreshTime() }
 
     /// 校验目标行仍存在且标签数据齐全后，更新 [editingTagNoteId] 驱动标签编辑面板展示。
