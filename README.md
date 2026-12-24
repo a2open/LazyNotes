@@ -50,6 +50,8 @@ Windows PowerShell 下将最后一行换成 `.\gradlew.bat :app:assembleDebug`�
 
 Git 会忽略本地的 `.cloudbase/project.json`。请保留示例文件中的占位符，不要在这两个文件中填写服务端密钥。
 
+双端调试构建会从该文件提取国内站环境 ID，修改后需重新构建。请先部署[会话检查函数](cloudfunctions/README.md)并配置冻结集合权限。没有配置或没有本地凭据时，应用仍以游客身份运行。当前不显示真实登录入口，恢复身份不会切换本地笔记空间。
+
 ## 项目文档
 
 [产品需求](docs/PRD.md) · [交互原型](docs/LazyNotes.html) · [版本计划](docs/roadmap.md) · [v0.2 技术架构](docs/architecture/v0.2.md) · [v0.1 技术架构](docs/architecture/v0.1.md)

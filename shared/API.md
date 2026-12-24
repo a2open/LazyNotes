@@ -2,6 +2,15 @@
 
 基准为 `3cfc9ef`（0.1.0）。下文已定稿至 **0.2.0** 归档版本。版本由 [库模块](shared/build.gradle.kts) 声明。以下手工清单覆盖公开业务接口，排除内部构造器、Room 类型与编译器合成成员。
 
+## v0.3 阶段 02 增量（未发布）
+
+- Android 用 `createAccountStore(context, parent, environment)`，iOS 用 `account.IosAccount.shared.create(environment:)`。Android 省略环境参数、iOS 调用 `createDevelopmentStore()` 时使用构建时的本地开发配置。空环境保持游客模式。
+- 每个应用进程在主线程创建一个 `account.AccountStore`，构造时异步恢复。主线程调用 `login(email, password)`、`refresh()`、`signOut()`、`close()`。操作期间忽略重复登录与刷新，退出可中断在途认证。退出后等待 `Idle` 确认本机凭据已清除，单独关闭不会退出账号。
+- `state` 发布可空的 `AccountState`，包含 `userId`、`nickname` 与 `access`。空值表示无当前账号，`Pending` 表示等待验证，只有 `Active` 可进入同步，`ReauthenticationRequired` 必须重新登录。访问令牌和刷新令牌不经 Swift Export 传递。
+- `operation` 发布 `AccountOperation`。缺少配置为 `Unconfigured`，执行中为 `Working`，完成为 `Idle`。认证拒绝为 `Rejected`，服务或网络故障为 `Unavailable`，安全存储异常为 `StorageError`。恢复联网或设备解锁后可调用 `refresh()` 重试。
+- 密码错误或其他账号核验失败保留当前会话。当前 UID 经身份核验明确拒绝时，停止续期、要求重新登录并清理凭据。
+- 退出或身份拒绝后的清理失败时，`refresh()` 只重试清理。平台按环境保存不含身份信息的待清理标记，冷启动发现标记时先删除残留凭据。标记写入和凭据删除都失败时，仅当前进程能记住清理请求，需在关闭前重试成功。
+
 ## v0.3 阶段 01 增量（未发布）
 
 - `search.SearchResult` 与 `timeline.NoteTag` 按值比较。结果包含笔记 ID、正文、创建时间及有序标签，标签包含可空 ID 与名称。构造器和 `copy` 仅共享层内部可用。

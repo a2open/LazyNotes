@@ -12,29 +12,29 @@ class AccountSessionTest {
         assertNull(session.state.value)
         val scope = session.start("a")
         assertEquals(AccountAccess.Pending, session.state.value?.access)
-        session.onAccessChecked(scope, "ACTIVE", "a")
+        session.onAccessChecked(scope, AccountAccess.Active, "a")
         session.onProfileLoaded(scope, " 小满 ")
-        session.onAccessChecked(scope, "UNAVAILABLE")
+        session.onAccessChecked(scope, AccountAccess.Pending)
         assertEquals(AccountState(scope, AccountAccess.Pending, "小满"), session.state.value)
         session.signOut(scope)
-        session.onAccessChecked(scope, "ACTIVE", "a")
+        session.onAccessChecked(scope, AccountAccess.Active, "a")
         assertNull(session.state.value)
     }
 
     @Test
     fun mismatchedIdentityNeverOpensLocalAccount() {
         val scope = session.start("a")
-        session.onAccessChecked(scope, "ACTIVE", "b")
+        session.onAccessChecked(scope, AccountAccess.Active, "b")
         assertEquals(AccountAccess.ReauthenticationRequired, session.state.value?.access)
     }
 
     @Test
     fun deniedSessionCannotBeRevivedByLateSuccess() {
         val scope = session.start("a")
-        session.onAccessChecked(scope, "ACTIVE", "a")
+        session.onAccessChecked(scope, AccountAccess.Active, "a")
         session.onProfileLoaded(scope, "旧昵称")
-        session.onAccessChecked(scope, "REAUTHENTICATE")
-        session.onAccessChecked(scope, "ACTIVE", "a")
+        session.onAccessChecked(scope, AccountAccess.ReauthenticationRequired)
+        session.onAccessChecked(scope, AccountAccess.Active, "a")
         session.onProfileLoaded(scope, "迟到")
         assertEquals(AccountState(scope, AccountAccess.ReauthenticationRequired), session.state.value)
     }
@@ -44,9 +44,9 @@ class AccountSessionTest {
         val old = session.start("a")
         for (id in listOf("a", "b")) {
             val current = session.start(id)
-            session.onAccessChecked(current, "ACTIVE", id)
+            session.onAccessChecked(current, AccountAccess.Active, id)
             session.onProfileLoaded(old, "迟到")
-            session.onAccessChecked(old, "REAUTHENTICATE")
+            session.onAccessChecked(old, AccountAccess.ReauthenticationRequired)
             session.signOut(old)
             assertEquals(AccountState(current, AccountAccess.Active), session.state.value)
         }

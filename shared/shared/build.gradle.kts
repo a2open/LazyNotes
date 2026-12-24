@@ -1,3 +1,4 @@
+import groovy.json.JsonSlurper
 import org.jetbrains.kotlin.gradle.swiftexport.ExperimentalSwiftExportDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -10,6 +11,27 @@ plugins {
 
 group = "com.lazynotes"
 version = "0.2.0"
+
+// 独立构建和未配置的工作区均可运行。仅提取国内站开发环境 ID，原文件不会打包。
+val localBinding = providers.fileContents(rootProject.layout.projectDirectory.file("../.cloudbase/project.json"))
+val developmentId = localBinding.asText.orElse("").map { text ->
+    val config = runCatching { JsonSlurper().parseText(text) as? Map<*, *> }.getOrNull()
+    val id = config?.get("envId") as? String
+    id?.takeIf {
+        config["site"] == "domestic" && it != "your-env-id" && it.matches(Regex("[a-z0-9][a-z0-9-]{0,62}"))
+    }.orEmpty()
+}
+val generateAccountEnvironment = tasks.register("generateAccountEnvironment") {
+    description = "根据本地 CloudBase 配置生成共享层的开发环境 ID 常量。"
+    val output = layout.buildDirectory.dir("generated/accountEnvironment")
+    inputs.property("developmentId", developmentId)
+    outputs.dir(output)
+    doLast {
+        output.get().file("AccountEnvironment.kt").asFile.writeText(
+            "package com.lazynotes.shared.account\n\ninternal const val DEVELOPMENT_ENVIRONMENT = \"${developmentId.get()}\"\n"
+        )
+    }
+}
 
 kotlin {
     android {
@@ -41,16 +63,22 @@ kotlin {
     }
 
     sourceSets {
+        commonMain.get().kotlin.srcDir(generateAccountEnvironment)
         commonMain.dependencies {
+            implementation(libs.ktor.core)
+            implementation(libs.serialization.json)
             implementation(libs.room3.runtime)
             implementation(libs.sqlite.bundled)
             api(libs.coroutines.core)
         }
+        androidMain.dependencies { implementation(libs.ktor.okhttp) }
+        iosMain.dependencies { implementation(libs.ktor.darwin) }
         getByName("androidDeviceTest").dependencies {
             implementation(libs.android.test.runner)
             implementation(kotlin("test-junit"))
         }
         commonTest.dependencies {
+            implementation(libs.ktor.mock)
             implementation(libs.coroutines.test)
             implementation(kotlin("test"))
         }
