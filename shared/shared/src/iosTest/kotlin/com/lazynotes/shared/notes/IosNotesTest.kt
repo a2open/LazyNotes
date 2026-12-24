@@ -50,5 +50,8 @@ class IosNotesTest {
     @Test fun searchScale() = verify { measureSearch() }
     @Test fun v03SpaceIsolation() = verify { spaceIsolation() }
     @Test fun v03TransactionalSyncQueue() = verify { transactionalSyncQueue() }
+    @Test fun v03GuestMergeRecovery() = verify { guestMergeRecovery() }
+    @Test fun v03GuestMergeChanges() = verify { guestMergeChanges() }
+    @Test fun v03GuestMergeRollback() = verify { guestMergeRollback() }
     @Test fun v03SyncPersistenceAndRecovery() = verify { syncPersistenceAndRecovery() }
 }
