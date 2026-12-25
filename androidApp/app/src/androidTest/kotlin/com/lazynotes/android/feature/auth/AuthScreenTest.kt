@@ -54,17 +54,16 @@ class AuthScreenTest {
         compose.setContent {
             LazyNotesTheme {
                 GuestMergeDialogCard(
-                    dialog = AuthPreviewFixtures.guestMergeReviewRequired(),
+                    dialog = AuthPreviewFixtures.guestMergeConfirm(),
                     onDismiss = { events += "dismiss" },
                     onConfirm = { events += "confirm" },
                 )
             }
         }
         compose.onNodeWithText("xiaoman@example.com", substring = true).assertExists()
-        compose.onNodeWithText("22 条游客笔记", substring = true).assertExists()
-        compose.onNodeWithText("最新 22 条", substring = true).assertExists()
+        compose.onNodeWithText("20 条游客笔记", substring = true).assertExists()
         compose.onNodeWithText("暂不合并").assertIsEnabled().performClick()
-        compose.onNodeWithText("确认合并").assertIsEnabled().performClick()
+        compose.onNodeWithText("合并").assertIsEnabled().performClick()
         compose.runOnIdle { assertEquals(listOf("dismiss", "confirm"), events) }
     }
 }

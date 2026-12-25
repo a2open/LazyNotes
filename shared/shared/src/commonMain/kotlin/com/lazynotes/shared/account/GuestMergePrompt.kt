@@ -20,7 +20,6 @@ import kotlinx.coroutines.withContext
  * @property email 即将迁入的目标账号邮箱。
  * @property noteCount 本次待确认合并的游客笔记数量。
  * @property merging 是否正在写入目标空间并登记同步队列。
- * @property reviewRequired 预览后游客笔记发生变动，需按最新数量重新确认。
  * @property failed 本次合并写入失败，可重试或暂不合并。
  */
 @ConsistentCopyVisibility
@@ -28,7 +27,6 @@ data class GuestMergeDialogState internal constructor(
     val email: String,
     val noteCount: Int,
     val merging: Boolean = false,
-    val reviewRequired: Boolean = false,
     val failed: Boolean = false,
 ) {
     /** 正在提交事务期间禁止关闭，避免用户误以为操作已取消。 */
@@ -93,7 +91,7 @@ internal class GuestMergeController(
         clear()
     }
 
-    /** 用户确认合并：校验快照一致性并写入账号空间，完成后唤醒同步上传。 */
+    /** 用户确认合并：在单事务内迁入账号空间并清空游客源，完成后唤醒同步上传。 */
     fun confirm() {
         val opener = openMerge ?: return
         val preview = activePreview ?: return
@@ -107,38 +105,16 @@ internal class GuestMergeController(
         _dialog.value = current.copy(merging = true, failed = false)
         confirmJob = scope.launch {
             val outcome = trySuspend {
-                withContext(ioDispatcher) {
-                    val coordinator = opener(session)
-                    val result = coordinator.confirm(preview)
-                    val refreshed = if (result == GuestMergeResult.ReviewRequired) coordinator.preview() else null
-                    result to refreshed
-                }
+                withContext(ioDispatcher) { opener(session).confirm(preview) }
             }
             // 若等待期间会话已切换或用户关闭了旧弹窗，丢弃迟到结果。
             if (activePreview !== preview) return@launch
             outcome.fold(
-                onSuccess = { (result, refreshed) ->
+                onSuccess = { result ->
                     when (result) {
                         GuestMergeResult.Accepted -> {
                             clear()
                             onMerged()
-                        }
-                        GuestMergeResult.ReviewRequired -> {
-                            val account = session.state.value
-                            if (refreshed != null && refreshed.scope === preview.scope &&
-                                account?.scope === preview.scope && account.access == AccountAccess.Active
-                            ) {
-                                activePreview = refreshed
-                                _dialog.value = GuestMergeDialogState(
-                                    email = refreshed.email,
-                                    noteCount = refreshed.count,
-                                    reviewRequired = true,
-                                )
-                            } else if (account?.scope === preview.scope && account.access == AccountAccess.Pending) {
-                                _dialog.value = current.copy(merging = false, failed = true)
-                            } else {
-                                clear()
-                            }
                         }
                         GuestMergeResult.SessionChanged -> {
                             val account = session.state.value

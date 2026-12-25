@@ -4,7 +4,7 @@
 
 ## v0.3 注册登录与游客合并确认增量（未发布）
 
-- `account.AccountStore` 新增 `isConfigured: Boolean`、`guestMergeDialog: StateFlow<GuestMergeDialogState?>`、`confirmGuestMerge()` 与 `dismissGuestMerge()`。仅当 `isConfigured` 为真时开放注册/登录入口；交互式登录或注册激活会话后在应用级作用域检查待迁入游客笔记并发布 `GuestMergeDialogState`（`email`、`noteCount`、`merging`、`reviewRequired`、`failed`、`canDismiss`）。
+- `account.AccountStore` 新增 `isConfigured: Boolean`、`guestMergeDialog: StateFlow<GuestMergeDialogState?>`、`confirmGuestMerge()` 与 `dismissGuestMerge()`。仅当 `isConfigured` 为真时开放注册/登录入口；交互式登录或注册激活会话后在应用级作用域检查待迁入游客笔记并发布 `GuestMergeDialogState`（`email`、`noteCount`、`merging`、`failed`、`canDismiss`）。
 - 新增 `account.AuthMode`（`Login`、`Register`）、`account.AuthFailureReason`（`InvalidEmail`、`InvalidCredentials`、`EmailAlreadyRegistered`、`InvalidVerificationCode`、`VerificationExpired`、`WeakPassword`、`RateLimited`、`AccountRejected`、`StorageError`、`ServiceUnavailable`）、`account.AuthInputRules`（`PASSWORD_MIN_LENGTH`、`PASSWORD_MAX_LENGTH`、`normalizeEmail`、`isValidEmail`、`isValidVerificationCode`、`isRegistrationPasswordValid`）、`account.AuthState`、`account.AuthStore` 与 `account.AuthPreviewFixtures`。
 - `AuthStore` 工厂：Android 使用 `createAuthStore(context, parent, accountStore, initialMode = AuthMode.Login)`；iOS 使用 `account.IosAccount.shared.createAuth(accountStore:initialMode:)`。页面关闭时调用 `close()` 以取消倒计时并清理未提交的本地临时头像缩略图。
 - `profile.ProfilePreviewFixtures` 新增 `reauthenticationRequired()`。

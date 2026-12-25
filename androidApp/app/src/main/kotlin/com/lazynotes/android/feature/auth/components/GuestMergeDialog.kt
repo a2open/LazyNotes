@@ -16,7 +16,7 @@ import com.lazynotes.shared.account.GuestMergeDialogState
 
 /**
  * 游客笔记合并确认纯 UI 卡片：脱离 Dialog 窗口宿主以便独立预览。
- * 明示目标账号邮箱与待迁入数量，覆盖变更复核与失败重试状态。
+ * 明示目标账号邮箱与待迁入数量，覆盖确认与失败重试状态。
  */
 @Composable
 internal fun GuestMergeDialogCard(
@@ -30,7 +30,6 @@ internal fun GuestMergeDialogCard(
         confirmText = when {
             dialog.merging -> "合并中…"
             dialog.failed -> "重试合并"
-            dialog.reviewRequired -> "确认合并"
             else -> "合并"
         },
         dismissText = "暂不合并",
@@ -46,14 +45,6 @@ internal fun GuestMergeDialogCard(
                 fontSize = 14.sp,
                 lineHeight = 20.sp,
             )
-            if (dialog.reviewRequired) {
-                Text(
-                    text = "本机游客笔记数量或内容已变化，请按最新 ${dialog.noteCount} 条重新确认。",
-                    color = colors.link,
-                    fontSize = 13.sp,
-                    lineHeight = 18.sp,
-                )
-            }
             if (dialog.failed) {
                 Text(
                     text = "合并写入失败，请重试。游客笔记仍保留在本机。",
@@ -73,19 +64,6 @@ private fun GuestMergeConfirmPreview() {
     AppDialogPreviewHost {
         GuestMergeDialogCard(
             dialog = AuthPreviewFixtures.guestMergeConfirm(),
-            onDismiss = {},
-            onConfirm = {},
-        )
-    }
-}
-
-@Preview(name = "游客合并复核 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "游客合并复核 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
-@Composable
-private fun GuestMergeReviewRequiredPreview() {
-    AppDialogPreviewHost {
-        GuestMergeDialogCard(
-            dialog = AuthPreviewFixtures.guestMergeReviewRequired(),
             onDismiss = {},
             onConfirm = {},
         )

@@ -1,8 +1,8 @@
 import SwiftUI
 import LazyNotesShared
 
-/// 游客笔记合并确认弹窗修饰器：使用 `.sheet` 承载确认、复核与失败重试状态，
-/// 避免原生 `.alert` 点击确认后被系统立即关闭而误触发取消或丢失后续复核/重试界面。
+/// 游客笔记合并确认弹窗修饰器：使用 `.sheet` 承载确认与失败重试状态，
+/// 避免原生 `.alert` 点击确认后被系统立即关闭而误触发取消或丢失后续重试界面。
 struct GuestMergeAlertModifier: ViewModifier {
     let dialog: account.GuestMergeDialogState?
     let onDismiss: () -> Void
@@ -46,13 +46,6 @@ private struct GuestMergeSheet: View {
                     .font(.system(size: 15))
                     .foregroundStyle(palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
-
-                if dialog.reviewRequired {
-                    Text("本机游客笔记数量或内容已变化，请按最新 \(dialog.noteCount) 条重新确认。")
-                        .font(.system(size: 13))
-                        .foregroundStyle(palette.link)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
 
                 if dialog.failed {
                     Text("合并写入失败，请重试。游客笔记仍保留在本机。")
@@ -106,7 +99,6 @@ private struct GuestMergeSheet: View {
     private var confirmTitle: String {
         if dialog.merging { return "合并中…" }
         if dialog.failed { return "重试合并" }
-        if dialog.reviewRequired { return "确认合并" }
         return "合并"
     }
 }
@@ -118,15 +110,6 @@ private struct GuestMergeSheet: View {
         onConfirm: {}
     )
     .preferredColorScheme(.light)
-}
-
-#Preview("游客合并复核 · 深色") {
-    GuestMergeSheet(
-        dialog: account.AuthPreviewFixtures.shared.guestMergeReviewRequired(),
-        onDismiss: {},
-        onConfirm: {}
-    )
-    .preferredColorScheme(.dark)
 }
 
 #Preview("游客合并失败 · 深色") {

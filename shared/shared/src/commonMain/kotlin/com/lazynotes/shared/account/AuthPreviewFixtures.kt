@@ -53,13 +53,6 @@ object AuthPreviewFixtures {
         noteCount = 20,
     )
 
-    /** 预览后游客笔记变化，需按最新数量重新确认。 */
-    fun guestMergeReviewRequired(): GuestMergeDialogState = GuestMergeDialogState(
-        email = "xiaoman@example.com",
-        noteCount = 22,
-        reviewRequired = true,
-    )
-
     /** 合并写入失败，提示重试。 */
     fun guestMergeFailed(): GuestMergeDialogState = GuestMergeDialogState(
         email = "xiaoman@example.com",

@@ -81,7 +81,7 @@ internal suspend fun NoteRepositoryContract.guestMergeRecovery() {
     }
 }
 
-/** 预览后游客数据发生改名、新增、编辑或删除时必须重新确认，不得直接迁入或删除游客源。 */
+/** 预览后游客数据发生改名、新增、编辑或删除时，确认合并仍会完整迁入最新游客笔记并清空游客空间。 */
 internal suspend fun NoteRepositoryContract.guestMergeChanges() = openDatabase { db ->
     val session = AccountSession().apply { login("a") }
     val merge = GuestMergeCoordinator(db, session)
@@ -90,33 +90,18 @@ internal suspend fun NoteRepositoryContract.guestMergeChanges() = openDatabase {
     guest.insert(Note("one", "游客", 1), listOf("Work"))
     val tag = guest.observeTags().first().single()
     val first = assertNotNull(merge.preview())
-    // 仅改变大小写也会改变显示名，需重新确认（标签名变更不改 note local_rev 时校验通过，正文/数量变更必须触发复核）。
     assertEquals(TagResult.Saved, guest.renameTag(tag.id, "work"))
     assertEquals(GuestMergeResult.Accepted, merge.confirm(first))
     assertTrue(db.noteDao().timeline(GUEST_SPACE_ID).isEmpty())
     assertEquals(listOf("work"), RoomNoteRepository(db, NoteSpace.Account("a")).observeTags().first().map { it.name })
     sync.listOperations().forEach { assertTrue(sync.acknowledgeOperation(it.opId)) }
 
-    // 新增、编辑、删除游客笔记均触发 ReviewRequired，且不会污染账号或删除游客数据。
     guest.insert(Note("two", "新笔记", 2))
-    val second = assertNotNull(merge.preview())
+    val preview = assertNotNull(merge.preview())
     guest.insert(Note("three", "待删除", 3))
-    assertEquals(GuestMergeResult.ReviewRequired, merge.confirm(second))
-    assertTrue(sync.listOperations().isEmpty())
-
-    val third = assertNotNull(merge.preview())
     guest.edit("two", "新版本", 4)
-    assertEquals(GuestMergeResult.ReviewRequired, merge.confirm(third))
-    assertTrue(sync.listOperations().isEmpty())
-
-    val fourth = assertNotNull(merge.preview())
     assertTrue(guest.delete("three"))
-    assertEquals(GuestMergeResult.ReviewRequired, merge.confirm(fourth))
-    assertTrue(sync.listOperations().isEmpty())
-    assertEquals(1, guest.observeTimeline().first().size)
-
-    val current = assertNotNull(merge.preview())
-    assertEquals(GuestMergeResult.Accepted, merge.confirm(current))
+    assertEquals(GuestMergeResult.Accepted, merge.confirm(preview))
     assertTrue(db.noteDao().timeline(GUEST_SPACE_ID).isEmpty())
     assertEquals(2, RoomNoteRepository(db, NoteSpace.Account("a")).observeTimeline().first().size)
     assertEquals("新版本", RoomNoteRepository(db, NoteSpace.Account("a")).observeTimeline().first().last().body)
@@ -190,21 +175,18 @@ internal suspend fun NoteRepositoryContract.guestMergePromptLifecycle() = openDa
             assertNull(controller.dialog.value)
             assertEquals(2, guest.observeTimeline().first().size)
 
-            // 重新登录后游客新增一条笔记，确认应触发 ReviewRequired 并更新数量至 3。
+            // 重新弹出后游客新增一条笔记；Pending 期间点击确认应进入 failed 状态待恢复。
             controller.checkAfterLogin(firstScope)
             assertNotNull(awaitDialog { it != null })
             guest.insert(Note("g3", "游客笔记 3", 300))
-            controller.confirm()
-            val reviewed = assertNotNull(awaitDialog { it?.reviewRequired == true })
-            assertEquals(3, reviewed.noteCount)
 
             // 同代次临时切为 Pending（如后台续期遇断网）不得关闭弹窗；期间点确认应进入 failed 状态待恢复。
             session.onAccessChecked(firstScope, AccountAccess.Pending)
             val keptOnPending = assertNotNull(awaitDialog { it != null })
-            assertEquals(3, keptOnPending.noteCount)
+            assertEquals(2, keptOnPending.noteCount)
             controller.confirm()
             val pendingFailed = assertNotNull(awaitDialog { it?.failed == true })
-            assertEquals(3, pendingFailed.noteCount)
+            assertEquals(2, pendingFailed.noteCount)
 
             // 恢复 Active 后点击重试确认完成迁入并触发同步回调。
             session.onAccessChecked(firstScope, AccountAccess.Active, "a")

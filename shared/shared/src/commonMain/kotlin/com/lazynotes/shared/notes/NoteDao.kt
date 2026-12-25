@@ -43,12 +43,9 @@ internal data class AttachedTags(
  */
 @Dao
 internal abstract class NoteDao {
-    /** 预览游客笔记合并时读取游客空间全部源笔记的标识与修订号。 */
-    @Query(
-        "SELECT id, local_rev AS revision, local_seq AS sequence FROM notes " +
-            "WHERE space_id = '$GUEST_SPACE_ID' ORDER BY created_at_ms, local_seq",
-    )
-    abstract suspend fun guestSources(): List<GuestSource>
+    /** 统计游客空间当前笔记数，用于登录后决定是否弹出合并确认。 */
+    @Query("SELECT COUNT(*) FROM notes WHERE space_id = '$GUEST_SPACE_ID'")
+    abstract suspend fun guestNoteCount(): Int
 
     /** 首页按创建时间从早到晚展示当前空间笔记，同毫秒按本机序号排列。 */
     @Query("SELECT * FROM notes WHERE space_id = :spaceId ORDER BY created_at_ms, local_seq")

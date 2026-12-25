@@ -140,7 +140,7 @@ sequenceDiagram
 
 ### 流向 3：游客笔记确认合并（单事务直接迁入）
 
-[GuestMergeCoordinator](src/commonMain/kotlin/com/lazynotes/shared/notes/GuestMergeCoordinator.kt) 由调用方传入数据库和当前账号会话直接创建。预览提供目标邮箱和可迁入数量，拒绝时直接丢弃预览。确认时在单个 SQLite 写事务内复核会话代次、邮箱与游客源快照，迁入目标账号空间（同步登记待发操作）并清空游客源。断网或重启后由账号自身的持久化同步队列自动续传，不再维护跨账号锁源表。见 [GuestMergeContract](src/commonTest/kotlin/com/lazynotes/shared/notes/GuestMergeContract.kt)。
+[GuestMergeCoordinator](src/commonMain/kotlin/com/lazynotes/shared/notes/GuestMergeCoordinator.kt) 由调用方传入数据库和当前账号会话直接创建。预览提供目标邮箱和可迁入数量，拒绝时直接丢弃预览。确认时在单个 SQLite 写事务内复核会话代次与邮箱，将当前游客笔记迁入目标账号空间（同步登记待发操作）并清空游客源。断网或重启后由账号自身的持久化同步队列自动续传，不再维护跨账号锁源表。见 [GuestMergeContract](src/commonTest/kotlin/com/lazynotes/shared/notes/GuestMergeContract.kt)。
 
 ```mermaid
 sequenceDiagram
@@ -149,9 +149,9 @@ sequenceDiagram
     participant AcctDB as 账号业务表+队列 u1
     participant Cloud as 同步协调器与云端
 
-    GuestDB-->>Merge: 1. 预览游客源 g1 (当前 local_rev=1)
+    GuestDB-->>Merge: 1. 统计游客笔记数
     Note over GuestDB,AcctDB: 用户点击「确认合并」（单个 SQLite 写事务）
-    Merge->>AcctDB: 2a. 复核快照后复制写入账号 u1 业务表并入队 sync_operations
+    Merge->>AcctDB: 2a. 复制写入账号 u1 业务表并入队 sync_operations
     Merge->>GuestDB: 2b. 同事务清空游客空间 notes/tags（外键级联清理 note_tags）
 
     Cloud->>Cloud: 3. 按【流向 1】将账号队列中的迁入笔记上传云端并销账
