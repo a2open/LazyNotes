@@ -32,7 +32,6 @@ import kotlinx.coroutines.android.awaitFrame
 internal fun TimelineRoute(
     onOpenProfile: () -> Unit,
     onOpenSearch: (String?) -> Unit,
-    onOpenChatInfo: () -> Unit,
     viewModel: TimelineViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -79,7 +78,7 @@ internal fun TimelineRoute(
         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
     }
 
-    val actions = remember(viewModel, context, onOpenProfile, onOpenSearch, onOpenChatInfo) {
+    val actions = remember(viewModel, context, onOpenProfile, onOpenSearch) {
         TimelineActions(
             onRetrySave = viewModel::retrySave,
             onRetrySync = viewModel::retrySync,
@@ -98,7 +97,6 @@ internal fun TimelineRoute(
             },
             onOpenProfile = onOpenProfile,
             onOpenSearch = { onOpenSearch(null) },
-            onOpenChatInfo = onOpenChatInfo,
             onOpenTagSearch = { tagId -> onOpenSearch(tagId) },
             onOpenTagEditor = viewModel::openTagEditor,
         )

@@ -14,15 +14,19 @@ import org.junit.Test
 class ProfileScreenTest {
     @get:Rule val compose = createComposeRule()
 
-    // 02.4：游客态展示默认称呼「懒人」、本地统计与设置入口，不直接暴露已登录资料与注销项。
+    // 02.4：游客态展示默认称呼「懒人」、本地统计、内容入口与设置入口，不直接暴露已登录资料与注销项。
     @Test
-    fun guestModeDisplaysDefaultNameCountsAndSettings() {
-        var openedSettings = 0
+    fun guestModeDisplaysDefaultNameCountsContentEntriesAndSettings() {
+        val events = mutableListOf<String>()
         compose.setContent {
             LazyNotesTheme {
                 ProfileScreen(
                     state = ProfilePreviewFixtures.guest(),
-                    actions = ProfileActions(onOpenSettings = { openedSettings++ }),
+                    actions = ProfileActions(
+                        onOpenSearch = { events += "search" },
+                        onOpenTagManagement = { events += "tags" },
+                        onOpenSettings = { events += "settings" },
+                    ),
                 )
             }
         }
@@ -33,8 +37,10 @@ class ProfileScreenTest {
         compose.onNodeWithText("头像").assertDoesNotExist()
         compose.onNodeWithText("注销账号").assertDoesNotExist()
         compose.onNodeWithText("登录/注册").assertDoesNotExist()
+        compose.onNodeWithText("查看聊天记录").performClick()
+        compose.onNodeWithText("标签管理").performClick()
         compose.onNodeWithText("设置").performClick()
-        compose.runOnIdle { assertEquals(1, openedSettings) }
+        compose.runOnIdle { assertEquals(listOf("search", "tags", "settings"), events) }
     }
 
     // 游客态已配置云端时展示合并后的单一「登录/注册」入口。

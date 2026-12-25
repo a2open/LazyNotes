@@ -22,12 +22,10 @@ struct TimelineActions {
     var onAcknowledgeScroll: (String) -> Void = { _ in }
     /// 视图消费编辑回填触发的聚焦请求后回执，清除一次性标记。
     var onAcknowledgeEditFocus: () -> Void = {}
-    /// 从顶栏左侧头像进入个人主页。
+    /// 点击气泡头像或顶栏更多按钮进入个人主页。
     var onOpenProfile: () -> Void = {}
     /// 从顶栏打开无预选条件的组合检索页。
     var onOpenSearch: () -> Void = {}
-    /// 打开聊天信息页。
-    var onOpenChatInfo: () -> Void = {}
     /// 点击气泡下的标签 ID，进入预选该标签的组合检索页。
     var onOpenTagSearch: (String) -> Void = { _ in }
     /// 为指定 ID 的已保存笔记打开标签编辑面板。

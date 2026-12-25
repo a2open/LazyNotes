@@ -7,7 +7,6 @@ enum AppDestination: Hashable {
     case settings
     case accountSecurity
     case auth(register: Bool)
-    case chatInfo
     case tagManagement
     case search(initialTagId: String?)
 }

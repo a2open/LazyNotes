@@ -60,16 +60,15 @@ internal fun TimelineScreen(
         Column(modifier = Modifier.fillMaxSize().imePadding()) {
             TimelineTopBar(
                 title = title ?: DEFAULT_TIMELINE_TITLE,
-                avatarPath = avatarPath,
-                onOpenProfile = actions.onOpenProfile,
                 onOpenSearch = actions.onOpenSearch,
-                onOpenChatInfo = actions.onOpenChatInfo,
+                onOpenProfile = actions.onOpenProfile,
             )
             if (state.showReadErrorBanner) {
                 ReadErrorBanner(onRetry = actions.onRetryRead)
             }
             TimelineContent(
                 state = state,
+                avatarPath = avatarPath,
                 actions = actions,
                 modifier = Modifier.weight(1f),
             )
@@ -97,10 +96,8 @@ internal fun TimelineScreen(
 @Composable
 private fun TimelineTopBar(
     title: String,
-    avatarPath: String?,
-    onOpenProfile: () -> Unit,
     onOpenSearch: () -> Unit,
-    onOpenChatInfo: () -> Unit,
+    onOpenProfile: () -> Unit,
 ) {
     val colors = LocalTimelineColors.current
     Column(modifier = Modifier.fillMaxWidth().background(colors.bar).statusBarsPadding()) {
@@ -110,21 +107,6 @@ private fun TimelineTopBar(
                 .height(54.dp)
                 .padding(horizontal = 6.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterStart)
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(onClick = onOpenProfile)
-                    .semantics { contentDescription = "个人主页" },
-                contentAlignment = Alignment.Center,
-            ) {
-                UserAvatar(
-                    avatarPath = avatarPath,
-                    size = 32.dp,
-                    cornerRadius = 6.dp,
-                )
-            }
             Text(
                 text = title,
                 color = colors.ink,
@@ -150,7 +132,7 @@ private fun TimelineTopBar(
                     modifier = Modifier
                         .size(44.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .clickable(onClick = onOpenChatInfo)
+                        .clickable(onClick = onOpenProfile)
                         .semantics { contentDescription = "更多" },
                     contentAlignment = Alignment.Center,
                 ) {

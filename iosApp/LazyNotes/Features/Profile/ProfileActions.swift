@@ -10,6 +10,10 @@ struct ProfileActions {
     var onRetryStats: () -> Void = {}
     /// 打开「设置」页（游客与已登录态均可见）。
     var onOpenSettings: () -> Void = {}
+    /// 打开「查看聊天记录」组合检索页。
+    var onOpenSearch: () -> Void = {}
+    /// 打开「标签管理」页。
+    var onOpenTagManagement: () -> Void = {}
     /// 注销清理中断且用户选择「稍后处理」后的继续清理入口。
     var onRequestDeleteAccount: (() -> Void)? = nil
     /// 关闭注销清理续跑弹层。

@@ -1,6 +1,7 @@
 package com.lazynotes.android.feature.profile
 
 import android.content.res.Configuration
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,6 +24,8 @@ import com.lazynotes.android.feature.profile.components.ProfileHeaderCard
 import com.lazynotes.android.ui.component.ActionRow
 import com.lazynotes.android.ui.component.AppDialogHost
 import com.lazynotes.android.ui.component.PageTopBar
+import com.lazynotes.android.ui.icon.SearchIcon
+import com.lazynotes.android.ui.icon.TagIcon
 import com.lazynotes.android.ui.theme.LazyNotesTheme
 import com.lazynotes.android.ui.theme.LocalTimelineColors
 import com.lazynotes.shared.profile.DeleteAccountDialogState
@@ -77,6 +81,11 @@ internal fun ProfileScreen(
                     }
                 }
                 Spacer(Modifier.height(12.dp))
+                ProfileContentEntriesSection(
+                    onOpenSearch = actions.onOpenSearch,
+                    onOpenTagManagement = actions.onOpenTagManagement,
+                )
+                Spacer(Modifier.height(12.dp))
                 ActionRow(title = "设置", onClick = actions.onOpenSettings)
                 Spacer(Modifier.height(24.dp))
             }
@@ -93,6 +102,31 @@ internal fun ProfileScreen(
                 onConfirm = actions.onConfirmDeleteAccount,
             )
         }
+    }
+}
+
+@Composable
+private fun ProfileContentEntriesSection(
+    onOpenSearch: () -> Unit,
+    onOpenTagManagement: () -> Unit,
+) {
+    val colors = LocalTimelineColors.current
+    Column(modifier = Modifier.fillMaxWidth().background(colors.surface)) {
+        ActionRow(
+            title = "查看聊天记录",
+            leadingIcon = { SearchIcon(color = colors.ink) },
+            onClick = onOpenSearch,
+        )
+        HorizontalDivider(
+            modifier = Modifier.padding(start = 53.dp),
+            color = colors.divider,
+            thickness = 0.5.dp,
+        )
+        ActionRow(
+            title = "标签管理",
+            leadingIcon = { TagIcon(color = colors.ink) },
+            onClick = onOpenTagManagement,
+        )
     }
 }
 

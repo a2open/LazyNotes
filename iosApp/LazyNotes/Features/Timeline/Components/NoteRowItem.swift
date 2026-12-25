@@ -10,6 +10,8 @@ struct NoteRowItem: View {
     var onRetrySync: () -> Void = {}
     let onLongPress: (String) -> Void
     var onTagClick: (String) -> Void = { _ in }
+    var avatarPath: String? = nil
+    var onAvatarClick: () -> Void = {}
 
     @Environment(\.timelineColors) private var palette
 
@@ -38,8 +40,11 @@ struct NoteRowItem: View {
                     .accessibilityLabel("笔记气泡")
                 }
                 .frame(maxWidth: 338, alignment: .trailing)
-                UserAvatar()
-                    .accessibilityHidden(true)
+                Button(action: onAvatarClick) {
+                    UserAvatar(avatarPath: avatarPath)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("个人主页")
             }
             .padding(.vertical, 7)
         }

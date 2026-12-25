@@ -47,6 +47,16 @@ struct ProfileScreen: View {
                     ActionRow(title: "登录/注册", action: onAuth)
                 }
 
+                VStack(spacing: 0) {
+                    ActionRow(title: "查看聊天记录", systemImage: "magnifyingglass", action: actions.onOpenSearch)
+                    Rectangle()
+                        .fill(palette.divider)
+                        .frame(height: 0.5)
+                        .padding(.leading, 53)
+                    ActionRow(title: "标签管理", systemImage: "tag", action: actions.onOpenTagManagement)
+                }
+                .background(palette.surface)
+
                 ActionRow(title: "设置", action: actions.onOpenSettings)
             }
             .padding(.top, 12)

@@ -44,17 +44,6 @@ struct TimelineScreen: View {
         .background(palette.background.ignoresSafeArea())
         .appNavigationBar(title: title ?? profile.DEFAULT_TIMELINE_TITLE)
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button {
-                    dismissMenu()
-                    actions.onOpenProfile()
-                } label: {
-                    UserAvatar(avatarPath: avatarPath, size: 30, cornerRadius: 6)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("个人主页")
-            }
-
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button {
                     dismissMenu()
@@ -67,7 +56,7 @@ struct TimelineScreen: View {
 
                 Button {
                     dismissMenu()
-                    actions.onOpenChatInfo()
+                    actions.onOpenProfile()
                 } label: {
                     Image(systemName: "ellipsis")
                         .foregroundStyle(palette.ink)
@@ -177,7 +166,12 @@ struct TimelineScreen: View {
                     actions.onOpenTagSearch(tagId)
                 },
                 onScroll: dismissMenu,
-                onAcknowledgeScroll: actions.onAcknowledgeScroll
+                onAcknowledgeScroll: actions.onAcknowledgeScroll,
+                avatarPath: avatarPath,
+                onOpenProfile: {
+                    dismissMenu()
+                    actions.onOpenProfile()
+                }
             )
         }
     }

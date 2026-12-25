@@ -85,7 +85,7 @@ class SearchNavigationTest {
     }
 
     @Test
-    fun selectingSearchResultFromChatInfoReturnsToLocatedNote() {
+    fun selectingSearchResultFromProfileReturnsToLocatedNote() {
         prepareLocation()
         compose.setContent { LazyNotesTheme { LazyNotesApp() } }
         awaitText(latest)
@@ -100,14 +100,14 @@ class SearchNavigationTest {
     }
 
     @Test
-    fun backFromTagSearchReturnsThroughManagementAndChatInfo() {
+    fun backFromTagSearchReturnsThroughManagementAndProfile() {
         openTagSearch()
 
         compose.onNodeWithContentDescription("返回").performClick()
         compose.onNodeWithText("标签管理").assertIsDisplayed()
-        compose.onNodeWithText("聊天信息").assertDoesNotExist()
+        compose.onNodeWithText("个人主页").assertDoesNotExist()
         compose.onNodeWithContentDescription("返回").performClick()
-        compose.onNodeWithText("聊天信息").assertIsDisplayed()
+        compose.onNodeWithText("个人主页").assertIsDisplayed()
         compose.onNodeWithContentDescription("返回").performClick()
         compose.onNodeWithContentDescription("笔记输入框").assertIsDisplayed()
         compose.onNodeWithText(target).assertIsNotDisplayed()
@@ -122,7 +122,7 @@ class SearchNavigationTest {
         compose.onNodeWithText(target).assertIsDisplayed()
     }
 
-    // 从聊天信息经标签管理进入搜索，唯一标签应只命中首屏外的目标笔记。
+    // 从个人主页经标签管理进入搜索，唯一标签应只命中首屏外的目标笔记。
     private fun openTagSearch() {
         val tag = "导航${keyword.take(8)}"
         prepareLocation(tag)

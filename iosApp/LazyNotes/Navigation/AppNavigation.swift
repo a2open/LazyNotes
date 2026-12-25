@@ -9,8 +9,7 @@ struct AppNavigation: View {
         NavigationStack(path: $path) {
             TimelineRoute(
                 onOpenProfile: { path.append(.profile) },
-                onOpenSearch: { path.append(.search(initialTagId: $0)) },
-                onOpenChatInfo: { path.append(.chatInfo) }
+                onOpenSearch: { path.append(.search(initialTagId: $0)) }
             )
             .navigationDestination(for: AppDestination.self) { destination in
                 switch destination {
@@ -18,6 +17,8 @@ struct AppNavigation: View {
                     ProfileRoute(
                         onOpenProfileInfo: { path.append(.profileInfo) },
                         onOpenAuth: { path.append(.auth(register: $0)) },
+                        onOpenSearch: { path.append(.search(initialTagId: nil)) },
+                        onOpenTagManagement: { path.append(.tagManagement) },
                         onOpenSettings: { path.append(.settings) }
                     )
                 case .profileInfo:
@@ -30,11 +31,6 @@ struct AppNavigation: View {
                     AccountSecurityRoute()
                 case .auth(let register):
                     AuthRoute(register: register)
-                case .chatInfo:
-                    ChatInfoScreen(
-                        onOpenSearch: { path.append(.search(initialTagId: nil)) },
-                        onOpenTagManagement: { path.append(.tagManagement) }
-                    )
                 case .tagManagement:
                     TagManagementRoute(
                         onOpenTagSearch: { path.append(.search(initialTagId: $0)) }

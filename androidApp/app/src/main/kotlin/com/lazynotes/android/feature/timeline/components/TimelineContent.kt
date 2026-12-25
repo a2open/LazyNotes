@@ -40,6 +40,7 @@ internal fun TimelineContent(
     state: TimelineState,
     actions: TimelineActions,
     modifier: Modifier = Modifier,
+    avatarPath: String? = null,
 ) {
     val listState = rememberLazyListState()
     val focusManager = LocalFocusManager.current
@@ -76,6 +77,7 @@ internal fun TimelineContent(
             scrollRequest = state.readyScrollRequest,
             menuRowId = menuRowId,
             onMenuChange = { menuRowId = it },
+            avatarPath = avatarPath,
             actions = actions,
         )
     }

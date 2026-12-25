@@ -59,6 +59,8 @@ internal fun NoteRowItem(
     onEditTags: (() -> Unit)? = null,
     onDelete: () -> Unit = {},
     onTagClick: (String) -> Unit = {},
+    avatarPath: String? = null,
+    onAvatarClick: () -> Unit = {},
 ) {
     val colors = LocalTimelineColors.current
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -99,7 +101,13 @@ internal fun NoteRowItem(
                 },
             )
             Spacer(Modifier.size(11.dp))
-            UserAvatar()
+            UserAvatar(
+                avatarPath = avatarPath,
+                contentDescription = "个人主页",
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .clickable(onClick = onAvatarClick),
+            )
         }
     }
 }

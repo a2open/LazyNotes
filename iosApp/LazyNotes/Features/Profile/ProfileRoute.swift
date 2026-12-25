@@ -6,6 +6,8 @@ import LazyNotesShared
 struct ProfileRoute: View {
     var onOpenProfileInfo: () -> Void = {}
     var onOpenAuth: (Bool) -> Void = { _ in }
+    var onOpenSearch: () -> Void = {}
+    var onOpenTagManagement: () -> Void = {}
     var onOpenSettings: () -> Void = {}
 
     @Environment(\.accountStore) private var accountStore
@@ -22,6 +24,8 @@ struct ProfileRoute: View {
                     onRequestManualSync: model.requestManualSync,
                     onRetryStats: model.retryStats,
                     onOpenSettings: onOpenSettings,
+                    onOpenSearch: onOpenSearch,
+                    onOpenTagManagement: onOpenTagManagement,
                     onRequestDeleteAccount: {
                         presentingDeleteResume = true
                         model.requestDeleteAccount()

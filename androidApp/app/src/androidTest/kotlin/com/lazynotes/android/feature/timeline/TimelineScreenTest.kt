@@ -64,6 +64,17 @@ class TimelineScreenTest {
     }
 
     @Test
+    fun clickingBubbleAvatarOpensProfile() {
+        var profileOpens = 0
+        show(
+            TimelinePreviewFixtures.populated(),
+            TimelineActions(onOpenProfile = { profileOpens++ }),
+        )
+        compose.onAllNodes(androidx.compose.ui.test.hasContentDescription("个人主页"))[0].performClick()
+        compose.runOnIdle { assertEquals(1, profileOpens) }
+    }
+
+    @Test
     fun typingThenSendingSubmitsOnce() {
         var submits = 0
         show(TimelinePreviewFixtures.empty(), TimelineActions(onSubmitNote = { submits++ }))

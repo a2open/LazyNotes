@@ -19,6 +19,8 @@ internal fun ProfileRoute(
     onBack: () -> Unit,
     onOpenProfileInfo: () -> Unit = {},
     onOpenAuth: (Boolean) -> Unit = {},
+    onOpenSearch: () -> Unit = {},
+    onOpenTagManagement: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     viewModel: ProfileViewModel = viewModel(),
 ) {
@@ -32,13 +34,24 @@ internal fun ProfileRoute(
         }
     }
 
-    val actions = remember(viewModel, onBack, onOpenProfileInfo, onOpenAuth, onOpenSettings, authConfigured) {
+    val actions = remember(
+        viewModel,
+        onBack,
+        onOpenProfileInfo,
+        onOpenAuth,
+        onOpenSearch,
+        onOpenTagManagement,
+        onOpenSettings,
+        authConfigured,
+    ) {
         ProfileActions(
             onBack = onBack,
             onOpenProfileInfo = onOpenProfileInfo,
             onOpenAuth = if (authConfigured) ({ onOpenAuth(false) }) else null,
             onRequestManualSync = viewModel::requestManualSync,
             onRetryStats = viewModel::retryStats,
+            onOpenSearch = onOpenSearch,
+            onOpenTagManagement = onOpenTagManagement,
             onOpenSettings = onOpenSettings,
             onRequestDeleteAccount = {
                 presentingDeleteResume = true

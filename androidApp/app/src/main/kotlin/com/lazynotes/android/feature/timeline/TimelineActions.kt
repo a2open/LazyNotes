@@ -24,12 +24,10 @@ internal class TimelineActions(
     val onAcknowledgeScroll: (String) -> Unit = {},
     /** 将指定笔记的正文写入系统剪贴板（不含标签）。 */
     val onCopyFullText: (String) -> Unit = {},
-    /** 从顶栏左侧头像进入个人主页。 */
+    /** 点击气泡头像或顶栏更多按钮进入个人主页。 */
     val onOpenProfile: () -> Unit = {},
     /** 从顶栏打开无预选条件的组合检索页。 */
     val onOpenSearch: () -> Unit = {},
-    /** 打开聊天信息页。 */
-    val onOpenChatInfo: () -> Unit = {},
     /** 点击气泡下的标签 ID，进入预选该标签的组合检索页。 */
     val onOpenTagSearch: (String) -> Unit = {},
     /** 为指定 ID 的已保存笔记打开标签编辑面板。 */

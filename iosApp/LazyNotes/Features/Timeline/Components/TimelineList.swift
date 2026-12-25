@@ -13,6 +13,8 @@ struct TimelineList: View {
     var onTagClick: (String) -> Void = { _ in }
     let onScroll: () -> Void
     let onAcknowledgeScroll: (String) -> Void
+    var avatarPath: String? = nil
+    var onOpenProfile: () -> Void = {}
 
     @State private var position = ScrollPosition(idType: String.self)
 
@@ -28,7 +30,9 @@ struct TimelineList: View {
                         onRetrySave: onRetrySave,
                         onRetrySync: onRetrySync,
                         onLongPress: onLongPress,
-                        onTagClick: onTagClick
+                        onTagClick: onTagClick,
+                        avatarPath: avatarPath,
+                        onAvatarClick: onOpenProfile
                     )
                     .scaleEffect(y: -1)
                 }

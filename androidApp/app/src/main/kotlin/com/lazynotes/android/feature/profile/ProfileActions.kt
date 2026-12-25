@@ -14,6 +14,10 @@ internal class ProfileActions(
     val onRetryStats: () -> Unit = {},
     /** 打开「设置」页（游客与已登录态均可见）。 */
     val onOpenSettings: () -> Unit = {},
+    /** 打开「查看聊天记录」组合检索页。 */
+    val onOpenSearch: () -> Unit = {},
+    /** 打开「标签管理」页。 */
+    val onOpenTagManagement: () -> Unit = {},
     /** 注销清理中断且用户选择「稍后处理」后的继续清理入口。 */
     val onRequestDeleteAccount: (() -> Unit)? = null,
     /** 关闭注销清理续跑弹层。 */

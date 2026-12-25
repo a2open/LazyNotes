@@ -34,6 +34,7 @@ internal fun TimelineList(
     menuRowId: String?,
     onMenuChange: (String?) -> Unit,
     actions: TimelineActions,
+    avatarPath: String? = null,
 ) {
     // 共享层仍按时间正序提供数据。列表和定位共用倒序视图，最新笔记索引为 0。
     val newestFirst = remember(rows) { rows.asReversed() }
@@ -68,6 +69,8 @@ internal fun TimelineList(
                 onEditTags = if (canWrite && row.canEditTags) ({ actions.onOpenTagEditor(row.id) }) else null,
                 onDelete = { actions.onDeleteNote(row.id) },
                 onTagClick = actions.onOpenTagSearch,
+                avatarPath = avatarPath,
+                onAvatarClick = actions.onOpenProfile,
             )
         }
     }

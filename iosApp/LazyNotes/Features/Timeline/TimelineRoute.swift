@@ -5,7 +5,6 @@ import LazyNotesShared
 struct TimelineRoute: View {
     let onOpenProfile: () -> Void
     let onOpenSearch: (String?) -> Void
-    let onOpenChatInfo: () -> Void
 
     @Environment(\.accountStore) private var accountStore
     @Environment(\.navigationResultBus) private var resultBus
@@ -33,7 +32,6 @@ struct TimelineRoute: View {
                     onAcknowledgeEditFocus: model.acknowledgeEditFocus,
                     onOpenProfile: onOpenProfile,
                     onOpenSearch: { onOpenSearch(nil) },
-                    onOpenChatInfo: onOpenChatInfo,
                     onOpenTagSearch: { onOpenSearch($0) },
                     onOpenTagEditor: model.openTagEditor
                 )

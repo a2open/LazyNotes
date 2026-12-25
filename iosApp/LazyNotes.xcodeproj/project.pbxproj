@@ -53,7 +53,6 @@
 		CC0000000000000000000011 /* AppDestination.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000011 /* AppDestination.swift */; };
 		CC00000000000000000000DA /* AppNavigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000DA /* AppNavigation.swift */; };
 		CC00000000000000000000DB /* NavigationResultBus.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000DB /* NavigationResultBus.swift */; };
-		CC0000000000000000000012 /* ChatInfoScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000012 /* ChatInfoScreen.swift */; };
 		CC0000000000000000000013 /* NoteTagEditorViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000013 /* NoteTagEditorViewModel.swift */; };
 		CC0000000000000000000014 /* NoteTagEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000014 /* NoteTagEditor.swift */; };
 		CC0000000000000000000015 /* TagManagementViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000015 /* TagManagementViewModel.swift */; };
@@ -125,7 +124,6 @@
 		CB0000000000000000000011 /* AppDestination.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDestination.swift; sourceTree = "<group>"; };
 		CB00000000000000000000DA /* AppNavigation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppNavigation.swift; sourceTree = "<group>"; };
 		CB00000000000000000000DB /* NavigationResultBus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationResultBus.swift; sourceTree = "<group>"; };
-		CB0000000000000000000012 /* ChatInfoScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatInfoScreen.swift; sourceTree = "<group>"; };
 		CB0000000000000000000013 /* NoteTagEditorViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTagEditorViewModel.swift; sourceTree = "<group>"; };
 		CB0000000000000000000014 /* NoteTagEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTagEditor.swift; sourceTree = "<group>"; };
 		CB0000000000000000000015 /* TagManagementViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagManagementViewModel.swift; sourceTree = "<group>"; };
@@ -201,7 +199,6 @@
 				D10000000000000000000020 /* Profile */,
 				D10000000000000000000024 /* Settings */,
 				D10000000000000000000022 /* Auth */,
-				D10000000000000000000007 /* ChatInfo */,
 				D10000000000000000000008 /* Tags */,
 				D10000000000000000000009 /* Search */,
 			);
@@ -265,14 +262,6 @@
 				CB0000000000000000000038 /* AccountExitSheets.swift */,
 			);
 			path = Components;
-			sourceTree = "<group>";
-		};
-		D10000000000000000000007 /* ChatInfo */ = {
-			isa = PBXGroup;
-			children = (
-				CB0000000000000000000012 /* ChatInfoScreen.swift */,
-			);
-			path = ChatInfo;
 			sourceTree = "<group>";
 		};
 		D10000000000000000000008 /* Tags */ = {
@@ -559,7 +548,6 @@
 				CC0000000000000000000011 /* AppDestination.swift in Sources */,
 				CC00000000000000000000DA /* AppNavigation.swift in Sources */,
 				CC00000000000000000000DB /* NavigationResultBus.swift in Sources */,
-				CC0000000000000000000012 /* ChatInfoScreen.swift in Sources */,
 				CC0000000000000000000013 /* NoteTagEditorViewModel.swift in Sources */,
 				CC0000000000000000000014 /* NoteTagEditor.swift in Sources */,
 				CC0000000000000000000015 /* TagManagementViewModel.swift in Sources */,
