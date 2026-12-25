@@ -2,15 +2,26 @@ import Foundation
 import Observation
 import LazyNotesShared
 
-/// 个人主页视图模型：订阅共享层 `ProfileStore`，页面销毁时在主线程释放 Store。
+/// 个人主页及子页（个人信息、设置、账号与安全）视图模型：
+/// 订阅共享层 `ProfileStore`，页面销毁时在主线程释放 Store。
 @MainActor
 @Observable
 final class ProfileViewModel {
     private let store: profile.ProfileStore
     private(set) var state: profile.ProfileState
 
-    init(accountStore: account.AccountStore? = nil) {
-        let created = profile.IosProfile.shared.create(accountStore: accountStore, onRequestSync: { accountStore?.requestSync() })
+    /// 创建个人主页或子页视图模型；子页关闭统计订阅以避免重复查询。
+    init(
+        accountStore: account.AccountStore? = nil,
+        observeStats: Bool = true,
+        observeExitDialogs: Bool = true
+    ) {
+        let created = profile.IosProfile.shared.create(
+            accountStore: accountStore,
+            observeStats: observeStats,
+            observeExitDialogs: observeExitDialogs,
+            onRequestSync: { accountStore?.requestSync() }
+        )
         self.store = created
         self.state = created.state.value
     }
@@ -30,6 +41,7 @@ final class ProfileViewModel {
     func updateNicknameDraft(_ text: String) { store.updateNicknameDraft(input: text) }
     func dismissNicknameEditor() { store.dismissNicknameEditor() }
     func saveNickname() { store.saveNickname() }
+
     /// 请求当前会话立即同步。
     func requestManualSync() { store.requestManualSync() }
     func retryStats() { store.retryStats() }

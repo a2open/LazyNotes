@@ -1,15 +1,15 @@
-import PhotosUI
 import SwiftUI
 import LazyNotesShared
 
-/// 个人主页路由容器：首次显示时创建 `ProfileViewModel`，负责状态订阅、原生相册选图与「关于」弹窗状态。
+/// 个人主页路由容器：首次显示时创建 `ProfileViewModel`，负责状态订阅与二级导航（个人信息、登录/注册、设置）。
+/// 仅在从本页唤起「继续清理注销账号」时展示注销弹层，避免与导航栈上方的账号安全页重叠弹窗。
 struct ProfileRoute: View {
+    var onOpenProfileInfo: () -> Void = {}
     var onOpenAuth: (Bool) -> Void = { _ in }
+    var onOpenSettings: () -> Void = {}
 
     @Environment(\.accountStore) private var accountStore
-    @State private var showAboutAlert = false
-    @State private var showPhotoPicker = false
-    @State private var selectedPhotoItem: PhotosPickerItem?
+    @State private var presentingDeleteResume = false
 
     var body: some View {
         let authConfigured = accountStore?.isConfigured == true
@@ -17,41 +17,31 @@ struct ProfileRoute: View {
             ProfileScreen(
                 state: model.state,
                 actions: ProfileActions(
-                    onPickAvatar: { showPhotoPicker = true },
-                    onOpenNicknameEditor: model.openNicknameEditor,
-                    onUpdateNicknameDraft: model.updateNicknameDraft,
-                    onDismissNicknameEditor: model.dismissNicknameEditor,
-                    onSaveNickname: model.saveNickname,
+                    onOpenProfileInfo: onOpenProfileInfo,
+                    onOpenAuth: authConfigured ? { onOpenAuth(false) } : nil,
                     onRequestManualSync: model.requestManualSync,
                     onRetryStats: model.retryStats,
-                    onOpenAbout: { showAboutAlert = true },
-                    onOpenLogin: authConfigured ? { onOpenAuth(false) } : nil,
-                    onOpenRegister: authConfigured ? { onOpenAuth(true) } : nil,
-                    onRequestSignOut: model.requestSignOut,
-                    onDismissSignOutDialog: model.dismissSignOutDialog,
-                    onConfirmSignOut: model.confirmSignOut,
-                    onRequestDeleteAccount: model.requestDeleteAccount,
-                    onDismissDeleteAccountDialog: model.dismissDeleteAccountDialog,
+                    onOpenSettings: onOpenSettings,
+                    onRequestDeleteAccount: {
+                        presentingDeleteResume = true
+                        model.requestDeleteAccount()
+                    },
+                    onDismissDeleteAccountDialog: {
+                        presentingDeleteResume = false
+                        model.dismissDeleteAccountDialog()
+                    },
                     onSendDeleteCode: model.sendDeleteCode,
                     onUpdateDeleteCode: model.updateDeleteCode,
                     onConfirmDeleteAccount: model.confirmDeleteAccount
                 ),
-                showAboutAlert: $showAboutAlert
+                deleteAccountDialog: presentingDeleteResume ? model.state.deleteAccountDialog : nil
             )
             .task {
                 await model.observe()
             }
-            .photosPicker(
-                isPresented: $showPhotoPicker,
-                selection: $selectedPhotoItem,
-                matching: .images
-            )
-            .onChange(of: selectedPhotoItem) { _, item in
-                guard let item else { return }
-                selectedPhotoItem = nil
-                Task {
-                    let data = try? await item.loadTransferable(type: Data.self)
-                    await model.replaceAvatar(imageData: data)
+            .onChange(of: model.state.deleteAccountDialog == nil) { _, isNil in
+                if isNil {
+                    presentingDeleteResume = false
                 }
             }
         }

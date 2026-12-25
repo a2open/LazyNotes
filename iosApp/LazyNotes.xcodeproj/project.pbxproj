@@ -30,6 +30,12 @@
 		CC0000000000000000000033 /* ProfileViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000033 /* ProfileViewModel.swift */; };
 		CC0000000000000000000034 /* ProfileScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000034 /* ProfileScreen.swift */; };
 		CC0000000000000000000035 /* ProfileRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000035 /* ProfileRoute.swift */; };
+		CC0000000000000000000048 /* ProfileInfoScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000048 /* ProfileInfoScreen.swift */; };
+		CC0000000000000000000049 /* ProfileInfoRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000049 /* ProfileInfoRoute.swift */; };
+		CC000000000000000000004A /* SettingsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB000000000000000000004A /* SettingsScreen.swift */; };
+		CC000000000000000000004B /* SettingsRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB000000000000000000004B /* SettingsRoute.swift */; };
+		CC000000000000000000004C /* AccountSecurityScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB000000000000000000004C /* AccountSecurityScreen.swift */; };
+		CC000000000000000000004D /* AccountSecurityRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB000000000000000000004D /* AccountSecurityRoute.swift */; };
 		CC0000000000000000000036 /* ProfileHeaderCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000036 /* ProfileHeaderCard.swift */; };
 		CC0000000000000000000037 /* NicknameEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000037 /* NicknameEditorSheet.swift */; };
 		CC0000000000000000000038 /* AccountExitSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000038 /* AccountExitSheets.swift */; };
@@ -94,6 +100,12 @@
 		CB0000000000000000000033 /* ProfileViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileViewModel.swift; sourceTree = "<group>"; };
 		CB0000000000000000000034 /* ProfileScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileScreen.swift; sourceTree = "<group>"; };
 		CB0000000000000000000035 /* ProfileRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileRoute.swift; sourceTree = "<group>"; };
+		CB0000000000000000000048 /* ProfileInfoScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileInfoScreen.swift; sourceTree = "<group>"; };
+		CB0000000000000000000049 /* ProfileInfoRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileInfoRoute.swift; sourceTree = "<group>"; };
+		CB000000000000000000004A /* SettingsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsScreen.swift; sourceTree = "<group>"; };
+		CB000000000000000000004B /* SettingsRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsRoute.swift; sourceTree = "<group>"; };
+		CB000000000000000000004C /* AccountSecurityScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountSecurityScreen.swift; sourceTree = "<group>"; };
+		CB000000000000000000004D /* AccountSecurityRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountSecurityRoute.swift; sourceTree = "<group>"; };
 		CB0000000000000000000036 /* ProfileHeaderCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileHeaderCard.swift; sourceTree = "<group>"; };
 		CB0000000000000000000037 /* NicknameEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NicknameEditorSheet.swift; sourceTree = "<group>"; };
 		CB0000000000000000000038 /* AccountExitSheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountExitSheets.swift; sourceTree = "<group>"; };
@@ -183,6 +195,7 @@
 			children = (
 				D10000000000000000000002 /* Timeline */,
 				D10000000000000000000020 /* Profile */,
+				D10000000000000000000024 /* Settings */,
 				D10000000000000000000022 /* Auth */,
 				D10000000000000000000007 /* ChatInfo */,
 				D10000000000000000000008 /* Tags */,
@@ -218,11 +231,24 @@
 			children = (
 				CB0000000000000000000035 /* ProfileRoute.swift */,
 				CB0000000000000000000034 /* ProfileScreen.swift */,
+				CB0000000000000000000049 /* ProfileInfoRoute.swift */,
+				CB0000000000000000000048 /* ProfileInfoScreen.swift */,
 				CB0000000000000000000033 /* ProfileViewModel.swift */,
 				CB0000000000000000000032 /* ProfileActions.swift */,
 				D10000000000000000000021 /* Components */,
 			);
 			path = Profile;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000024 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				CB000000000000000000004B /* SettingsRoute.swift */,
+				CB000000000000000000004A /* SettingsScreen.swift */,
+				CB000000000000000000004D /* AccountSecurityRoute.swift */,
+				CB000000000000000000004C /* AccountSecurityScreen.swift */,
+			);
+			path = Settings;
 			sourceTree = "<group>";
 		};
 		D10000000000000000000021 /* Components */ = {
@@ -496,6 +522,12 @@
 				CC0000000000000000000033 /* ProfileViewModel.swift in Sources */,
 				CC0000000000000000000034 /* ProfileScreen.swift in Sources */,
 				CC0000000000000000000035 /* ProfileRoute.swift in Sources */,
+				CC0000000000000000000048 /* ProfileInfoScreen.swift in Sources */,
+				CC0000000000000000000049 /* ProfileInfoRoute.swift in Sources */,
+				CC000000000000000000004A /* SettingsScreen.swift in Sources */,
+				CC000000000000000000004B /* SettingsRoute.swift in Sources */,
+				CC000000000000000000004C /* AccountSecurityScreen.swift in Sources */,
+				CC000000000000000000004D /* AccountSecurityRoute.swift in Sources */,
 				CC0000000000000000000036 /* ProfileHeaderCard.swift in Sources */,
 				CC0000000000000000000037 /* NicknameEditorSheet.swift in Sources */,
 				CC0000000000000000000038 /* AccountExitSheets.swift in Sources */,

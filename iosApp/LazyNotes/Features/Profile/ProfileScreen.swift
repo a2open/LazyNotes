@@ -1,22 +1,24 @@
 import SwiftUI
 import LazyNotesShared
 
-/// 个人主页纯展示视图：不依赖 ViewModel 或数据库，便于 SwiftUI `#Preview` 覆盖游客与已登录多状态。
+/// 个人主页纯展示视图：不依赖 ViewModel 或数据库，仅渲染身份顶卡、空间统计、
+/// 同步状态、游客「登录/注册」、注销续跑提醒与「设置」入口。
 struct ProfileScreen: View {
     let state: profile.ProfileState
     let actions: ProfileActions
-    @Binding var showAboutAlert: Bool
+    /// 本页展示的注销清理续跑弹层；路由层仅在从本页唤起续跑时传入，避免与账号安全页产生双弹窗。
+    let deleteAccountDialog: profile.DeleteAccountDialogState?
 
     @Environment(\.timelineColors) private var palette
 
     init(
         state: profile.ProfileState,
         actions: ProfileActions = ProfileActions(),
-        showAboutAlert: Binding<Bool> = .constant(false)
+        deleteAccountDialog: profile.DeleteAccountDialogState? = nil
     ) {
         self.state = state
         self.actions = actions
-        self._showAboutAlert = showAboutAlert
+        self.deleteAccountDialog = deleteAccountDialog
     }
 
     var body: some View {
@@ -25,11 +27,12 @@ struct ProfileScreen: View {
                 ProfileHeaderCard(
                     identity: state.identity,
                     stats: state.stats,
-                    onRetryStats: actions.onRetryStats
+                    onRetryStats: actions.onRetryStats,
+                    onOpenProfileInfo: state.identity.signedIn ? actions.onOpenProfileInfo : nil
                 )
 
-                if let errorText = inlineErrorText {
-                    Text(errorText)
+                if state.error == .SyncUnavailable {
+                    Text("当前不可同步，请检查网络或重新登录")
                         .font(.system(size: 13))
                         .foregroundStyle(palette.danger)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -39,12 +42,12 @@ struct ProfileScreen: View {
                 if state.deletionPostponed, let resume = actions.onRequestDeleteAccount {
                     ActionRow(title: "继续清理注销账号", action: resume)
                 } else if state.identity.signedIn {
-                    signedInSections
-                } else {
-                    guestAuthSections
+                    signedInSyncSections
+                } else if let onAuth = actions.onOpenAuth {
+                    ActionRow(title: "登录/注册", action: onAuth)
                 }
 
-                ActionRow(title: "关于懒人笔记", action: actions.onOpenAbout)
+                ActionRow(title: "设置", action: actions.onOpenSettings)
             }
             .padding(.top, 12)
             .padding(.bottom, 24)
@@ -52,77 +55,19 @@ struct ProfileScreen: View {
         .background(palette.background.ignoresSafeArea())
         .appNavigationBar(title: "个人主页")
         .modifier(
-            NicknameEditorSheetModifier(
-                draft: state.nicknameDraft,
-                saving: state.savingNickname,
-                canSave: state.canSaveNickname,
-                error: state.error,
-                onUpdateDraft: actions.onUpdateNicknameDraft,
-                onDismiss: actions.onDismissNicknameEditor,
-                onSave: actions.onSaveNickname
-            )
-        )
-        .modifier(
-            SignOutAlertModifier(
-                dialog: state.signOutDialog,
-                onDismiss: actions.onDismissSignOutDialog,
-                onConfirm: actions.onConfirmSignOut
-            )
-        )
-        .modifier(
             DeleteAccountSheetModifier(
-                dialog: state.deleteAccountDialog,
+                dialog: deleteAccountDialog,
                 onSendCode: actions.onSendDeleteCode,
                 onUpdateCode: actions.onUpdateDeleteCode,
                 onDismiss: actions.onDismissDeleteAccountDialog,
                 onConfirm: actions.onConfirmDeleteAccount
             )
         )
-        .alert("懒人笔记", isPresented: $showAboutAlert) {
-            Button("知道了", role: .cancel) {}
-        } message: {
-            Text("版本 \(appVersionText)\n像给自己发消息一样，随手记下灵感与生活，离线可用，之后再慢慢整理。")
-        }
     }
 
     @ViewBuilder
-    private var guestAuthSections: some View {
-        if actions.onOpenLogin != nil || actions.onOpenRegister != nil {
-            VStack(spacing: 0) {
-                if let onLogin = actions.onOpenLogin {
-                    ActionRow(title: "登录", action: onLogin)
-                }
-                if actions.onOpenLogin != nil && actions.onOpenRegister != nil {
-                    sectionDivider
-                }
-                if let onRegister = actions.onOpenRegister {
-                    ActionRow(title: "注册新账号", action: onRegister)
-                }
-            }
-            .background(palette.surface)
-        }
-    }
-
-    @ViewBuilder
-    private var signedInSections: some View {
-        VStack(spacing: 0) {
-            ActionRow(
-                title: "头像",
-                trailingText: state.uploadingAvatar ? "更新中…" : "更换",
-                enabled: state.canEditProfile,
-                action: actions.onPickAvatar
-            )
-            sectionDivider
-            ActionRow(
-                title: "昵称",
-                trailingText: state.identity.nicknameSummary,
-                enabled: state.canEditProfile,
-                action: actions.onOpenNicknameEditor
-            )
-        }
-        .background(palette.surface)
-
-        if state.syncStatus == .ReauthenticationRequired, let relogin = actions.onOpenLogin {
+    private var signedInSyncSections: some View {
+        if state.syncStatus == .ReauthenticationRequired, let relogin = actions.onOpenAuth {
             ActionRow(title: "重新登录", trailingText: "会话已失效", action: relogin)
         }
 
@@ -133,42 +78,6 @@ struct ProfileScreen: View {
                 enabled: state.syncStatus != .Syncing,
                 action: onSync
             )
-        }
-
-        if actions.onOpenChangePassword != nil || actions.onRequestSignOut != nil || actions.onRequestDeleteAccount != nil {
-            accountActionsGroup
-        }
-    }
-
-    private var accountActionsGroup: some View {
-        VStack(spacing: 0) {
-            if let onChangePassword = actions.onOpenChangePassword {
-                ActionRow(title: "修改密码", action: onChangePassword)
-            }
-            if let onSignOut = actions.onRequestSignOut {
-                if actions.onOpenChangePassword != nil { sectionDivider }
-                ActionRow(title: "退出登录", showChevron: false, action: onSignOut)
-            }
-            if let onDeleteAccount = actions.onRequestDeleteAccount {
-                if actions.onOpenChangePassword != nil || actions.onRequestSignOut != nil { sectionDivider }
-                ActionRow(title: "注销账号", showChevron: false, destructive: true, action: onDeleteAccount)
-            }
-        }
-        .background(palette.surface)
-    }
-
-    private var sectionDivider: some View {
-        Rectangle()
-            .fill(palette.divider)
-            .frame(height: 0.5)
-            .padding(.leading, 17)
-    }
-
-    private var inlineErrorText: String? {
-        switch state.error {
-        case .AvatarUploadFailed: "头像更新失败，已保留原头像"
-        case .SyncUnavailable: "当前不可同步，请检查网络或重新登录"
-        default: nil
         }
     }
 
@@ -181,23 +90,18 @@ struct ProfileScreen: View {
         case .ReauthenticationRequired: "请重新登录"
         }
     }
-
-    private var appVersionText: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.2.0"
-    }
 }
 
 private func profilePreviewActions(signedIn: Bool) -> ProfileActions {
     if signedIn {
         return ProfileActions(
+            onOpenProfileInfo: {},
+            onOpenAuth: {},
             onRequestManualSync: {},
-            onOpenLogin: {},
-            onOpenChangePassword: {},
-            onRequestSignOut: {},
             onRequestDeleteAccount: {}
         )
     }
-    return ProfileActions(onOpenLogin: {}, onOpenRegister: {})
+    return ProfileActions(onOpenAuth: {})
 }
 
 #Preview("个人主页 · 游客浅色") {
@@ -244,7 +148,7 @@ private func profilePreviewActions(signedIn: Bool) -> ProfileActions {
     .preferredColorScheme(.dark)
 }
 
-#Preview("个人主页 · 同步与头像失败浅色") {
+#Preview("个人主页 · 同步失败浅色") {
     let state = profile.ProfilePreviewFixtures.shared.syncFailedWithAvatarError()
     NavigationStack {
         ProfileScreen(state: state, actions: profilePreviewActions(signedIn: true))
@@ -252,7 +156,7 @@ private func profilePreviewActions(signedIn: Bool) -> ProfileActions {
     .preferredColorScheme(.light)
 }
 
-#Preview("个人主页 · 同步与头像失败深色") {
+#Preview("个人主页 · 同步失败深色") {
     let state = profile.ProfilePreviewFixtures.shared.syncFailedWithAvatarError()
     NavigationStack {
         ProfileScreen(state: state, actions: profilePreviewActions(signedIn: true))
