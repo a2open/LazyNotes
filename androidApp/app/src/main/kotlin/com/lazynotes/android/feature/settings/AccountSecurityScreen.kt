@@ -36,7 +36,7 @@ import com.lazynotes.shared.profile.DeleteAccountDialogState
 internal class AccountSecurityActions(
     /** 返回设置页。 */
     val onBack: () -> Unit = {},
-    /** 修改密码入口；功能尚未上线时为空并隐藏入口。 */
+    /** 修改密码入口；未绑定回调时隐藏入口。 */
     val onOpenChangePassword: (() -> Unit)? = null,
     /** 发起永久注销账号流程。 */
     val onRequestDeleteAccount: (() -> Unit)? = null,
@@ -51,7 +51,7 @@ internal class AccountSecurityActions(
 )
 
 /**
- * 账号与安全纯 UI 页面：展示只读登录邮箱、预留修改密码位并将不可逆的「注销账号」收纳至更深层级。
+ * 账号与安全纯 UI 页面：展示只读登录邮箱、提供修改密码入口并将不可逆的「注销账号」收纳至更深层级。
  */
 @Composable
 internal fun AccountSecurityScreen(

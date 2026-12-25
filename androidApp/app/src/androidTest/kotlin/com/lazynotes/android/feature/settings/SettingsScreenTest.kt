@@ -13,6 +13,24 @@ import org.junit.Test
 class SettingsScreenTest {
     @get:Rule val compose = createComposeRule()
 
+    @Test
+    fun changePasswordActionDoesNotStartDeletion() {
+        val events = mutableListOf<String>()
+        compose.setContent {
+            LazyNotesTheme {
+                AccountSecurityScreen(
+                    email = "test@example.com",
+                    actions = AccountSecurityActions(
+                        onOpenChangePassword = { events += "password" },
+                        onRequestDeleteAccount = { events += "delete" },
+                    ),
+                )
+            }
+        }
+        compose.onNodeWithText("修改密码").performClick()
+        assertEquals(listOf("password"), events)
+    }
+
     // 游客态设置页仅展示关于入口及版本号，隐藏账号与安全和退出登录。
     @Test
     fun guestSettingsShowsOnlyAboutWithVersion() {

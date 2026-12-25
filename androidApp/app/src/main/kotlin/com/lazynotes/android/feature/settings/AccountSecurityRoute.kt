@@ -1,5 +1,12 @@
 package com.lazynotes.android.feature.settings
 
+import android.app.Application
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.lazynotes.android.findAccountStore
+import com.lazynotes.shared.account.ChangePasswordStore
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -19,15 +26,24 @@ internal fun AccountSecurityRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    val actions = remember(viewModel, onBack) {
+    val account = (LocalContext.current.applicationContext as Application).findAccountStore()
+    var passwordStore by remember(account) { mutableStateOf<ChangePasswordStore?>(null) }
+    val actions = remember(viewModel, onBack, account) {
         AccountSecurityActions(
             onBack = onBack,
+            onOpenChangePassword = account?.let { owner -> { passwordStore = owner.createChangePassword() } },
             onRequestDeleteAccount = viewModel::requestDeleteAccount,
             onDismissDeleteAccountDialog = viewModel::dismissDeleteAccountDialog,
             onSendDeleteCode = viewModel::sendDeleteCode,
             onUpdateDeleteCode = viewModel::updateDeleteCode,
             onConfirmDeleteAccount = viewModel::confirmDeleteAccount,
         )
+    }
+
+    passwordStore?.let { store ->
+        DisposableEffect(store) { onDispose { store.close() } }
+        val passwordState by store.state.collectAsStateWithLifecycle()
+        ChangePasswordDialog(passwordState, store::sendCode, store::submit) { passwordStore = null }
     }
 
     AccountSecurityScreen(
