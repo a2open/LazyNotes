@@ -2,6 +2,8 @@
 
 ## 未发布
 
+- 时间线、标签与检索工厂支持按账号空间创建。新增 `AccountState.sessionKey` 和 `NoteRow.syncFailed`，同步进度绑定会话代次。个人主页支持查看上传或拉取失败并手动重试。
+
 - **Room v3 单库多空间与同步持久化**：为 `notes`、`tags`、`note_tags` 增加 `space_id` 复合约束与外键（按游客/账号 UID 严格隔离），新增 `local_rev` 修订号与 `sync_operations`、`sync_tombstones`、`merge_batches`、`merge_items`、`sync_cursors` 五张同步表。账号写入在同一 SQLite 写事务内登记待同步操作与删除标记，游客仅写本地；开发期未上架采用破坏性重建（`fallbackToDestructiveMigration`）。
 - 区分退出登录与注销账号流程：退出登录明示保留云端与本机未同步数据，支持安全存储锁定重试；注销账号支持独立影响说明、邮箱二次验证（覆盖错误/过期与取消）、服务端清理中断断点续跑（先冻结再清业务与头像最后删身份）及本机清理中断后的同进程重试。应用级协调器在页面关闭后继续执行已确认的操作，重试仅处理未完成的本机步骤。重启后会话核验可清理失效凭据。
 - 移除 `TimelineState.title`，首页标题由账号状态与共享默认标题提供。

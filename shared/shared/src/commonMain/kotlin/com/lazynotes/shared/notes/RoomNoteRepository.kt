@@ -7,6 +7,7 @@ import kotlin.time.Clock
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 /**
@@ -23,6 +24,10 @@ internal class RoomNoteRepository(
     private val dao = database.noteDao()
     private val syncDao = database.syncDao()
     private val spaceId = space.spaceId
+
+    override fun observeFailedNotes(): Flow<Set<String>> =
+        if (space.syncEnabled) syncDao.observeFailedNotes(spaceId).map { it.toSet() }.distinctUntilChanged()
+        else super.observeFailedNotes()
 
     override fun observeTimeline(): Flow<List<Note>> = database.observeNotes(spaceId)
 

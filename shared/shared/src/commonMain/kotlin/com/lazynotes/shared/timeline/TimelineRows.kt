@@ -8,18 +8,31 @@ import com.lazynotes.shared.notes.Note
  */
 internal class TimelineRows(private val clock: TimelineClock) {
     private var notes = emptyList<Note>()
+    private var failedIds = emptySet<String>()
     private val inserts = PendingInserts()
 
     /** 先移除查询已包含的临时记录，保证同一笔记只出现一次。 */
-    fun receive(list: List<Note>, current: List<NoteRow>): List<NoteRow> {
+    fun receive(list: List<Note>, current: List<NoteRow>, failed: Set<String> = emptySet()): List<NoteRow> {
         // 无关表更新可能触发等价查询。Note 的相等性覆盖标签 ID、名称和顺序。
-        if (list == notes) return current
+        val unchanged = failedIds == failed
+        failedIds = failed
+        if (list == notes) return if (unchanged) current else markFailures(current)
         notes = list
         inserts.reconcile(list)
         return rebuild()
     }
 
-    fun rebuild(): List<NoteRow> = clock.calendar.rows(inserts.merge(notes), inserts)
+    fun rebuild(): List<NoteRow> {
+        val rows = clock.calendar.rows(inserts.merge(notes), inserts)
+        return if (failedIds.isEmpty()) rows else markFailures(rows)
+    }
+
+    // 单独的队列更新复用未变化行，不重新格式化时间或转换标签。
+    private fun markFailures(rows: List<NoteRow>) = rows.map { row ->
+        val failed = row.saveStatus == SaveStatus.Saved && row.id in failedIds
+        if (row.syncFailed == failed) row
+        else NoteRow(row.id, row.body, row.createdAtMs, row.timeLabel, row.saveStatus, row.tags, failed)
+    }
 
     fun status(id: String): SaveStatus = inserts.status(id)
 

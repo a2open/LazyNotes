@@ -24,6 +24,8 @@ private val b = Note("B", "第二条", 60_000)
 
 // 查询通知和写入结果分别控制，测试不依赖真实数据库的调度顺序。
 internal class FakeNotes : NoteRepository {
+    val failedNotes = kotlinx.coroutines.flow.MutableStateFlow(emptySet<String>())
+    override fun observeFailedNotes() = failedNotes
     val changes = MutableSharedFlow<List<Note>?>(replay = 1)
     val inserts = mutableListOf<Note>()
     val insertTags = mutableListOf<List<String>>()
@@ -115,6 +117,26 @@ private class Fixture(val scope: TestScope, val repo: FakeNotes = FakeNotes()) {
 }
 
 class TimelineStoreTest {
+    // 云端失败不改变本地保存语义，未受影响的行保持身份，恢复后清除标记。
+    @Test fun cloudFailureKeepsLocalNoteEditable() = runTest {
+        val fixture = Fixture(this)
+        fixture.show(a, b)
+        val second = fixture.state.rows.last()
+        fixture.repo.failedNotes.value = setOf(a.id)
+        fixture.flush()
+        assertTrue(fixture.state.rows.first().syncFailed)
+        assertEquals(SaveStatus.Saved, fixture.state.rows.first().saveStatus)
+        assertSame(second, fixture.state.rows.last())
+        fixture.store.retrySave(a.id)
+        fixture.edit(a.id)
+        assertEquals(a.body, fixture.draft)
+        fixture.repo.failedNotes.value = emptySet()
+        fixture.flush()
+        assertFalse(fixture.state.rows.first().syncFailed)
+        assertTrue(fixture.repo.inserts.isEmpty())
+        fixture.store.close()
+    }
+
     // L01：超限不触发草稿替换或乐观写入，旧长文仍可读、修正或删除。
     @Test fun rejectExcessBeforeWriting() = runTest {
         with(Fixture(this)) {

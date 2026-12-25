@@ -24,7 +24,7 @@ iOS 钥匙串测试需要正在运行的模拟器。默认独立运行模式可�
 共享层通过四个只读 `StateFlow` Store 向上提供业务状态，分别位于 `timeline`、`tags` 与 `search` 子包（Swift Export 保持同名命名空间）：
 
 - **Android**：通过 `createTimelineStore`、`createNoteTagEditorStore`、`createTagManagementStore`、`createSearchStore` 在对应 `AndroidViewModel` 的 `viewModelScope` 中创建，UI 按生命周期收集 `store.state`，`onCleared()` 时调用 `store.close()`。
-- **iOS**：通过 `timeline.IosTimeline.shared.create`、`tags.IosTags.shared.createEditor` / `createManagement`、`search.IosSearch.shared.create` 在 `@MainActor` 模型中创建，通过 `store.state.value` 读取初值并在 `Task` 中通过 `store.state.asAsyncSequence()` 观察。离开页面或退后台时取消 `Task`，释放时调用 `store.close()`（`StateFlow` 不会随 `close()` 自动结束）。
+- **iOS**：通过 `timeline.IosTimeline.shared.create(account:replaceDraft:)`、`tags.IosTags.shared.createEditor` / `createManagement`、`search.IosSearch.shared.create` 在 `@MainActor` 模型中创建，通过 `store.state.value` 读取初值并在 `Task` 中通过 `store.state.asAsyncSequence()` 观察。离开页面或退后台时取消 `Task`，释放时调用 `store.close()`（`StateFlow` 不会随 `close()` 自动结束）。
 - **时间与定位**：前台跨午夜由 Store 定时刷新；恢复前台或系统时区变更时平台需调用 `refreshTime()`。目标行完成滚动定位后将 `scrollRequest.id` 回传给 `acknowledgeScroll(id)`。
 
 [v0.2 共享状态验收](../docs/specs/v0.2/03-shared-state/tasks.md) · [v0.2 本地存储验收](../docs/specs/v0.2/02-local-storage/tasks.md)

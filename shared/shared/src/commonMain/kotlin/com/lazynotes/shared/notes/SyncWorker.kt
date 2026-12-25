@@ -24,6 +24,7 @@ internal suspend fun attemptPush(push: suspend () -> PushReceipt): PushReceipt? 
 internal class SyncWorker(
     private val repository: RoomSyncRepository,
     private val pull: (suspend (PullKey?) -> PullPage)? = null,
+    private val report: (SyncPhase) -> Unit = {},
     private val push: suspend (SyncOperationEntity) -> PushReceipt,
 ) {
     // 待发内容以 Room 为准。一个唤醒信号就能消费整条队列，连续点击无需排队。
@@ -48,6 +49,7 @@ internal class SyncWorker(
             wake.receive()
             var failures = 0
             while (true) {
+                report(SyncPhase.Running)
                 val op = repository.claimHead()
                 if (op == null) {
                     val fetch = pull ?: break
@@ -59,6 +61,7 @@ internal class SyncWorker(
                     } catch (error: AuthRejectedException) {
                         throw error
                     } catch (_: Exception) {
+                        report(SyncPhase.Failed)
                         withTimeoutOrNull(backoff(failures++)) { wake.receive() }
                         continue
                     }
@@ -69,9 +72,11 @@ internal class SyncWorker(
                     continue
                 }
                 if (send(op)) continue
+                report(SyncPhase.Failed)
                 // 队首保持原位，网络恢复或手动重试可打断最长一分钟的退避。
                 withTimeoutOrNull(backoff(op.attempts)) { wake.receive() }
             }
+            report(SyncPhase.Idle)
         }
     }
 
@@ -98,3 +103,6 @@ internal class SyncWorker(
         return true
     }
 }
+
+/** 当前会话的同步执行阶段，供个人主页展示同步状态。 */
+internal enum class SyncPhase { Running, Failed, Idle }

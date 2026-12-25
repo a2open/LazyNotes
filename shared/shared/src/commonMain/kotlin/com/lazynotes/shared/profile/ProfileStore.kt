@@ -5,6 +5,8 @@ import com.lazynotes.shared.account.AccountSession
 import com.lazynotes.shared.account.AccountState
 import com.lazynotes.shared.account.SessionScope
 import com.lazynotes.shared.notes.ProfileStatsRepository
+import com.lazynotes.shared.notes.SyncPhase
+import kotlinx.coroutines.flow.combine
 import com.lazynotes.shared.trySuspend
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -54,9 +56,10 @@ class ProfileStore internal constructor(
     private var avatarJob: Job? = null
 
     /** 记录最近一次同步到页面的会话代次，用于识别切换账号/退出并忽略旧会话迟到响应。 */
-    private var activeScope: SessionScope? = null
+    private var activeScope: SessionScope? = session?.state?.value?.scope
 
     init {
+        // 已登录时首轮统计只订阅一次，避免账号初值触发额外重试。
         observeAccount()
         observeStats()
         exitCoordinator?.dialogs?.onEach(::applyDialogs)?.launchIn(scope)
@@ -85,12 +88,13 @@ class ProfileStore internal constructor(
     }
 
     private fun observeAccount() {
-        session?.state
-            ?.onEach(::applyAccount)
-            ?.launchIn(scope)
+        val current = session ?: return
+        combine(current.state, current.sync) { account, progress ->
+            account to progress?.takeIf { it.first === account?.scope }?.second
+        }.onEach { (account, phase) -> applyAccount(account, phase) }.launchIn(scope)
     }
 
-    private fun applyAccount(account: AccountState?) {
+    private fun applyAccount(account: AccountState?, phase: SyncPhase?) {
         val nextScope = account?.scope
         val scopeChanged = nextScope !== activeScope
         val active = account?.access == AccountAccess.Active
@@ -105,7 +109,10 @@ class ProfileStore internal constructor(
         val syncStatus = when {
             account == null -> ProfileSyncStatus.Idle
             account.access == AccountAccess.ReauthenticationRequired -> ProfileSyncStatus.ReauthenticationRequired
-            else -> if (scopeChanged) ProfileSyncStatus.Idle else old.syncStatus
+            !active -> ProfileSyncStatus.Offline
+            phase == SyncPhase.Running -> ProfileSyncStatus.Syncing
+            phase == SyncPhase.Failed -> ProfileSyncStatus.Failed
+            else -> ProfileSyncStatus.Idle
         }
         publish(
             old.copy(
@@ -117,7 +124,6 @@ class ProfileStore internal constructor(
                 ),
                 accountActive = active,
                 syncStatus = syncStatus,
-                failedSyncCount = if (scopeChanged || account == null) 0 else old.failedSyncCount,
                 nicknameDraft = if (resetEditing) null else old.nicknameDraft,
                 savingNickname = if (resetEditing) false else old.savingNickname,
                 uploadingAvatar = if (resetEditing) false else old.uploadingAvatar,
@@ -253,11 +259,12 @@ class ProfileStore internal constructor(
         }
     }
 
-    /** 手动同步只向上游发出同步请求事件，不在个人主页耦合同步执行细节。 */
+    /** 手动同步只向上游发出同步请求事件，离线待核验态允许触发重连，仅失效会话提示重新登录。 */
     fun requestManualSync() {
         val old = snapshot
         if (!lifetime.isActive || !old.identity.signedIn) return
-        if (!old.accountActive || old.syncStatus == ProfileSyncStatus.Offline || old.syncStatus == ProfileSyncStatus.ReauthenticationRequired) {
+        if (old.syncStatus == ProfileSyncStatus.Syncing) return
+        if (old.syncStatus == ProfileSyncStatus.ReauthenticationRequired) {
             publish(old.copy(error = ProfileError.SyncUnavailable))
             return
         }

@@ -48,6 +48,7 @@ object TimelinePreviewFixtures {
                 saveStatus = SaveStatus.Failed,
                 tags = listOf(NoteTag(null, "户外")),
             ),
+            NoteRow("cloud", "已保存在本机，等待重试", 500, null, syncFailed = true),
             NoteRow("saving", "买咖啡豆", 1000, null, SaveStatus.Saving),
         ),
         loading = false,

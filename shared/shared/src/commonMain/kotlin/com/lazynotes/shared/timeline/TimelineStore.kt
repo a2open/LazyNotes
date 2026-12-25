@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.launchIn
@@ -76,15 +77,15 @@ class TimelineStore internal constructor(
         observation?.cancel()
         observation = flow {
             val repo = source ?: repository().also { source = it }
-            emitAll(repo.observeTimeline())
+            emitAll(combine(repo.observeTimeline(), repo.observeFailedNotes()) { notes, failed -> notes to failed })
         }
             .catch {
                 if (currentCoroutineContext().isActive) {
                     publish(snapshot.copy(loading = false, readFailed = true))
                 }
             }
-            .onEach { list ->
-                if (currentCoroutineContext().isActive) receive(list)
+            .onEach { (list, failed) ->
+                if (currentCoroutineContext().isActive) receive(list, failed)
             }
             .launchIn(scope)
     }
@@ -96,13 +97,13 @@ class TimelineStore internal constructor(
         observe()
     }
 
-    private fun receive(list: List<Note>) {
+    private fun receive(list: List<Note>, failed: Set<String>) {
         val old = snapshot
         // 仅首屏列表自动定位到末尾，后续数据变更保留既有滚动目标。
         val target = old.scrollRequest ?: if (firstList) list.lastOrNull()?.let {
             ScrollRequest(it.id, ScrollMode.Tail)
         } else null
-        val rows = timelineRows.receive(list, old.rows)
+        val rows = timelineRows.receive(list, old.rows, failed)
         val missing = target != null && rows.none { it.id == target.id }
         firstList = false
         publish(old.copy(

@@ -34,6 +34,8 @@ class NoteRow internal constructor(
     val timeLabel: String?,
     val saveStatus: SaveStatus = SaveStatus.Saved,
     val tags: List<NoteTag> = emptyList(),
+    /** 本地已保存但云端上传失败，重试不能再次新增笔记。 */
+    val syncFailed: Boolean = false,
 ) {
     /** 读取异常时仍可长按复制正文，写操作另由页面的 canWrite 控制。 */
     val canShowMenu: Boolean get() = saveStatus == SaveStatus.Saved || saveStatus == SaveStatus.Failed

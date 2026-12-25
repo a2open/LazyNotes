@@ -104,7 +104,6 @@ data class ProfileStats internal constructor(
  * @property identity 会话提供的个人资料，默认展示游客身份。
  * @property stats 当前空间统计，默认处于加载中。
  * @property syncStatus 当前账号同步状态。
- * @property failedSyncCount 同步失败条数，用于失败态文案汇总。
  * @property nicknameDraft 非空表示昵称编辑弹层已打开并持有当前草稿。
  * @property savingNickname 是否正在提交昵称修改。
  * @property uploadingAvatar 是否正在上传并替换头像。
@@ -118,7 +117,6 @@ data class ProfileState internal constructor(
     val identity: ProfileIdentity = ProfileIdentity(),
     val stats: ProfileStats = ProfileStats(),
     val syncStatus: ProfileSyncStatus = ProfileSyncStatus.Idle,
-    val failedSyncCount: Int = 0,
     val nicknameDraft: String? = null,
     val savingNickname: Boolean = false,
     val uploadingAvatar: Boolean = false,

@@ -4,6 +4,7 @@ import com.lazynotes.shared.account.AccountAccess
 import com.lazynotes.shared.account.AccountSession
 import com.lazynotes.shared.notes.ProfileStatsRepository
 import com.lazynotes.shared.notes.SpaceCounts
+import com.lazynotes.shared.notes.SyncPhase
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -21,6 +22,30 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProfileStoreTest {
+    // 同步进度与会话代次绑定，旧会话迟到的错误不能污染新账号。
+    @Test fun syncProgressIsSessionScoped() = runTest {
+        val session = AccountSession()
+        val a = session.start("a")
+        session.onAccessChecked(a, AccountAccess.Active, "a")
+        var requests = 0
+        val store = ProfileStore(backgroundScope, { FakeStatsRepository() }, session, onRequestSync = { requests++ })
+        session.sync.value = a to SyncPhase.Failed
+        runCurrent()
+        assertEquals(ProfileSyncStatus.Failed, store.snapshot.syncStatus)
+        store.requestManualSync()
+        session.sync.value = a to SyncPhase.Running
+        runCurrent()
+        assertEquals(ProfileSyncStatus.Syncing, store.snapshot.syncStatus)
+        store.requestManualSync()
+        assertEquals(1, requests)
+        val b = session.start("b")
+        session.onAccessChecked(b, AccountAccess.Active, "b")
+        session.sync.value = a to SyncPhase.Failed
+        runCurrent()
+        assertEquals(ProfileSyncStatus.Idle, store.snapshot.syncStatus)
+        store.close()
+    }
+
     private class FakeStatsRepository : ProfileStatsRepository {
         val counts = MutableStateFlow(SpaceCounts(0, 0))
         var failNext = false
@@ -322,7 +347,7 @@ class ProfileStoreTest {
         store.close()
     }
 
-    // Pending 与失效会话不可编辑资料或触发手动同步；在途保存遇到同代次降级为 ReauthenticationRequired 时取消并忽略迟到响应。
+    // Pending 不可编辑资料但允许手动重连；失效会话禁止手动同步并在同代次降级时取消在途写入。
     @Test
     fun inactiveSessionBlocksEditingAndSyncAndCancelsInFlightWrite() = runTest {
         val session = AccountSession()
@@ -338,16 +363,17 @@ class ProfileStoreTest {
         )
         runCurrent()
 
-        // 冷启动 Pending 态：已展示身份但不可编辑、不可触发手动同步。
+        // 冷启动 Pending 态：已展示身份但不可编辑，手动同步允许向上游发起重连核验。
         val scope = session.start("u-1", email = "a@example.com")
         runCurrent()
         assertTrue(store.snapshot.identity.signedIn)
         assertFalse(store.snapshot.canEditProfile)
+        assertEquals(ProfileSyncStatus.Offline, store.snapshot.syncStatus)
         store.openNicknameEditor()
         assertNull(store.snapshot.nicknameDraft)
         store.requestManualSync()
-        assertEquals(0, syncRequests)
-        assertEquals(ProfileError.SyncUnavailable, store.snapshot.error)
+        assertEquals(1, syncRequests)
+        assertNull(store.snapshot.error)
 
         // 核验 Active 后可编辑；保存期间会话被降级为 ReauthenticationRequired 时取消任务并关闭弹层。
         session.onAccessChecked(scope, AccountAccess.Active, "u-1")
@@ -369,6 +395,9 @@ class ProfileStoreTest {
         assertFalse(store.snapshot.savingNickname)
         assertNull(store.snapshot.nicknameDraft)
         assertEquals(ProfileSyncStatus.ReauthenticationRequired, store.snapshot.syncStatus)
+        store.requestManualSync()
+        assertEquals(1, syncRequests)
+        assertEquals(ProfileError.SyncUnavailable, store.snapshot.error)
 
         gate.complete("小满")
         runCurrent()

@@ -47,7 +47,6 @@ object ProfilePreviewFixtures {
         ),
         stats = ProfileStats(noteCount = 24, tagCount = 6, loading = false),
         syncStatus = ProfileSyncStatus.Failed,
-        failedSyncCount = 2,
         error = ProfileError.AvatarUploadFailed,
     )
 

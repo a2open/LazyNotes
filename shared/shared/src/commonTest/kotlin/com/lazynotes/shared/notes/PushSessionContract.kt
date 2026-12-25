@@ -53,8 +53,14 @@ internal suspend fun NoteRepositoryContract.pushSession() = openDatabase { db ->
                 active.value = AuthTokens("a", "renewed", "refresh", 300)
                 reject.complete(Unit)
                 repoA.observeFailedCount().first { it == 1 }
+                session.sync.first { it == a to SyncPhase.Failed }
+                val notesA = RoomNoteRepository(db, NoteSpace.Account("a"))
+                assertEquals(setOf("n"), notesA.observeFailedNotes().first())
+                assertTrue(RoomNoteRepository(db, NoteSpace.Account("b")).observeFailedNotes().first().isEmpty())
                 uploads.requestSync()
                 repoA.observeHead().first { it == null }
+                session.sync.first { it == a to SyncPhase.Idle }
+                assertTrue(notesA.observeFailedNotes().first().isEmpty())
                 assertEquals(AccountAccess.Active, session.state.value?.access)
                 assertEquals(1, repoB.listPendingOperations().size)
                 val b = session.start("b")

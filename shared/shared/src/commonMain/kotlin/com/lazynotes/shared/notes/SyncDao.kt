@@ -66,6 +66,14 @@ internal interface SyncDao {
         entityId: String,
     ): List<SyncOperationEntity>
 
+    /** 重试期间保留已失败标识，收到回执后才移除。首次上传不显示。 */
+    @Query(
+        "SELECT DISTINCT entity_id FROM sync_operations WHERE space_id = :spaceId " +
+            "AND entity_type = 'NOTE' AND action = 'UPSERT' " +
+            "AND (status = 'FAILED' OR (status = 'IN_FLIGHT' AND attempts > 1))",
+    )
+    fun observeFailedNotes(spaceId: String): Flow<List<String>>
+
     /** 观察当前空间的失败操作数量，供个人主页同步状态展示。 */
     @Query("SELECT COUNT(*) FROM sync_operations WHERE space_id = :spaceId AND status = 'FAILED'")
     fun observeFailedCount(spaceId: String): Flow<Int>

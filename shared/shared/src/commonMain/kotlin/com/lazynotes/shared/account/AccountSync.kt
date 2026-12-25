@@ -8,6 +8,7 @@ import com.lazynotes.shared.notes.PushReceipt
 import com.lazynotes.shared.notes.RoomSyncRepository
 import com.lazynotes.shared.notes.SyncOperationEntity
 import com.lazynotes.shared.notes.SyncWorker
+import com.lazynotes.shared.notes.SyncPhase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.currentCoroutineContext
@@ -36,6 +37,7 @@ internal class AccountSync(
         // 只按会话代次和权限切换消费者。collectLatest 等旧发送取消完成后才打开新账号的队列。
         session.state.map { it?.let { account -> account.scope to account.access } }
             .distinctUntilChanged().collectLatest { state ->
+                session.sync.value = null
                 val (owner, access) = state ?: return@collectLatest
                 when (access) {
                     AccountAccess.Active -> synchronize(owner)
@@ -61,6 +63,9 @@ internal class AccountSync(
                 val repo = open(NoteSpace.Account(owner.userId))
                 val consumer = SyncWorker(
                     repository = repo,
+                    report = { phase ->
+                        if (isCurrent(owner, AccountAccess.Active)) session.sync.value = owner to phase
+                    },
                     pull = fetch?.let { load -> { cursor -> withSession(owner) { load(it, cursor) } } },
                     push = { op -> withSession(owner) { send(it, op) } },
                 )
@@ -71,6 +76,7 @@ internal class AccountSync(
             } catch (_: AuthRejectedException) {
                 return
             } catch (_: Exception) {
+                if (isCurrent(owner, AccountAccess.Active)) session.sync.value = owner to SyncPhase.Failed
                 // 本地库暂时不可用时重新打开，保留未完成操作。
                 delay(5_000)
             } finally {

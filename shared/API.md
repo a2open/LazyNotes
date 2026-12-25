@@ -4,6 +4,10 @@
 
 ## v0.3 阶段 04 增量（未发布）
 
+- `AccountState.sessionKey` 标识本次会话。登录、退出或同账号重新登录时重新创建导航及页面作用域。更新资料和令牌续期保留页面。
+- 创建时间线、检索和标签 Store 时传入当前 `AccountState?`，空值选择游客空间。Android 的 `createTimelineStore` 在 `replaceDraft` 前新增默认值为 null 的 `account`，其余三个工厂在末尾新增该参数。Swift 使用 `IosTimeline.shared.create(account:replaceDraft:)`、`IosSearch.shared.create(initialTagId:account:)`、`IosTags.shared.createEditor(noteId:account:)` 和 `IosTags.shared.createManagement(account:)`。
+- `NoteRow.syncFailed` 仅表示已保存笔记的上传失败。红色感叹号调用 `AccountStore.requestSync()`，本地保存失败仍由 `TimelineStore.retrySave(id)` 处理。个人主页通过 `ProfileStore.requestManualSync()` 唤醒同一队列。上传队首失败时显示 1 条，尚未发送的后续项不计入失败数。拉取失败不标记具体笔记。
+
 - 网络恢复、回到前台和手动重试时，在主线程调用 `AccountStore.requestSync()`。已激活的账号唤醒同一推拉任务，连续调用会合并。登录和唤醒时先发送本地操作，再逐页拉取，空队列也会拉取。待核验的账号先调用 `refresh()` 恢复认证。游客和需要重新登录的账号不会启动同步。
 
 ## v0.3 阶段 02 增量（未发布）

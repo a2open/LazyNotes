@@ -2,6 +2,8 @@ package com.lazynotes.shared.search
 
 import android.content.Context
 import com.lazynotes.shared.notes.notesRepository
+import com.lazynotes.shared.notes.noteSpace
+import com.lazynotes.shared.account.AccountState
 import com.lazynotes.shared.timeline.androidCalendar
 import java.time.DateTimeException
 import java.time.LocalDate
@@ -10,11 +12,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 
 /** 绑定页面作用域，标签入口在第一次查询前完成预选。 */
-fun createSearchStore(context: Context, parent: CoroutineScope, initialTagId: String? = null): SearchStore {
+fun createSearchStore(context: Context, parent: CoroutineScope, initialTagId: String? = null, account: AccountState? = null): SearchStore {
     val app = context.applicationContext
     return SearchStore(
         CoroutineScope(parent.coroutineContext + Dispatchers.Main.immediate),
-        { notesRepository(app) }, { notesRepository(app) }, androidSearchCalendar(), initialTagId,
+        { notesRepository(app, account.noteSpace()) }, { notesRepository(app, account.noteSpace()) }, androidSearchCalendar(), initialTagId,
     )
 }
 

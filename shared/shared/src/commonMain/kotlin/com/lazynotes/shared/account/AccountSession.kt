@@ -1,6 +1,7 @@
 package com.lazynotes.shared.account
 
 import com.lazynotes.shared.profile.ProfileInputRules
+import com.lazynotes.shared.notes.SyncPhase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -11,6 +12,7 @@ import kotlinx.coroutines.flow.update
  * 防止同一 UID 退出后重新登录时，旧会话发出的迟到响应覆盖新会话状态。
  */
 internal class SessionScope(val userId: String) {
+    val key = kotlin.uuid.Uuid.random().toString()
     init {
         require(userId.isNotBlank())
     }
@@ -40,6 +42,9 @@ data class AccountState internal constructor(
     val email: String? = null,
     val avatarUrl: String? = null,
 ) {
+    /** 仅会话切换时改变，用于销毁旧页面、草稿和订阅。 */
+    val sessionKey: String get() = scope.key
+
     /** 当前空间的稳定标识，不能用邮箱替代。 */
     val userId: String get() = scope.userId
 
@@ -52,11 +57,15 @@ data class AccountState internal constructor(
 
 /** null 表示游客。异步调用必须回传发起请求时持有的作用域。 */
 internal class AccountSession {
+    // 进度单独发布，避免每次网络请求都刷新账号资料和导航根视图。
+    val sync = MutableStateFlow<Pair<SessionScope, SyncPhase>?>(null)
+
     private val _state = MutableStateFlow<AccountState?>(null)
     val state = _state.asStateFlow()
 
     fun start(userId: String, email: String? = null): SessionScope {
         val scope = SessionScope(userId)
+        sync.value = null
         _state.value = AccountState(scope, email = email?.trim()?.ifEmpty { null })
         return scope
     }
@@ -97,5 +106,6 @@ internal class AccountSession {
 
     fun signOut(scope: SessionScope) {
         _state.update { if (it?.scope === scope) null else it }
+        sync.update { if (it?.first === scope) null else it }
     }
 }

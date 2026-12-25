@@ -3,6 +3,7 @@ package com.lazynotes.shared.profile
 import android.content.Context
 import com.lazynotes.shared.account.AccountStore
 import com.lazynotes.shared.notes.notesRepository
+import com.lazynotes.shared.notes.noteSpace
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -12,12 +13,13 @@ fun createProfileStore(
     context: Context,
     parent: CoroutineScope,
     accountStore: AccountStore? = null,
-    onRequestSync: () -> Unit = {},
+    onRequestSync: () -> Unit = { accountStore?.requestSync() },
 ): ProfileStore {
     val app = context.applicationContext
+    val space = accountStore?.state?.value.noteSpace()
     return ProfileStore(
         parent = CoroutineScope(parent.coroutineContext + Dispatchers.Main.immediate),
-        statsRepository = { notesRepository(app) },
+        statsRepository = { notesRepository(app, space) },
         session = accountStore?.session,
         exitCoordinator = accountStore?.exits,
         discardCachedAvatar = { path ->

@@ -3,6 +3,8 @@
 package com.lazynotes.shared.timeline
 
 import com.lazynotes.shared.notes.notesRepository
+import com.lazynotes.shared.notes.noteSpace
+import com.lazynotes.shared.account.AccountState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import platform.Foundation.*
@@ -13,9 +15,9 @@ object IosTimeline {
      * 创建运行在主线程独立作用域上的 [TimelineStore]。
      * 因无外部父作用域，iOS 调用方在页面销毁时必须显式调用 `store.close()`，避免订阅与午夜定时器泄漏。
      */
-    fun create(replaceDraft: (String) -> Unit): TimelineStore = TimelineStore(
+    fun create(account: AccountState?, replaceDraft: (String) -> Unit): TimelineStore = TimelineStore(
         CoroutineScope(Dispatchers.Main.immediate),
-        { notesRepository() },
+        { notesRepository(account.noteSpace()) },
         ::iosCalendar,
         replaceDraft,
     )

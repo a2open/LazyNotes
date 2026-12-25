@@ -16,6 +16,9 @@ internal interface NoteRepository {
     /** 订阅按创建时间升序排列的完整时间线。 */
     fun observeTimeline(): Flow<List<Note>>
 
+    /** 游客和不支持云同步的仓储没有失败标记。 */
+    fun observeFailedNotes(): Flow<Set<String>> = kotlinx.coroutines.flow.flowOf(emptySet())
+
     /**
      * 一次提交正文和有序标签名，默认不添加标签。仓储不解析正文中的井号。
      * 新建时 note.tags 必须为空，已提交的标签 ID 不能作为新建输入。
