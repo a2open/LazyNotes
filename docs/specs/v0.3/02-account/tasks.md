@@ -80,3 +80,12 @@
   - Android `:app:assembleDebug`、`:app:testDebugUnitTest`（11/11）及 `:app:connectedUiTestAndroidTest`（`medium_phone` AVD，36/36，含 `AuthScreenTest` 3 项与 `ProfileScreenTest` 12 项）全部通过。已通过 Compose Preview 渲染并检查登录、注册、昵称超限、游客合并确认/复核及游客态个人主页浅/深色预览。
   - iOS `xcodebuild` 模拟器 Debug 构建（Swift Export）通过（`** BUILD SUCCEEDED **`）。本机未启动 iOS 模拟器，未运行 `iosSimulatorArm64Test` 与 `-checkTimelineStore` 运行时自检。
 - **待补项**：仍需在开发环境用真实邮箱账号端到端联调发码、注册、登录、游客合并与真实云端资料/头像/注销接口。
+
+### 02.1 / 02.5 补记：改密与注销开发环境联调
+
+2026-12-25，Windows，lazynotes-dev。此次通过 HTTP 请求验证服务端和认证契约，共享层另用 Ktor MockEngine 测试。未在移动设备上执行真实注销。
+
+- 部署 deleteAccountData（index.main）、retryAccountDeletions（index.retry），Node.js 20，定时器每十分钟触发。核对新增 account_deletions、deletion_challenges、profiles 及已有同步与冻结集合均为 ADMINONLY。匿名请求返回 401，空验证码返回 INVALID_CODE。手动执行空队列补偿成功。
+- 仅使用本次新建的隔离账号。首次创建使用了默认内部用户类型，已移除并重建为外部用户。创建一条测试笔记和一个关联标签，拉取确认两条变更。重新认证发码后用当前密码、新密码和邮箱验证码修改成功。新密码登录返回相同 UID，旧密码返回 400 / 4043。
+- 注销独立发码并校验成功，函数返回 COMPLETED，管理端按该 UID 查询为零。旧访问令牌调用会话检查及增量拉取均返回 REAUTHENTICATE，刷新返回 400 / 4026，重新登录返回 400 / 4043。重复提交仍返回 COMPLETED。未向已有用户发码或修改其身份。
+- 云端清理按 UID 分页直至空页才推进。独立 SQL 复查底层文档表被权限拒绝，未将表统计作为删除证明。真实头像清理、非空定时补偿、跨进程本机清理和双端 UI 仍需补验。现网开发环境的会话检查只返回 UID 与状态，注销服务独立反查绑定邮箱；无回显时界面显示“绑定邮箱”。
