@@ -142,7 +142,7 @@ private fun DeleteAccountStepBody(
         }
         DeleteAccountStep.VerifyEmail -> {
             Text(
-                text = "请输入发送至 ${dialog.email} 的邮箱验证码以确认永久注销。",
+                text = "请输入发送至${dialog.email.ifBlank { "绑定邮箱" }}的验证码以确认永久注销。",
                 color = colors.ink,
                 fontSize = 14.sp,
                 lineHeight = 20.sp,

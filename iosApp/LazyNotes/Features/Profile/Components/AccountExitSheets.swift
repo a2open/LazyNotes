@@ -136,7 +136,7 @@ private struct DeleteAccountSheet: View {
             } header: {
                 Text("邮箱二次验证")
             } footer: {
-                Text("请输入发送至 \(dialog.email) 的邮箱验证码以确认永久注销。")
+                Text("请输入发送至\(dialog.email.isEmpty ? "绑定邮箱" : dialog.email)的验证码以确认永久注销。")
             }
         case .RetryCleanup:
             Section("云端清理中断") {
