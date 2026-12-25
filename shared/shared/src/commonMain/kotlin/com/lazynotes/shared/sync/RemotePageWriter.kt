@@ -1,4 +1,6 @@
-package com.lazynotes.shared.notes
+package com.lazynotes.shared.sync
+
+import com.lazynotes.shared.notes.*
 
 import com.lazynotes.shared.tags.MAX_NOTE_TAGS
 import com.lazynotes.shared.tags.tagNameError

@@ -1,7 +1,8 @@
-package com.lazynotes.shared.notes
+package com.lazynotes.shared.sync
 
 import com.lazynotes.shared.account.CloudBaseAuth
 import com.lazynotes.shared.cloudbase.CloudBaseClient
+import com.lazynotes.shared.notes.NoteSpace
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals

@@ -1,4 +1,6 @@
-package com.lazynotes.shared.notes
+package com.lazynotes.shared.sync
+
+import com.lazynotes.shared.notes.*
 
 import kotlin.test.*
 import kotlinx.coroutines.CompletableDeferred

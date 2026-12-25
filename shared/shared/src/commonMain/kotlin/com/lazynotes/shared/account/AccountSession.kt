@@ -1,7 +1,7 @@
 package com.lazynotes.shared.account
 
 import com.lazynotes.shared.profile.ProfileInputRules
-import com.lazynotes.shared.notes.SyncPhase
+import com.lazynotes.shared.sync.SyncPhase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update

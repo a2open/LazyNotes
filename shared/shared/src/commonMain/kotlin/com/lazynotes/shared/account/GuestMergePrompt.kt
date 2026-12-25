@@ -1,8 +1,8 @@
 package com.lazynotes.shared.account
 
-import com.lazynotes.shared.notes.GuestMergeCoordinator
-import com.lazynotes.shared.notes.GuestMergePreview
-import com.lazynotes.shared.notes.GuestMergeResult
+import com.lazynotes.shared.sync.GuestMergeCoordinator
+import com.lazynotes.shared.sync.GuestMergePreview
+import com.lazynotes.shared.sync.GuestMergeResult
 import com.lazynotes.shared.trySuspend
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope

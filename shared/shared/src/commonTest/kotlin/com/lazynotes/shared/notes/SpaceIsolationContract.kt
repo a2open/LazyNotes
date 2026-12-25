@@ -1,5 +1,8 @@
 package com.lazynotes.shared.notes
 
+import com.lazynotes.shared.sync.RoomSyncRepository
+import com.lazynotes.shared.sync.SyncCursorEntity
+import com.lazynotes.shared.sync.SyncEntityType
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope

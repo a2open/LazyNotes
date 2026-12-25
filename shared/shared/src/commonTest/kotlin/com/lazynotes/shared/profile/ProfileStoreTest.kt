@@ -4,7 +4,7 @@ import com.lazynotes.shared.account.AccountAccess
 import com.lazynotes.shared.account.AccountSession
 import com.lazynotes.shared.notes.ProfileStatsRepository
 import com.lazynotes.shared.notes.SpaceCounts
-import com.lazynotes.shared.notes.SyncPhase
+import com.lazynotes.shared.sync.SyncPhase
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow

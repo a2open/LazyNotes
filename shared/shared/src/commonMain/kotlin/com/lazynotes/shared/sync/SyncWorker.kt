@@ -1,4 +1,4 @@
-package com.lazynotes.shared.notes
+package com.lazynotes.shared.sync
 
 import com.lazynotes.shared.account.AuthRejectedException
 import kotlinx.coroutines.CancellationException

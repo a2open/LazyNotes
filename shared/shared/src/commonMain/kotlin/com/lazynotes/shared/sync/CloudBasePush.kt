@@ -1,9 +1,10 @@
-package com.lazynotes.shared.notes
+package com.lazynotes.shared.sync
 
 import com.lazynotes.shared.account.AuthRejectedException
 import com.lazynotes.shared.account.AuthTokens
 import com.lazynotes.shared.cloudbase.CloudBaseClient
 import com.lazynotes.shared.cloudbase.CloudBaseHttpException
+import com.lazynotes.shared.notes.NoteSpace
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement

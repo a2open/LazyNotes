@@ -2,11 +2,11 @@ package com.lazynotes.shared.account
 
 import com.lazynotes.shared.cloudbase.CloudBaseClient
 import com.lazynotes.shared.cloudbase.isValidEnvironmentId
-import com.lazynotes.shared.notes.GuestMergeCoordinator
 import com.lazynotes.shared.notes.NoteSpace
-import com.lazynotes.shared.notes.RoomSyncRepository
-import com.lazynotes.shared.notes.push
-import com.lazynotes.shared.notes.pull
+import com.lazynotes.shared.sync.GuestMergeCoordinator
+import com.lazynotes.shared.sync.RoomSyncRepository
+import com.lazynotes.shared.sync.pull
+import com.lazynotes.shared.sync.push
 import com.lazynotes.shared.profile.AccountExitCoordinator
 import com.lazynotes.shared.profile.AccountExitService
 import com.lazynotes.shared.profile.ProfileInputRules

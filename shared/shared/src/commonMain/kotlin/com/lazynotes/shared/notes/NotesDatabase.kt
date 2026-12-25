@@ -7,6 +7,12 @@ import androidx.room3.RoomDatabaseConstructor
 import androidx.room3.withWriteTransaction
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import com.lazynotes.shared.sync.GuestMergeCoordinator
+import com.lazynotes.shared.sync.RoomSyncRepository
+import com.lazynotes.shared.sync.SyncCursorEntity
+import com.lazynotes.shared.sync.SyncDao
+import com.lazynotes.shared.sync.SyncOperationEntity
+import com.lazynotes.shared.sync.SyncTombstoneEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.sync.Mutex

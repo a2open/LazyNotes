@@ -1,4 +1,6 @@
-package com.lazynotes.shared.notes
+package com.lazynotes.shared.sync
+
+import com.lazynotes.shared.notes.*
 
 import androidx.room3.withWriteTransaction
 import kotlin.time.Clock

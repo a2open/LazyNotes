@@ -4,6 +4,8 @@ package com.lazynotes.shared.notes
 
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
+import com.lazynotes.shared.sync.GuestMergeCoordinator
+import com.lazynotes.shared.sync.RoomSyncRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext

@@ -5,7 +5,7 @@ import com.lazynotes.shared.account.AccountSession
 import com.lazynotes.shared.account.AccountState
 import com.lazynotes.shared.account.SessionScope
 import com.lazynotes.shared.notes.ProfileStatsRepository
-import com.lazynotes.shared.notes.SyncPhase
+import com.lazynotes.shared.sync.SyncPhase
 import kotlinx.coroutines.flow.combine
 import com.lazynotes.shared.trySuspend
 import kotlinx.coroutines.CoroutineDispatcher

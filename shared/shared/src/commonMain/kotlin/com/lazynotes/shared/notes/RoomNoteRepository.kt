@@ -1,6 +1,11 @@
 package com.lazynotes.shared.notes
 
 import androidx.room3.withWriteTransaction
+import com.lazynotes.shared.sync.SyncAction
+import com.lazynotes.shared.sync.SyncEntityType
+import com.lazynotes.shared.sync.SyncOperationEntity
+import com.lazynotes.shared.sync.SyncPayloadCodec
+import com.lazynotes.shared.sync.SyncTombstoneEntity
 import com.lazynotes.shared.tags.tagNameError
 import com.lazynotes.shared.tags.tagNameKey
 import kotlin.time.Clock

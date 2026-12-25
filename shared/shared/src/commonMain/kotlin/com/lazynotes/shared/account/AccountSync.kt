@@ -1,14 +1,14 @@
 package com.lazynotes.shared.account
 
-import com.lazynotes.shared.notes.AccessTokenRejectedException
 import com.lazynotes.shared.notes.NoteSpace
-import com.lazynotes.shared.notes.PullKey
-import com.lazynotes.shared.notes.PullPage
-import com.lazynotes.shared.notes.PushReceipt
-import com.lazynotes.shared.notes.RoomSyncRepository
-import com.lazynotes.shared.notes.SyncOperationEntity
-import com.lazynotes.shared.notes.SyncWorker
-import com.lazynotes.shared.notes.SyncPhase
+import com.lazynotes.shared.sync.AccessTokenRejectedException
+import com.lazynotes.shared.sync.PullKey
+import com.lazynotes.shared.sync.PullPage
+import com.lazynotes.shared.sync.PushReceipt
+import com.lazynotes.shared.sync.RoomSyncRepository
+import com.lazynotes.shared.sync.SyncOperationEntity
+import com.lazynotes.shared.sync.SyncPhase
+import com.lazynotes.shared.sync.SyncWorker
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.currentCoroutineContext
