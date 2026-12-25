@@ -15,7 +15,9 @@ struct AppNavigation: View {
             .navigationDestination(for: AppDestination.self) { destination in
                 switch destination {
                 case .profile:
-                    ProfileRoute()
+                    ProfileRoute(onOpenAuth: { path.append(.auth(register: $0)) })
+                case .auth(let register):
+                    AuthRoute(register: register)
                 case .chatInfo:
                     ChatInfoScreen(
                         onOpenSearch: { path.append(.search(initialTagId: nil)) },

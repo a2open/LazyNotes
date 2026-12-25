@@ -89,8 +89,28 @@ final class TimelineSubscriptionCheck {
                 }
             }
             print("ST08 Swift Export OK")
+            await checkAuthExport()
         } catch {
             assertionFailure("共享检索订阅失败：\(error)")
+        }
+    }
+
+    // AT01：验证 Swift Export 导出 AuthStore、AuthMode、AuthPreviewFixtures 与状态订阅，不发网络请求。
+    private func checkAuthExport() async {
+        let auth = account.IosAccount.shared.createAuth(accountStore: nil, initialMode: .Register)
+        defer { auth.close() }
+        precondition(auth.state.value.mode == .Register)
+        precondition(!auth.state.value.configured)
+        auth.switchMode()
+        do {
+            for try await snapshot in auth.state.asAsyncSequence() where snapshot.mode == .Login {
+                break
+            }
+            let mergeSample = account.AuthPreviewFixtures.shared.guestMergeConfirm()
+            precondition(mergeSample.noteCount == 20)
+            print("AT01 Swift Export OK")
+        } catch {
+            assertionFailure("共享认证订阅失败：\(error)")
         }
     }
 }

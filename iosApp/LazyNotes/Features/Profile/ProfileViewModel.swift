@@ -1,6 +1,4 @@
 import Foundation
-import ImageIO
-import UniformTypeIdentifiers
 import Observation
 import LazyNotesShared
 
@@ -46,34 +44,7 @@ final class ProfileViewModel {
 
     /// 后台生成头像缩略图，失败时沿用共享层的错误提示。
     func replaceAvatar(imageData: Data?) async {
-        let path = await Self.cacheAvatarThumbnail(imageData)
+        let path = await AvatarThumbnailCache.store(imageData)
         store.replaceAvatar(sourcePath: path ?? "")
-    }
-
-    // 解码时直接缩小并应用照片方向，避免为小头像分配原图像素缓冲区。
-    @concurrent
-    private static func cacheAvatarThumbnail(_ data: Data?) async -> String? {
-        guard let data, let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
-        let options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: 512
-        ]
-        let buffer = NSMutableData()
-        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary),
-              let jpeg = CGImageDestinationCreateWithData(
-                buffer, UTType.jpeg.identifier as CFString, 1, nil
-              ) else { return nil }
-        CGImageDestinationAddImage(jpeg, image, nil)
-        guard CGImageDestinationFinalize(jpeg) else { return nil }
-        let directory = URL.cachesDirectory.appending(path: "avatars", directoryHint: .isDirectory)
-        let file = directory.appending(path: "avatar_\(UUID().uuidString).jpg")
-        do {
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            try buffer.write(to: file, options: .atomic)
-            return file.path
-        } catch {
-            return nil
-        }
     }
 }

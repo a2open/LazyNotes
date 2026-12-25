@@ -16,6 +16,10 @@ struct ProfileActions {
     var onRetryStats: () -> Void = {}
     /// 点击「关于懒人笔记」打开关于弹窗。
     var onOpenAbout: () -> Void = {}
+    /// 游客态或会话失效态入口：打开登录页。未配置云环境时为空。
+    var onOpenLogin: (() -> Void)? = nil
+    /// 游客态入口：打开注册新账号页。未配置云环境时为空。
+    var onOpenRegister: (() -> Void)? = nil
     /// 已登录态入口：修改密码。
     var onOpenChangePassword: (() -> Void)? = nil
     /// 已登录态入口：退出登录。

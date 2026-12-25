@@ -40,6 +40,8 @@ struct ProfileScreen: View {
                     ActionRow(title: "继续清理注销账号", action: resume)
                 } else if state.identity.signedIn {
                     signedInSections
+                } else {
+                    guestAuthSections
                 }
 
                 ActionRow(title: "关于懒人笔记", action: actions.onOpenAbout)
@@ -84,6 +86,24 @@ struct ProfileScreen: View {
     }
 
     @ViewBuilder
+    private var guestAuthSections: some View {
+        if actions.onOpenLogin != nil || actions.onOpenRegister != nil {
+            VStack(spacing: 0) {
+                if let onLogin = actions.onOpenLogin {
+                    ActionRow(title: "登录", action: onLogin)
+                }
+                if actions.onOpenLogin != nil && actions.onOpenRegister != nil {
+                    sectionDivider
+                }
+                if let onRegister = actions.onOpenRegister {
+                    ActionRow(title: "注册新账号", action: onRegister)
+                }
+            }
+            .background(palette.surface)
+        }
+    }
+
+    @ViewBuilder
     private var signedInSections: some View {
         VStack(spacing: 0) {
             ActionRow(
@@ -101,6 +121,10 @@ struct ProfileScreen: View {
             )
         }
         .background(palette.surface)
+
+        if state.syncStatus == .ReauthenticationRequired, let relogin = actions.onOpenLogin {
+            ActionRow(title: "重新登录", trailingText: "会话已失效", action: relogin)
+        }
 
         if let onSync = actions.onRequestManualSync {
             ActionRow(
@@ -167,24 +191,31 @@ private func profilePreviewActions(signedIn: Bool) -> ProfileActions {
     if signedIn {
         return ProfileActions(
             onRequestManualSync: {},
+            onOpenLogin: {},
             onOpenChangePassword: {},
             onRequestSignOut: {},
             onRequestDeleteAccount: {}
         )
     }
-    return ProfileActions()
+    return ProfileActions(onOpenLogin: {}, onOpenRegister: {})
 }
 
 #Preview("个人主页 · 游客浅色") {
     NavigationStack {
-        ProfileScreen(state: profile.ProfilePreviewFixtures.shared.guest())
+        ProfileScreen(
+            state: profile.ProfilePreviewFixtures.shared.guest(),
+            actions: profilePreviewActions(signedIn: false)
+        )
     }
     .preferredColorScheme(.light)
 }
 
 #Preview("个人主页 · 游客深色") {
     NavigationStack {
-        ProfileScreen(state: profile.ProfilePreviewFixtures.shared.guest())
+        ProfileScreen(
+            state: profile.ProfilePreviewFixtures.shared.guest(),
+            actions: profilePreviewActions(signedIn: false)
+        )
     }
     .preferredColorScheme(.dark)
 }
@@ -234,6 +265,26 @@ private func profilePreviewActions(signedIn: Bool) -> ProfileActions {
         ProfileScreen(
             state: profile.ProfilePreviewFixtures.shared.deletionPostponed(),
             actions: ProfileActions(onRequestDeleteAccount: {})
+        )
+    }
+    .preferredColorScheme(.dark)
+}
+
+#Preview("个人主页 · 会话失效浅色") {
+    NavigationStack {
+        ProfileScreen(
+            state: profile.ProfilePreviewFixtures.shared.reauthenticationRequired(),
+            actions: profilePreviewActions(signedIn: true)
+        )
+    }
+    .preferredColorScheme(.light)
+}
+
+#Preview("个人主页 · 会话失效深色") {
+    NavigationStack {
+        ProfileScreen(
+            state: profile.ProfilePreviewFixtures.shared.reauthenticationRequired(),
+            actions: profilePreviewActions(signedIn: true)
         )
     }
     .preferredColorScheme(.dark)

@@ -4,12 +4,15 @@ import LazyNotesShared
 
 /// 个人主页路由容器：首次显示时创建 `ProfileViewModel`，负责状态订阅、原生相册选图与「关于」弹窗状态。
 struct ProfileRoute: View {
+    var onOpenAuth: (Bool) -> Void = { _ in }
+
     @Environment(\.accountStore) private var accountStore
     @State private var showAboutAlert = false
     @State private var showPhotoPicker = false
     @State private var selectedPhotoItem: PhotosPickerItem?
 
     var body: some View {
+        let authConfigured = accountStore?.isConfigured == true
         ViewModelHost({ ProfileViewModel(accountStore: accountStore) }) { model in
             ProfileScreen(
                 state: model.state,
@@ -22,6 +25,8 @@ struct ProfileRoute: View {
                     onRequestManualSync: model.requestManualSync,
                     onRetryStats: model.retryStats,
                     onOpenAbout: { showAboutAlert = true },
+                    onOpenLogin: authConfigured ? { onOpenAuth(false) } : nil,
+                    onOpenRegister: authConfigured ? { onOpenAuth(true) } : nil,
                     onRequestSignOut: model.requestSignOut,
                     onDismissSignOutDialog: model.dismissSignOutDialog,
                     onConfirmSignOut: model.confirmSignOut,
