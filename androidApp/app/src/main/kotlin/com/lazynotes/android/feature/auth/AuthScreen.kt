@@ -1,6 +1,7 @@
 package com.lazynotes.android.feature.auth
 
 import android.content.res.Configuration
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,8 +19,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -43,13 +51,45 @@ internal fun AuthScreen(
     actions: AuthActions = AuthActions(),
 ) {
     val colors = LocalTimelineColors.current
+    val focusManager = LocalFocusManager.current
+    val handleSubmit: () -> Unit = {
+        focusManager.clearFocus()
+        actions.onSubmit()
+    }
+    val handleSwitchMode: () -> Unit = {
+        focusManager.clearFocus()
+        actions.onSwitchMode()
+    }
+    val handlePickAvatar: () -> Unit = {
+        focusManager.clearFocus()
+        actions.onPickAvatar()
+    }
+    val handleSendCode: () -> Unit = {
+        focusManager.clearFocus()
+        actions.onSendVerificationCode()
+    }
+
     Surface(modifier = Modifier.fillMaxSize(), color = colors.background) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            PageTopBar(title = state.title, onBack = actions.onBack)
+        // 子控件优先消费点击，空白区轻点或纵向滚动表单时收起软键盘。
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .pointerInput(focusManager) {
+                    detectTapGestures(onTap = { focusManager.clearFocus() })
+                },
+        ) {
+            PageTopBar(
+                title = state.title,
+                onBack = {
+                    focusManager.clearFocus()
+                    actions.onBack()
+                },
+            )
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
+                    .dismissKeyboardOnScroll()
                     .verticalScroll(rememberScrollState())
                     .imePadding()
                     .navigationBarsPadding(),
@@ -68,8 +108,8 @@ internal fun AuthScreen(
                     onUpdateEmail = actions.onUpdateEmail,
                     onUpdatePassword = actions.onUpdatePassword,
                     onUpdateVerificationCode = actions.onUpdateVerificationCode,
-                    onSendVerificationCode = actions.onSendVerificationCode,
-                    onSubmit = actions.onSubmit,
+                    onSendVerificationCode = handleSendCode,
+                    onSubmit = handleSubmit,
                 )
 
                 if (state.mode == AuthMode.Register) {
@@ -79,7 +119,7 @@ internal fun AuthScreen(
                         avatarPath = state.avatarPath,
                         nicknameTooLong = state.nicknameTooLong,
                         enabled = state.inputsEnabled,
-                        onPickAvatar = actions.onPickAvatar,
+                        onPickAvatar = handlePickAvatar,
                         onClearAvatar = actions.onClearAvatar,
                         onUpdateNickname = actions.onUpdateNickname,
                     )
@@ -97,7 +137,7 @@ internal fun AuthScreen(
 
                 Spacer(Modifier.height(20.dp))
                 Button(
-                    onClick = actions.onSubmit,
+                    onClick = handleSubmit,
                     enabled = state.canSubmit,
                     shape = RoundedCornerShape(8.dp),
                     colors = ButtonDefaults.buttonColors(
@@ -120,7 +160,7 @@ internal fun AuthScreen(
 
                 Spacer(Modifier.height(8.dp))
                 TextButton(
-                    onClick = actions.onSwitchMode,
+                    onClick = handleSwitchMode,
                     enabled = !state.submitting,
                     modifier = Modifier.align(Alignment.CenterHorizontally),
                 ) {
@@ -134,6 +174,21 @@ internal fun AuthScreen(
             }
         }
     }
+}
+
+/** 仅响应用户纵向拖动收起软键盘，不消耗表单滚动距离。 */
+@Composable
+private fun Modifier.dismissKeyboardOnScroll(): Modifier {
+    val focusManager = LocalFocusManager.current
+    val connection = remember(focusManager) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput && available.y != 0f) focusManager.clearFocus()
+                return Offset.Zero
+            }
+        }
+    }
+    return nestedScroll(connection)
 }
 
 private fun authFailureMessage(reason: AuthFailureReason): String = when (reason) {

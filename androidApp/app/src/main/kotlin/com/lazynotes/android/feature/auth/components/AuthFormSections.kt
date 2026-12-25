@@ -23,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -59,6 +60,7 @@ internal fun AuthCredentialsSection(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalTimelineColors.current
+    val focusManager = LocalFocusManager.current
     var showPassword by rememberSaveable { mutableStateOf(false) }
 
     Column(
@@ -107,6 +109,7 @@ internal fun AuthCredentialsSection(
             isError = passwordHasError,
             imeAction = if (mode == AuthMode.Login) ImeAction.Done else ImeAction.Next,
             onImeAction = {
+                focusManager.clearFocus()
                 if (mode == AuthMode.Login && canSubmit) onSubmit()
             },
             visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
@@ -188,6 +191,7 @@ internal fun AuthOptionalProfileSection(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalTimelineColors.current
+    val focusManager = LocalFocusManager.current
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -235,6 +239,7 @@ internal fun AuthOptionalProfileSection(
             keyboardType = KeyboardType.Text,
             isError = nicknameTooLong,
             imeAction = ImeAction.Done,
+            onImeAction = { focusManager.clearFocus() },
         )
         if (nicknameTooLong) {
             Text(

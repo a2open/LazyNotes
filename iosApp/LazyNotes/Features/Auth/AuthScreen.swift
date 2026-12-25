@@ -7,6 +7,7 @@ struct AuthScreen: View {
     let actions: AuthActions
 
     @Environment(\.timelineColors) private var palette
+    @FocusState private var focusedField: AuthInputField?
 
     init(
         state: account.AuthState,
@@ -26,11 +27,20 @@ struct AuthScreen: View {
                     verificationCode: state.verificationCode,
                     sendCodeLabel: state.sendCodeLabel,
                     canSendCode: state.canSendCode,
+                    canSubmit: state.canSubmit,
                     inputsEnabled: state.inputsEnabled,
+                    focusedField: $focusedField,
                     onUpdateEmail: actions.onUpdateEmail,
                     onUpdatePassword: actions.onUpdatePassword,
                     onUpdateVerificationCode: actions.onUpdateVerificationCode,
-                    onSendVerificationCode: actions.onSendVerificationCode
+                    onSendVerificationCode: {
+                        focusedField = nil
+                        actions.onSendVerificationCode()
+                    },
+                    onSubmit: {
+                        focusedField = nil
+                        actions.onSubmit()
+                    }
                 )
                     .padding(.top, 12)
 
@@ -40,7 +50,11 @@ struct AuthScreen: View {
                         avatarPath: state.avatarPath,
                         nicknameTooLong: state.nicknameTooLong,
                         enabled: state.inputsEnabled,
-                        onPickAvatar: actions.onPickAvatar,
+                        focusedField: $focusedField,
+                        onPickAvatar: {
+                            focusedField = nil
+                            actions.onPickAvatar()
+                        },
                         onClearAvatar: actions.onClearAvatar,
                         onUpdateNickname: actions.onUpdateNickname
                     )
@@ -56,7 +70,10 @@ struct AuthScreen: View {
                         .padding(.top, 10)
                 }
 
-                Button(action: actions.onSubmit) {
+                Button(action: {
+                    focusedField = nil
+                    actions.onSubmit()
+                }) {
                     Text(state.submitLabel)
                         .font(.system(size: 16, weight: .medium))
                         .foregroundStyle(state.canSubmit ? palette.surface : palette.muted)
@@ -73,7 +90,10 @@ struct AuthScreen: View {
 
                 Button(
                     state.mode == .Login ? "注册新账号" : "已有账号，去登录",
-                    action: actions.onSwitchMode
+                    action: {
+                        focusedField = nil
+                        actions.onSwitchMode()
+                    }
                 )
                 .font(.system(size: 14))
                 .foregroundStyle(!state.submitting ? palette.link : palette.muted)
@@ -81,7 +101,10 @@ struct AuthScreen: View {
                 .padding(.top, 14)
                 .padding(.bottom, 24)
             }
+            .contentShape(Rectangle())
+            .onTapGesture { focusedField = nil }
         }
+        .scrollDismissesKeyboard(.interactively)
         .background(palette.background.ignoresSafeArea())
         .appNavigationBar(title: state.title)
     }

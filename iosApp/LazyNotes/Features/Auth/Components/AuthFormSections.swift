@@ -1,6 +1,14 @@
 import SwiftUI
 import LazyNotesShared
 
+/// 登录与注册表单输入框焦点标识，供跨区块切换焦点及轻点空白收起键盘。
+enum AuthInputField: Hashable {
+    case email
+    case verificationCode
+    case password
+    case nickname
+}
+
 /// 认证凭据表单卡片：包含邮箱、注册验证码行及支持明暗切换的密码输入。
 /// 仅接收凭据区块自身所需的字段与回调，避免可选昵称/头像变化触发本视图刷新。
 struct AuthCredentialsSection: View {
@@ -10,11 +18,14 @@ struct AuthCredentialsSection: View {
     let verificationCode: String
     let sendCodeLabel: String
     let canSendCode: Bool
+    let canSubmit: Bool
     let inputsEnabled: Bool
+    let focusedField: FocusState<AuthInputField?>.Binding
     let onUpdateEmail: (String) -> Void
     let onUpdatePassword: (String) -> Void
     let onUpdateVerificationCode: (String) -> Void
     let onSendVerificationCode: () -> Void
+    let onSubmit: () -> Void
 
     @Environment(\.timelineColors) private var palette
     @State private var showPassword = false
@@ -30,6 +41,11 @@ struct AuthCredentialsSection: View {
                 .textContentType(.emailAddress)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
+                .submitLabel(.next)
+                .focused(focusedField, equals: .email)
+                .onSubmit {
+                    focusedField.wrappedValue = mode == .Register ? .verificationCode : .password
+                }
                 .disabled(!inputsEnabled)
             }
 
@@ -61,6 +77,7 @@ struct AuthCredentialsSection: View {
                 )
                 .keyboardType(.numberPad)
                 .textContentType(.oneTimeCode)
+                .focused(focusedField, equals: .verificationCode)
                 .disabled(!inputsEnabled)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 11)
@@ -96,6 +113,16 @@ struct AuthCredentialsSection: View {
                 .textContentType(mode == .Register ? .newPassword : .password)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
+                .submitLabel(mode == .Login ? .done : .next)
+                .focused(focusedField, equals: .password)
+                .onSubmit {
+                    if mode == .Login {
+                        focusedField.wrappedValue = nil
+                        if canSubmit { onSubmit() }
+                    } else {
+                        focusedField.wrappedValue = .nickname
+                    }
+                }
                 .disabled(!inputsEnabled)
 
                 Button(showPassword ? "隐藏" : "显示") {
@@ -129,6 +156,7 @@ struct AuthOptionalProfileSection: View {
     let avatarPath: String?
     let nicknameTooLong: Bool
     let enabled: Bool
+    let focusedField: FocusState<AuthInputField?>.Binding
     let onPickAvatar: () -> Void
     let onClearAvatar: () -> Void
     let onUpdateNickname: (String) -> Void
@@ -168,6 +196,9 @@ struct AuthOptionalProfileSection: View {
                     "默认显示「懒人」",
                     text: Binding(get: { nickname }, set: onUpdateNickname)
                 )
+                .submitLabel(.done)
+                .focused(focusedField, equals: .nickname)
+                .onSubmit { focusedField.wrappedValue = nil }
                 .disabled(!enabled)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 11)
