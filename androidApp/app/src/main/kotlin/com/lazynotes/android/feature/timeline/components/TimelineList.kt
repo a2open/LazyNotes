@@ -60,6 +60,7 @@ internal fun TimelineList(
                 onLongClick = { onMenuChange(row.id) },
                 onDismissMenu = { onMenuChange(null) },
                 onCopy = { actions.onCopyFullText(row.body) },
+                onRetrySync = actions.onRetrySync,
                 onEditOrRetry = if (!canWrite) null else ({
                     if (row.saveStatus == SaveStatus.Failed) actions.onRetrySave(row.id)
                     else actions.onRequestEdit(row.id)

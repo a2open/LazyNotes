@@ -32,6 +32,8 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
     fun updateNicknameDraft(text: String) = store.updateNicknameDraft(text)
     fun dismissNicknameEditor() = store.dismissNicknameEditor()
     fun saveNickname() = store.saveNickname()
+    /** 请求当前会话立即同步。 */
+    fun requestManualSync() = store.requestManualSync()
     fun retryStats() = store.retryStats()
     fun dismissError() = store.dismissError()
     fun requestSignOut() = store.requestSignOut()

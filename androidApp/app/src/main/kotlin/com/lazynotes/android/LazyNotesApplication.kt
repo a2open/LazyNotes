@@ -5,7 +5,7 @@ import com.lazynotes.shared.account.AccountStore
 import com.lazynotes.shared.account.createAccountStore
 import kotlinx.coroutines.MainScope
 
-/** 仅调试应用恢复开发环境会话，不改变游客笔记的存储空间。 */
+/** 仅调试应用恢复开发环境会话，账号与游客笔记分别保存在独立空间。 */
 class LazyNotesApplication : Application(), AccountStoreOwner {
     override var accountStore: AccountStore? = null
         private set

@@ -35,7 +35,8 @@ class TimelineViewModel(application: Application) : AndroidViewModel(application
     /** 页面暂未收集时缓存事件，已消费的事件不会因重组而重放。 */
     internal val uiEvents = eventChannel.receiveAsFlow()
 
-    private val store: TimelineStore = createTimelineStore(application, viewModelScope) { text ->
+    private val account = application.findAccountStore()
+    private val store: TimelineStore = createTimelineStore(application, viewModelScope, account?.state?.value) { text ->
         input.setTextAndPlaceCursorAtEnd(text)
         // 不允许通过撤销把上一条笔记的内容带入当前草稿。
         input.undoState.clearHistory()
@@ -48,12 +49,15 @@ class TimelineViewModel(application: Application) : AndroidViewModel(application
 
     /** 独立订阅进程级账号会话，用于驱动首页标题（自定义昵称）与头像展示。 */
     val accountState: StateFlow<AccountState?> =
-        application.findAccountStore()?.state ?: MutableStateFlow(null)
+        account?.state ?: MutableStateFlow(null)
     private val _editingTagNoteId = MutableStateFlow<String?>(null)
     /** 当前正在编辑标签的笔记 ID，为 `null` 时关闭标签编辑面板。 */
     val editingTagNoteId: StateFlow<String?> = _editingTagNoteId.asStateFlow()
 
-    /** 重试指定气泡，保留原生草稿及光标。 */
+    /** 唤醒当前账号队列，不走本地保存分支。 */
+    fun retrySync() { account?.requestSync() }
+
+    /** 重试本地保存，保留原生草稿及光标。 */
     fun retrySave(id: String) = store.retrySave(id)
     fun submitNote() = store.submit(input.text.toString())
     fun requestEdit(id: String) = store.requestEdit(id, hasDraft = input.text.isNotEmpty())

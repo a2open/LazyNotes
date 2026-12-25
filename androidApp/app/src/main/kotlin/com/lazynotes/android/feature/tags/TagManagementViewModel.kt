@@ -1,6 +1,7 @@
 package com.lazynotes.android.feature.tags
 
 import android.app.Application
+import com.lazynotes.android.findAccountStore
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.lazynotes.shared.tags.TagManagementState
@@ -12,7 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
  * 标签管理页生命周期持有者，绑定到当前导航条目的 [viewModelScope]，出栈清理时关闭 [store]。
  */
 class TagManagementViewModel(application: Application) : AndroidViewModel(application) {
-    private val store: TagManagementStore = createTagManagementStore(application, viewModelScope)
+    private val store: TagManagementStore = createTagManagementStore(application, viewModelScope, application.findAccountStore()?.state?.value)
 
     val state: StateFlow<TagManagementState> = store.state
 

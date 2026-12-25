@@ -4,8 +4,18 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import com.lazynotes.android.ui.theme.LazyNotesTheme
 import com.lazynotes.android.navigation.LazyNotesApp
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
 /** 应用主入口：启用边到边显示并挂载导航根容器，业务 ViewModel 由各页面导航作用域按需持有。 */
 class MainActivity : ComponentActivity() {
@@ -14,7 +24,16 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             LazyNotesTheme {
-                LazyNotesApp()
+                val accountStore = application.findAccountStore()
+                val sessionKey by remember(accountStore) {
+                    accountStore?.state?.map { it?.sessionKey }?.distinctUntilChanged() ?: flowOf(null)
+                }.collectAsStateWithLifecycle(initialValue = accountStore?.state?.value?.sessionKey)
+                // 仅会话代次改变时销毁旧导航作用域，避免资料更新或权限核验触发根部重组。
+                key(sessionKey) {
+                    CompositionLocalProvider(LocalViewModelStoreOwner provides rememberViewModelStoreOwner()) {
+                        LazyNotesApp()
+                    }
+                }
             }
         }
     }

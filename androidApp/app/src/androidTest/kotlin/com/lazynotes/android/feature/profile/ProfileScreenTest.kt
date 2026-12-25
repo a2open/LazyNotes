@@ -64,7 +64,7 @@ class ProfileScreenTest {
             }
         }
         compose.onNodeWithText("头像更新失败，已保留原头像").assertExists()
-        compose.onNodeWithText("2 条失败").assertExists()
+        compose.onNodeWithText("同步失败").assertExists()
         compose.onNodeWithText("头像").performClick()
         compose.onNodeWithText("昵称").performClick()
         compose.onNodeWithText("重试同步").performClick()

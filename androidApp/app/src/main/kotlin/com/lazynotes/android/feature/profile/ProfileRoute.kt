@@ -39,6 +39,7 @@ internal fun ProfileRoute(
             onUpdateNicknameDraft = viewModel::updateNicknameDraft,
             onDismissNicknameEditor = viewModel::dismissNicknameEditor,
             onSaveNickname = viewModel::saveNickname,
+            onRequestManualSync = viewModel::requestManualSync,
             onRetryStats = viewModel::retryStats,
             onDismissError = viewModel::dismissError,
             onOpenAbout = { showAboutDialog = true },

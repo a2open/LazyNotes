@@ -1,6 +1,7 @@
 package com.lazynotes.android.feature.search
 
 import android.app.Application
+import com.lazynotes.android.findAccountStore
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -23,6 +24,7 @@ class SearchViewModel(
 ) : AndroidViewModel(application) {
     private val store: SearchStore = createSearchStore(
         context = application,
+        account = application.findAccountStore()?.state?.value,
         parent = viewModelScope,
         initialTagId = initialTagId,
     )

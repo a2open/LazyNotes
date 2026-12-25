@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -53,6 +54,7 @@ internal fun NoteRowItem(
     onLongClick: () -> Unit = {},
     onDismissMenu: () -> Unit = {},
     onCopy: () -> Unit = {},
+    onRetrySync: () -> Unit = {},
     onEditOrRetry: (() -> Unit)? = null,
     onEditTags: (() -> Unit)? = null,
     onDelete: () -> Unit = {},
@@ -74,7 +76,12 @@ internal fun NoteRowItem(
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.Top,
         ) {
-            SaveIndicator(row.saveStatus, onEditOrRetry)
+            RowStatusIndicator(
+                status = row.saveStatus,
+                syncFailed = row.syncFailed,
+                onRetrySave = onEditOrRetry,
+                onRetrySync = onRetrySync,
+            )
             NoteRowInteraction(
                 row = row,
                 showHighlight = isEditing || isHighlighted,
@@ -179,12 +186,30 @@ private fun BubbleTagChip(
 }
 
 @Composable
-private fun SaveIndicator(status: SaveStatus, onRetry: (() -> Unit)?) {
+private fun RowStatusIndicator(
+    status: SaveStatus,
+    syncFailed: Boolean,
+    onRetrySave: (() -> Unit)?,
+    onRetrySync: () -> Unit,
+) {
     val colors = LocalTimelineColors.current
+    if (syncFailed) {
+        IconButton(
+            onClick = onRetrySync,
+            modifier = Modifier.semantics { contentDescription = "同步失败，点击重试" },
+        ) {
+            Canvas(Modifier.size(21.dp)) {
+                drawCircle(colors.danger)
+                drawLine(Color.White, center.copy(y = size.height * .22f), center.copy(y = size.height * .58f), 2.dp.toPx())
+                drawCircle(Color.White, 1.2.dp.toPx(), center.copy(y = size.height * .74f))
+            }
+        }
+        return
+    }
     when (status) {
         SaveStatus.Failed -> IconButton(
-            enabled = onRetry != null,
-            onClick = { onRetry?.invoke() },
+            enabled = onRetrySave != null,
+            onClick = { onRetrySave?.invoke() },
             modifier = Modifier.semantics { contentDescription = "保存失败，点击重试" },
         ) {
             Canvas(Modifier.size(21.dp)) { drawRetryArrow(colors.danger) }
@@ -240,8 +265,8 @@ private fun NoteRowItemHighlightedPreview() {
     }
 }
 
-@Preview(name = "保存失败与保存中 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "保存失败与保存中 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(name = "保存与同步状态 · 浅色", showBackground = true, widthDp = 390)
+@Preview(name = "保存与同步状态 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
 @Composable
 private fun NoteSaveStatusPreview() {
     LazyNotesTheme {

@@ -163,7 +163,7 @@ private fun SignedInSections(
         Spacer(Modifier.height(12.dp))
         ActionRow(
             title = if (state.syncStatus == ProfileSyncStatus.Failed) "重试同步" else "手动同步",
-            trailingText = syncStatusLabel(state.syncStatus, state.failedSyncCount),
+            trailingText = syncStatusLabel(state.syncStatus),
             enabled = state.syncStatus != ProfileSyncStatus.Syncing,
             onClick = onSync,
         )
@@ -207,11 +207,11 @@ private fun SectionDivider() {
     )
 }
 
-private fun syncStatusLabel(status: ProfileSyncStatus, failedCount: Int): String = when (status) {
+private fun syncStatusLabel(status: ProfileSyncStatus): String = when (status) {
     ProfileSyncStatus.Idle -> "已同步"
     ProfileSyncStatus.Syncing -> "同步中…"
     ProfileSyncStatus.Offline -> "离线"
-    ProfileSyncStatus.Failed -> if (failedCount > 0) "$failedCount 条失败" else "同步失败"
+    ProfileSyncStatus.Failed -> "同步失败"
     ProfileSyncStatus.ReauthenticationRequired -> "请重新登录"
 }
 

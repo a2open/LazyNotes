@@ -82,6 +82,7 @@ internal fun TimelineRoute(
     val actions = remember(viewModel, context, onOpenProfile, onOpenSearch, onOpenChatInfo) {
         TimelineActions(
             onRetrySave = viewModel::retrySave,
+            onRetrySync = viewModel::retrySync,
             onSubmitNote = viewModel::submitNote,
             onRequestEdit = viewModel::requestEdit,
             onCancelEdit = viewModel::cancelEdit,

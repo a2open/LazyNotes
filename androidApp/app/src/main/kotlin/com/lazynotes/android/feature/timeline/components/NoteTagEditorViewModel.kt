@@ -1,6 +1,7 @@
 package com.lazynotes.android.feature.timeline.components
 
 import android.app.Application
+import com.lazynotes.android.findAccountStore
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.lazynotes.shared.tags.NoteTagEditorState
@@ -29,7 +30,7 @@ class NoteTagEditorViewModel(application: Application) : AndroidViewModel(applic
     fun open(noteId: String) {
         if (activeNoteId == noteId && store != null) return
         closeSession()
-        val created = createNoteTagEditorStore(getApplication(), viewModelScope, noteId)
+        val created = createNoteTagEditorStore(getApplication(), viewModelScope, noteId, getApplication<Application>().findAccountStore()?.state?.value)
         activeNoteId = noteId
         store = created
         stateJob = viewModelScope.launch {
