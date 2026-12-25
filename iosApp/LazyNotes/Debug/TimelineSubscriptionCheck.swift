@@ -8,7 +8,7 @@ final class TimelineSubscriptionCheck {
     private var waiter: CheckedContinuation<Void, Never>?
 
     func run() async {
-        let store = timeline.IosTimeline.shared.create { _ in }
+        let store = timeline.IosTimeline.shared.create(account: nil) { _ in }
         precondition(store.state.value.confirmation == nil)
         // 弱引用避免异步订阅任务延长页面模型生命周期。
         func subscribe() -> Task<Void, Never> {
@@ -63,10 +63,10 @@ final class TimelineSubscriptionCheck {
 
     // ST08：从 Swift 直接消费三个共享会话。只观察，不向真实数据库写入样例。
     private func checkOrganization() async {
-        let lookup = search.IosSearch.shared.create(initialTagId: nil)
-        let management = tags.IosTags.shared.createManagement()
+        let lookup = search.IosSearch.shared.create(initialTagId: nil, account: nil)
+        let management = tags.IosTags.shared.createManagement(account: nil)
         let noteId = timeline.TimelinePreviewFixtures.shared.populated().rows.first!.id
-        let editor = tags.IosTags.shared.createEditor(noteId: noteId)
+        let editor = tags.IosTags.shared.createEditor(noteId: noteId, account: nil)
         defer {
             editor.close()
             management.close()

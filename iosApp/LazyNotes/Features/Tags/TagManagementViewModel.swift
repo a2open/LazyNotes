@@ -10,8 +10,8 @@ final class TagManagementViewModel {
 
     private(set) var state: tags.TagManagementState
 
-    init() {
-        let created = tags.IosTags.shared.createManagement()
+    init(owner: account.AccountState? = nil) {
+        let created = tags.IosTags.shared.createManagement(account: owner)
         self.store = created
         self.state = created.state.value
     }

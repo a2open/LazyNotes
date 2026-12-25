@@ -10,8 +10,8 @@ final class SearchViewModel {
 
     private(set) var state: search.SearchState
 
-    init(initialTagId: String?) {
-        let created = search.IosSearch.shared.create(initialTagId: initialTagId)
+    init(initialTagId: String?, owner: account.AccountState? = nil) {
+        let created = search.IosSearch.shared.create(initialTagId: initialTagId, account: owner)
         self.store = created
         self.state = created.state.value
     }

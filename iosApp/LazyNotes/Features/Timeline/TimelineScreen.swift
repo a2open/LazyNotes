@@ -168,6 +168,7 @@ struct TimelineScreen: View {
                 highlightedId: state.highlightedId,
                 scrollRequest: state.readyScrollRequest,
                 onRetrySave: state.canWrite ? actions.onRetrySave : nil,
+                onRetrySync: actions.onRetrySync,
                 onLongPress: { id in
                     menuTargetId = id
                 },

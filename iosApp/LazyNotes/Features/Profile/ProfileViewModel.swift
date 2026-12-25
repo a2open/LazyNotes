@@ -12,7 +12,7 @@ final class ProfileViewModel {
     private(set) var state: profile.ProfileState
 
     init(accountStore: account.AccountStore? = nil) {
-        let created = profile.IosProfile.shared.create(accountStore: accountStore, onRequestSync: {})
+        let created = profile.IosProfile.shared.create(accountStore: accountStore, onRequestSync: { accountStore?.requestSync() })
         self.store = created
         self.state = created.state.value
     }
@@ -32,6 +32,8 @@ final class ProfileViewModel {
     func updateNicknameDraft(_ text: String) { store.updateNicknameDraft(input: text) }
     func dismissNicknameEditor() { store.dismissNicknameEditor() }
     func saveNickname() { store.saveNickname() }
+    /// 请求当前会话立即同步。
+    func requestManualSync() { store.requestManualSync() }
     func retryStats() { store.retryStats() }
     func requestSignOut() { store.requestSignOut() }
     func dismissSignOutDialog() { store.dismissSignOutDialog() }

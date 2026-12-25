@@ -153,7 +153,7 @@ struct ProfileScreen: View {
         case .Idle: "已同步"
         case .Syncing: "同步中…"
         case .Offline: "离线"
-        case .Failed: state.failedSyncCount > 0 ? "\(state.failedSyncCount) 条失败" : "同步失败"
+        case .Failed: "同步失败"
         case .ReauthenticationRequired: "请重新登录"
         }
     }

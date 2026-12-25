@@ -10,8 +10,8 @@ final class NoteTagEditorViewModel {
 
     private(set) var state: tags.NoteTagEditorState
 
-    init(noteId: String) {
-        let created = tags.IosTags.shared.createEditor(noteId: noteId)
+    init(noteId: String, owner: account.AccountState? = nil) {
+        let created = tags.IosTags.shared.createEditor(noteId: noteId, account: owner)
         self.store = created
         self.state = created.state.value
     }

@@ -2,6 +2,8 @@
 struct TimelineActions {
     /// 重试保存指定 ID 的新建失败笔记，不影响输入框草稿。
     var onRetrySave: (String) -> Void = { _ in }
+    /// 重试当前账号的云端同步。
+    var onRetrySync: () -> Void = {}
     /// 提交当前输入框正文：新建模式直接发送，编辑模式保存修改。
     var onSubmitNote: () -> Void = {}
     /// 请求编辑指定 ID 的笔记；已有未发送草稿时先触发放弃确认。

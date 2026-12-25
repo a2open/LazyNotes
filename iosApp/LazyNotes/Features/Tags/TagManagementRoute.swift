@@ -5,8 +5,10 @@ import LazyNotesShared
 struct TagManagementRoute: View {
     let onOpenTagSearch: (String) -> Void
 
+    @Environment(\.accountStore) private var accountStore
+
     var body: some View {
-        ViewModelHost(TagManagementViewModel.init) { model in
+        ViewModelHost({ TagManagementViewModel(owner: accountStore?.state.value) }) { model in
             TagManagementScreen(
                 state: model.state,
                 onSelectTag: onOpenTagSearch,

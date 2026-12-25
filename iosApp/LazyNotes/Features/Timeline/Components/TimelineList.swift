@@ -8,6 +8,7 @@ struct TimelineList: View {
     var highlightedId: String? = nil
     var scrollRequest: timeline.ScrollRequest? = nil
     let onRetrySave: ((String) -> Void)?
+    var onRetrySync: () -> Void = {}
     let onLongPress: (String) -> Void
     var onTagClick: (String) -> Void = { _ in }
     let onScroll: () -> Void
@@ -25,6 +26,7 @@ struct TimelineList: View {
                         isEditing: row.id == editingId,
                         isHighlighted: row.id == highlightedId,
                         onRetrySave: onRetrySave,
+                        onRetrySync: onRetrySync,
                         onLongPress: onLongPress,
                         onTagClick: onTagClick
                     )

@@ -19,6 +19,7 @@ struct ProfileRoute: View {
                     onUpdateNicknameDraft: model.updateNicknameDraft,
                     onDismissNicknameEditor: model.dismissNicknameEditor,
                     onSaveNickname: model.saveNickname,
+                    onRequestManualSync: model.requestManualSync,
                     onRetryStats: model.retryStats,
                     onOpenAbout: { showAboutAlert = true },
                     onRequestSignOut: model.requestSignOut,

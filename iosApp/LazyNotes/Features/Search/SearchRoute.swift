@@ -10,8 +10,10 @@ struct SearchRoute: View {
     @Environment(\.navigationResultBus) private var resultBus
     @Environment(\.scenePhase) private var scenePhase
 
+    @Environment(\.accountStore) private var accountStore
+
     var body: some View {
-        ViewModelHost({ SearchViewModel(initialTagId: initialTagId) }) { model in
+        ViewModelHost({ SearchViewModel(initialTagId: initialTagId, owner: accountStore?.state.value) }) { model in
             SearchScreen(
                 state: model.state,
                 actions: SearchActions(

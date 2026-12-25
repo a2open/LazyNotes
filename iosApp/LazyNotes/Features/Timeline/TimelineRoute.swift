@@ -21,6 +21,7 @@ struct TimelineRoute: View {
                 avatarPath: model.accountState?.avatarUrl,
                 actions: TimelineActions(
                     onRetrySave: model.retrySave,
+                    onRetrySync: model.retrySync,
                     onSubmitNote: model.submitNote,
                     onRequestEdit: model.requestEdit,
                     onCancelEdit: model.cancelEdit,

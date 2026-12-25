@@ -38,7 +38,7 @@ final class TimelineViewModel {
         self.draft = draft
         self.accountStore = accountStore
         // Store 在主线程同步载入或清空正文，后台暂停订阅时也不会漏掉写入结果。
-        let created = timeline.IosTimeline.shared.create { [weak draft] text in
+        let created = timeline.IosTimeline.shared.create(account: accountStore?.state.value) { [weak draft] text in
             draft?.text = text
             draft?.editFocusRequested = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         }
@@ -73,7 +73,9 @@ final class TimelineViewModel {
         }
     }
 
-    /// 重试指定气泡，不读取或覆盖输入区。
+    /// 重试云端同步，不重复写入本地。
+    func retrySync() { accountStore?.requestSync() }
+    /// 重试本地保存，不读取或覆盖输入区。
     func retrySave(id: String) { store.retrySave(id: id) }
     func submitNote() { store.submit(text: draft.text) }
     func requestEdit(id: String) { store.requestEdit(id: id, hasDraft: !draft.text.isEmpty) }

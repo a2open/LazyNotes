@@ -7,6 +7,7 @@ struct NoteRowItem: View {
     let isEditing: Bool
     var isHighlighted: Bool = false
     let onRetrySave: ((String) -> Void)?
+    var onRetrySync: () -> Void = {}
     let onLongPress: (String) -> Void
     var onTagClick: (String) -> Void = { _ in }
 
@@ -96,7 +97,17 @@ struct NoteRowItem: View {
 
     @ViewBuilder
     private var saveIndicator: some View {
-        if row.saveStatus == .Failed {
+        if row.syncFailed {
+            Button(action: onRetrySync) {
+                Image(systemName: "exclamationmark.circle.fill")
+                    .font(.system(size: 21))
+                    .foregroundStyle(palette.danger)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("同步失败，点击重试")
+        } else if row.saveStatus == .Failed {
             Button { onRetrySave?(row.id) } label: {
                 Image(systemName: "arrow.clockwise.circle.fill")
                     .font(.system(size: 21))
@@ -148,7 +159,8 @@ private struct BubbleTail: Shape {
         .preferredColorScheme(.dark)
 }
 
-#Preview("保存失败与保存中 · 深色") {
+@MainActor
+private var saveStatusPreview: some View {
     VStack {
         ForEach(timeline.TimelinePreviewFixtures.shared.savingAndFailed().rows, id: \.id) { row in
             NoteRowItem(row: row, isEditing: false, onRetrySave: { _ in }, onLongPress: { _ in })
@@ -156,5 +168,7 @@ private struct BubbleTail: Shape {
     }
     .padding()
     .background(TimelineColors.standard.background)
-    .preferredColorScheme(.dark)
 }
+
+#Preview("保存与同步状态 · 浅色") { saveStatusPreview.preferredColorScheme(.light) }
+#Preview("保存与同步状态 · 深色") { saveStatusPreview.preferredColorScheme(.dark) }
