@@ -96,8 +96,10 @@ internal class CloudBaseClient(
         path: String,
         bodyJson: String,
         bearerToken: String? = null,
+        httpMethod: HttpMethod = HttpMethod.Post,
     ): String {
-        val response = httpClient.value.post(baseUrl + path) {
+        val response = httpClient.value.request(baseUrl + path) {
+            method = httpMethod
             contentType(ContentType.Application.Json)
             if (bearerToken != null) bearerAuth(bearerToken)
             setBody(bodyJson)

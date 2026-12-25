@@ -6,6 +6,7 @@ import com.lazynotes.shared.account.AccountStore
 import com.lazynotes.shared.account.AuthApi
 import com.lazynotes.shared.account.AuthRejectedException
 import com.lazynotes.shared.account.AuthTokens
+import com.lazynotes.shared.account.SessionScope
 import com.lazynotes.shared.account.SessionVault
 import com.lazynotes.shared.notes.ProfileStatsRepository
 import com.lazynotes.shared.notes.SpaceCounts
@@ -58,12 +59,12 @@ class AccountExitTest {
         var outcomes = ArrayDeque<DeleteRemoteOutcome>()
         val deleteCalls = mutableListOf<Pair<String, Boolean>>()
 
-        override suspend fun sendDeleteVerificationCode(userId: String, email: String) {
+        override suspend fun sendDeleteVerificationCode(owner: SessionScope, email: String) {
             if (sendCodeFails) error("smtp unavailable")
         }
 
         override suspend fun deleteAccount(
-            userId: String,
+            owner: SessionScope,
             verificationCode: String,
             resumingCleanup: Boolean,
         ): DeleteRemoteOutcome {

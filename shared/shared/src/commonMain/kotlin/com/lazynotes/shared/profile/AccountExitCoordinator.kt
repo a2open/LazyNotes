@@ -115,7 +115,7 @@ internal class AccountExitCoordinator(
         if (!dialog.canSendCode) return
         show(dialog.copy(busy = true, error = null))
         job = scope.launch {
-            val sent = trySuspend { service.sendDeleteVerificationCode(session.userId, dialog.email) }.isSuccess
+            val sent = trySuspend { service.sendDeleteVerificationCode(session, dialog.email) }.isSuccess
             if (target !== session) return@launch
             if (sent) show(dialog.copy(step = DeleteAccountStep.VerifyEmail, code = "", error = null))
             else show(dialog.copy(error = DeleteAccountError.SendCodeFailed))
@@ -165,7 +165,7 @@ internal class AccountExitCoordinator(
 
     private suspend fun deleteRemote(session: SessionScope, dialog: DeleteAccountDialogState): Boolean {
         val result = trySuspend {
-            service.deleteAccount(session.userId, dialog.code.trim(), dialog.step == DeleteAccountStep.RetryCleanup)
+            service.deleteAccount(session, dialog.code.trim(), dialog.step == DeleteAccountStep.RetryCleanup)
         }.getOrDefault(DeleteRemoteOutcome.Unavailable)
         if (account.value?.scope !== session) return false
         when (result) {

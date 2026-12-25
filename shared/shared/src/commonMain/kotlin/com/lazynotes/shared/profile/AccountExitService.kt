@@ -1,5 +1,7 @@
 package com.lazynotes.shared.profile
 
+import com.lazynotes.shared.account.SessionScope
+
 /** 服务端注销接口的分类结果，由共享层精确映射为可恢复、断点重试或本地收尾状态。 */
 internal sealed interface DeleteRemoteOutcome {
     /** 服务端已依次完成冻结、业务数据清理、私有头像清理与身份删除。 */
@@ -17,34 +19,14 @@ internal sealed interface DeleteRemoteOutcome {
 /** 账号注销远端发码与执行契约，隔离 CloudBase 邮箱认证与 `deleteAccountData` 云函数调用。 */
 internal interface AccountExitService {
     /** 向当前已登录账号的邮箱发送注销二次确认验证码。 */
-    suspend fun sendDeleteVerificationCode(userId: String, email: String)
+    suspend fun sendDeleteVerificationCode(owner: SessionScope, email: String)
 
     /**
      * [resumingCleanup] 表示客户端已收到冻结确认，此时验证码可以为空。服务端仍以持久化断点为准。
      */
     suspend fun deleteAccount(
-        userId: String,
+        owner: SessionScope,
         verificationCode: String,
         resumingCleanup: Boolean,
     ): DeleteRemoteOutcome
-}
-
-/** 阶段 02 未接通真实发信与注销云函数前的默认模拟服务，便于演练完整二次确认链路。 */
-internal object SimulatedAccountExitService : AccountExitService {
-    override suspend fun sendDeleteVerificationCode(userId: String, email: String) {
-        require(userId.isNotBlank() && email.isNotBlank()) { "缺少有效的账号身份或邮箱" }
-    }
-
-    override suspend fun deleteAccount(
-        userId: String,
-        verificationCode: String,
-        resumingCleanup: Boolean,
-    ): DeleteRemoteOutcome {
-        if (resumingCleanup) return DeleteRemoteOutcome.Completed
-        return when (verificationCode.trim()) {
-            "123456" -> DeleteRemoteOutcome.Completed
-            "000000" -> DeleteRemoteOutcome.ExpiredCode
-            else -> DeleteRemoteOutcome.InvalidCode
-        }
-    }
 }

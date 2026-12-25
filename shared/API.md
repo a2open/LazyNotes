@@ -2,6 +2,11 @@
 
 基准为 `3cfc9ef`（0.1.0）。下文已定稿至 **0.2.0** 归档版本。版本由 [库模块](shared/build.gradle.kts) 声明。以下手工清单覆盖公开业务接口，排除内部构造器、Room 类型与编译器合成成员。
 
+## v0.3 账号安全增量（未发布）
+
+- 在主线程调用 `AccountStore.createChangePassword()` 创建弹窗独占的 `ChangePasswordStore`。观察 `state` 中的 `busy`、`sent`、`completed` 和 `message`，调用 `sendCode()`、`submit(old, password, confirmation, code)`，离页时 `close()`。敏感输入由原生弹窗临时持有，不写入共享状态。
+- 注销沿用 ProfileStore 原接口。发码与确认均通过已认证的 deleteAccountData 事件函数完成，只有 COMPLETED 才进入本地清理。冻结后允许当前会话在令牌有效期内续跑，服务器定时任务独立补偿。
+
 ## v0.3 注册登录与游客合并确认增量（未发布）
 
 - `account.AccountStore` 新增 `isConfigured: Boolean`、`guestMergeDialog: StateFlow<GuestMergeDialogState?>`、`confirmGuestMerge()` 与 `dismissGuestMerge()`。仅当 `isConfigured` 为真时开放注册/登录入口；交互式登录或注册激活会话后在应用级作用域检查待迁入游客笔记并发布 `GuestMergeDialogState`（`email`、`noteCount`、`merging`、`failed`、`canDismiss`）。

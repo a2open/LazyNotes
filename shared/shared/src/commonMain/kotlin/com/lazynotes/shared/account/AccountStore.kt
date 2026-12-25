@@ -11,7 +11,6 @@ import com.lazynotes.shared.profile.AccountExitCoordinator
 import com.lazynotes.shared.profile.AccountExitService
 import com.lazynotes.shared.profile.ProfileInputRules
 import com.lazynotes.shared.profile.ProfileService
-import com.lazynotes.shared.profile.SimulatedAccountExitService
 import com.lazynotes.shared.profile.SimulatedProfileService
 import com.lazynotes.shared.trySuspend
 import kotlinx.coroutines.*
@@ -44,10 +43,11 @@ class AccountStore internal constructor(
     private val authApi: AuthApi?,
     private val vault: SessionVault,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.Default,
-    exitService: AccountExitService = SimulatedAccountExitService,
+    exitService: AccountExitService? = null,
     private val profileService: ProfileService = SimulatedProfileService,
     openMerge: (suspend (AccountSession) -> GuestMergeCoordinator)? = null,
     internal val discardCachedAvatar: (String) -> Unit = {},
+    securityClient: CloudBaseClient? = null,
     private val onClose: () -> Unit = {},
 ) {
     private enum class OperationKind { Refresh, Login, SignOut, Revoke }
@@ -313,8 +313,21 @@ class AccountStore internal constructor(
         }
     }
 
-    /** 退出会让个人主页切回游客状态。由应用持有协调器，页面销毁后仍能完成凭据清理并保留重试结果。 */
-    internal val exits = AccountExitCoordinator(scope, session.state, exitService, ::beginSignOut, ::expireSession)
+    /** 每次请求都重新核对会话代次，禁止旧页面借用新账号令牌。 */
+    private val security = AccountSecurity(securityClient) { owner ->
+        activeTokens?.takeIf {
+            state.value?.scope === owner && state.value?.access == AccountAccess.Active && it.userId == owner.userId
+        }?.accessToken
+    }
+
+    /** 每次打开改密弹窗创建独立状态，关闭时由调用方释放。 */
+    fun createChangePassword(): ChangePasswordStore =
+        ChangePasswordStore(scope, security, state.value?.scope)
+
+    /** 应用持有协调器，页面销毁后仍能完成凭据清理并保留重试结果。 */
+    internal val exits = AccountExitCoordinator(
+        scope, session.state, exitService ?: security, ::beginSignOut, ::expireSession,
+    )
 
     /** 立即移除内存身份，异步清理恢复凭据。清理失败时可再次调用。 */
     internal fun signOut() {
@@ -450,6 +463,7 @@ internal fun buildAccountStore(
         vault = vault,
         openMerge = openMerge,
         discardCachedAvatar = discardCachedAvatar,
+        securityClient = client,
         onClose = client::close,
     ).also {
         if (openSync != null) it.bindSync(client, openSync)

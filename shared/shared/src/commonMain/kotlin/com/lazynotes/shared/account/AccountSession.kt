@@ -12,6 +12,9 @@ import kotlinx.coroutines.flow.update
  * 防止同一 UID 退出后重新登录时，旧会话发出的迟到响应覆盖新会话状态。
  */
 internal class SessionScope(val userId: String) {
+    /** 仅注销冻结后用于续跑，不持久化、不对页面公开。 */
+    internal var cleanupToken: String? = null
+
     val key = kotlin.uuid.Uuid.random().toString()
     init {
         require(userId.isNotBlank())
