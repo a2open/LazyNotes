@@ -22,6 +22,14 @@
 - 上海开发环境已通过[真实上传联调](../docs/specs/v0.3/04-sync/tasks.md)。PG Document 并发读后覆盖可能产生重复序号。上传与冻结必须先写 `sync_counters` 的 `gate-<uid>` 文档，再读取账号状态及计数器。该文档不参与序号计算。
 - 新建和更新 `syncPush` 时都要显式传入 `handler=index.push`，部署后核对入口和实际回执。省略时工具可能重置为 `index.main`，只检查身份。真实上传回归需显式设置 `LAZYNOTES_TEST_PUSH=1` 和 `LAZYNOTES_TEST_ENV`、`LAZYNOTES_TEST_EMAIL`、`LAZYNOTES_TEST_PASSWORD`。仅使用可清理的临时账号，测试后按 UID 清理操作、计数器、对象与冻结记录。
 
+## 增量拉取
+
+`syncPull` 使用与上传相同的部署目录，入口为 `index.pull`。创建与更新都要显式指定入口。开发环境已为 `notes` 和 `tags` 建立 `uid_seq_entity` 非唯一升序索引，字段依次为 `uid`、`serverSeq`、`entityId`。
+
+- 请求传 `cursor` 和 `limit`（1 至 20，默认 20）。首个游标为空，之后传上一页末条的 `serverSeq`、`entityType` 和 `entityId`。账号来自运行时。超前游标返回 `RESET`，客户端只清除当前账号游标并从头读取。
+- `ACTIVE` 响应携带 `uid`、`changes`、`tags` 和 `hasMore`。主列表以查询开始时的账号最大序号为上限，删除记录不附带正文。补充标签读取引用 ID 的最新状态，可能提前包含上限之后的改名或删除。只有主列表参与分页和游标推进。
+- 开发环境中连续调用两次 `orderBy` 曾导致按 ID 截断而漏读。先按序号查询，只有跨页同序号组才单独按 ID 查该组。回归时设置 `LAZYNOTES_TEST_PULL=1`，使用与上传测试相同的临时账号配置，结束后按 UID 清理。
+
 ## 注销冻结
 
 部署前在 PG Document 创建 `account_freezes`，通过集合基础权限或 `ModifyDatabaseACL` 设置 `ADMINONLY`。以普通用户令牌确认直接读写被拒绝。每次检查先读取以 UID 为主键的冻结文档，只有明确返回文档不存在才继续查询身份。
@@ -44,7 +52,7 @@
 在仓库根目录运行以下命令。部署前先确认 CLI 所选环境，部署后用临时外部账号检查正常、冻结、恢复、删除四种状态，并清理测试账号。
 
 ```powershell
-node --test cloudfunctions/test/access.test.js cloudfunctions/test/deleteAccount.test.js cloudfunctions/test/syncPush.test.js
+node --test cloudfunctions/test/*.test.js
 $envId = (Get-Content .cloudbase/project.json | ConvertFrom-Json).envId
 tcb.cmd fn deploy checkAccountAccess --dir ./cloudfunctions/checkAccountAccess --runtime Nodejs20.19 --install-dependency true -e $envId
 ```

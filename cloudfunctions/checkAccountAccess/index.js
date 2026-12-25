@@ -34,3 +34,8 @@ exports.main = async () => checkAccountAccess(
 exports.push = async event => require('./syncPush').syncPush(
   app.auth().getUserInfo(), event, { db: app.database(), lookup }
 )
+
+/** 增量拉取单独部署为 syncPull，运行时账号决定可见范围。 */
+exports.pull = async event => require('./syncPull').syncPull(
+  app.auth().getUserInfo(), event, { db: app.database(), lookup }
+)
