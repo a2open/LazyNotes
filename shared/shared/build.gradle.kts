@@ -51,7 +51,12 @@ kotlin {
     }
 
     iosArm64()
-    iosSimulatorArm64()
+    iosSimulatorArm64 {
+        // 独立测试程序没有宿主应用，模拟器通过 Mach-O 段读取测试专用钥匙串权限。
+        binaries.withType<org.jetbrains.kotlin.gradle.plugin.mpp.TestExecutable>().configureEach {
+            linkerOpts("-sectcreate", "__TEXT", "__entitlements", project.file("src/iosTest/Test.entitlements").absolutePath)
+        }
+    }
 
     export {
         @OptIn(ExperimentalSwiftExportDsl::class)
@@ -99,4 +104,12 @@ dependencies {
 
 room3 {
     schemaDirectory("$projectDir/schemas")
+}
+
+// 钥匙串依赖已启动模拟器的安全服务。显式指定设备时复用该设备，不接管开关机。
+tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest>().configureEach {
+    providers.gradleProperty("iosTestDevice").orNull?.let { id ->
+        device.set(id)
+        standalone.set(false)
+    }
 }
