@@ -127,6 +127,7 @@ class AccountStoreTest {
         onLogin = { throw AuthRejectedException() }
         store.login("a@example.invalid", "wrong")
         runCurrent()
+        assertEquals(AccountOperation.Rejected, store.operation.value)
         assertSame(original, store.state.value)
         onLogin = { AuthTokens("b", "other", "other-refresh", 120) }
         onVerifyAccess = { throw AuthRejectedException() }
@@ -240,7 +241,7 @@ class AccountStoreTest {
         val store = openStore()
         assertEquals(AccountOperation.StorageError, store.operation.value)
         vault.locked = false
-        store.refresh()
+        store.requestSync()
         runCurrent()
         assertEquals(AccountAccess.Active, store.state.value?.access)
         store.close()

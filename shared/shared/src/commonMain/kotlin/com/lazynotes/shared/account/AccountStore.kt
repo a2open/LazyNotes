@@ -2,16 +2,21 @@ package com.lazynotes.shared.account
 
 import com.lazynotes.shared.cloudbase.CloudBaseClient
 import com.lazynotes.shared.cloudbase.isValidEnvironmentId
+import com.lazynotes.shared.notes.GuestMergeCoordinator
 import com.lazynotes.shared.notes.NoteSpace
 import com.lazynotes.shared.notes.RoomSyncRepository
 import com.lazynotes.shared.notes.push
 import com.lazynotes.shared.notes.pull
 import com.lazynotes.shared.profile.AccountExitCoordinator
 import com.lazynotes.shared.profile.AccountExitService
+import com.lazynotes.shared.profile.ProfileInputRules
+import com.lazynotes.shared.profile.ProfileService
 import com.lazynotes.shared.profile.SimulatedAccountExitService
+import com.lazynotes.shared.profile.SimulatedProfileService
 import com.lazynotes.shared.trySuspend
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -40,6 +45,9 @@ class AccountStore internal constructor(
     private val vault: SessionVault,
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.Default,
     exitService: AccountExitService = SimulatedAccountExitService,
+    private val profileService: ProfileService = SimulatedProfileService,
+    openMerge: (suspend (AccountSession) -> GuestMergeCoordinator)? = null,
+    internal val discardCachedAvatar: (String) -> Unit = {},
     private val onClose: () -> Unit = {},
 ) {
     private enum class OperationKind { Refresh, Login, SignOut, Revoke }
@@ -66,9 +74,35 @@ class AccountStore internal constructor(
 
     private var accountSync: AccountSync? = null
 
-    /** 主线程调用。重连、回前台和手动重试共用此入口；待核验时先恢复认证，已激活时唤醒推拉任务。 */
+    private val mergeController = GuestMergeController(
+        scope = scope,
+        session = session,
+        openMerge = openMerge,
+        ioDispatcher = ioDispatcher,
+        onMerged = ::requestSync,
+    )
+
+    /** 是否已配置有效的云端认证环境；未配置时隐藏注册与登录入口并保持纯游客体验。 */
+    val isConfigured: Boolean get() = authApi != null
+
+    /** 登录后检测到本机游客笔记时发布的合并确认弹窗状态，空值表示无弹窗。 */
+    val guestMergeDialog: StateFlow<GuestMergeDialogState?> = mergeController.dialog
+
+    /** 确认合并当前预览的游客笔记至已登录账号并唤醒同步。 */
+    fun confirmGuestMerge() = mergeController.confirm()
+
+    /** 暂不合并游客笔记，保持其留在本地游客空间。 */
+    fun dismissGuestMerge() = mergeController.dismiss()
+
+    /** 主线程调用。重连、回前台和手动重试共用此入口；待核验或冷启动存储锁定后先恢复认证，已激活时唤醒推拉任务。 */
     fun requestSync() {
-        if (state.value?.access == AccountAccess.Pending) refresh() else accountSync?.requestSync()
+        if (state.value?.access == AccountAccess.Pending ||
+            (state.value == null && operation.value == AccountOperation.StorageError)
+        ) {
+            refresh()
+        } else {
+            accountSync?.requestSync()
+        }
     }
 
     /** 每个应用级账号实例只绑定一次，关闭时随账号作用域取消。 */
@@ -95,24 +129,170 @@ class AccountStore internal constructor(
     /** 用邮箱和密码登录。可打断在途的自动刷新，验证账号并保存成功后才替换当前会话。 */
     fun login(email: String, password: String) {
         if (!lifetime.isActive || authApi == null) return
+        if (!canStartInteractiveLogin()) return
+        launchOperation(OperationKind.Login) { api ->
+            val newScope = performLogin(api, email, password)
+            mergeController.checkAfterLogin(newScope)
+        }
+    }
+
+    /** 交互式登录并等待结果；成功返回 null，失败返回可分类错误原因。 */
+    internal suspend fun signInInteractive(email: String, password: String): AuthFailureReason? {
+        if (!lifetime.isActive || authApi == null) return AuthFailureReason.ServiceUnavailable
+        if (!canStartInteractiveLogin()) return AuthFailureReason.ServiceUnavailable
+        var failure: AuthFailureReason? = null
+        val result = try {
+            launchOperation(OperationKind.Login) { api ->
+                try {
+                    val newScope = performLogin(api, email, password)
+                    mergeController.checkAfterLogin(newScope)
+                } catch (error: AuthActionException) {
+                    failure = error.reason
+                    throw error
+                }
+            }.await()
+        } catch (_: CancellationException) {
+            // 若是调用方本身被取消则向上传播；若是应用级任务被其他操作取代取消则按服务暂不可用返回。
+            currentCoroutineContext().ensureActive()
+            return AuthFailureReason.ServiceUnavailable
+        }
+        return failure ?: result.toFailureReason()
+    }
+
+    /** 向未注册邮箱发送注册验证码；不影响当前登录态与后台续期。 */
+    internal suspend fun sendRegistrationCode(email: String): Result<VerificationChallenge> {
+        val api = authApi ?: return Result.failure(AuthActionException(AuthFailureReason.ServiceUnavailable))
+        return trySuspend { api.sendSignupCode(email) }
+    }
+
+    /** 交互式注册：必要时先核销验证码换取 token，再建号、核验、落盘并安排初始资料与游客合并检查。 */
+    internal suspend fun signUpInteractive(
+        email: String,
+        password: String,
+        verificationId: String,
+        code: String,
+        cachedVerificationToken: String?,
+        nickname: String?,
+        avatarPath: String?,
+        onTokenExchanged: (String) -> Unit,
+        onAccountCreated: () -> Unit = {},
+    ): AuthFailureReason? {
+        if (!lifetime.isActive || authApi == null) return AuthFailureReason.ServiceUnavailable
+        if (!canStartInteractiveLogin()) return AuthFailureReason.ServiceUnavailable
+        var failure: AuthFailureReason? = null
+        val normalizedEmail = AuthInputRules.normalizeEmail(email)
+        val normalizedNickname = ProfileInputRules.normalizeNickname(nickname)
+        val cleanAvatar = avatarPath?.trim()?.takeIf { it.isNotEmpty() }
+        val result = try {
+            launchOperation(OperationKind.Login) { api ->
+                try {
+                    // 先核验验证码换取 verification_token，并立即回传缓存，避免注册重试时验证码失效。
+                    val token = cachedVerificationToken ?: api.verifyCode(verificationId, code).also(onTokenExchanged)
+                    val tokens = api.signUp(normalizedEmail, password, token)
+                    // 建号成功后该 verification_token 已被消费，立即通知调用方清理缓存。
+                    onAccountCreated()
+                    val verifiedEmail = verifyAfterSignUp(api, tokens)
+                    val displayEmail = verifiedEmail ?: normalizedEmail
+                    withVault { saveSession(tokens) }
+                    val newScope = session.start(tokens.userId, email = displayEmail)
+                    activateSession(newScope, tokens, displayEmail)
+                    // 注册成功会触发 sessionKey 重建并销毁 AuthStore，因此资料写入与合并检查必须留在应用级作用域。
+                    schedulePostSignUp(newScope, normalizedNickname, cleanAvatar)
+                } catch (error: AuthActionException) {
+                    failure = error.reason
+                    throw error
+                } catch (error: AuthRejectedException) {
+                    failure = AuthFailureReason.AccountRejected
+                    throw error
+                }
+            }.await()
+        } catch (_: CancellationException) {
+            currentCoroutineContext().ensureActive()
+            return AuthFailureReason.ServiceUnavailable
+        }
+        return failure ?: result.toFailureReason()
+    }
+
+    private fun canStartInteractiveLogin(): Boolean {
         if (operationJob?.isActive == true) {
-            if (operationKind != OperationKind.Refresh) return
+            if (operationKind != OperationKind.Refresh) return false
             operationJob?.cancel()
         }
-        launchOperation(OperationKind.Login) { api ->
-            val tokens = api.login(email, password)
-            // 登录与刷新顺序相反：登录时原会话可能仍在生效，必须先核验新账号再落盘替换，避免新账号被拒覆盖旧凭据。
-            try {
-                api.verifyAccess(tokens)
-            } catch (error: AuthRejectedException) {
-                // 密码错误和其他账号核验失败不影响当前身份，当前账号被拒绝则必须停用。
-                val currentScope = state.value?.scope
-                if (currentScope?.userId == tokens.userId) revokeSession(currentScope)
-                throw error
-            }
-            withVault { saveSession(tokens) }
-            activateSession(session.start(tokens.userId, email = email), tokens)
+        return true
+    }
+
+    private suspend fun performLogin(api: AuthApi, email: String, password: String): SessionScope {
+        val normalizedEmail = AuthInputRules.normalizeEmail(email)
+        val tokens = try {
+            api.login(normalizedEmail, password)
+        } catch (error: AuthRejectedException) {
+            throw AuthActionException(AuthFailureReason.InvalidCredentials, error.message, error)
         }
+        // 登录与刷新顺序相反：登录时原会话可能仍在生效，必须先核验新账号再落盘替换，避免新账号被拒覆盖旧凭据。
+        val verifiedEmail = try {
+            api.verifyAccess(tokens)
+        } catch (error: AuthRejectedException) {
+            // 密码错误和其他账号核验失败不影响当前身份，当前账号被拒绝则必须停用。
+            val currentScope = state.value?.scope
+            if (currentScope?.userId == tokens.userId) revokeSession(currentScope)
+            throw error
+        }
+        val displayEmail = verifiedEmail ?: normalizedEmail
+        withVault { saveSession(tokens) }
+        val newScope = session.start(tokens.userId, email = displayEmail)
+        activateSession(newScope, tokens, displayEmail)
+        return newScope
+    }
+
+    // 刚注册的账号在 DescribeUserList 可能存在亚秒级传播延迟，仅针对 REAUTHENTICATE 有限重试。
+    private suspend fun verifyAfterSignUp(api: AuthApi, tokens: AuthTokens): String? {
+        var attempt = 0
+        while (true) {
+            try {
+                return api.verifyAccess(tokens)
+            } catch (error: AuthRejectedException) {
+                if (error.message != "Reauthentication required" || attempt >= 2) throw error
+                attempt++
+                delay(400)
+            }
+        }
+    }
+
+    private fun schedulePostSignUp(owner: SessionScope, nickname: String?, avatarPath: String?) {
+        // 游客合并检查仅依赖本地库，立即触发，避免被资料/头像网络上传阻塞。
+        mergeController.checkAfterLogin(owner)
+        scope.launch {
+            if (nickname != null) {
+                val saved = trySuspend { profileService.saveNickname(owner.userId, nickname) }.getOrNull()
+                if (saved != null) session.publishNickname(owner, saved)
+            }
+            if (avatarPath != null) {
+                val updated = trySuspend {
+                    profileService.replaceAvatar(owner.userId, avatarPath, null)
+                }.getOrNull()
+                val published = updated != null && session.publishAvatar(owner, updated)
+                if (!published) {
+                    discardAvatarAsync(avatarPath)
+                }
+            }
+        }
+    }
+
+    private fun discardAvatarAsync(path: String) {
+        scope.launch(ioDispatcher) {
+            try {
+                discardCachedAvatar(path)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun AccountOperation.toFailureReason(): AuthFailureReason? = when (this) {
+        AccountOperation.Idle -> null
+        AccountOperation.Rejected -> AuthFailureReason.AccountRejected
+        AccountOperation.StorageError -> AuthFailureReason.StorageError
+        AccountOperation.Unavailable, AccountOperation.Unconfigured, AccountOperation.Working ->
+            AuthFailureReason.ServiceUnavailable
     }
 
     /** 冷启动、恢复联网或即将过期时调用。刷新令牌轮换后先持久化，再核对账号。 */
@@ -232,6 +412,13 @@ class AccountStore internal constructor(
                 onFailure = { error ->
                     when (error) {
                         is AuthRejectedException -> AccountOperation.Rejected
+                        is AuthActionException -> when (error.reason) {
+                            AuthFailureReason.InvalidCredentials,
+                            AuthFailureReason.AccountRejected,
+                            -> AccountOperation.Rejected
+                            AuthFailureReason.StorageError -> AccountOperation.StorageError
+                            else -> AccountOperation.Unavailable
+                        }
                         is VaultException -> AccountOperation.StorageError
                         else -> AccountOperation.Unavailable
                     }
@@ -273,10 +460,27 @@ internal fun buildAccountStore(
     environment: String,
     vault: SessionVault,
     openSync: (suspend (NoteSpace.Account) -> RoomSyncRepository)? = null,
+    openMerge: (suspend (AccountSession) -> GuestMergeCoordinator)? = null,
+    discardCachedAvatar: (String) -> Unit = {},
 ): AccountStore {
-    if (!isValidEnvironmentId(environment)) return AccountStore(parent, null, vault)
+    if (!isValidEnvironmentId(environment)) {
+        return AccountStore(
+            parent = parent,
+            authApi = null,
+            vault = vault,
+            openMerge = openMerge,
+            discardCachedAvatar = discardCachedAvatar,
+        )
+    }
     val client = CloudBaseClient(environment)
-    return AccountStore(parent, CloudBaseAuth(client), vault, onClose = client::close).also {
+    return AccountStore(
+        parent = parent,
+        authApi = CloudBaseAuth(client),
+        vault = vault,
+        openMerge = openMerge,
+        discardCachedAvatar = discardCachedAvatar,
+        onClose = client::close,
+    ).also {
         if (openSync != null) it.bindSync(client, openSync)
     }
 }

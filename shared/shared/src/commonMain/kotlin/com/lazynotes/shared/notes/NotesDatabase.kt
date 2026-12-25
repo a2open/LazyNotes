@@ -92,6 +92,14 @@ internal object ProcessNotes {
         RoomSyncRepository(databaseLocked(builder), space)
     }
 
+    /** 基于进程级数据库创建游客笔记合并协调器，与页面和同步共用同一库实例。 */
+    suspend fun guestMergeCoordinator(
+        session: com.lazynotes.shared.account.AccountSession,
+        builder: () -> RoomDatabase.Builder<NotesDatabase>,
+    ): GuestMergeCoordinator = mutex.withLock {
+        GuestMergeCoordinator(databaseLocked(builder), session)
+    }
+
     /** 注销账号时在单事务内清空该账号空间在本地库中的全部笔记、标签与同步元数据，不影响游客或其他账号。 */
     suspend fun clearAccountSpace(
         userId: String,

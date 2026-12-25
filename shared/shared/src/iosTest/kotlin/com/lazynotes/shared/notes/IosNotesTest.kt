@@ -54,6 +54,7 @@ class IosNotesTest {
     @Test fun v03GuestMergeRecovery() = verify { guestMergeRecovery() }
     @Test fun v03GuestMergeChanges() = verify { guestMergeChanges() }
     @Test fun v03GuestMergeRollback() = verify { guestMergeRollback() }
+    @Test fun v03GuestMergePromptLifecycle() = verify { guestMergePromptLifecycle() }
     @Test fun v03PullPages() = verify { pullPages() }
     @Test fun v03PullTagBetweenPages() = verify { pullTagBetweenPages() }
     @Test fun v03PullSameNameRename() = verify { pullSameNameRename() }

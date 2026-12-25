@@ -33,6 +33,14 @@ internal suspend fun syncRepository(context: Context, space: NoteSpace.Account):
         ProcessNotes.syncRepository(space) { appNotesBuilder(context) }
     }
 
+/** 在 IO 线程基于进程级库创建游客笔记合并协调器。 */
+internal suspend fun guestMergeCoordinator(
+    context: Context,
+    session: com.lazynotes.shared.account.AccountSession,
+): GuestMergeCoordinator = withContext(Dispatchers.IO) {
+    ProcessNotes.guestMergeCoordinator(session) { appNotesBuilder(context) }
+}
+
 /** 注销账号时清空该账号在本地库中的独立空间数据，不影响游客及其他账号。 */
 internal suspend fun clearAccountNotes(context: Context, userId: String) = withContext(Dispatchers.IO) {
     ProcessNotes.clearAccountSpace(userId) { appNotesBuilder(context) }

@@ -2,6 +2,7 @@
 
 ## 未发布
 
+- **注册、登录与游客笔记确认合并**：扩展 CloudBase 认证协议（邮箱验证码发送/校验与无用户名注册），新增页面级 `AuthStore` / `AuthState` / `AuthMode` / `AuthFailureReason` / `AuthInputRules` / `AuthPreviewFixtures`；`AccountStore` 新增 `isConfigured`、`guestMergeDialog`、`confirmGuestMerge()`、`dismissGuestMerge()`，并在应用级作用域内完成注册后初始昵称/头像发布与游客笔记合并确认检查。`AndroidProfile` 与 `IosProfile` 接通 `clearAccountNotes` 清理本地账号空间。
 - 时间线、标签与检索工厂支持按账号空间创建。新增 `AccountState.sessionKey` 和 `NoteRow.syncFailed`，同步进度绑定会话代次。个人主页支持查看上传或拉取失败并手动重试。
 
 - **Room v3 单库多空间与同步持久化**：为 `notes`、`tags`、`note_tags` 增加 `space_id` 复合约束与外键（按游客/账号 UID 严格隔离），新增 `local_rev` 修订号与 `sync_operations`、`sync_tombstones`、`merge_batches`、`merge_items`、`sync_cursors` 五张同步表。账号写入在同一 SQLite 写事务内登记待同步操作与删除标记，游客仅写本地；开发期未上架采用破坏性重建（`fallbackToDestructiveMigration`）。

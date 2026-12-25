@@ -2,6 +2,13 @@
 
 基准为 `3cfc9ef`（0.1.0）。下文已定稿至 **0.2.0** 归档版本。版本由 [库模块](shared/build.gradle.kts) 声明。以下手工清单覆盖公开业务接口，排除内部构造器、Room 类型与编译器合成成员。
 
+## v0.3 注册登录与游客合并确认增量（未发布）
+
+- `account.AccountStore` 新增 `isConfigured: Boolean`、`guestMergeDialog: StateFlow<GuestMergeDialogState?>`、`confirmGuestMerge()` 与 `dismissGuestMerge()`。仅当 `isConfigured` 为真时开放注册/登录入口；交互式登录或注册激活会话后在应用级作用域检查待迁入游客笔记并发布 `GuestMergeDialogState`（`email`、`noteCount`、`merging`、`reviewRequired`、`failed`、`canDismiss`）。
+- 新增 `account.AuthMode`（`Login`、`Register`）、`account.AuthFailureReason`（`InvalidEmail`、`InvalidCredentials`、`EmailAlreadyRegistered`、`InvalidVerificationCode`、`VerificationExpired`、`WeakPassword`、`RateLimited`、`AccountRejected`、`StorageError`、`ServiceUnavailable`）、`account.AuthInputRules`（`PASSWORD_MIN_LENGTH`、`PASSWORD_MAX_LENGTH`、`normalizeEmail`、`isValidEmail`、`isValidVerificationCode`、`isRegistrationPasswordValid`）、`account.AuthState`、`account.AuthStore` 与 `account.AuthPreviewFixtures`。
+- `AuthStore` 工厂：Android 使用 `createAuthStore(context, parent, accountStore, initialMode = AuthMode.Login)`；iOS 使用 `account.IosAccount.shared.createAuth(accountStore:initialMode:)`。页面关闭时调用 `close()` 以取消倒计时并清理未提交的本地临时头像缩略图。
+- `profile.ProfilePreviewFixtures` 新增 `reauthenticationRequired()`。
+
 ## v0.3 阶段 04 增量（未发布）
 
 - `AccountState.sessionKey` 标识本次会话。登录、退出或同账号重新登录时重新创建导航及页面作用域。更新资料和令牌续期保留页面。

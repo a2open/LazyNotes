@@ -11,11 +11,21 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
-/** 网关返回非 2xx 状态码；[errorCode] 为响应体中可选的业务错误码，非 JSON 错误页时为 null。 */
+/**
+ * 网关返回非 2xx 状态码。
+ * @property statusCode HTTP 状态码。
+ * @property errorCode 响应体中可选的业务或 gRPC 错误码，非 JSON 错误页时为 null。
+ * @property error 响应体中可选的业务错误标识（如 `weak_password`、`already_exists`）。
+ * @property code 响应体中可选的 gRPC 状态码名称（如 `INVALID_ARGUMENT`、`ALREADY_EXISTS`）。
+ * @property errorDescription 响应体中可选的详细错误说明，仅在内部映射失败原因时使用，不直接展示原文。
+ */
 internal class CloudBaseHttpException(
     val statusCode: Int,
     val errorCode: String?,
-) : Exception("CloudBase HTTP $statusCode${errorCode?.let { " (error_code=$it)" }.orEmpty()}")
+    val error: String? = null,
+    val code: String? = null,
+    val errorDescription: String? = null,
+) : Exception("CloudBase HTTP $statusCode${errorCode?.let { " (error_code=$it)" }.orEmpty()}${error?.let { " ($it)" }.orEmpty()}")
 
 /** 响应体无法按预期协议解码。 */
 internal class CloudBaseProtocolException(
@@ -26,7 +36,11 @@ internal class CloudBaseProtocolException(
 internal fun createCloudBaseHttpClient() = HttpClient {
     // 网关请求可能携带密码或访问令牌，禁止跟随重定向将请求转发到其他地址。
     followRedirects = false
-    install(HttpTimeout) { requestTimeoutMillis = 15_000 }
+    install(HttpTimeout) {
+        connectTimeoutMillis = 10_000
+        requestTimeoutMillis = 30_000
+        socketTimeoutMillis = 30_000
+    }
 }
 
 /**
@@ -90,10 +104,16 @@ internal class CloudBaseClient(
         }
         val text = response.bodyAsText()
         if (!response.status.isSuccess()) {
-            val errorCode = runCatching {
-                json.decodeFromString<GatewayErrorBody>(text).errorCode?.contentOrNull
+            val errorBody = runCatching {
+                json.decodeFromString<GatewayErrorBody>(text)
             }.getOrNull()
-            throw CloudBaseHttpException(response.status.value, errorCode)
+            throw CloudBaseHttpException(
+                statusCode = response.status.value,
+                errorCode = errorBody?.errorCode?.contentOrNull,
+                error = errorBody?.error?.takeIf { it.isNotBlank() },
+                code = errorBody?.code?.takeIf { it.isNotBlank() },
+                errorDescription = errorBody?.errorDescription?.takeIf { it.isNotBlank() },
+            )
         }
         return text
     }
@@ -105,6 +125,9 @@ internal class CloudBaseClient(
     @Serializable
     private data class GatewayErrorBody(
         @SerialName("error_code") val errorCode: JsonPrimitive? = null,
+        val error: String? = null,
+        val code: String? = null,
+        @SerialName("error_description") val errorDescription: String? = null,
     )
 }
 

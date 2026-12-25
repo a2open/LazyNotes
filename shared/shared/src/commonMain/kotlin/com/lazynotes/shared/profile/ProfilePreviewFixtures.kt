@@ -117,4 +117,10 @@ object ProfilePreviewFixtures {
 
     /** 暂时收起本机清理提示后，游客态仍可继续清理。 */
     fun deletionPostponed(): ProfileState = guest().copy(deletionPostponed = true)
+
+    /** 会话已被服务端拒绝，展示重新登录入口。 */
+    fun reauthenticationRequired(): ProfileState = signedInNamed().copy(
+        accountActive = false,
+        syncStatus = ProfileSyncStatus.ReauthenticationRequired,
+    )
 }
