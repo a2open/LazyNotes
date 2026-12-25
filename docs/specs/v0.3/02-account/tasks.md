@@ -98,4 +98,4 @@
   1. 客户端 `/auth/v1/*` 请求原先未携带 `x-device-id` 请求头。
   2. CloudBase 控制台「身份认证 → Token 管理」中「最大会话数（Max Sessions）」默认值为 `1`，超限时服务端自动吊销最早签发的 `refresh_token`（即使客户端已传不同 `x-device-id`，若未在控制台调大该值仍会互踢；修改仅对后续新登录生效）。
 - **代码修复**：新增 [AndroidDeviceId.kt](../../../../shared/shared/src/androidMain/kotlin/com/lazynotes/shared/account/AndroidDeviceId.kt)（存 `noBackupFilesDir`）与 [IosDeviceId.kt](../../../../shared/shared/src/iosMain/kotlin/com/lazynotes/shared/account/IosDeviceId.kt)（存 `Application Support/LazyNotes/device-id` 并排除 iCloud 备份），退出账号不删除；[CloudBaseClient.kt](../../../../shared/shared/src/commonMain/kotlin/com/lazynotes/shared/cloudbase/CloudBaseClient.kt) 对 `/auth/v1/*` 统一携带并缓存 `x-device-id`。共享层主机单测与双端编译通过，真机实查确认两端生成独立标识（Android `bf55bc03-9513-40ee-9424-2c2dafb1ca7e`，iOS `d20210d3-453b-4d43-9cb2-b6f24dde3633`）。
-- **环境要求**：已同步记录至根 `README.md`、`cloudfunctions/README.md` 与 `docs/architecture/v0.3.md`——新环境部署必须调大 CloudBase 控制台「最大会话数」方能支持双端同时在线。
+- **环境要求**：已确认 `lazynotes-dev` 免费体验版受套餐限制无法调大「最大会话数」（锁定 `1`），正式多端在线需升级支持调整该项的套餐；已同步记录至根 `README.md`、`cloudfunctions/README.md` 与 `docs/architecture/v0.3.md`。体验环境双端验收改为同账号错开登录（不同账号可双端并发在线）。
