@@ -90,14 +90,13 @@ internal abstract class NoteDao {
     @Transaction
     open suspend fun noteTags(spaceId: String, id: String): List<Tag>? {
         if (!hasNote(spaceId, id)) return null
-        return tagsForNotes(spaceId, listOf(id)).map { Tag(it.tagId, it.tagName) }
+        return tagsForNotes(spaceId, listOf(id)).displayTags()
     }
 
     /** 管理页只展示当前空间仍被使用的标签。 */
     @Query(
-        "SELECT t.id, t.name, COUNT(*) AS count FROM tags t " +
-            "JOIN note_tags nt ON t.space_id = nt.space_id AND t.id = nt.tag_id " +
-            "WHERE t.space_id = :spaceId GROUP BY t.id ORDER BY t.name_key",
+        "SELECT display.id, display.name, COUNT(DISTINCT nt.note_id) AS count " + TAG_LINKS +
+            "WHERE nt.space_id = :spaceId GROUP BY display.id ORDER BY display.name_key",
     )
     abstract fun observeTags(spaceId: String): Flow<List<TagCount>>
 
@@ -106,7 +105,10 @@ internal abstract class NoteDao {
     abstract fun observeNoteCount(spaceId: String): Flow<Int>
 
     /** 统计当前空间仍有关联的标签数，与标签管理页展示口径一致。 */
-    @Query("SELECT COUNT(DISTINCT tag_id) FROM note_tags WHERE space_id = :spaceId")
+    @Query(
+        "SELECT COUNT(DISTINCT t.name_key) FROM note_tags nt JOIN tags t " +
+            "ON t.space_id = nt.space_id AND t.id = nt.tag_id WHERE nt.space_id = :spaceId",
+    )
     abstract fun observeTagCount(spaceId: String): Flow<Int>
 
     /** 新增笔记；使用默认 ABORT 策略，同空间重复 `id` 会抛出异常。 */
@@ -144,15 +146,23 @@ internal abstract class NoteDao {
     abstract suspend fun hasNote(spaceId: String, id: String): Boolean
 
     /** 按 [tagNameKey] 在当前空间内查找标签 ID。 */
-    @Query("SELECT id FROM tags WHERE space_id = :spaceId AND name_key = :key")
+    @Query("SELECT MIN(id) FROM tags WHERE space_id = :spaceId AND name_key = :key")
     abstract suspend fun findTag(spaceId: String, key: String): String?
 
-    /** 统计当前空间内某标签关联的笔记数。 */
-    @Query("SELECT COUNT(*) FROM note_tags WHERE space_id = :spaceId AND tag_id = :id")
+    /** 本地管理操作面向整个同名组，远端事件仍只操作指定 ID。 */
+    @Query("SELECT * FROM tags WHERE space_id = :spaceId AND name_key = :key ORDER BY id")
+    abstract suspend fun tagsByKey(spaceId: String, key: String): List<TagEntity>
+
+    /** 与标签管理页相同，按同名组统计去重后的笔记数。 */
+    @Query(
+        "SELECT COUNT(DISTINCT nt.note_id) FROM note_tags nt JOIN tags t " +
+            "ON t.space_id = nt.space_id AND t.id = nt.tag_id " +
+            "WHERE nt.space_id = :spaceId AND t.name_key = (SELECT name_key FROM tags WHERE space_id = :spaceId AND id = :id)",
+    )
     abstract suspend fun countNotes(spaceId: String, id: String): Int
 
-    /** 读取指定空间某条笔记当前关联的标签 ID，供删除或换标签后按需回收孤儿标签。 */
-    @Query("SELECT tag_id FROM note_tags WHERE space_id = :spaceId AND note_id = :noteId")
+    /** 按保存顺序读取真实 ID，正文编辑不得把同名组的显示 ID 写回云端。 */
+    @Query("SELECT tag_id FROM note_tags WHERE space_id = :spaceId AND note_id = :noteId ORDER BY position")
     abstract suspend fun tagIdsForNote(spaceId: String, noteId: String): List<String>
 
     /** 仅在本次解绑的候选标签中筛出已无任何关联的孤儿标签，避免误删分页拉取中尚未绑定的远端标签。 */
@@ -162,7 +172,7 @@ internal abstract class NoteDao {
     )
     abstract suspend fun findUnusedTagIds(spaceId: String, candidateIds: List<String>): List<String>
 
-    /** 名称键唯一索引按空间兜底防重。 */
+    /** 本地新建在写事务内按名称复用，远端拉取按真实 ID 插入。 */
     @Insert
     abstract suspend fun insertTag(tag: TagEntity)
 
@@ -197,13 +207,19 @@ internal abstract class NoteDao {
     @Query("DELETE FROM tags WHERE space_id = :spaceId")
     abstract suspend fun clearSpaceTags(spaceId: String)
 
-    /** 在调用方的写事务内为指定空间笔记绑定标签，并返回新建标签列表及有序标签 ID。 */
-    internal suspend fun attach(spaceId: String, noteId: String, choices: List<TagChoice>): AttachedTags {
+    /** 在调用方的写事务内绑定标签。替换时传入解绑前的关联，保留未移除标签的原始 ID。 */
+    internal suspend fun attach(
+        spaceId: String,
+        noteId: String,
+        choices: List<TagChoice>,
+        previous: List<NoteTagRow> = emptyList(),
+    ): AttachedTags {
         val ids = linkedSetOf<String>()
         val created = mutableListOf<TagEntity>()
         for (choice in choices) {
             ids += when (choice) {
-                is TagChoice.Existing -> choice.id
+                // 面板持有同名组的显示 ID。编辑其他标签时不能把原笔记改绑到另一台设备创建的同名标签。
+                is TagChoice.Existing -> previous.firstOrNull { it.tagId == choice.id }?.sourceId ?: choice.id
                 is TagChoice.New -> {
                     val key = tagNameKey(choice.name)
                     findTag(spaceId, key) ?: Uuid.random().toString().also { id ->

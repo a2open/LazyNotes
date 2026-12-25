@@ -2,7 +2,7 @@ package com.lazynotes.shared.notes
 
 import kotlinx.coroutines.flow.Flow
 
-/** 已提交的标签，改名不改变 ID。 */
+/** 页面展示的标签。跨端同名时使用同组最小 ID，笔记的原始关联保存在数据库中。 */
 internal data class Tag(val id: String, val name: String)
 
 internal data class TagCount(val id: String, val name: String, val count: Int)
@@ -27,7 +27,7 @@ internal interface TagRepository {
     /** 仅列出仍有关联的标签及实际笔记数。 */
     fun observeTags(): Flow<List<TagCount>>
 
-    /** 保留稳定 ID，与其他标签重名时返回 [TagResult.NameConflict]。 */
+    /** 对显示项包含的原始 ID 一并改名，与其他在用标签重名时返回 [TagResult.NameConflict]。 */
     suspend fun renameTag(id: String, name: String): TagResult
 
     /** 在事务内复核用户确认的数量，数量变化时不删除。 */

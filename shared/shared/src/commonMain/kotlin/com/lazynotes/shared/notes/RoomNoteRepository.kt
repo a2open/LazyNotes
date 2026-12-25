@@ -74,7 +74,7 @@ internal class RoomNoteRepository(
             if (dao.edit(spaceId, id, body, updatedAtMs) != 1) return@withWriteTransaction false
             if (space.syncEnabled) {
                 val updated = checkNotNull(dao.findNote(spaceId, id))
-                val tagIds = dao.tagsForNotes(spaceId, listOf(id)).map { it.tagId }
+                val tagIds = dao.tagIdsForNote(spaceId, id)
                 enqueueNoteUpsert(updated, tagIds, now())
             }
             true
@@ -82,11 +82,10 @@ internal class RoomNoteRepository(
     }
 
     override suspend fun delete(id: String): Boolean = database.withWriteTransaction {
-        val previousTagIds = dao.tagIdsForNote(spaceId, id)
+        val guestTags = if (space.syncEnabled) emptyList() else dao.tagIdsForNote(spaceId, id)
         if (dao.deleteNote(spaceId, id) == 0) return@withWriteTransaction false
-        val ts = if (space.syncEnabled) now() else null
-        if (ts != null) recordTombstoneAndDelete(SyncEntityType.NOTE, id, ts)
-        cleanUnusedTags(previousTagIds, ts)
+        if (space.syncEnabled) recordTombstoneAndDelete(SyncEntityType.NOTE, id, now())
+        else cleanGuestTags(guestTags)
         true
     }
 
@@ -102,17 +101,18 @@ internal class RoomNoteRepository(
                     return@withWriteTransaction TagResult.MissingTag
                 }
             }
-            val previousTagIds = dao.tagIdsForNote(spaceId, noteId)
+            val previous = dao.tagsForNotes(spaceId, listOf(noteId))
             dao.unlink(spaceId, noteId)
-            val attached = dao.attach(spaceId, noteId, choices)
+            val attached = dao.attach(spaceId, noteId, choices, previous)
             // 合并时按源修订号判断游客笔记是否仍可清理，换标签也必须让冻结的旧版本失效。
             dao.bumpNoteRevision(spaceId, noteId)
-            val ts = if (space.syncEnabled) now() else null
-            if (ts != null) enqueueCreatedTags(attached.createdTags, ts)
-            cleanUnusedTags(previousTagIds - attached.orderedTagIds.toSet(), ts)
-            if (ts != null) {
+            if (space.syncEnabled) {
+                val ts = now()
+                enqueueCreatedTags(attached.createdTags, ts)
                 val updated = checkNotNull(dao.findNote(spaceId, noteId))
                 enqueueNoteUpsert(updated, attached.orderedTagIds, ts)
+            } else {
+                cleanGuestTags(previous.map { it.sourceId })
             }
             TagResult.Saved
         }
@@ -123,18 +123,19 @@ internal class RoomNoteRepository(
         val trimmed = name.trim()
         return database.withWriteTransaction {
             if (dao.countNotes(spaceId, id) == 0) return@withWriteTransaction TagResult.MissingTag
-            val key = tagNameKey(trimmed)
-            val owner = dao.findTag(spaceId, key)
-            if (owner != null && owner != id) return@withWriteTransaction TagResult.NameConflict
+            val current = checkNotNull(dao.findTagEntity(spaceId, id))
             // 原名保存不推进修订号，仅大小写变化仍按改名处理。
-            if (owner == id && dao.findTagEntity(spaceId, id)?.name == trimmed) {
-                return@withWriteTransaction TagResult.Saved
+            if (current.name == trimmed) return@withWriteTransaction TagResult.Saved
+            val key = tagNameKey(trimmed)
+            if (key != current.nameKey) {
+                val owner = dao.findTag(spaceId, key)
+                if (owner != null && dao.countNotes(spaceId, owner) > 0) return@withWriteTransaction TagResult.NameConflict
             }
-            if (!space.syncEnabled) dao.bumpTaggedRevisions(spaceId, id)
-            dao.updateTag(spaceId, id, trimmed, key)
-            if (space.syncEnabled) {
-                val updated = checkNotNull(dao.findTagEntity(spaceId, id))
-                enqueueTagUpsert(updated, now())
+            // 先取出整组再改名，避免前一条写入改变后续查找范围。
+            for (tag in dao.tagsByKey(spaceId, current.nameKey)) {
+                if (!space.syncEnabled) dao.bumpTaggedRevisions(spaceId, tag.id)
+                dao.updateTag(spaceId, tag.id, trimmed, key)
+                if (space.syncEnabled) enqueueTagUpsert(checkNotNull(dao.findTagEntity(spaceId, tag.id)), now())
             }
             TagResult.Saved
         }
@@ -144,25 +145,20 @@ internal class RoomNoteRepository(
         val count = dao.countNotes(spaceId, id)
         if (count == 0) return@withWriteTransaction TagResult.MissingTag
         if (count != expectedCount) return@withWriteTransaction TagResult.CountChanged(count)
-        if (!space.syncEnabled) dao.bumpTaggedRevisions(spaceId, id)
-        dao.removeTag(spaceId, id)
-        if (space.syncEnabled) {
-            recordTombstoneAndDelete(SyncEntityType.TAG, id, now())
+        val key = checkNotNull(dao.findTagEntity(spaceId, id)).nameKey
+        for (tag in dao.tagsByKey(spaceId, key)) {
+            if (!space.syncEnabled) dao.bumpTaggedRevisions(spaceId, tag.id)
+            dao.removeTag(spaceId, tag.id)
+            if (space.syncEnabled) recordTombstoneAndDelete(SyncEntityType.TAG, tag.id, now())
         }
         TagResult.Saved
     }
 
-    // 仅检查本次解绑的标签，既避免无标签笔记触发额外查询，也防止误删分页拉取中暂未关联的远端标签。
-    private suspend fun cleanUnusedTags(candidateIds: Collection<String>, deletedAtMs: Long?) {
+    // 只有游客库能确定全部引用。账号空间可能还有未拉取的笔记，零引用时隐藏标签，显式删除才上传墓碑。
+    private suspend fun cleanGuestTags(candidateIds: List<String>) {
         if (candidateIds.isEmpty()) return
-        val unusedIds = dao.findUnusedTagIds(spaceId, candidateIds.toList())
-        if (unusedIds.isEmpty()) return
-        if (deletedAtMs != null) {
-            for (id in unusedIds) {
-                recordTombstoneAndDelete(SyncEntityType.TAG, id, deletedAtMs)
-            }
-        }
-        dao.removeTags(spaceId, unusedIds)
+        val unusedIds = dao.findUnusedTagIds(spaceId, candidateIds)
+        if (unusedIds.isNotEmpty()) dao.removeTags(spaceId, unusedIds)
     }
 
     // 笔记载荷引用标签 ID，先登记新标签，保证按队列顺序发送时引用已有目标。

@@ -5,11 +5,11 @@ import androidx.room3.Entity
 import androidx.room3.ForeignKey
 import androidx.room3.Index
 
-/** 名称可改，关联始终使用稳定 ID；比较键在同一空间内唯一，不同空间允许同名标签。 */
+/** 远端同名标签可以有不同 ID。按名称键查找，ID 用于稳定选择同名组的显示项。 */
 @Entity(
     tableName = "tags",
     primaryKeys = ["space_id", "id"],
-    indices = [Index(value = ["space_id", "name_key"], unique = true)],
+    indices = [Index(value = ["space_id", "name_key", "id"])],
 )
 internal data class TagEntity(
     @ColumnInfo(name = "space_id") val spaceId: String,

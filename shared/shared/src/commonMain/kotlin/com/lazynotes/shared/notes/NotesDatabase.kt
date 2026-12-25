@@ -4,9 +4,12 @@ import androidx.room3.ConstructedBy
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
 import androidx.room3.RoomDatabaseConstructor
+import androidx.room3.migration.Migration
 import androidx.room3.withWriteTransaction
+import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.sync.Mutex
@@ -15,8 +18,7 @@ import kotlinx.coroutines.sync.withLock
 internal const val DATABASE_NAME = "lazynotes.db"
 
 /**
- * v3 单库多空间与同步持久化表结构。
- * 应用尚未上架，开发期采用破坏性重建（[openNotesDatabase] 中开启），正式发布前锁定 schema 并关闭重建。
+ * v4 按原始 ID 保存同名标签。v3 只需调整名称索引，保留笔记、关联和待发队列。
  */
 @Database(
     entities = [
@@ -29,7 +31,7 @@ internal const val DATABASE_NAME = "lazynotes.db"
         MergeItemEntity::class,
         SyncCursorEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
 )
 @ConstructedBy(NotesDatabaseConstructor::class)
@@ -44,6 +46,14 @@ internal expect object NotesDatabaseConstructor : RoomDatabaseConstructor<NotesD
     override fun initialize(): NotesDatabase
 }
 
+// 只替换名称索引，避免重建 tags 时触及带级联删除的 note_tags。
+private object TagIndexMigration : Migration(3, 4) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("DROP INDEX index_tags_space_id_name_key")
+        connection.execSQL("CREATE INDEX index_tags_space_id_name_key_id ON tags(space_id, name_key, id)")
+    }
+}
+
 /** 统一使用 BundledSQLiteDriver，并将查询上下文固定到 `Dispatchers.IO`。 */
 internal fun openNotesDatabase(
     builder: RoomDatabase.Builder<NotesDatabase>,
@@ -51,7 +61,8 @@ internal fun openNotesDatabase(
 ): NotesDatabase = builder
     .setDriver(driver)
     .setQueryCoroutineContext(Dispatchers.IO)
-    // 开发期未上架，从旧版结构直接清空重建干净 v3 单库；v1.0 上架前移除此配置并锁定迁移。
+    .addMigrations(TagIndexMigration)
+    // 仅未提供迁移路径的早期开发库沿用重建策略。
     .fallbackToDestructiveMigration(dropAllTables = true)
     .build()
 
