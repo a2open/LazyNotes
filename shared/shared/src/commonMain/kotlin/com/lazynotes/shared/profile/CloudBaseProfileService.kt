@@ -18,7 +18,7 @@ internal const val MAX_AVATAR_UPLOAD_BYTES = 1024 * 1024
  * 基于 CloudBase `userProfile` 云函数的真实个人资料服务：
  * - 昵称落库 `profiles/{uid}`，按扩展字素簇校验长度并规范化；
  * - 头像经云函数写入私有存储 `avatars/{uid}/` 并回写 `profiles/{uid}.avatarFileID`，成功后由服务端清理旧文件；
- * - 读取时命中本地按 `avatarFileID` 索引的缓存则跳过下载，未命中再通过短期签名 URL 拉取并缓存。
+ * - 读取时直接返回签名 URL 与稳定缓存键（`avatarFileID`），由双端图片库（Coil / Nuke）负责下载与磁盘缓存。
  */
 @OptIn(ExperimentalEncodingApi::class)
 internal class CloudBaseProfileService(
@@ -35,7 +35,7 @@ internal class CloudBaseProfileService(
         verifyActive(userId, usedToken, response.access, response.uid)
         val nickname = ProfileInputRules.normalizeNickname(response.nickname)
         val fileId = response.avatarFileID?.trim()?.ifEmpty { null }
-        val avatar = resolveAvatar(userId, fileId, response.avatarUrl)
+        val avatar = resolveAvatar(fileId, response.avatarUrl)
         return RemoteProfile(nickname = nickname, avatar = avatar)
     }
 
@@ -62,27 +62,32 @@ internal class CloudBaseProfileService(
         verifyActive(userId, usedToken, response.access, response.uid)
         val fileId = response.avatarFileID?.trim()?.takeIf { it.isNotEmpty() }
             ?: throw IllegalStateException("Missing avatarFileID")
-        val cachedPath = withContext(ioDispatcher) { files.saveCached(userId, fileId, bytes) }
-        // 上传成功后清理选择器生成的临时缩略图，保留稳定的远程缓存文件。
-        if (cleaned != cachedPath) {
+        // 优先使用上传响应附带或随即换取的签名 URL；若临时签发不可用，保留本地缩略图作为即时回退。
+        val signedUrl = response.avatarUrl.toValidHttpsUrl() ?: fetchSignedAvatarUrl(userId, fileId)
+        return if (signedUrl != null) {
             withContext(ioDispatcher) { trySuspend { files.discard(cleaned) } }
+            signedUrl
+        } else {
+            cleaned
         }
-        return cachedPath
     }
 
-    private suspend fun resolveAvatar(userId: String, fileId: String?, signedUrl: String?): RemoteAvatar {
+    private fun resolveAvatar(fileId: String?, signedUrl: String?): RemoteAvatar {
         if (fileId == null) return RemoteAvatar.None
-        val cached = withContext(ioDispatcher) { files.findCached(userId, fileId) }
-        if (cached != null) return RemoteAvatar.Ready(cached)
-        val url = signedUrl?.trim()?.takeIf { it.startsWith("https://") } ?: return RemoteAvatar.Unavailable
-        return trySuspend {
-            val bytes = client.downloadBytes(url, MAX_AVATAR_UPLOAD_BYTES * 2)
-            // 仅缓存有效图片字节，防止网关异常页污染本地缓存后永久命中。
-            check(isSupportedImageBytes(bytes)) { "Downloaded avatar is not a supported image" }
-            val path = withContext(ioDispatcher) { files.saveCached(userId, fileId, bytes) }
-            RemoteAvatar.Ready(path)
-        }.getOrElse { RemoteAvatar.Unavailable }
+        val url = signedUrl.toValidHttpsUrl() ?: return RemoteAvatar.Unavailable
+        return RemoteAvatar.Ready(url)
     }
+
+    private suspend fun fetchSignedAvatarUrl(userId: String, expectedFileId: String): String? =
+        trySuspend {
+            val (_, profile) = callProfile<GetProfileRequest, GetProfileResponse>(userId, GetProfileRequest())
+            if (profile.access != "ACTIVE" || profile.uid != userId) return@trySuspend null
+            if (profile.avatarFileID?.trim() != expectedFileId) return@trySuspend null
+            profile.avatarUrl.toValidHttpsUrl()
+        }.getOrNull()
+
+    private fun String?.toValidHttpsUrl(): String? =
+        this?.trim()?.takeIf { it.startsWith("https://") }
 
     private suspend inline fun <reified Req, reified Res> callProfile(
         userId: String,
@@ -142,6 +147,7 @@ internal class CloudBaseProfileService(
         val access: String? = null,
         val uid: String? = null,
         val avatarFileID: String? = null,
+        val avatarUrl: String? = null,
     )
 }
 

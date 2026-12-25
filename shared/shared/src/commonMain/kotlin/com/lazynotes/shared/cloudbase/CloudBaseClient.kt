@@ -3,10 +3,8 @@ package com.lazynotes.shared.cloudbase
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.*
-import io.ktor.client.statement.bodyAsChannel
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.*
-import io.ktor.utils.io.readAvailable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerialName
@@ -127,45 +125,6 @@ internal class CloudBaseClient(
             )
         }
         return text
-    }
-
-    /** 下载签名临时文件（如私有头像），不附带用户认证令牌，并按流限制字节上限防止超大响应耗尽内存。 */
-    suspend fun downloadBytes(url: String, maxBytes: Int = 2 * 1024 * 1024): ByteArray {
-        require(url.startsWith("https://")) { "仅允许通过 HTTPS 下载文件" }
-        require(maxBytes > 0) { "下载上限必须为正数" }
-        return httpClient.value.prepareGet(url).execute { response ->
-            if (!response.status.isSuccess()) {
-                throw CloudBaseHttpException(statusCode = response.status.value, errorCode = null)
-            }
-            val declaredLength = response.contentLength()
-            if (declaredLength != null && (declaredLength <= 0L || declaredLength > maxBytes.toLong())) {
-                throw CloudBaseProtocolException("Invalid downloaded file size: $declaredLength")
-            }
-            val channel = response.bodyAsChannel()
-            val chunks = mutableListOf<ByteArray>()
-            val scratch = ByteArray(8 * 1024)
-            var total = 0
-            while (true) {
-                val read = channel.readAvailable(scratch, 0, scratch.size)
-                if (read == -1) break
-                if (read == 0) continue
-                total += read
-                if (total > maxBytes) {
-                    throw CloudBaseProtocolException("Downloaded file exceeded limit: $maxBytes")
-                }
-                chunks += scratch.copyOf(read)
-            }
-            if (total == 0) {
-                throw CloudBaseProtocolException("Invalid downloaded file size: 0")
-            }
-            val result = ByteArray(total)
-            var offset = 0
-            for (chunk in chunks) {
-                chunk.copyInto(result, destinationOffset = offset)
-                offset += chunk.size
-            }
-            result
-        }
     }
 
     private suspend fun resolveDeviceId(): String? {

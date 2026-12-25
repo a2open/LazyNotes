@@ -250,7 +250,7 @@ class ProfileStore internal constructor(
                     }
                 if (activeScope !== targetScope || !account.publishAvatar(targetScope, updatedUrl)) return@launch
                 published = true
-                // 会话确认新地址后再回收旧缩略图，缓存清理不阻塞页面更新。
+                // 会话确认新地址后再回收旧临时缩略图，缓存清理不阻塞页面更新。
                 if (previousUrl != null && previousUrl != updatedUrl) discardAvatarAsync(previousUrl)
                 publish(snapshot.copy(uploadingAvatar = false, error = null))
             } finally {

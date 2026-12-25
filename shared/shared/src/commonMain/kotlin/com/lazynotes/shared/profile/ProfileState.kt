@@ -62,7 +62,7 @@ object ProfileInputRules {
  * @property signedIn 是否处于已登录账号态；false 表示游客。
  * @property email 已登录账号的邮箱，游客态为 null。
  * @property customNickname 已保存的自定义昵称，跳过、清空或游客态为 null。
- * @property avatarPath 当前生效的头像路径或地址；头像替换失败时保持旧值不变。
+ * @property avatarPath 当前生效的头像来源（远端 HTTPS 签名链接或本地临时文件路径）；头像替换失败时保持旧值不变。
  */
 @ConsistentCopyVisibility
 data class ProfileIdentity internal constructor(

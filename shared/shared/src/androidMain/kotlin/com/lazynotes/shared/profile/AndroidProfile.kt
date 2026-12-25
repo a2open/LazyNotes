@@ -1,7 +1,6 @@
 package com.lazynotes.shared.profile
 
 import android.content.Context
-import android.util.AtomicFile
 import com.lazynotes.shared.account.AccountStore
 import com.lazynotes.shared.notes.clearAccountNotes
 import com.lazynotes.shared.notes.notesRepository
@@ -10,16 +9,39 @@ import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 
-/** 仅删除位于应用私有 `cache/avatars` 目录下的临时或缓存头像，避免误删外部文件。 */
-internal fun deleteCachedAvatarFile(context: Context, path: String) {
-    val file = File(path)
-    if (file.parentFile == File(context.applicationContext.cacheDir, "avatars")) file.delete()
+private fun isRemoteUrl(path: String): Boolean =
+    path.startsWith("https://", ignoreCase = true) || path.startsWith("http://", ignoreCase = true)
+
+private fun sameDirectory(a: File?, b: File): Boolean {
+    if (a == null) return false
+    return runCatching { a.canonicalFile == b.canonicalFile }
+        .getOrElse { a.absoluteFile == b.absoluteFile }
 }
 
-/** Android 头像本地文件读写与按 `avatarFileID` 索引的缓存实现。 */
-internal class AndroidAvatarFileStore(context: Context) : AvatarFileStore {
-    private val app = context.applicationContext
-    private val avatarsDir: File get() = File(app.cacheDir, "avatars")
+private fun deleteAvatarInTempDirectory(path: String, tempDir: File) {
+    if (path.isBlank() || isRemoteUrl(path)) return
+    val file = File(path)
+    if (sameDirectory(file.parentFile, tempDir)) {
+        file.delete()
+    }
+}
+
+/** 仅删除位于应用私有临时头像缓存目录下的文件，安全忽略外部文件与网络 URL。 */
+internal fun deleteCachedAvatarFile(context: Context, path: String) {
+    val tempDir = File(context.applicationContext.cacheDir, "avatars")
+    deleteAvatarInTempDirectory(path = path, tempDir = tempDir)
+}
+
+/**
+ * Android 待上传头像临时文件读写与清理实现。
+ * 远端头像的下载与磁盘缓存交由 Coil 负责。
+ */
+internal class AndroidAvatarFileStore internal constructor(
+    private val tempDirProvider: () -> File,
+) : AvatarFileStore {
+    constructor(context: Context) : this(
+        tempDirProvider = { File(context.applicationContext.cacheDir, "avatars") },
+    )
 
     override fun readBytes(path: String, maxBytes: Int): ByteArray {
         val file = File(path)
@@ -29,27 +51,7 @@ internal class AndroidAvatarFileStore(context: Context) : AvatarFileStore {
         return file.readBytes()
     }
 
-    override fun findCached(userId: String, fileId: String): String? {
-        val file = File(avatarsDir, cachedAvatarFileName(userId, fileId))
-        return file.absolutePath.takeIf { file.isFile && file.length() > 0L }
-    }
-
-    override fun saveCached(userId: String, fileId: String, bytes: ByteArray): String {
-        avatarsDir.mkdirs()
-        val file = File(avatarsDir, cachedAvatarFileName(userId, fileId))
-        val atomic = AtomicFile(file)
-        val output = atomic.startWrite()
-        try {
-            output.write(bytes)
-            atomic.finishWrite(output)
-        } catch (error: Exception) {
-            atomic.failWrite(output)
-            throw error
-        }
-        return file.absolutePath
-    }
-
-    override fun discard(path: String) = deleteCachedAvatarFile(app, path)
+    override fun discard(path: String) = deleteAvatarInTempDirectory(path, tempDirProvider())
 }
 
 /**

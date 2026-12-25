@@ -19,14 +19,14 @@ internal interface ProfileService {
     suspend fun replaceAvatar(userId: String, sourcePath: String, previousAvatarUrl: String?): String
 }
 
-/** 云端资料中的头像解析结果：区分明确无头像、本地缓存就绪与本次签发或下载不可用。 */
+/** 云端资料中的头像解析结果：区分明确无头像、远端地址就绪与本次签发不可用。 */
 internal sealed interface RemoteAvatar {
     data object None : RemoteAvatar
-    data class Ready(val path: String) : RemoteAvatar
+    data class Ready(val url: String) : RemoteAvatar
     data object Unavailable : RemoteAvatar
 }
 
-/** 从云端回读并完成本地缓存映射后的个人资料快照。 */
+/** 从云端回读的个人资料快照。 */
 internal data class RemoteProfile(
     val nickname: String?,
     val avatar: RemoteAvatar,
