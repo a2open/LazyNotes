@@ -29,7 +29,7 @@ class CloudBaseLiveTest {
             val uid: String
             try {
                 initial.awaitIdle()
-                initial.login(requireNotNull(email), requireNotNull(password))
+                assertEquals(null, initial.signInInteractive(requireNotNull(email), requireNotNull(password)))
                 initial.awaitIdle()
                 uid = checkNotNull(initial.state.value).userId
             } finally {

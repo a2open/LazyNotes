@@ -50,7 +50,7 @@ class AccountStoreTest {
     @Test
     fun coldStartAndRenewalOnlyUseLatestRefreshToken() = runTest {
         val initial = openStore()
-        initial.login("a@example.invalid", "fake-password")
+        assertNull(initial.signInInteractive("a@example.invalid", "fake-password"))
         runCurrent()
         assertEquals(AccountAccess.Active, initial.state.value?.access)
         assertFalse(vault.value!!.contains("first-access"))
@@ -105,39 +105,47 @@ class AccountStoreTest {
         vault.saveSession(initialTokens)
         val store = openStore()
         onVerifyAccess = { throw AuthRejectedException() }
-        store.login("a@example.invalid", "fake")
+        store.refresh()
         runCurrent()
         assertEquals(AccountOperation.Rejected, store.operation.value)
         assertEquals(AccountAccess.ReauthenticationRequired, store.state.value?.access)
         assertNull(vault.value)
         advanceTimeBy(120_000)
-        assertEquals(listOf(initialTokens.refreshToken), refreshRequests)
+        assertEquals(listOf(initialTokens.refreshToken, refreshedTokens.refreshToken), refreshRequests)
         onVerifyAccess = {}
-        store.login("a@example.invalid", "fake")
+        assertNull(store.signInInteractive("a@example.invalid", "fake"))
         runCurrent()
         assertEquals(AccountAccess.Active, store.state.value?.access)
         store.close()
     }
 
     @Test
-    fun wrongPasswordAndDeniedOtherAccountLeaveCurrentSessionIntact() = runTest {
+    fun activeSessionRejectsDirectInteractiveLogin() = runTest {
         vault.saveSession(initialTokens)
         val store = openStore()
         val original = store.state.value
-        onLogin = { throw AuthRejectedException() }
-        store.login("a@example.invalid", "wrong")
-        runCurrent()
-        assertEquals(AccountOperation.Rejected, store.operation.value)
-        assertSame(original, store.state.value)
         onLogin = { AuthTokens("b", "other", "other-refresh", 120) }
-        onVerifyAccess = { throw AuthRejectedException() }
-        store.login("b@example.invalid", "fake")
-        runCurrent()
+        assertEquals(AuthFailureReason.ServiceUnavailable, store.signInInteractive("b@example.invalid", "fake"))
         assertSame(original, store.state.value)
         assertEquals(refreshedTokens.refreshToken, vault.readSession()?.refreshToken)
-        onVerifyAccess = {}
         advanceTimeBy(61_000)
+        runCurrent()
         assertEquals(listOf(initialTokens.refreshToken, refreshedTokens.refreshToken), refreshRequests)
+        store.close()
+    }
+
+    @Test
+    fun failedLoginFromGuestLeavesGuestAndVaultClean() = runTest {
+        val store = openStore()
+        onLogin = { throw AuthRejectedException() }
+        assertEquals(AuthFailureReason.InvalidCredentials, store.signInInteractive("a@example.invalid", "wrong"))
+        assertNull(store.state.value)
+        assertNull(vault.value)
+        onLogin = { AuthTokens("b", "other", "other-refresh", 120) }
+        onVerifyAccess = { throw AuthRejectedException() }
+        assertEquals(AuthFailureReason.AccountRejected, store.signInInteractive("b@example.invalid", "fake"))
+        assertNull(store.state.value)
+        assertNull(vault.value)
         store.close()
     }
 
@@ -150,8 +158,10 @@ class AccountStoreTest {
         assertEquals(AccountOperation.Working, store.operation.value)
         onVerifyAccess = {}
         onLogin = { AuthTokens("b", "b-access", "b-refresh", 120) }
-        store.login("b@example.invalid", "fake")
+        var failure: AuthFailureReason? = AuthFailureReason.ServiceUnavailable
+        launch { failure = store.signInInteractive("b@example.invalid", "fake") }
         runCurrent()
+        assertNull(failure)
         assertEquals(AccountOperation.Idle, store.operation.value)
         assertEquals("b", store.state.value?.userId)
         assertEquals(AccountAccess.Active, store.state.value?.access)
@@ -174,7 +184,7 @@ class AccountStoreTest {
         val store = openStore()
         // 测试调度器在同一线程执行存储回调，模拟写入已开始且无法取消。
         vault.beforeWrite = store::signOut
-        store.login("a@example.invalid", "fake")
+        launch { store.signInInteractive("a@example.invalid", "fake") }
         runCurrent()
         assertEquals(AccountOperation.Idle, store.operation.value)
         assertNull(store.state.value)

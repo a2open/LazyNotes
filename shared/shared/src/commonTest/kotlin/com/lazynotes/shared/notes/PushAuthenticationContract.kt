@@ -37,7 +37,7 @@ internal suspend fun NoteRepositoryContract.pushAuthentication() = openDatabase 
             try {
                 withTimeout(10_000) {
                     store.bindSync(gateway.client) { repo }
-                    store.login("a@example.test", "test")
+                    assertNull(store.signInInteractive("a@example.test", "test"))
                     gateway.uploading.await()
                     if (refreshFirst) {
                         store.refresh()

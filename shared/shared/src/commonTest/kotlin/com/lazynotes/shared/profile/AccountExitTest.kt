@@ -76,7 +76,7 @@ class AccountExitTest {
         override fun observeCounts(): Flow<SpaceCounts> = MutableStateFlow(SpaceCounts(3, 1))
     }
 
-    private fun TestScope.createSignedInEnv(
+    private suspend fun TestScope.createSignedInEnv(
         vault: MemoryVault = MemoryVault(),
         authApi: FakeAuthApi = FakeAuthApi(),
         exitService: FakeExitService = FakeExitService(),
@@ -87,7 +87,7 @@ class AccountExitTest {
         val dispatcher = StandardTestDispatcher(testScheduler)
         val accountStore = AccountStore(backgroundScope, authApi, vault, dispatcher, exitService)
         runCurrent()
-        accountStore.login("xiaoman@example.com", "secret")
+        assertNull(accountStore.signInInteractive("xiaoman@example.com", "secret"))
         runCurrent()
         val scope = requireNotNull(accountStore.state.value?.scope)
         accountStore.session.publishNickname(scope, "小满")

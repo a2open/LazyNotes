@@ -20,11 +20,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * 最近一次认证/清理操作的进度与结果，与长期登录态 [AccountStore.state] 独立发布：
- * 例如已登录账号 A 时尝试切到账号 B 失败，操作为 [Rejected]，账号 A 仍可保持 [AccountAccess.Active]。
+ * 最近一次认证/清理操作的进度与结果，仅供共享层内部协调与测试观察：
  * - [Unconfigured]：缺少有效云环境，应用按本地游客模式运行。
  * - [Working]：正在执行登录、刷新或清理。
  * - [Idle]：操作完成（游客态也可以处于 Idle）。
@@ -32,7 +32,7 @@ import kotlin.time.Duration.Companion.seconds
  * - [Unavailable]：网络或服务暂时不可用，保留本地凭据待重试。
  * - [StorageError]：本机安全存储临时不可读写（如设备锁定）。
  */
-enum class AccountOperation { Unconfigured, Idle, Working, Rejected, Unavailable, StorageError }
+internal enum class AccountOperation { Unconfigured, Idle, Working, Rejected, Unavailable, StorageError }
 
 /**
  * 应用级账号会话协调器，每个进程持有一个实例，主线程创建、调用及关闭。
@@ -118,7 +118,7 @@ class AccountStore internal constructor(
     val state = session.state
 
     /** 当前操作进度及可重试错误，不包含服务器原文或凭据。 */
-    val operation = _operation.asStateFlow()
+    internal val operation = _operation.asStateFlow()
 
     init {
         // 等子任务全部结束再释放网络客户端，避免关闭时仍有请求在使用它。
@@ -126,38 +126,12 @@ class AccountStore internal constructor(
         refresh()
     }
 
-    /** 用邮箱和密码登录。可打断在途的自动刷新，验证账号并保存成功后才替换当前会话。 */
-    fun login(email: String, password: String) {
-        if (!lifetime.isActive || authApi == null) return
-        if (!canStartInteractiveLogin()) return
-        launchOperation(OperationKind.Login) { api ->
+    /** 交互式登录并等待结果；成功返回 null，失败返回可分类错误原因。 */
+    internal suspend fun signInInteractive(email: String, password: String): AuthFailureReason? =
+        runInteractiveAuth { api ->
             val newScope = performLogin(api, email, password)
             mergeController.checkAfterLogin(newScope)
         }
-    }
-
-    /** 交互式登录并等待结果；成功返回 null，失败返回可分类错误原因。 */
-    internal suspend fun signInInteractive(email: String, password: String): AuthFailureReason? {
-        if (!lifetime.isActive || authApi == null) return AuthFailureReason.ServiceUnavailable
-        if (!canStartInteractiveLogin()) return AuthFailureReason.ServiceUnavailable
-        var failure: AuthFailureReason? = null
-        val result = try {
-            launchOperation(OperationKind.Login) { api ->
-                try {
-                    val newScope = performLogin(api, email, password)
-                    mergeController.checkAfterLogin(newScope)
-                } catch (error: AuthActionException) {
-                    failure = error.reason
-                    throw error
-                }
-            }.await()
-        } catch (_: CancellationException) {
-            // 若是调用方本身被取消则向上传播；若是应用级任务被其他操作取代取消则按服务暂不可用返回。
-            currentCoroutineContext().ensureActive()
-            return AuthFailureReason.ServiceUnavailable
-        }
-        return failure ?: result.toFailureReason()
-    }
 
     /** 向未注册邮箱发送注册验证码；不影响当前登录态与后台续期。 */
     internal suspend fun sendRegistrationCode(email: String): Result<VerificationChallenge> {
@@ -177,27 +151,31 @@ class AccountStore internal constructor(
         onTokenExchanged: (String) -> Unit,
         onAccountCreated: () -> Unit = {},
     ): AuthFailureReason? {
-        if (!lifetime.isActive || authApi == null) return AuthFailureReason.ServiceUnavailable
-        if (!canStartInteractiveLogin()) return AuthFailureReason.ServiceUnavailable
-        var failure: AuthFailureReason? = null
         val normalizedEmail = AuthInputRules.normalizeEmail(email)
         val normalizedNickname = ProfileInputRules.normalizeNickname(nickname)
         val cleanAvatar = avatarPath?.trim()?.takeIf { it.isNotEmpty() }
+        return runInteractiveAuth { api ->
+            // 先核验验证码换取 verification_token，并立即回传缓存，避免注册重试时验证码失效。
+            val token = cachedVerificationToken ?: api.verifyCode(verificationId, code).also(onTokenExchanged)
+            val tokens = api.signUp(normalizedEmail, password, token)
+            // 建号成功后该 verification_token 已被消费，立即通知调用方清理缓存。
+            onAccountCreated()
+            val displayEmail = verifyAfterSignUp(api, tokens) ?: normalizedEmail
+            val newScope = completeLogin(tokens, displayEmail)
+            // 注册成功会触发 sessionKey 重建并销毁 AuthStore，因此资料写入与合并检查必须留在应用级作用域。
+            schedulePostSignUp(newScope, normalizedNickname, cleanAvatar)
+        }
+    }
+
+    private suspend fun runInteractiveAuth(block: suspend (AuthApi) -> Unit): AuthFailureReason? {
+        if (!lifetime.isActive || authApi == null || !canStartInteractiveLogin()) {
+            return AuthFailureReason.ServiceUnavailable
+        }
+        var failure: AuthFailureReason? = null
         val result = try {
             launchOperation(OperationKind.Login) { api ->
                 try {
-                    // 先核验验证码换取 verification_token，并立即回传缓存，避免注册重试时验证码失效。
-                    val token = cachedVerificationToken ?: api.verifyCode(verificationId, code).also(onTokenExchanged)
-                    val tokens = api.signUp(normalizedEmail, password, token)
-                    // 建号成功后该 verification_token 已被消费，立即通知调用方清理缓存。
-                    onAccountCreated()
-                    val verifiedEmail = verifyAfterSignUp(api, tokens)
-                    val displayEmail = verifiedEmail ?: normalizedEmail
-                    withVault { saveSession(tokens) }
-                    val newScope = session.start(tokens.userId, email = displayEmail)
-                    activateSession(newScope, tokens, displayEmail)
-                    // 注册成功会触发 sessionKey 重建并销毁 AuthStore，因此资料写入与合并检查必须留在应用级作用域。
-                    schedulePostSignUp(newScope, normalizedNickname, cleanAvatar)
+                    block(api)
                 } catch (error: AuthActionException) {
                     failure = error.reason
                     throw error
@@ -207,6 +185,7 @@ class AccountStore internal constructor(
                 }
             }.await()
         } catch (_: CancellationException) {
+            // 若是调用方本身被取消则向上传播；若是应用级任务被其他操作取代取消则按服务暂不可用返回。
             currentCoroutineContext().ensureActive()
             return AuthFailureReason.ServiceUnavailable
         }
@@ -214,6 +193,8 @@ class AccountStore internal constructor(
     }
 
     private fun canStartInteractiveLogin(): Boolean {
+        // 已激活登录态必须先退出回到游客，禁止不退出直接切换到其他账号。
+        if (state.value?.access == AccountAccess.Active) return false
         if (operationJob?.isActive == true) {
             if (operationKind != OperationKind.Refresh) return false
             operationJob?.cancel()
@@ -228,16 +209,12 @@ class AccountStore internal constructor(
         } catch (error: AuthRejectedException) {
             throw AuthActionException(AuthFailureReason.InvalidCredentials, error.message, error)
         }
-        // 登录与刷新顺序相反：登录时原会话可能仍在生效，必须先核验新账号再落盘替换，避免新账号被拒覆盖旧凭据。
-        val verifiedEmail = try {
-            api.verifyAccess(tokens)
-        } catch (error: AuthRejectedException) {
-            // 密码错误和其他账号核验失败不影响当前身份，当前账号被拒绝则必须停用。
-            val currentScope = state.value?.scope
-            if (currentScope?.userId == tokens.userId) revokeSession(currentScope)
-            throw error
-        }
-        val displayEmail = verifiedEmail ?: normalizedEmail
+        // 必须先核验账号状态再落盘，避免被冻结/删除的账号写入恢复凭据。
+        val displayEmail = api.verifyAccess(tokens) ?: normalizedEmail
+        return completeLogin(tokens, displayEmail)
+    }
+
+    private suspend fun completeLogin(tokens: AuthTokens, displayEmail: String): SessionScope {
         withVault { saveSession(tokens) }
         val newScope = session.start(tokens.userId, email = displayEmail)
         activateSession(newScope, tokens, displayEmail)
@@ -253,7 +230,7 @@ class AccountStore internal constructor(
             } catch (error: AuthRejectedException) {
                 if (error.message != "Reauthentication required" || attempt >= 2) throw error
                 attempt++
-                delay(400)
+                delay(400.milliseconds)
             }
         }
     }
@@ -272,17 +249,8 @@ class AccountStore internal constructor(
                 }.getOrNull()
                 val published = updated != null && session.publishAvatar(owner, updated)
                 if (!published) {
-                    discardAvatarAsync(avatarPath)
+                    withContext(ioDispatcher) { trySuspend { discardCachedAvatar(avatarPath) } }
                 }
-            }
-        }
-    }
-
-    private fun discardAvatarAsync(path: String) {
-        scope.launch(ioDispatcher) {
-            try {
-                discardCachedAvatar(path)
-            } catch (_: Exception) {
             }
         }
     }
@@ -296,7 +264,7 @@ class AccountStore internal constructor(
     }
 
     /** 冷启动、恢复联网或即将过期时调用。刷新令牌轮换后先持久化，再核对账号。 */
-    fun refresh() {
+    internal fun refresh() {
         if (!lifetime.isActive || authApi == null || operationJob?.isActive == true) return
         launchOperation(OperationKind.Refresh) { api ->
             val previousState = state.value
@@ -340,7 +308,7 @@ class AccountStore internal constructor(
     internal val exits = AccountExitCoordinator(scope, session.state, exitService, ::beginSignOut, ::expireSession)
 
     /** 立即移除内存身份，异步清理恢复凭据。清理失败时可再次调用。 */
-    fun signOut() {
+    internal fun signOut() {
         beginSignOut()
     }
 
@@ -362,16 +330,12 @@ class AccountStore internal constructor(
 
     // 失效会取消上传协程，凭据清理交给账号作用域。中断旧续期，防止它稍后写回凭据。
     private fun revokeAfterSync(owner: SessionScope) {
+        if (state.value?.scope !== owner) return
         if (operationKind == OperationKind.Refresh) operationJob?.cancel()
         expireSession(owner)
-        scope.launch {
-            // 登录其他账号时仍可能收到旧账号的拒绝。登录成功后不能清除新会话的凭据。
-            if (operationKind == OperationKind.Login) operationJob?.join()
-            if (state.value?.scope !== owner) return@launch
-            launchOperation(OperationKind.Revoke) {
-                withVault { clear() }
-                throw AuthRejectedException()
-            }
+        launchOperation(OperationKind.Revoke) {
+            withVault { clear() }
+            throw AuthRejectedException()
         }
     }
 
@@ -385,8 +349,6 @@ class AccountStore internal constructor(
                 .coerceAtLeast(tokens.expiresInSeconds / 2)
                 .coerceAtLeast(1)
             delay(delaySeconds.seconds)
-            // 计时结束时可能正在切换账号。等待切换结果，令牌未被替换或清空时才发起续期。
-            operationJob?.join()
             if (activeTokens === tokens) refresh()
         }
     }

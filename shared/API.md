@@ -21,10 +21,10 @@
 
 - 移除 `timeline.TimelineState.title`。双端首页使用 `AccountState.timelineTitle`，游客和无账号预览使用 `profile.DEFAULT_TIMELINE_TITLE`。
 - Android 用 `createAccountStore(context, parent, environment)`，iOS 用 `account.IosAccount.shared.create(environment:)`。Android 省略环境参数、iOS 调用 `createDevelopmentStore()` 时使用构建时的本地开发配置。空环境保持游客模式。
-- 每个应用进程在主线程创建一个 `account.AccountStore`，构造时异步恢复。主线程调用 `login(email, password)`、`refresh()`、`signOut()`、`close()`。`login` 可中断在途自动刷新，操作期间忽略重复请求，退出可中断在途认证。退出后等待 `Idle` 确认本机凭据已清除，遇到 `StorageError` 可再次调用 `signOut()` 重试；单独关闭不会退出账号。
+- 每个应用进程在主线程创建一个 `account.AccountStore`，构造时异步恢复。对外仅暴露 `isConfigured`、`state`、`guestMergeDialog`、`confirmGuestMerge()`、`dismissGuestMerge()`、`requestSync()` 与 `close()`；交互式登录/注册由 `AuthStore` 驱动，已激活登录态须先退出回到游客后再登录其他账号。`refresh()`、`signOut()`、`operation` 与 `AccountOperation` 收窄为共享层内部使用，单独关闭 `AccountStore` 不会退出账号。
 - `state` 发布可空的 `AccountState`，包含 `userId`、`nickname`、`email`、`avatarUrl`、`access` 及派生名称 `timelineTitle`、`displayName`。空值表示无当前账号，`Pending` 表示等待验证，只有 `Active` 可进入同步，`ReauthenticationRequired` 必须重新登录。访问令牌和刷新令牌不经 Swift Export 传递。冷启动核验通过后从 `checkAccountAccess` 恢复展示邮箱，旧版响应未提供邮箱时保持空值。邮箱不写入恢复凭据。
-- `operation` 发布 `AccountOperation`。缺少配置为 `Unconfigured`，执行中为 `Working`，完成为 `Idle`。认证拒绝为 `Rejected`，服务或网络故障为 `Unavailable`，安全存储异常为 `StorageError`。本地凭据损坏或解密失效会自动清理并回退为游客态；恢复联网或设备解锁后可调用 `refresh()` 重试。
-- 密码错误或其他账号核验失败保留当前会话。当前 UID 经身份核验明确拒绝时，停止续期、要求重新登录并清理凭据。
+- 本地凭据损坏或解密失效会自动清理并回退为游客态；恢复联网或设备解锁后由 `requestSync()` 触发认证恢复。
+- 当前 UID 经续期或同步核验明确拒绝时，停止续期、要求重新登录并清理凭据；登录态下拒绝直接发起新账号交互式登录。
 - 新增 `profile` 子包：Android 用 `createProfileStore(context, parent, accountStore, onRequestSync)`，iOS 用 `profile.IosProfile.shared.create(accountStore:onRequestSync:)`。`ProfileStore` 订阅当前空间笔记与标签统计并同步会话资料，提供 `openNicknameEditor()`、`updateNicknameDraft(input)`、`dismissNicknameEditor()`、`saveNickname()`、`replaceAvatar(sourcePath)`、`requestManualSync()`、`retryStats()`、`dismissError()`、`requestSignOut()`、`dismissSignOutDialog()`、`confirmSignOut()`、`requestDeleteAccount()`、`dismissDeleteAccountDialog()`、`sendDeleteCode()`、`updateDeleteCode(input)`、`confirmDeleteAccount()`、`close()`。`SignOutDialogState`、`DeleteAccountDialogState`、`DeleteAccountStep`、`DeleteAccountError` 区分退出登录与注销账号二次确认和断点重试，`ProfileInputRules` 统一昵称规范化与首页/个人主页标题规则，`ProfilePreviewFixtures` 提供游客、已登录默认昵称、自定义昵称、失败态及退出/注销虚构状态。
 - `AccountStore` 持有已确认的退出与注销操作，关闭个人主页不会取消清理。`DeleteAccountDialogState.cleanupStarted` 表示已进入不可撤销阶段，此时关闭弹层会设置 `ProfileState.deletionPostponed`。同进程内再次调用 `requestDeleteAccount()` 恢复原清理阶段，无需重新发码。
 - `ProfileState.identity`（`ProfileIdentity`）提供登录状态、邮箱、已保存的自定义昵称和头像路径，派生 `displayName`、`subtitle`、`nicknameSummary` 与 `timelineTitle`。`ProfileState.stats`（`ProfileStats`）提供 `noteCount`、`tagCount`、`loading` 和 `readFailed`。双端顶卡直接接收这两份快照和重试回调，编辑草稿及提交进度留在页面状态。
