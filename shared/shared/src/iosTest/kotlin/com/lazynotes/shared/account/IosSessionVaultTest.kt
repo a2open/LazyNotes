@@ -1,6 +1,10 @@
+@file:OptIn(kotlinx.cinterop.ExperimentalForeignApi::class)
+
 package com.lazynotes.shared.account
 
 import kotlin.test.*
+import platform.Foundation.NSFileManager
+import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.NSUUID
 
 class IosSessionVaultTest {
@@ -19,5 +23,16 @@ class IosSessionVaultTest {
             vault.clear()
         }
         assertNull(vault.read())
+    }
+
+    @Test
+    fun deviceIdPersistsAcrossReads() {
+        val path = "${NSTemporaryDirectory()}test-device-id-${NSUUID().UUIDString}"
+        try {
+            val first = readOrCreateIosDeviceId(path)
+            assertEquals(first, readOrCreateIosDeviceId(path))
+        } finally {
+            NSFileManager.defaultManager.removeItemAtPath(path, error = null)
+        }
     }
 }

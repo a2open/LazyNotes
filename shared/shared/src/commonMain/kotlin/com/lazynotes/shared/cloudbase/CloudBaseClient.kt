@@ -5,6 +5,8 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.*
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -49,10 +51,13 @@ internal fun createCloudBaseHttpClient() = HttpClient {
  */
 internal class CloudBaseClient(
     environment: String,
+    private val deviceIdProvider: (suspend () -> String)? = null,
     clientFactory: () -> HttpClient = ::createCloudBaseHttpClient,
 ) {
     private val baseUrl = "https://$environment.api.tcloudbasegateway.com"
     private val httpClient = lazy(clientFactory)
+    private val deviceIdLock = Mutex()
+    private var cachedDeviceId: String? = null
 
     @PublishedApi
     internal val json = Json {
@@ -98,9 +103,11 @@ internal class CloudBaseClient(
         bearerToken: String? = null,
         httpMethod: HttpMethod = HttpMethod.Post,
     ): String {
+        val deviceId = if (path.startsWith("/auth/v1/")) resolveDeviceId() else null
         val response = httpClient.value.request(baseUrl + path) {
             method = httpMethod
             contentType(ContentType.Application.Json)
+            if (deviceId != null) header("x-device-id", deviceId)
             if (bearerToken != null) bearerAuth(bearerToken)
             setBody(bodyJson)
         }
@@ -118,6 +125,15 @@ internal class CloudBaseClient(
             )
         }
         return text
+    }
+
+    private suspend fun resolveDeviceId(): String? {
+        val provider = deviceIdProvider ?: return null
+        cachedDeviceId?.let { return it }
+        return deviceIdLock.withLock {
+            cachedDeviceId?.let { return@withLock it }
+            provider().trim().takeIf { it.isNotEmpty() }?.also { cachedDeviceId = it }
+        }
     }
 
     fun close() {

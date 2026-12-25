@@ -45,8 +45,9 @@ Windows PowerShell 下将最后一行换成 `.\gradlew.bat :app:assembleDebug`�
 运行当前版本的本地笔记功能无需配置 CloudBase。使用 CloudBase MCP 开发云端功能时，每位开发者都需要绑定自己的开发环境。
 
 1. 在 CloudBase 控制台创建或选择自己的开发环境，复制完整的环境 ID（不要填写环境名称）。
-2. 在仓库根目录将 [配置示例](.cloudbase/project.example.json) 复制为 `.cloudbase/project.json`。已有本地配置时跳过复制。
-3. 编辑 `.cloudbase/project.json`，将 `your-env-id` 替换为自己的环境 ID，并核对站点 `site` 和地域 `region`。示例使用国内站（`domestic`）和上海地域（`ap-shanghai`）。
+2. 在控制台 **身份认证 → Token 管理** 中将单用户「最大会话数」从默认值 `1` 调大（如 `5` 或 `10`），以支持 Android 与 iOS 同账号同时在线；默认值 `1` 会在第二台设备登录时自动吊销旧设备的刷新令牌（修改仅对新登录会话生效）。
+3. 在仓库根目录将 [配置示例](.cloudbase/project.example.json) 复制为 `.cloudbase/project.json`。已有本地配置时跳过复制。
+4. 编辑 `.cloudbase/project.json`，将 `your-env-id` 替换为自己的环境 ID，并核对站点 `site` 和地域 `region`。示例使用国内站（`domestic`）和上海地域（`ap-shanghai`）。
 
 Git 会忽略本地的 `.cloudbase/project.json`。请保留示例文件中的占位符，不要在这两个文件中填写服务端密钥。
 

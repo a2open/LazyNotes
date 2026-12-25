@@ -203,4 +203,43 @@ class CloudBaseAuthTest {
             cloudBase.close()
         }
     }
+
+    @Test
+    fun authRequestsSendCachedDeviceIdHeaderAndFunctionsDoNot() = runTest {
+        val headersByPath = mutableListOf<Pair<String, String?>>()
+        var providerCalls = 0
+        val responses = listOf(
+            """{"sub":"u-1","access_token":"a-1","refresh_token":"r-1","expires_in":7200}""",
+            """{"sub":"u-1","access_token":"a-2","refresh_token":"r-2","expires_in":7200}""",
+            """{"access":"ACTIVE","uid":"u-1","email":"user@example.com"}""",
+        ).iterator()
+        val httpClient = HttpClient(MockEngine { request ->
+            headersByPath += request.url.encodedPath to request.headers["x-device-id"]
+            respond(responses.next(), HttpStatusCode.OK)
+        })
+        val cloudBase = CloudBaseClient(
+            environment = "test-env",
+            deviceIdProvider = {
+                providerCalls++
+                "dev-stable-001"
+            },
+        ) { httpClient }
+        try {
+            val api = CloudBaseAuth(cloudBase)
+            val loggedIn = api.login("user@example.com", "secret")
+            val refreshed = api.refresh(loggedIn.refreshToken)
+            api.verifyAccess(refreshed)
+            assertEquals(1, providerCalls)
+            assertEquals(
+                listOf(
+                    "/auth/v1/signin" to "dev-stable-001",
+                    "/auth/v1/token" to "dev-stable-001",
+                    "/v1/functions/checkAccountAccess" to null,
+                ),
+                headersByPath,
+            )
+        } finally {
+            cloudBase.close()
+        }
+    }
 }

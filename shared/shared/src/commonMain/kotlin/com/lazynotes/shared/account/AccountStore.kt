@@ -454,6 +454,7 @@ internal fun buildAccountStore(
     openSync: (suspend (NoteSpace.Account) -> RoomSyncRepository)? = null,
     openMerge: (suspend (AccountSession) -> GuestMergeCoordinator)? = null,
     discardCachedAvatar: (String) -> Unit = {},
+    deviceId: (suspend () -> String)? = null,
 ): AccountStore {
     if (!isValidEnvironmentId(environment)) {
         return AccountStore(
@@ -464,7 +465,7 @@ internal fun buildAccountStore(
             discardCachedAvatar = discardCachedAvatar,
         )
     }
-    val client = CloudBaseClient(environment)
+    val client = CloudBaseClient(environment, deviceIdProvider = deviceId)
     return AccountStore(
         parent = parent,
         authApi = CloudBaseAuth(client),

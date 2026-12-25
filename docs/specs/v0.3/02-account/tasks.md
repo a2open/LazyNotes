@@ -89,3 +89,13 @@
 - 仅使用本次新建的隔离账号。首次创建使用了默认内部用户类型，已移除并重建为外部用户。创建一条测试笔记和一个关联标签，拉取确认两条变更。重新认证发码后用当前密码、新密码和邮箱验证码修改成功。新密码登录返回相同 UID，旧密码返回 400 / 4043。
 - 注销独立发码并校验成功，函数返回 COMPLETED，管理端按该 UID 查询为零。旧访问令牌调用会话检查及增量拉取均返回 REAUTHENTICATE，刷新返回 400 / 4026，重新登录返回 400 / 4043。重复提交仍返回 COMPLETED。未向已有用户发码或修改其身份。
 - 云端清理按 UID 分页直至空页才推进。独立 SQL 复查底层文档表被权限拒绝，未将表统计作为删除证明。真实头像清理、非空定时补偿、跨进程本机清理和双端 UI 仍需补验。现网开发环境的会话检查只返回 UID 与状态，注销服务独立反查绑定邮箱；无回显时界面显示“绑定邮箱”。
+
+### 02.1 / 02.3 补记：双端同账号登录互踢排查与 `x-device-id` 修复
+
+2026-12-25，macOS，小米 `M2102K1C`（Android 14）与 `iPhone 11 Pro`（iOS 18.1.1），`lazynotes-dev`。
+
+- **现象与根因**：双端登录同一账号时，iOS 登录后 Android 端刷新令牌被服务端吊销（进入「会话已失效」，本地加密凭据被清空，4 条笔记与 1 个标签保留在本地空间）。排查确认两点原因：
+  1. 客户端 `/auth/v1/*` 请求原先未携带 `x-device-id` 请求头。
+  2. CloudBase 控制台「身份认证 → Token 管理」中「最大会话数（Max Sessions）」默认值为 `1`，超限时服务端自动吊销最早签发的 `refresh_token`（即使客户端已传不同 `x-device-id`，若未在控制台调大该值仍会互踢；修改仅对后续新登录生效）。
+- **代码修复**：新增 [AndroidDeviceId.kt](../../../../shared/shared/src/androidMain/kotlin/com/lazynotes/shared/account/AndroidDeviceId.kt)（存 `noBackupFilesDir`）与 [IosDeviceId.kt](../../../../shared/shared/src/iosMain/kotlin/com/lazynotes/shared/account/IosDeviceId.kt)（存 `Application Support/LazyNotes/device-id` 并排除 iCloud 备份），退出账号不删除；[CloudBaseClient.kt](../../../../shared/shared/src/commonMain/kotlin/com/lazynotes/shared/cloudbase/CloudBaseClient.kt) 对 `/auth/v1/*` 统一携带并缓存 `x-device-id`。共享层主机单测与双端编译通过，真机实查确认两端生成独立标识（Android `bf55bc03-9513-40ee-9424-2c2dafb1ca7e`，iOS `d20210d3-453b-4d43-9cb2-b6f24dde3633`）。
+- **环境要求**：已同步记录至根 `README.md`、`cloudfunctions/README.md` 与 `docs/architecture/v0.3.md`——新环境部署必须调大 CloudBase 控制台「最大会话数」方能支持双端同时在线。

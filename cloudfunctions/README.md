@@ -12,6 +12,8 @@
 
 该接口只检查会话。后续业务函数须在各自的部署包内复用 `withActiveAccount`，将业务操作放进回调，只使用回调传入的 UID。禁止把客户端提交的 UID 或检查结果作为授权依据。注销与并发写入的事务约束见[架构说明](../docs/architecture/v0.3.md)。
 
+多端同时在线需在 CloudBase 控制台「身份认证 → Token 管理」将「最大会话数」从默认值 `1` 调大（建议 `5`–`10`，仅对修改后新登录的会话生效）；客户端所有 `/auth/v1/*` 请求统一携带本地持久化且不参与云备份的 `x-device-id`，避免同设备重复登录耗尽名额。
+
 ## 账号上传
 
 `syncPush` 使用 [checkAccountAccess](checkAccountAccess/index.js) 同一部署目录的独立事件入口 `index.push`。会话检查仍使用 `index.main`。上线前需创建并限制 `notes`、`tags`、`sync_operations`、`sync_counters`、`account_freezes` 仅管理端读写，验证普通用户不能直接访问。注销流程也依赖 `sync_counters`，必须先建集合。

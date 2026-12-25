@@ -29,4 +29,21 @@ class AndroidSessionVaultTest {
         }
         assertNull(vault.read())
     }
+
+    @Test
+    fun deviceIdPersistsAcrossReadsAndRecoversFromCorruption() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val file = File(context.noBackupFilesDir, "test-device-id-${UUID.randomUUID()}")
+        try {
+            val first = readOrCreateAndroidDeviceId(file)
+            assertEquals(first, readOrCreateAndroidDeviceId(file))
+            // 文件损坏或被清空时自动重新生成合法标识。
+            file.writeText("   ")
+            val recovered = readOrCreateAndroidDeviceId(file)
+            assertNotEquals(first, recovered)
+            assertEquals(recovered, readOrCreateAndroidDeviceId(file))
+        } finally {
+            file.delete()
+        }
+    }
 }

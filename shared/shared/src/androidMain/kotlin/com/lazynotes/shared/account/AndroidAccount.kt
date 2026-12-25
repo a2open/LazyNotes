@@ -21,6 +21,7 @@ fun createAccountStore(
         openSync = { syncRepository(app, it) },
         openMerge = { guestMergeCoordinator(app, it) },
         discardCachedAvatar = { path -> deleteCachedAvatarFile(app, path) },
+        deviceId = { androidDeviceId(app) },
     )
 }
 
