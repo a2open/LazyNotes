@@ -6,11 +6,26 @@
 - [x] 04.2　实现 syncPush 事件入口和共享层按账号串行上传，覆盖断网、重连、进程重启、超时丢回执及连续点击（本地验证）
 - [x] 04.2 云端联调　在开发环境以两个独立临时账号验证并发上传、冻结与上传交错、回执重放和账号隔离
 - [ ] 04.2 双端补验　Android 和 iOS 实机切换会话，验证原生后台调度与网络恢复
-- [ ] 04.3　接入 syncPull，实现增量分页和事务应用
+- [x] 04.3　接入 syncPull，实现增量分页和事务应用，完成开发环境联调
 - [ ] 04.4　交换两端设备时间与上传顺序验证 A03
 - [ ] 04.5　接入气泡与个人主页，区分本地保存失败和云端失败
 
 ## 验证记录
+
+### 04.3 增量分页与事务落库
+
+2026-12-25 标签一致性回归。云函数本地测试 22/22 通过，Android 主机测试 99 项通过、跳过 3 项真实云端测试，Android 11 x86 模拟器 139/139 通过。iOS 已注册相同用例，Windows 未运行。
+
+- [标签契约](../../../../shared/shared/src/commonTest/kotlin/com/lazynotes/shared/notes/PullTagContract.kt) 覆盖分页期间删除和解绑、同名标签重开库后分别改名与删除、名称释放顺序、标签管理与查询去重。远端应用不产生上传操作。
+- [迁移契约](../../../../shared/shared/src/commonTest/kotlin/com/lazynotes/shared/notes/MigrationContract.kt) 验证 Room v3 升级到 v4 仅调整索引，保留笔记、标签关联、原待发操作及拉取游标。
+
+2026-12-25，Windows，基于 `e116b35`。上海开发环境新增 `syncPull`（Nodejs20.19，`index.pull`，20 秒）。`notes`、`tags` 均已回查 `uid_seq_entity` 索引。
+
+- 云函数测试 21/21 通过。[分页测试](../../../../cloudfunctions/test/syncPull.test.js) 覆盖同序号跨集合与同集合边界、账号隔离、读取期间的新写入、删除字段裁剪和失效游标。
+- 开发环境首次从空游标每页拉两条时遗漏序号 2。修正多列排序被覆盖的问题后，按每页 1、2、3、20 条分别读取，均与管理端结果 `2, 3, 7, 8, 12, 13, 20` 一致。另一账号伪造 UID 仍只得到空列表，未登录请求返回 HTTP 401。
+- 共享层 `:shared:testAndroidHostTest` 102/102 通过，无跳过。登录、上传和[拉取](../../../../shared/shared/src/androidHostTest/kotlin/com/lazynotes/shared/notes/CloudBasePullLiveTest.kt) 均使用真实网关。序号 2 的笔记提前取得序号 3 的标签，下一页仍按主列表游标读取改名记录。验证删除、空页和超前游标重置。
+- Android 11 x86 临时模拟器通过 AndroidJUnitRunner 执行 133/133。[共享契约](../../../../shared/shared/src/commonTest/kotlin/com/lazynotes/shared/notes/SyncPullContract.kt) 验证重开库、请求中断重试、页间本地写入、旧页重放、缺失引用回滚、标签顺序及删除、旧编辑清理和远端落库不回传。iOS 已注册相同用例，Windows 未运行。
+- 两个临时账号和 52 条测试记录已删除，五个集合回查为空。双端实机冲突验收另见 04.4。
 
 ### 04.2 上海开发环境联调
 

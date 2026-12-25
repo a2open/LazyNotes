@@ -2,7 +2,7 @@
 
 | 源集 | 当前职责 |
 |---|---|
-| commonMain | 时间线状态、账号与个人主页、笔记与标签管理、组合检索、标签解析及 Room v3 多空间与同步持久化 |
+| commonMain | 时间线状态、账号与个人主页、笔记与标签管理、组合检索、标签解析及 Room v4 多空间与同步持久化 |
 | androidMain | Android 本地数据库路径、Keystore 会话存储和平台构造入口 |
 | iosMain | iOS 本地数据库路径、Keychain 会话存储和 Swift 可取消订阅桥接 |
 | commonTest | 时间线与标签规则、空间隔离、同步队列与恢复、组合检索、异常回滚和并发测试 |
@@ -69,7 +69,7 @@ flowchart TD
 
 ## 空间隔离与同步队列数据流向
 
-Room v3 采用**单库分空间 + 事务发件箱（Transactional Outbox）**设计。理解这部分代码时，先抓住两个职责边界：
+Room v4 沿用单库分空间和事务发件箱（Transactional Outbox）。从 v3 升级只替换标签索引，保留原始数据。
 
 - **本地业务入口 [RoomNoteRepository](src/commonMain/kotlin/com/lazynotes/shared/notes/RoomNoteRepository.kt)**：绑定单个 [NoteSpace](src/commonMain/kotlin/com/lazynotes/shared/notes/NoteSpace.kt)（游客 `"guest"` 或账号 `"account:<uid>"`）。页面增删改只调它；当绑定的是账号空间时，它会在**同一个 SQLite 写事务**内同时更新业务表并把操作登记进待发队列。
 - **同步持久化入口 [RoomSyncRepository](src/commonMain/kotlin/com/lazynotes/shared/notes/RoomSyncRepository.kt)**：仅接受 `NoteSpace.Account`，专供云端同步协调器（v0.3 阶段 04 接入，阶段 03 由 [SyncQueueContract](src/commonTest/kotlin/com/lazynotes/shared/notes/SyncQueueContract.kt) 模拟驱动）读取待发队列、确认云端回执、管理游客合并锁及落库远端增量页。
@@ -105,14 +105,18 @@ sequenceDiagram
     SyncRepo->>QueueDB: 8. 按 op_id 精确删除 op-2（期间产生的新修改 op-3 保留待发）
 ```
 
-[AccountUploads](src/commonMain/kotlin/com/lazynotes/shared/account/AccountUploads.kt) 在有效会话内启动单个 [SyncPushWorker](src/commonMain/kotlin/com/lazynotes/shared/notes/SyncPushWorker.kt)。队首变化自动唤醒，`AccountStore.requestSync()` 合并手动请求。单次发送上限 30 秒，失败后按 1 至 60 秒指数退避。队首未确认时同账号后续操作等待，持续无效的请求会阻塞该账号队列。进程退出后依靠下次登录恢复。
+[AccountSync](src/commonMain/kotlin/com/lazynotes/shared/account/AccountSync.kt) 在有效会话内启动单个 [SyncWorker](src/commonMain/kotlin/com/lazynotes/shared/notes/SyncWorker.kt)。队首变化自动唤醒，`AccountStore.requestSync()` 合并手动请求。单次发送上限 30 秒，失败后按 1 至 60 秒指数退避。队首未确认时同账号后续操作等待，持续无效的请求会阻塞该账号队列。进程退出后依靠下次登录恢复。
 
 - **在途连续编辑与中断恢复**：若 `op-2`（`rev=1`）还在 `IN_FLIGHT` 时用户把正文改成 `"开会改期"`，`edit()` 会把 `local_rev` 升为 `2` 并新插入一条 `op-3`；`op-2` 的回执到达只删除 `op-2`，不会误清 `op-3`。若进程中断重启，启动时调用 `recoverInterruptedOperations()` 将残留的 `IN_FLIGHT` 复位回 `PENDING`，沿用原 `op_id` 供云端幂等去重。
 - **永久删除防复活**：调用 `delete("n1")` 时，同事务内删除 `notes` 行、在 `sync_tombstones` 写入删除墓碑、调用 `purgeUpserts` 擦除队列里尚未发完的旧正文快照，并入队一条 `payloadJson = null` 的 `DELETE` 操作。已立墓碑的 `id` 后续禁止通过本地 `insert` 复活。
 
 ### 流向 2：远端增量拉取落库（防死循环回传）
 
-从云端拉取另一台设备的修改时，通过 `RoomSyncRepository.applyPullPage` **绕开 `RoomNoteRepository`，直接调用底层 [NoteDao](src/commonMain/kotlin/com/lazynotes/shared/notes/NoteDao.kt) 与 [SyncDao](src/commonMain/kotlin/com/lazynotes/shared/notes/SyncDao.kt)**：既触发 UI 刷新，又不会写入 `sync_operations` 造成死循环回传。
+登录或手动唤醒时，账号队列清空后由 [CloudBasePull](src/commonMain/kotlin/com/lazynotes/shared/notes/CloudBasePull.kt) 逐页读取。每页之间先发送新增本地操作。`RoomSyncRepository.receivePage` 校验顺序，在 `applyPullPage` 的写事务中复核请求游标和待发版本。冲突时保留本地输入和原游标，上传后重拉。
+
+[RemotePageWriter](src/commonMain/kotlin/com/lazynotes/shared/notes/RemotePageWriter.kt) 依次处理删除、标签、笔记和有序关联。补充标签可以带回主列表上限之后的改名或删除，不推进游标。缺少引用且没有删除标记时回滚整页。删除记录清除旧编辑，远端写入不入队。重置游标时保留本地删除标记。
+
+同名标签按原始 ID 存储，界面按比较键合并显示，以同组最小 ID 作为显示项。检索与数量统计覆盖整组并按笔记去重。远端事件只修改指定 ID，本地管理页改名和删除覆盖对应整组。账号空间解除最后一条本地关联时只隐藏标签，避免向云端误发永久删除。游客空间仍自动清理。见[跨页标签测试](src/commonTest/kotlin/com/lazynotes/shared/notes/PullTagContract.kt)。
 
 ```mermaid
 sequenceDiagram
@@ -124,12 +128,12 @@ sequenceDiagram
     participant UI as 页面 TimelineStore
 
     Cloud->>SyncRepo: 1. loadCursor() 读取上次拉取断点 (如 seq=10)
-    Cloud->>Cloud: 2. 调用云函数 syncPull(after=10)，取回远端变更页与新游标 seq=20
-    Cloud->>SyncRepo: 3. applyPullPage(nextCursor=20) { noteDao, syncDao, spaceId -> ... }
+    Cloud->>Cloud: 2. 调用 syncPull，取回变更页和引用标签
+    Cloud->>SyncRepo: 3. receivePage(请求游标, 变更页)
     Note over SyncRepo,BizDB: 同一个 SQLite 写事务（中途抛错则业务变更与游标一起回滚）
     SyncRepo->>BizDB: 4a. 直调 noteDao 写入或 applyRemoteNoteUpdate/TagUpdate（保留 local_seq）
     SyncRepo->>CursorDB: 4b. upsertCursor 推进游标至 seq=20
-    Note over QueueDB: 全程不写 sync_operations，远端数据不会触发回传
+    Note over QueueDB: 只清理被删除覆盖的旧编辑，不创建回传操作
 
     BizDB-->>UI: 5. 业务表变化触发 observeNotes，页面自动展示远端最新内容
 ```
