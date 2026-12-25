@@ -2,6 +2,7 @@ package com.lazynotes.shared.account
 
 import kotlin.test.*
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.*
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -46,6 +47,43 @@ class AccountStoreTest {
 
     private fun TestScope.openStore(api: AuthApi? = authApi): AccountStore =
         AccountStore(backgroundScope, api, vault, StandardTestDispatcher(testScheduler)).also { runCurrent() }
+
+    // 网络刷新一直挂起时，首次可见的导航必须已经指向本地账号，不能先打开游客库。
+    @Test
+    fun coldStartPublishesAccountBeforeNetworkAndNeverMountsGuest() = runTest {
+        vault.saveSession(initialTokens)
+        val network = CompletableDeferred<AuthTokens>()
+        val slowApi = object : AuthApi by authApi {
+            override suspend fun refresh(refreshToken: String) = network.await()
+        }
+        val store = AccountStore(backgroundScope, slowApi, vault, StandardTestDispatcher(testScheduler))
+        val snapshots = mutableListOf<SessionNavigationState>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { store.navigation.toList(snapshots) }
+        assertFalse(store.isSessionReady)
+        runCurrent()
+        val key = assertNotNull(store.state.value?.sessionKey)
+        assertEquals(AccountAccess.Pending, store.state.value?.access)
+        assertEquals(listOf(SessionNavigationState(false, null), SessionNavigationState(true, key)), snapshots)
+        network.complete(refreshedTokens)
+        runCurrent()
+        assertEquals(AccountAccess.Active, store.state.value?.access)
+        assertEquals(2, snapshots.size)
+        store.signOut()
+        runCurrent()
+        assertEquals(SessionNavigationState(true, null), snapshots.last())
+        assertEquals(3, snapshots.size)
+        store.close()
+    }
+
+    @Test
+    fun emptyVaultOpensGuestOnlyAfterLocalRead() = runTest {
+        val store = AccountStore(backgroundScope, authApi, vault, StandardTestDispatcher(testScheduler))
+        assertFalse(store.isSessionReady)
+        runCurrent()
+        assertEquals(SessionNavigationState(true, null), store.navigation.value)
+        assertTrue(refreshRequests.isEmpty())
+        store.close()
+    }
 
     @Test
     fun coldStartAndRenewalOnlyUseLatestRefreshToken() = runTest {
@@ -245,15 +283,19 @@ class AccountStoreTest {
         vault.saveSession(initialTokens)
         vault.locked = true
         val guest = openStore(null)
+        assertTrue(guest.isSessionReady)
         assertEquals(AccountOperation.Unconfigured, guest.operation.value)
         assertNull(guest.state.value)
         guest.close()
         val store = openStore()
         assertEquals(AccountOperation.StorageError, store.operation.value)
+        assertEquals(SessionNavigationState(true, null), store.navigation.value)
         vault.locked = false
         store.requestSync()
+        assertTrue(store.isSessionReady)
         runCurrent()
         assertEquals(AccountAccess.Active, store.state.value?.access)
+        assertEquals(assertNotNull(store.state.value).sessionKey, store.navigation.value.sessionKey)
         store.close()
     }
 }

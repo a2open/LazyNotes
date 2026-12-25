@@ -58,7 +58,18 @@ data class AccountState internal constructor(
     val displayName: String get() = ProfileInputRules.profileDisplayName(true, nickname)
 }
 
-/** null 表示游客。异步调用必须回传发起请求时持有的作用域。 */
+/**
+ * 根导航只观察本地恢复结果与会话代次，网络核验和资料变化不会触发导航重建。
+ * @property isSessionReady 本机凭据读取已结束或无需读取，不表示已获准访问云端。
+ * @property sessionKey 就绪后为空表示游客，非空表示当前账号会话代次。
+ */
+@ConsistentCopyVisibility
+data class SessionNavigationState internal constructor(
+    val isSessionReady: Boolean,
+    val sessionKey: String?,
+)
+
+/** null 表示游客或尚在读取本机凭据。异步调用必须回传发起请求时持有的作用域。 */
 internal class AccountSession {
     // 进度单独发布，避免每次网络请求都刷新账号资料和导航根视图。
     val sync = MutableStateFlow<Pair<SessionScope, SyncPhase>?>(null)
@@ -66,10 +77,19 @@ internal class AccountSession {
     private val _state = MutableStateFlow<AccountState?>(null)
     val state = _state.asStateFlow()
 
+    private val mutableNavigation = MutableStateFlow(SessionNavigationState(false, null))
+    val navigation = mutableNavigation.asStateFlow()
+
+    /** 主线程先确定本地空间，再一次性发布就绪状态及代次，防止游客导航抢先挂载。 */
+    fun publishNavigation() {
+        mutableNavigation.value = SessionNavigationState(true, state.value?.sessionKey)
+    }
+
     fun start(userId: String, email: String? = null): SessionScope {
         val scope = SessionScope(userId)
         sync.value = null
         _state.value = AccountState(scope, email = email?.trim()?.ifEmpty { null })
+        publishNavigation()
         return scope
     }
 
@@ -110,5 +130,6 @@ internal class AccountSession {
     fun signOut(scope: SessionScope) {
         _state.update { if (it?.scope === scope) null else it }
         sync.update { if (it?.first === scope) null else it }
+        publishNavigation()
     }
 }

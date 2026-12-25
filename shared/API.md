@@ -2,6 +2,11 @@
 
 基准为 `3cfc9ef`（0.1.0）。下文已定稿至 **0.2.0** 归档版本。版本由 [库模块](shared/build.gradle.kts) 声明。以下手工清单覆盖公开业务接口，排除内部构造器、Room 类型与编译器合成成员。
 
+## v0.3 冷启动导航增量（未发布）
+
+- `AccountStore.isSessionReady` 同步读取本机恢复是否结束。双端导航订阅 `AccountStore.navigation`，从同一个 `SessionNavigationState` 读取 `isSessionReady` 和 `sessionKey`。就绪前只显示背景，就绪后按代次创建导航。空代次进入游客空间，账号代次在网络验证前即可读取本地数据。
+- 无配置时直接就绪。安全存储暂时锁定时保留凭据，结束占位，沿用原有重试机制。后续网络刷新不重置就绪状态。
+
 ## v0.3 账号安全增量（未发布）
 
 - 在主线程调用 `AccountStore.createChangePassword()` 创建弹窗独占的 `ChangePasswordStore`。观察 `state` 中的 `busy`、`sent`、`completed` 和 `message`，调用 `sendCode()`、`submit(old, password, confirmation, code)`，离页时 `close()`。敏感输入由原生弹窗临时持有，不写入共享状态。

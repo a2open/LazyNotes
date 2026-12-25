@@ -35,7 +35,7 @@ internal enum class AccountOperation { Unconfigured, Idle, Working, Rejected, Un
 
 /**
  * 应用级账号会话协调器，每个进程持有一个实例，主线程创建、调用及关闭。
- * 遵循本地优先原则：冷启动异步恢复且不阻塞游客界面，未配置环境时不访问网络与安全存储。
+ * 遵循本地优先原则：冷启动仅等本地读取，网络核验不阻塞导航，未配置环境时不访问网络与安全存储。
  * 登录可打断在途自动刷新，退出可打断在途认证；安全存储读写通过互斥锁串行化。
  */
 class AccountStore internal constructor(
@@ -117,13 +117,19 @@ class AccountStore internal constructor(
     /** 当前账号及访问权限。null 也可能表示冷启动尚未读完凭据，只有 Active 允许发起同步。 */
     val state = session.state
 
+    /** 根导航订阅的本地会话快照。只在首次就绪或会话代次变化时更新。 */
+    val navigation = session.navigation
+
+    /** 本地恢复已结束，网络刷新不阻塞导航，也不会在重试时重新遮挡页面。 */
+    val isSessionReady: Boolean get() = navigation.value.isSessionReady
+
     /** 当前操作进度及可重试错误，不包含服务器原文或凭据。 */
     internal val operation = _operation.asStateFlow()
 
     init {
         // 等子任务全部结束再释放网络客户端，避免关闭时仍有请求在使用它。
         lifetime.invokeOnCompletion { onClose() }
-        refresh()
+        if (authApi == null) session.publishNavigation() else refresh()
     }
 
     /** 交互式登录并等待结果；成功返回 null，失败返回可分类错误原因。 */
@@ -417,6 +423,8 @@ class AccountStore internal constructor(
                 state.value?.scope?.let { session.onAccessChecked(it, AccountAccess.Pending) }
             }
             _operation.value = result
+            // 有凭据时 start 已在联网前发布账号。无凭据、读取失败或启动任务被替换时也必须结束占位。
+            if (!isSessionReady) session.publishNavigation()
             result
         }
         operationJob = task
