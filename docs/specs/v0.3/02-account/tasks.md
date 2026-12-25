@@ -66,3 +66,16 @@
 - **客户端**：已确认的退出和注销由应用级协调器执行。验证码确认前可以取消，冻结后可收起提示，在同一进程的个人主页继续处理。本机业务数据与凭据分别记录成功结果，头像缓存尽力清理。重启后的凭据清理已用模拟认证拒绝验证，尚未验证跨进程恢复本地业务库清理。
 - **验证**：`AccountExitTest` 8 项在 Android Host 与 iOS Simulator ARM64 均通过。Android 个人主页 10 项交互测试通过，检查了注销说明、清理中断的浅深色预览和稍后清理入口。iOS 模拟器 Debug 构建通过。
 - **待补项**：接入真实邮箱验证码、业务数据和私有头像删除、身份删除及服务端定时续跑，部署后联调。阶段 03 接入本地账号空间清理及其持久化恢复，再验证端到端清理和重启。
+
+### 02.4 / 02.5 补记：开放双端注册、登录与游客合并确认入口
+
+2026-12-25，macOS、JBR 25、Xcode 27：
+
+- **共享层**：扩展 `CloudBaseClient` 与 `CloudBaseAuth` 支持 `POST /auth/v1/verification`、`POST /auth/v1/verification/verify` 与 `POST /auth/v1/signup`（无用户名，遵循 Q27），补齐 `AuthInputRules` 与错误分类映射；区分登录密码错误（`InvalidCredentials`）与身份核验拒绝（`AccountRejected`），`4028` 图形验证码风控挑战直接映射为 `RateLimited` 终止。新增 `AuthStore`、`AuthState`、`AuthMode`、`AuthFailureReason`、`AuthPreviewFixtures` 与 `GuestMergeController` / `GuestMergeDialogState`；注册成功后的初始昵称/头像发布与游客笔记合并检查均在 `AccountStore.scope` 中执行，避免随 `sessionKey` 重建取消。`AndroidProfile` 与 `IosProfile` 接通 `clearAccountNotes` 并复用本地头像缓存清理函数。
+- **双端 UI 与自动唤醒**：Android 新增 `feature/auth`（登录/注册页与 `GuestMergeDialogCard`）、`AccountSyncEffect`（`ON_START` 与断网恢复唤醒同步）；iOS 新增 `Features/Auth`（登录/注册页与 `GuestMergeAlertModifier`）、`AvatarThumbnailCache`、`NetworkSyncMonitor` 并更新 `project.pbxproj` 与 `TimelineSubscriptionCheck.swift`（`AT01`）。双端个人主页在 `accountStore.isConfigured` 为真时开放游客态「登录」「注册新账号」及失效态「重新登录」入口，未配置云环境时保持纯游客界面。
+- **验证结果**：
+  - 共享层 `:shared:testAndroidHostTest` 111 项（108 通过、3 项真实云端用例按预期跳过、0 失败，含新增 `AuthStoreTest` 6 项与 `CloudBaseAuthTest` 注册契约用例）；`compileKotlinIosSimulatorArm64`、`compileKotlinIosArm64` 与 `linkDebugTestIosSimulatorArm64` 通过。
+  - 共享层 `:shared:connectedAndroidDeviceTest`（`medium_phone` Android 16 AVD）150/150 通过（含新增 `v03GuestMergePromptLifecycle`）。小米真机 `ae5113cb` 因系统拦截 `INSTALL_GRANT_RUNTIME_PERMISSIONS` 改用模拟器执行。
+  - Android `:app:assembleDebug`、`:app:testDebugUnitTest`（11/11）及 `:app:connectedUiTestAndroidTest`（`medium_phone` AVD，36/36，含 `AuthScreenTest` 3 项与 `ProfileScreenTest` 12 项）全部通过。已通过 Compose Preview 渲染并检查登录、注册、昵称超限、游客合并确认/复核及游客态个人主页浅/深色预览。
+  - iOS `xcodebuild` 模拟器 Debug 构建（Swift Export）通过（`** BUILD SUCCEEDED **`）。本机未启动 iOS 模拟器，未运行 `iosSimulatorArm64Test` 与 `-checkTimelineStore` 运行时自检。
+- **待补项**：仍需在开发环境用真实邮箱账号端到端联调发码、注册、登录、游客合并与真实云端资料/头像/注销接口。

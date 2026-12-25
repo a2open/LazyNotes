@@ -13,6 +13,10 @@
 
 ## 验证记录
 
+### 04.1 / 04.5 补记：接入游客合并确认弹窗与前台/网络恢复唤醒
+
+2026-12-25，macOS。新增 `GuestMergeController` 与 `GuestMergeDialogState` 挂入 `AccountStore`，双端根视图监听 `guestMergeDialog`（置于 `sessionKey` 重建边界之外），覆盖确认合并并立即唤醒同步、拒绝保留、源变化复核（`reviewRequired`）与写入失败重试。双端接入回到前台与断网恢复时调用 `accountStore.requestSync()`（Android `AccountSyncEffect`、iOS `NetworkSyncMonitor`）。`v03GuestMergePromptLifecycle` 在 Android 16 模拟器通过（150/150），`AuthScreenTest` 中弹窗交互通过（36/36）。双端真实账号端到端补验待联调。
+
 ### 04.5 云端失败提示与重试
 
 2026-12-25，macOS。时间线按空间订阅失败笔记，已落库的笔记保留编辑能力。本地写入失败仍用箭头重试；云端上传失败使用红色感叹号，点击唤醒原队列。个人主页显示当前会话的同步状态，拉取失败不标记具体笔记。登录代次变化时重建导航和页面订阅，时间线、标签、检索及统计使用同一账号空间。
