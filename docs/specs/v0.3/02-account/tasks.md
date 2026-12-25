@@ -7,6 +7,7 @@
 - [ ] 02.3　建立共享会话状态和平台会话存储适配
 - [ ] 02.4　双端实现个人主页及资料编辑
 - [ ] 02.5　区分退出与注销
+- [ ] 02.6　消除冷启动游客闪切：`AccountStore` 暴露 `isSessionReady`（仅等本机读完凭据即就绪，不等网络刷新），Android（`MainActivity` SplashScreen/占位）与 iOS（`LazyNotesApp` 启动占位）在就绪后再挂载导航树
 
 ## 验证记录
 
