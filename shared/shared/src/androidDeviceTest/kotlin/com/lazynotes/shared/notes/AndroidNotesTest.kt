@@ -65,6 +65,7 @@ class AndroidNotesTest {
     @Test fun v03PullRenameOrder() = verify { pullRenameOrder() }
     @Test fun v03PullTagManagement() = verify { pullTagManagement() }
     @Test fun v03PullConflicts() = verify { pullConflicts() }
+    @Test fun v03PullClockSkew() = verify { pullClockSkew() }
     @Test fun v03PullScheduling() = verify { pullScheduling() }
     @Test fun v03PushSession() = verify { pushSession() }
     @Test fun v03PushSwitchInFlight() = verify { pushSwitchInFlight() }

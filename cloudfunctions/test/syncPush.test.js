@@ -78,3 +78,48 @@ test('回执写入故障整笔回滚，原 ID 可重试，非法输入不占用�
   assert.equal((await send(note('bad', '字'.repeat(1001)))).access, 'INVALID')
   assert.equal((await send(op)).serverSeq, 1)
 })
+
+test('A03 交换设备时钟和上传顺序，最后成功的编辑胜出，删除后重放不恢复关联', async () => {
+  for (const fast of ['a', 'b']) {
+    for (const last of ['a', 'b']) {
+      for (const deleteFirst of [true, false]) {
+        const { send, rows } = fixture()
+        await send({ entityType: 'TAG', action: 'UPSERT', opId: 'tag', entityId: 't', payload: { name: '工作' } })
+        const create = note('create', '初稿')
+        const original = await send(create)
+        const edit = device => ({
+          ...note(device, device),
+          payload: { ...note(device, device).payload, updatedAtMs: device === fast ? 9000 : 100, tagIds: ['t'] }
+        })
+        const first = edit(last === 'a' ? 'b' : 'a')
+        const earlier = await send(first)
+        const winner = await send(edit(last))
+        assert.ok(winner.serverSeq > earlier.serverSeq)
+        assert.deepEqual(rows('notes').map(row => row.body), [last])
+        assert.deepEqual(await send(first), earlier)
+        assert.equal(rows('notes')[0].body, last)
+
+        const remove = { ...create, opId: 'delete', action: 'DELETE', payload: null }
+        const offline = note('offline', '离线编辑')
+        offline.payload.tagIds = ['t']
+        if (deleteFirst) {
+          // 迟到的编辑复用删除序号，不能推进拉取游标。
+          const deletion = await send(remove)
+          const late = await send(offline)
+          assert.equal(late.deleted, true)
+          assert.equal(late.serverSeq, deletion.serverSeq)
+        } else {
+          assert.equal((await send(offline)).deleted, false)
+          await send(remove)
+        }
+        assert.deepEqual(await send(create), original)
+        assert.deepEqual(await send(edit(last)), winner)
+        const notes = rows('notes')
+        assert.equal(notes.length, 1)
+        assert.equal(notes[0].deleted, true)
+        assert.equal(notes[0].body, undefined)
+        assert.equal(notes[0].tagIds, undefined)
+      }
+    }
+  }
+})

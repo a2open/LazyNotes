@@ -111,3 +111,36 @@ internal suspend fun NoteRepositoryContract.pullScheduling() = openDatabase { db
     assertEquals(2, notes.observeTimeline().first().size)
     assertTrue(repo.listOperations().isEmpty())
 }
+
+/** 两个隔离空间模拟两台设备，较慢时钟的编辑最后成功。删除后重拉旧页不能恢复关联。 */
+internal suspend fun NoteRepositoryContract.pullClockSkew() = openDatabase { db ->
+    val devices = listOf(NoteSpace.Account("fast"), NoteSpace.Account("slow"))
+    val initial = PullPage(listOf(tagRow(1, "t", "工作"), noteRow(2, "n", "t")))
+    val winner = noteRow(4, "n", "t").copy(body = "慢钟", updatedAtMs = 100)
+    for ((index, space) in devices.withIndex()) {
+        val sync = RoomSyncRepository(db, space)
+        val notes = RoomNoteRepository(db, space)
+        assertFalse(sync.receivePage(null, initial))
+        assertEquals(2L, sync.loadCursor()?.lastServerSeq)
+        assertTrue(notes.edit("n", if (index == 0) "快钟" else "慢钟", if (index == 0) 9000L else 100L))
+        val op = checkNotNull(sync.claimHead())
+        sync.acceptReceipt(op.opId, 3L + index)
+    }
+    for (space in devices) {
+        val sync = RoomSyncRepository(db, space)
+        val notes = RoomNoteRepository(db, space)
+        assertFalse(sync.receivePage(sync.loadCursor(), PullPage(listOf(winner))))
+        assertEquals(4L, sync.loadCursor()?.lastServerSeq)
+        assertEquals("慢钟", notes.observeTimeline().first().single().body)
+        assertEquals(listOf("t"), db.noteDao().tagIdsForNote(space.spaceId, "n"))
+        assertFalse(sync.receivePage(sync.loadCursor(), PullPage(listOf(RemoteChange(5, "NOTE", "n", true)))))
+        assertTrue(sync.receivePage(sync.loadCursor(), PullPage(emptyList(), reset = true)))
+        assertFalse(sync.receivePage(null, initial))
+        assertFalse(sync.receivePage(sync.loadCursor(), PullPage(listOf(winner))))
+        assertEquals(4L, sync.loadCursor()?.lastServerSeq)
+        assertEquals(5L, sync.findTombstone("NOTE", "n")?.serverSeq)
+        assertTrue(notes.observeTimeline().first().isEmpty())
+        assertTrue(db.noteDao().tagIdsForNote(space.spaceId, "n").isEmpty())
+        assertTrue(sync.listOperations().isEmpty())
+    }
+}
