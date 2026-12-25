@@ -9,6 +9,13 @@ import kotlinx.coroutines.flow.Flow
 /** 同步队列、删除标记、合并批次与拉取游标的持久化 DAO。账号数据按空间隔离，游客源占用情况跨账号共享。 */
 @Dao
 internal interface SyncDao {
+    /** 拉取时只判断是否存在本地版本，不加载队列正文。 */
+    @Query(
+        "SELECT EXISTS(SELECT 1 FROM sync_operations WHERE space_id = :spaceId " +
+            "AND entity_type = :type AND entity_id = :id)",
+    )
+    suspend fun hasOperation(spaceId: String, type: String, id: String): Boolean
+
     /** 队首变化才唤醒，发送和失败状态变更不会打断退避。 */
     @Query("SELECT op_id FROM sync_operations WHERE space_id = :spaceId ORDER BY queue_seq LIMIT 1")
     fun observeHead(spaceId: String): Flow<String?>

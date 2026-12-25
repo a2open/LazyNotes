@@ -43,18 +43,22 @@ internal class RoomSyncRepository(
     suspend fun acceptRemoteDeletion(opId: String, serverSeq: Long) = database.withWriteTransaction {
         val op = syncDao.findOperation(spaceId, opId) ?: return@withWriteTransaction
         check(op.action == SyncAction.UPSERT)
-        syncDao.purgeUpserts(spaceId, op.entityType, op.entityId)
-        syncDao.upsertTombstone(SyncTombstoneEntity(spaceId, op.entityType, op.entityId, now(), serverSeq))
-        if (op.entityType == SyncEntityType.NOTE) {
-            dao.deleteNote(spaceId, op.entityId)
-            syncDao.pendingMergeTarget(spaceId, op.entityId)?.let {
+        deleteRemote(op.entityType, op.entityId, serverSeq)
+    }
+
+    /** 上传拒收与拉取删除共用同一终态，保留本地已经登记的删除请求。 */
+    private suspend fun deleteRemote(type: String, id: String, serverSeq: Long) {
+        syncDao.purgeUpserts(spaceId, type, id)
+        syncDao.upsertTombstone(SyncTombstoneEntity(spaceId, type, id, now(), serverSeq))
+        if (type == SyncEntityType.NOTE) {
+            dao.deleteNote(spaceId, id)
+            syncDao.pendingMergeTarget(spaceId, id)?.let {
                 syncDao.markMergeItemConfirmed(spaceId, it.batchId, it.sourceNoteId)
                 markMergeBatchCompleted(it.batchId)
             }
         } else {
-            dao.removeTag(spaceId, op.entityId)
+            dao.removeTag(spaceId, id)
         }
-        Unit
     }
 
     fun observeFailedCount(): Flow<Int> = syncDao.observeFailedCount(spaceId).distinctUntilChanged()
@@ -163,17 +167,44 @@ internal class RoomSyncRepository(
     suspend fun loadCursor(): SyncCursorEntity? = syncDao.loadCursor(spaceId)
 
     /**
+     * 只接收对应请求的响应。重置只清游标，保留本地数据和删除记录。
+     * @return 是否立即继续拉取。末页成功、旧页失效或需先上传本地修改时均返回 false。
+     */
+    suspend fun receivePage(expected: SyncCursorEntity?, page: PullPage): Boolean {
+        if (page.reset) {
+            require(expected != null && page.changes.isEmpty() && page.tags.isEmpty())
+            return database.withWriteTransaction {
+                if (loadCursor() != expected) return@withWriteTransaction false
+                syncDao.clearCursor(spaceId)
+                true
+            }
+        }
+        page.validateAfter(expected?.pullKey())
+        val last = page.changes.lastOrNull() ?: return false
+        val writer = RemotePageWriter(dao, syncDao, spaceId)
+        val next = SyncCursorEntity(spaceId, last.serverSeq, last.entityType, last.entityId, now())
+        val applied = applyPullPage(next, canApply = { loadCursor() == expected && writer.canApply(page) }) { _, _, _ ->
+            writer.apply(page) { deleteRemote(it.entityType, it.entityId, it.serverSeq) }
+        }
+        return applied && page.hasMore
+    }
+
+    /**
      * 在同一写事务中应用整页远端拉取变更并推进游标，远端写入不再入队。
+     * 在事务内复核 [canApply]，返回 false 表示本页已过期或存在未上传的本地修改。
      * 回调抛错时，业务表变更与游标推进一并回滚。
      */
     suspend fun applyPullPage(
         nextCursor: SyncCursorEntity,
+        canApply: suspend () -> Boolean = { true },
         applyRemoteChanges: suspend (NoteDao, SyncDao, String) -> Unit,
-    ) {
+    ): Boolean {
         require(nextCursor.spaceId == spaceId)
-        database.withWriteTransaction {
+        return database.withWriteTransaction {
+            if (!canApply()) return@withWriteTransaction false
             applyRemoteChanges(dao, syncDao, spaceId)
             syncDao.upsertCursor(nextCursor)
+            true
         }
     }
 }
