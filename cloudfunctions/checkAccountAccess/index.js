@@ -39,3 +39,15 @@ exports.push = async event => require('./syncPush').syncPush(
 exports.pull = async event => require('./syncPull').syncPull(
   app.auth().getUserInfo(), event, { db: app.database(), lookup }
 )
+
+/** 个人资料读写与私有头像替换单独部署为 userProfile，按运行时身份隔离归属。 */
+exports.profile = async event => require('./userProfile').userProfile(
+  app.auth().getUserInfo(),
+  event,
+  {
+    db: app.database(),
+    storage: app,
+    envId: process.env.TCB_ENV || process.env.SCF_NAMESPACE || '',
+    lookup,
+  },
+)

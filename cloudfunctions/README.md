@@ -32,6 +32,14 @@
 - `ACTIVE` 响应携带 `uid`、`changes`、`tags` 和 `hasMore`。主列表以查询开始时的账号最大序号为上限，删除记录不附带正文。补充标签读取引用 ID 的最新状态，可能提前包含上限之后的改名或删除。只有主列表参与分页和游标推进。
 - 开发环境中连续调用两次 `orderBy` 曾导致按 ID 截断而漏读。先按序号查询，只有跨页同序号组才单独按 ID 查该组。回归时设置 `LAZYNOTES_TEST_PULL=1`，使用与上传测试相同的临时账号配置，结束后按 UID 清理。
 
+## 个人资料与私有头像
+
+`userProfile` 使用与会话检查相同的部署目录，事件入口为 `index.profile`（创建与更新须显式指定 `handler=index.profile`）。所有操作均通过 `withActiveAccount` 按运行时 UID 授权，写入事务先写 `sync_counters/gate-<uid>` 并复查 `account_freezes`，与注销冻结串行化。
+
+- `{"action":"get"}`：读取 `profiles/{uid}`，对归属当前账号的 `avatarFileID`（`cloud://<envId>.<bucket>/avatars/<uid>/<file>`）通过 `getTempFileURL` 返回短期签名下载 URL，供客户端下载到本地私有缓存目录展示。
+- `{"action":"updateNickname","nickname":string|null}`：规范化首尾空白并校验扩展字素簇长度 ≤ 24，写入 `profiles/{uid}` 并保留现有 `avatarFileID`。
+- `{"action":"replaceAvatar","imageBase64":string}`：按 JPEG/PNG 文件头魔数与 ≤ 1 MB 上限校验，上传至私有路径 `avatars/{uid}/{uuid}.{jpg|png}`，事务更新 `profiles/{uid}.avatarFileID`；若事务失败或账号已被冻结，立即删除新上传的孤儿文件且不破坏旧头像；事务提交后再清理旧 `avatarFileID`，并与 `deleteAccountData` 的头像清理校验规则保持一致。
+
 ## 注销冻结
 
 部署前在 PG Document 创建 `account_freezes`，通过集合基础权限或 `ModifyDatabaseACL` 设置 `ADMINONLY`。以普通用户令牌确认直接读写被拒绝。每次检查先读取以 UID 为主键的冻结文档，只有明确返回文档不存在才继续查询身份。
@@ -50,7 +58,7 @@
 部署两个 Node.js 20 事件函数，源码均取自 deleteAccountData，云端安装依赖。用户入口 deleteAccountData 指向 index.main，定时补偿 retryAccountDeletions 指向 index.retry，每十分钟执行，禁止给客户端配置补偿入口。执行角色需具备 DescribeUserList、DeleteUsers 及对应数据库、存储操作权限。环境 ID 与密钥不接受外部传入。
 
 - 部署前创建 account_deletions、deletion_challenges 和 profiles，均设 ADMINONLY，并确认原有同步集合与 account_freezes 同样受限。deletion_challenges 按 UID 记录绑定邮箱、服务端挑战 ID 与时间，五分钟后失效，成功清理时移除。不要记录验证码、令牌或完整请求。
-- 冻结后按 uid 分页清理 notes、tags、sync_operations、sync_counters 和注销挑战。profiles 以 UID 为文档 ID，私有头像字段约定为 avatarFileID，路径为 avatars/UID/文件名。当前资料上传仍未接入，遇到无法验证的头像引用时中止，不能删除任意路径。冻结和完成断点保留用于阻止旧令牌和幂等重试。
+- 冻结后按 uid 分页清理 notes、tags、sync_operations、sync_counters 和注销挑战。profiles 以 UID 为文档 ID，私有头像字段约定为 avatarFileID，路径为 avatars/UID/文件名（由 `userProfile` 写入并保持路径归属校验一致），遇到无法验证的头像引用时中止，不能删除任意路径。冻结和完成断点保留用于阻止旧令牌和幂等重试。
 - 改密由客户端通过 [重新认证](https://docs.cloudbase.net/http-api/auth/user-reauthenticate) 和 [修改密码](https://docs.cloudbase.net/http-api/auth/user-update-password) 直接调用认证服务。注销通过 [发码](https://docs.cloudbase.net/http-api/auth/auth-send-verification) 和服务端校验挑战确认邮箱归属，最后调用 [DeleteUsers](https://cloud.tencent.com/document/api/876/127960)，回查确认身份已不存在。
 
 ## 验证与部署
@@ -61,4 +69,6 @@
 node --test cloudfunctions/test/*.test.js
 $envId = (Get-Content .cloudbase/project.json | ConvertFrom-Json).envId
 tcb.cmd fn deploy checkAccountAccess --dir ./cloudfunctions/checkAccountAccess --runtime Nodejs20.19 --install-dependency true -e $envId
+tcb.cmd fn deploy userProfile --dir ./cloudfunctions/checkAccountAccess --runtime Nodejs20.19 --install-dependency true -e $envId
+# 注意：创建或更新 userProfile 后在控制台/参数中确认入口 handler 为 index.profile。
 ```
