@@ -1,9 +1,7 @@
 package com.lazynotes.android.feature.profile
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -13,46 +11,43 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 
 /**
- * 个人主页路由容器：负责绑定 [ProfileViewModel]、系统选图与「关于」弹窗局部状态。
- * 仅在已配置云端环境时注入登录与注册入口。
+ * 个人主页路由容器：绑定 [ProfileViewModel] 与二级导航（个人信息、登录/注册、设置）。
+ * 仅在从本页点击「继续清理注销账号」时由本页承接注销弹层，避免与账号安全页产生双弹窗。
  */
 @Composable
 internal fun ProfileRoute(
     onBack: () -> Unit,
+    onOpenProfileInfo: () -> Unit = {},
     onOpenAuth: (Boolean) -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     viewModel: ProfileViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var showAboutDialog by rememberSaveable { mutableStateOf(false) }
     val authConfigured = viewModel.isAuthConfigured
+    var presentingDeleteResume by rememberSaveable { mutableStateOf(false) }
 
-    val avatarPicker = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
-        if (uri != null) {
-            viewModel.replaceAvatarFromUri(uri)
+    LaunchedEffect(state.deleteAccountDialog) {
+        if (state.deleteAccountDialog == null) {
+            presentingDeleteResume = false
         }
     }
 
-    val actions = remember(viewModel, onBack, onOpenAuth, authConfigured, avatarPicker) {
+    val actions = remember(viewModel, onBack, onOpenProfileInfo, onOpenAuth, onOpenSettings, authConfigured) {
         ProfileActions(
             onBack = onBack,
-            onPickAvatar = {
-                avatarPicker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
-            },
-            onOpenNicknameEditor = viewModel::openNicknameEditor,
-            onUpdateNicknameDraft = viewModel::updateNicknameDraft,
-            onDismissNicknameEditor = viewModel::dismissNicknameEditor,
-            onSaveNickname = viewModel::saveNickname,
+            onOpenProfileInfo = onOpenProfileInfo,
+            onOpenAuth = if (authConfigured) ({ onOpenAuth(false) }) else null,
             onRequestManualSync = viewModel::requestManualSync,
             onRetryStats = viewModel::retryStats,
-            onDismissError = viewModel::dismissError,
-            onOpenAbout = { showAboutDialog = true },
-            onOpenLogin = if (authConfigured) ({ onOpenAuth(false) }) else null,
-            onOpenRegister = if (authConfigured) ({ onOpenAuth(true) }) else null,
-            onRequestSignOut = viewModel::requestSignOut,
-            onDismissSignOutDialog = viewModel::dismissSignOutDialog,
-            onConfirmSignOut = viewModel::confirmSignOut,
-            onRequestDeleteAccount = viewModel::requestDeleteAccount,
-            onDismissDeleteAccountDialog = viewModel::dismissDeleteAccountDialog,
+            onOpenSettings = onOpenSettings,
+            onRequestDeleteAccount = {
+                presentingDeleteResume = true
+                viewModel.requestDeleteAccount()
+            },
+            onDismissDeleteAccountDialog = {
+                presentingDeleteResume = false
+                viewModel.dismissDeleteAccountDialog()
+            },
             onSendDeleteCode = viewModel::sendDeleteCode,
             onUpdateDeleteCode = viewModel::updateDeleteCode,
             onConfirmDeleteAccount = viewModel::confirmDeleteAccount,
@@ -62,7 +57,6 @@ internal fun ProfileRoute(
     ProfileScreen(
         state = state,
         actions = actions,
-        showAboutDialog = showAboutDialog,
-        onDismissAboutDialog = { showAboutDialog = false },
+        deleteAccountDialog = state.deleteAccountDialog.takeIf { presentingDeleteResume },
     )
 }

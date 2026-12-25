@@ -3,7 +3,11 @@ package com.lazynotes.android.feature.profile
 import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.lazynotes.android.findAccountStore
 import com.lazynotes.shared.profile.ProfileState
 import com.lazynotes.shared.profile.ProfileStore
@@ -14,15 +18,28 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * 个人主页生命周期持有者。
+ * 个人主页及子页（个人信息、设置、账号与安全）生命周期持有者。
  * 绑定至 [viewModelScope]，在页面退出（[onCleared]）时显式关闭 [store]；
- * 统计自动订阅当前空间，资料更新统一回写进程级会话。
+ * 仅主个人主页订阅空间统计，资料更新与退出流程统一回写进程级会话。
  */
-class ProfileViewModel(application: Application) : AndroidViewModel(application) {
+class ProfileViewModel(
+    application: Application,
+    observeStats: Boolean = true,
+    observeExitDialogs: Boolean = true,
+) : AndroidViewModel(application) {
+    /** 供默认无参 ViewModelFactory 构造个人主页实例使用。 */
+    constructor(application: Application) : this(
+        application = application,
+        observeStats = true,
+        observeExitDialogs = true,
+    )
+
     private val store: ProfileStore = createProfileStore(
         context = application,
         parent = viewModelScope,
         accountStore = application.findAccountStore(),
+        observeStats = observeStats,
+        observeExitDialogs = observeExitDialogs,
     )
 
     /** 供 Compose 按生命周期收集的只读个人主页状态流。 */
@@ -35,6 +52,7 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
     fun updateNicknameDraft(text: String) = store.updateNicknameDraft(text)
     fun dismissNicknameEditor() = store.dismissNicknameEditor()
     fun saveNickname() = store.saveNickname()
+
     /** 请求当前会话立即同步。 */
     fun requestManualSync() = store.requestManualSync()
     fun retryStats() = store.retryStats()
@@ -59,5 +77,22 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
 
     override fun onCleared() {
         store.close()
+    }
+
+    companion object {
+        /** 按页面所需订阅范围创建 [ProfileViewModel]，子页关闭统计订阅以避免重复查询。 */
+        fun factory(
+            observeStats: Boolean = true,
+            observeExitDialogs: Boolean = true,
+        ): ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                val app = requireNotNull(this[APPLICATION_KEY])
+                ProfileViewModel(
+                    application = app,
+                    observeStats = observeStats,
+                    observeExitDialogs = observeExitDialogs,
+                )
+            }
+        }
     }
 }
