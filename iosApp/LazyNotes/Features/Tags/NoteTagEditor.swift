@@ -54,7 +54,11 @@ struct NoteTagEditor: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    inputRow
+                    NoteTagInputRow(
+                        newTagName: $newTagName,
+                        canEdit: canEdit,
+                        onSubmit: submitNewTag
+                    )
                     if !state.loading && !state.readFailed {
                         let hint = state.tooManyTags ? "，请移除多余标签" : ""
                         Text("已选标签 \(state.selectedTags.count)/\(state.tagLimit)\(hint)")
@@ -66,7 +70,13 @@ struct NoteTagEditor: View {
                             .font(.system(size: 13))
                             .foregroundStyle(palette.danger)
                     }
-                    contentSection
+                    NoteTagSelectionSection(
+                        state: state,
+                        canEdit: canEdit,
+                        onToggleTag: onToggleTag,
+                        onRemoveNewTag: onRemoveNewTag,
+                        onRetryRead: onRetryRead
+                    )
                 }
                 .padding(16)
             }
@@ -100,127 +110,6 @@ struct NoteTagEditor: View {
         // 为多档位 Sheet 顶部系统拖拽条预留空间，避免标题与拖拽条贴近。
         .padding(.top, 24)
         .padding(.bottom, 14)
-    }
-
-    private var inputRow: some View {
-        let trimmedHasContent = newTagName.contains { !$0.isWhitespace }
-        let addEnabled = canEdit && trimmedHasContent
-        return HStack(spacing: 8) {
-            TextField("输入新标签", text: $newTagName)
-                .font(.system(size: 15))
-                .foregroundStyle(palette.ink)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
-                .background(
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .fill(palette.background)
-                )
-                .disabled(!canEdit)
-                .onSubmit { submitNewTag() }
-
-            Button(action: submitNewTag) {
-                Text("添加")
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 14)
-                    .frame(height: 40)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                            .fill(palette.primary)
-                    )
-            }
-            .disabled(!addEnabled)
-            .opacity(addEnabled ? 1.0 : 0.4)
-        }
-    }
-
-    private var contentSection: some View {
-        StateLayout(
-            state: state.viewState,
-            fillsAvailableSpace: false
-        ) {
-            StateLoadingView()
-                .padding(.vertical, 24)
-        } failure: {
-            HStack(spacing: 10) {
-                Text("标签加载失败")
-                    .font(.system(size: 14))
-                    .foregroundStyle(palette.danger)
-                Button("重试", action: onRetryRead)
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(palette.primary)
-            }
-            .padding(.vertical, 16)
-        } content: {
-            VStack(alignment: .leading, spacing: 14) {
-                let selected = state.selectedTags
-                let newTags = selected.filter { $0.id == nil }
-                let selectedIds = Set(selected.compactMap { $0.id })
-
-                if !newTags.isEmpty {
-                    Text("待新建标签")
-                        .font(.system(size: 13))
-                        .foregroundStyle(palette.muted)
-                    FlowLayout(horizontalSpacing: 8, verticalSpacing: 8) {
-                        ForEach(Array(newTags.enumerated()), id: \.offset) { _, tag in
-                            chipButton(
-                                label: "#\(tag.name) ×",
-                                selected: true,
-                                accessibilityLabel: "移除待新建标签 \(tag.name)"
-                            ) {
-                                onRemoveNewTag(tag.name)
-                            }
-                        }
-                    }
-                }
-
-                Text("可选标签")
-                    .font(.system(size: 13))
-                    .foregroundStyle(palette.muted)
-
-                let available = state.availableTags
-                if available.isEmpty {
-                    Text("暂无已有标签，可在上方直接输入添加")
-                        .font(.system(size: 14))
-                        .foregroundStyle(palette.muted)
-                } else {
-                    FlowLayout(horizontalSpacing: 8, verticalSpacing: 8) {
-                        ForEach(available, id: \.id) { tag in
-                            chipButton(label: "#\(tag.name)", selected: selectedIds.contains(tag.id)) {
-                                onToggleTag(tag.id)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private func chipButton(
-        label: String,
-        selected: Bool,
-        accessibilityLabel: String? = nil,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Text(label)
-                .font(.system(size: 14))
-                .foregroundStyle(selected ? palette.link : palette.ink)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
-                .background(
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(selected ? palette.chipBackground : palette.background)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .stroke(selected ? palette.link : .clear, lineWidth: 1)
-                )
-        }
-        .buttonStyle(.plain)
-        .disabled(!canEdit)
-        .accessibilityLabel(accessibilityLabel ?? label)
-        .accessibilityAddTraits(accessibilityLabel == nil && selected ? .isSelected : [])
     }
 
     private func submitNewTag() {
