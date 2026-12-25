@@ -443,4 +443,29 @@ class ProfileStoreTest {
         assertEquals(listOf("/cache/avatars/temp.jpg"), discarded)
         store.close()
     }
+
+    // 子页面（个人信息、设置、账号安全）关闭统计订阅后，不触发本地库统计查询。
+    @Test
+    fun disabledStatsSubscriptionSkipsRepositoryLookup() = runTest {
+        val session = AccountSession()
+        val scope = session.start("u-1", email = "demo@example.com")
+        session.onAccessChecked(scope, AccountAccess.Active, "u-1")
+        var repoLookups = 0
+        val store = ProfileStore(
+            parent = backgroundScope,
+            statsRepository = {
+                repoLookups++
+                FakeStatsRepository()
+            },
+            session = session,
+            subscribeStats = false,
+        )
+        runCurrent()
+        store.retryStats()
+        runCurrent()
+        assertEquals(0, repoLookups)
+        assertTrue(store.snapshot.identity.signedIn)
+        assertEquals("demo@example.com", store.snapshot.identity.email)
+        store.close()
+    }
 }

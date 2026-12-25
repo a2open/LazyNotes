@@ -23,11 +23,18 @@ internal fun deleteIosCachedAvatarFile(path: String) {
     }
 }
 
-/** Swift 个人主页入口，主执行器创建，页面释放时关闭。 */
+/** Swift 个人主页及子页入口，主执行器创建，页面释放时关闭。 */
 object IosProfile {
-    /** 创建个人主页状态机；[accountStore] 为空时按游客模式订阅当前空间统计。 */
+    /**
+     * 创建个人主页或子页状态机；[accountStore] 为空时按游客模式运行。
+     *
+     * @param observeStats 是否订阅本地笔记与标签统计；子页面传 false 避免重复查询。
+     * @param observeExitDialogs 是否订阅退出登录与注销弹层；纯资料页传 false。
+     */
     fun create(
         accountStore: AccountStore? = null,
+        observeStats: Boolean = true,
+        observeExitDialogs: Boolean = true,
         onRequestSync: () -> Unit = { accountStore?.requestSync() },
     ): ProfileStore {
         val space = accountStore?.state?.value.noteSpace()
@@ -35,10 +42,11 @@ object IosProfile {
             parent = CoroutineScope(Dispatchers.Main.immediate),
             statsRepository = { notesRepository(space) },
             session = accountStore?.session,
-            exitCoordinator = accountStore?.exits,
+            exitCoordinator = accountStore?.exits.takeIf { observeExitDialogs },
             onClearLocalAccountData = ::clearAccountNotes,
             discardCachedAvatar = ::deleteIosCachedAvatarFile,
             onRequestSync = onRequestSync,
+            subscribeStats = observeStats,
         )
     }
 }

@@ -123,4 +123,15 @@ object ProfilePreviewFixtures {
         accountActive = false,
         syncStatus = ProfileSyncStatus.ReauthenticationRequired,
     )
+
+    /** 已登录但处于离线待核验态：资料页可读但禁用编辑。 */
+    fun offlineSignedIn(): ProfileState = signedInNamed().copy(
+        accountActive = false,
+        syncStatus = ProfileSyncStatus.Offline,
+    )
+
+    /** 头像上传中状态。 */
+    fun uploadingAvatar(): ProfileState = signedInNamed().copy(
+        uploadingAvatar = true,
+    )
 }

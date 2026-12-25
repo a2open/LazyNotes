@@ -15,12 +15,19 @@ internal fun deleteCachedAvatarFile(context: Context, path: String) {
     if (file.parentFile == File(context.applicationContext.cacheDir, "avatars")) file.delete()
 }
 
-/** 个人主页入口：统计订阅进程级本地库，可选关联进程级 [accountStore] 发布资料变更。 */
+/**
+ * 个人主页及子页状态机入口：按需订阅当前空间统计与账号退出协调器，资料变更统一回写 [accountStore]。
+ *
+ * @param observeStats 是否订阅本地笔记与标签统计；个人信息、设置与账号安全页传 false 避免重复查询。
+ * @param observeExitDialogs 是否订阅退出登录与注销弹层；仅资料编辑页传 false 避免离页触发退出协调器清理。
+ */
 fun createProfileStore(
     context: Context,
     parent: CoroutineScope,
     accountStore: AccountStore? = null,
     onRequestSync: () -> Unit = { accountStore?.requestSync() },
+    observeStats: Boolean = true,
+    observeExitDialogs: Boolean = true,
 ): ProfileStore {
     val app = context.applicationContext
     val space = accountStore?.state?.value.noteSpace()
@@ -28,9 +35,10 @@ fun createProfileStore(
         parent = CoroutineScope(parent.coroutineContext + Dispatchers.Main.immediate),
         statsRepository = { notesRepository(app, space) },
         session = accountStore?.session,
-        exitCoordinator = accountStore?.exits,
+        exitCoordinator = accountStore?.exits.takeIf { observeExitDialogs },
         onClearLocalAccountData = { userId -> clearAccountNotes(app, userId) },
         discardCachedAvatar = { path -> deleteCachedAvatarFile(app, path) },
         onRequestSync = onRequestSync,
+        subscribeStats = observeStats,
     )
 }

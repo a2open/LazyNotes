@@ -39,6 +39,7 @@ class ProfileStore internal constructor(
     private val discardCachedAvatar: (String) -> Unit = {},
     private val onRequestSync: () -> Unit = {},
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val subscribeStats: Boolean = true,
 ) {
     private val lifetime = SupervisorJob(parent.coroutineContext[Job])
     private val scope = CoroutineScope(parent.coroutineContext + lifetime)
@@ -59,9 +60,9 @@ class ProfileStore internal constructor(
     private var activeScope: SessionScope? = session?.state?.value?.scope
 
     init {
-        // 已登录时首轮统计只订阅一次，避免账号初值触发额外重试。
+        // 已登录时首轮统计只订阅一次，避免账号初值触发额外重试；子页面可跳过统计订阅。
         observeAccount()
-        observeStats()
+        if (subscribeStats) observeStats()
         exitCoordinator?.dialogs?.onEach(::applyDialogs)?.launchIn(scope)
     }
 
@@ -164,8 +165,9 @@ class ProfileStore internal constructor(
             .launchIn(scope)
     }
 
-    /** 仅在统计读取失败且未在加载时重新订阅当前空间统计。 */
+    /** 仅在开启统计订阅且读取失败、未在加载时重新订阅当前空间统计。 */
     fun retryStats() {
+        if (!subscribeStats) return
         val stats = snapshot.stats
         if (!lifetime.isActive || !stats.readFailed || stats.loading) return
         publish(snapshot.copy(stats = stats.copy(loading = true)))
