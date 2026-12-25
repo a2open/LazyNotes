@@ -18,7 +18,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.result.ResultEffect
 import com.lazynotes.android.feature.search.SelectedNoteResult
-import com.lazynotes.android.feature.timeline.components.NoteTagEditorSheet
+import com.lazynotes.android.feature.tags.NoteTagEditorSheet
 import com.lazynotes.android.ui.effect.CollectEventEffect
 import com.lazynotes.android.ui.effect.SystemBroadcastEffect
 import com.lazynotes.shared.timeline.TimelineError

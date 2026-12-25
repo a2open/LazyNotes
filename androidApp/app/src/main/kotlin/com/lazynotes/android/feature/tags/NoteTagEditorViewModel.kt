@@ -1,4 +1,4 @@
-package com.lazynotes.android.feature.timeline.components
+package com.lazynotes.android.feature.tags
 
 import android.app.Application
 import com.lazynotes.android.findAccountStore

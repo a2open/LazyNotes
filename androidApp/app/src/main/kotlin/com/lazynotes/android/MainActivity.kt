@@ -15,7 +15,6 @@ import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import com.lazynotes.android.feature.auth.components.GuestMergeDialogCard
 import com.lazynotes.android.navigation.LazyNotesApp
 import com.lazynotes.android.ui.component.AppDialogHost
-import com.lazynotes.android.ui.effect.AccountSyncEffect
 import com.lazynotes.android.ui.theme.LazyNotesTheme
 import com.lazynotes.shared.account.AccountStore
 import kotlinx.coroutines.flow.distinctUntilChanged

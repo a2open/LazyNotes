@@ -1,0 +1,238 @@
+package com.lazynotes.android.feature.tags.components
+
+import android.content.res.Configuration
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import com.lazynotes.android.ui.layout.ReadErrorBanner
+import com.lazynotes.android.ui.theme.LazyNotesTheme
+import com.lazynotes.android.ui.theme.LocalTimelineColors
+import com.lazynotes.shared.tags.TagError
+import com.lazynotes.shared.tags.TagItem
+import com.lazynotes.shared.tags.TagManagementDialog
+import com.lazynotes.shared.tags.TagManagementState
+import com.lazynotes.shared.tags.TagPreviewFixtures
+
+/** 标签管理弹窗宿主：统一控制返回键与点击遮罩关闭策略。 */
+@Composable
+internal fun TagDialogHost(
+    canDismiss: Boolean,
+    onDismiss: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Dialog(
+        onDismissRequest = { if (canDismiss) onDismiss() },
+        properties = DialogProperties(
+            dismissOnBackPress = canDismiss,
+            dismissOnClickOutside = canDismiss,
+        ),
+        content = content,
+    )
+}
+
+/** 重命名标签纯 UI 卡片，脱离 Dialog 窗口便于独立预览。 */
+@Composable
+internal fun TagRenameDialogCard(
+    dialog: TagManagementDialog,
+    state: TagManagementState,
+    onUpdateRenameInput: (String) -> Unit = {},
+    onDismiss: () -> Unit = {},
+    onConfirm: () -> Unit = {},
+    onRetryRead: () -> Unit = {},
+) {
+    val colors = LocalTimelineColors.current
+    TagDialogCard(
+        title = "重命名标签",
+        confirmText = "保存",
+        confirmColor = colors.primary,
+        canDismiss = !state.writing,
+        canConfirm = state.canConfirm,
+        onDismiss = onDismiss,
+        onConfirm = onConfirm,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (state.readFailed) ReadErrorBanner(onRetry = onRetryRead)
+            OutlinedTextField(
+                value = dialog.renameInput,
+                onValueChange = onUpdateRenameInput,
+                enabled = !state.writing,
+                singleLine = true,
+                placeholder = { Text("请输入新标签名", color = colors.muted) },
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = colors.ink,
+                    unfocusedTextColor = colors.ink,
+                    focusedBorderColor = colors.primary,
+                    unfocusedBorderColor = colors.divider,
+                    focusedContainerColor = colors.background,
+                    unfocusedContainerColor = colors.background,
+                ),
+                shape = RoundedCornerShape(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            val errorText = when (state.error) {
+                TagError.NameConflict -> "已存在同名标签，请换一个名称"
+                TagError.InvalidName -> "标签不能为空，且不能包含空格、# 或标点符号"
+                TagError.WriteFailed -> "保存失败，请重试"
+                else -> null
+            }
+            if (errorText != null) {
+                Text(text = errorText, color = colors.danger, fontSize = 13.sp)
+            }
+        }
+    }
+}
+
+/** 删除标签确认纯 UI 卡片，脱离 Dialog 窗口便于独立预览。 */
+@Composable
+internal fun TagDeleteDialogCard(
+    tag: TagItem,
+    state: TagManagementState,
+    onDismiss: () -> Unit = {},
+    onConfirm: () -> Unit = {},
+    onRetryRead: () -> Unit = {},
+) {
+    val colors = LocalTimelineColors.current
+    TagDialogCard(
+        title = "删除标签",
+        confirmText = "删除",
+        confirmColor = colors.danger,
+        canDismiss = !state.writing,
+        canConfirm = state.canConfirm,
+        onDismiss = onDismiss,
+        onConfirm = onConfirm,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (state.readFailed) ReadErrorBanner(onRetry = onRetryRead)
+            Text(
+                text = "移除 #${tag.name}？将从 ${tag.count} 条笔记中移除该标签，所有关联笔记的正文均会保留。",
+                color = colors.ink,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
+            )
+            if (state.error == TagError.CountChanged) {
+                Text(
+                    text = "关联笔记数已更新为 ${tag.count} 条，请再次确认删除。",
+                    color = colors.danger,
+                    fontSize = 13.sp,
+                )
+            } else if (state.error == TagError.WriteFailed) {
+                Text(text = "删除失败，请重试", color = colors.danger, fontSize = 13.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun TagDialogCard(
+    title: String,
+    confirmText: String,
+    confirmColor: Color,
+    canDismiss: Boolean,
+    canConfirm: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val colors = LocalTimelineColors.current
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .widthIn(max = 320.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = colors.surface,
+        contentColor = colors.ink,
+        shadowElevation = 6.dp,
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = title,
+                color = colors.ink,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+            content()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(onClick = onDismiss, enabled = canDismiss) {
+                    Text("取消", color = colors.muted)
+                }
+                TextButton(onClick = onConfirm, enabled = canConfirm) {
+                    Text(
+                        text = confirmText,
+                        color = if (canConfirm) confirmColor else colors.muted,
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TagDialogPreviewHost(content: @Composable () -> Unit) {
+    LazyNotesTheme {
+        Box(
+            modifier = Modifier
+                .background(Color.Black.copy(alpha = 0.38f))
+                .padding(24.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            content()
+        }
+    }
+}
+
+@Preview(name = "重命名冲突弹窗 · 浅色", showBackground = true, widthDp = 390)
+@Preview(name = "重命名冲突弹窗 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun TagRenameDialogConflictPreview() {
+    val state = TagPreviewFixtures.managementRenameConflict()
+    val dialog = requireNotNull(state.dialog)
+    TagDialogPreviewHost {
+        TagRenameDialogCard(
+            dialog = dialog,
+            state = state,
+        )
+    }
+}
+
+@Preview(name = "删除标签弹窗 · 浅色", showBackground = true, widthDp = 390)
+@Preview(name = "删除标签弹窗 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun TagDeleteDialogPreview() {
+    val state = TagPreviewFixtures.managementDeleteConfirmation()
+    val tag = requireNotNull(state.dialog?.tag)
+    TagDialogPreviewHost {
+        TagDeleteDialogCard(
+            tag = tag,
+            state = state,
+        )
+    }
+}

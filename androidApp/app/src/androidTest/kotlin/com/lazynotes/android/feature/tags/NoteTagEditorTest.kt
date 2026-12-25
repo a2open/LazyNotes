@@ -1,4 +1,4 @@
-package com.lazynotes.android.feature.timeline.components
+package com.lazynotes.android.feature.tags
 
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
