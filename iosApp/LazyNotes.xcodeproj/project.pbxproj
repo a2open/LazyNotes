@@ -7,36 +7,45 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		499CF0A55A354AEEBCD865BE /* SearchDateFilters.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAA7347E74594E31A84B4778 /* SearchDateFilters.swift */; };
+		86924211D09940F9BB531321 /* SearchTagSheetContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20A04A44A9CA4FF8A220D739 /* SearchTagSheetContent.swift */; };
+		89EE48FB73DF4A48A12918B3 /* SearchTagFilters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78A116064FF74D56BDAAA478 /* SearchTagFilters.swift */; };
+		9ADACA54D8A344CFA81B8C64 /* TagDeleteAlertModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2657D5372946F199FB19E2 /* TagDeleteAlertModifier.swift */; };
+		9AF07C7060574D5AA11CF2EA /* TagRenameSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F705C58E3FC442C0A10F7A7A /* TagRenameSheet.swift */; };
+		9CA7B28F915D4B03842674C0 /* SearchFilterChip.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6ED4F1C43794CF1B097AA15 /* SearchFilterChip.swift */; };
 		AA0000000000000000000007 /* LazyNotes/LazyNotesApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000005 /* LazyNotes/LazyNotesApp.swift */; };
 		AA0000000000000000000021 /* TimelineTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000017 /* TimelineTheme.swift */; };
 		AA0000000000000000000022 /* TimelineViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000018 /* TimelineViewModel.swift */; };
 		AA0000000000000000000025 /* TimelineRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000001B /* TimelineRoute.swift */; };
+		C7F390C2EEE74B20BE4891A6 /* SearchKeywordField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CABAE05A95047FC86ADBF43 /* SearchKeywordField.swift */; };
 		CC0000000000000000000000 /* TimelineActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000000 /* TimelineActions.swift */; };
 		CC0000000000000000000001 /* TimelineComposer.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000001 /* TimelineComposer.swift */; };
 		CC0000000000000000000002 /* NoteBubbleMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000002 /* NoteBubbleMenu.swift */; };
 		CC0000000000000000000003 /* NoteRowItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000003 /* NoteRowItem.swift */; };
-		CC00000000000000000000D9 /* NoteRowInteraction.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000D9 /* NoteRowInteraction.swift */; };
 		CC0000000000000000000005 /* TimelineScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000005 /* TimelineScreen.swift */; };
 		CC0000000000000000000006 /* TimelineDialogs.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000006 /* TimelineDialogs.swift */; };
 		CC0000000000000000000007 /* TimelineList.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000007 /* TimelineList.swift */; };
 		CC0000000000000000000008 /* ToastModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000008 /* ToastModifier.swift */; };
-		CC0000000000000000000025 /* NavigationBarModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000025 /* NavigationBarModifier.swift */; };
 		CC0000000000000000000009 /* FlowLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000009 /* FlowLayout.swift */; };
 		CC0000000000000000000010 /* NoteTimeFormatter.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000010 /* NoteTimeFormatter.swift */; };
+		CC0000000000000000000011 /* AppDestination.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000011 /* AppDestination.swift */; };
+		CC0000000000000000000013 /* NoteTagEditorViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000013 /* NoteTagEditorViewModel.swift */; };
+		CC0000000000000000000014 /* NoteTagEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000014 /* NoteTagEditor.swift */; };
+		CC0000000000000000000015 /* TagManagementViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000015 /* TagManagementViewModel.swift */; };
+		CC0000000000000000000016 /* TagManagementRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000016 /* TagManagementRoute.swift */; };
+		CC0000000000000000000017 /* TagManagementScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000017 /* TagManagementScreen.swift */; };
+		CC0000000000000000000018 /* SearchViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000018 /* SearchViewModel.swift */; };
+		CC0000000000000000000019 /* SearchRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000019 /* SearchRoute.swift */; };
+		CC0000000000000000000020 /* SearchScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000020 /* SearchScreen.swift */; };
+		CC0000000000000000000022 /* SearchResultList.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000022 /* SearchResultList.swift */; };
 		CC0000000000000000000023 /* StateLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000023 /* StateLayout.swift */; };
 		CC0000000000000000000024 /* ActionRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000024 /* ActionRow.swift */; };
+		CC0000000000000000000025 /* NavigationBarModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000025 /* NavigationBarModifier.swift */; };
 		CC0000000000000000000031 /* UserAvatar.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000031 /* UserAvatar.swift */; };
 		CC0000000000000000000032 /* ProfileActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000032 /* ProfileActions.swift */; };
 		CC0000000000000000000033 /* ProfileViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000033 /* ProfileViewModel.swift */; };
 		CC0000000000000000000034 /* ProfileScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000034 /* ProfileScreen.swift */; };
 		CC0000000000000000000035 /* ProfileRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000035 /* ProfileRoute.swift */; };
-		CC0000000000000000000048 /* ProfileInfoScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000048 /* ProfileInfoScreen.swift */; };
-		CC0000000000000000000049 /* ProfileInfoRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000049 /* ProfileInfoRoute.swift */; };
-		CC000000000000000000004A /* SettingsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB000000000000000000004A /* SettingsScreen.swift */; };
-		CC000000000000000000004B /* SettingsRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB000000000000000000004B /* SettingsRoute.swift */; };
-		CC000000000000000000004C /* AccountSecurityScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB000000000000000000004C /* AccountSecurityScreen.swift */; };
-		CC000000000000000000004D /* AccountSecurityRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB000000000000000000004D /* AccountSecurityRoute.swift */; };
-		CC0000000000000000000FA1 /* ChangePasswordDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000FA1 /* ChangePasswordDialog.swift */; };
 		CC0000000000000000000036 /* ProfileHeaderCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000036 /* ProfileHeaderCard.swift */; };
 		CC0000000000000000000037 /* NicknameEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000037 /* NicknameEditorSheet.swift */; };
 		CC0000000000000000000038 /* AccountExitSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000038 /* AccountExitSheets.swift */; };
@@ -48,34 +57,33 @@
 		CC0000000000000000000045 /* AuthScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000045 /* AuthScreen.swift */; };
 		CC0000000000000000000046 /* AuthFormSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000046 /* AuthFormSections.swift */; };
 		CC0000000000000000000047 /* GuestMergeAlertModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000047 /* GuestMergeAlertModifier.swift */; };
+		CC0000000000000000000048 /* ProfileInfoScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000048 /* ProfileInfoScreen.swift */; };
+		CC0000000000000000000049 /* ProfileInfoRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000049 /* ProfileInfoRoute.swift */; };
+		CC000000000000000000004A /* SettingsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB000000000000000000004A /* SettingsScreen.swift */; };
+		CC000000000000000000004B /* SettingsRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB000000000000000000004B /* SettingsRoute.swift */; };
+		CC000000000000000000004C /* AccountSecurityScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB000000000000000000004C /* AccountSecurityScreen.swift */; };
+		CC000000000000000000004D /* AccountSecurityRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB000000000000000000004D /* AccountSecurityRoute.swift */; };
+		CC000000000000000000004E /* NoteTagEditorSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB000000000000000000004E /* NoteTagEditorSections.swift */; };
+		CC0000000000000000000050 /* AppImageCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000050 /* AppImageCache.swift */; };
+		CC0000000000000000000051 /* AppImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000051 /* AppImage.swift */; };
 		CC0000000000000000000099 /* StoreObservation.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000099 /* StoreObservation.swift */; };
-		CC00000000000000000000DD /* ViewModelHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000DD /* ViewModelHost.swift */; };
-		CC0000000000000000000011 /* AppDestination.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000011 /* AppDestination.swift */; };
+		CC00000000000000000000D9 /* NoteRowInteraction.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000D9 /* NoteRowInteraction.swift */; };
 		CC00000000000000000000DA /* AppNavigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000DA /* AppNavigation.swift */; };
 		CC00000000000000000000DB /* NavigationResultBus.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000DB /* NavigationResultBus.swift */; };
-		CC0000000000000000000013 /* NoteTagEditorViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000013 /* NoteTagEditorViewModel.swift */; };
-		CC0000000000000000000014 /* NoteTagEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000014 /* NoteTagEditor.swift */; };
-		CC0000000000000000000015 /* TagManagementViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000015 /* TagManagementViewModel.swift */; };
-		CC0000000000000000000016 /* TagManagementRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000016 /* TagManagementRoute.swift */; };
-		CC0000000000000000000017 /* TagManagementScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000017 /* TagManagementScreen.swift */; };
-		9ADACA54D8A344CFA81B8C64 /* TagDeleteAlertModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2657D5372946F199FB19E2 /* TagDeleteAlertModifier.swift */; };
-		9AF07C7060574D5AA11CF2EA /* TagRenameSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = F705C58E3FC442C0A10F7A7A /* TagRenameSheet.swift */; };
-		CC000000000000000000004E /* NoteTagEditorSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB000000000000000000004E /* NoteTagEditorSections.swift */; };
-		CC0000000000000000000018 /* SearchViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000018 /* SearchViewModel.swift */; };
-		CC0000000000000000000019 /* SearchRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000019 /* SearchRoute.swift */; };
 		CC00000000000000000000DC /* SelectedNoteResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000DC /* SelectedNoteResult.swift */; };
-		CC0000000000000000000020 /* SearchScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000020 /* SearchScreen.swift */; };
-		C7F390C2EEE74B20BE4891A6 /* SearchKeywordField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CABAE05A95047FC86ADBF43 /* SearchKeywordField.swift */; };
-		9CA7B28F915D4B03842674C0 /* SearchFilterChip.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6ED4F1C43794CF1B097AA15 /* SearchFilterChip.swift */; };
-		499CF0A55A354AEEBCD865BE /* SearchDateFilters.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAA7347E74594E31A84B4778 /* SearchDateFilters.swift */; };
-		86924211D09940F9BB531321 /* SearchTagSheetContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20A04A44A9CA4FF8A220D739 /* SearchTagSheetContent.swift */; };
-		89EE48FB73DF4A48A12918B3 /* SearchTagFilters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78A116064FF74D56BDAAA478 /* SearchTagFilters.swift */; };
-		CC0000000000000000000022 /* SearchResultList.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000022 /* SearchResultList.swift */; };
+		CC00000000000000000000DD /* ViewModelHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000DD /* ViewModelHost.swift */; };
+		CC0000000000000000000FA1 /* ChangePasswordDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000FA1 /* ChangePasswordDialog.swift */; };
 		D00000000000000000000001 /* LazyNotes/Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000002 /* LazyNotes/Assets.xcassets */; };
 		D10000000000000000000005 /* TimelineSubscriptionCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000004 /* TimelineSubscriptionCheck.swift */; };
+		E10000000000000000000001 /* Nuke in Frameworks */ = {isa = PBXBuildFile; productRef = E20000000000000000000001 /* Nuke */; };
+		E10000000000000000000002 /* NukeUI in Frameworks */ = {isa = PBXBuildFile; productRef = E20000000000000000000002 /* NukeUI */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		20A04A44A9CA4FF8A220D739 /* SearchTagSheetContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchTagSheetContent.swift; sourceTree = "<group>"; };
+		5CABAE05A95047FC86ADBF43 /* SearchKeywordField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchKeywordField.swift; sourceTree = "<group>"; };
+		78A116064FF74D56BDAAA478 /* SearchTagFilters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchTagFilters.swift; sourceTree = "<group>"; };
+		A6ED4F1C43794CF1B097AA15 /* SearchFilterChip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchFilterChip.swift; sourceTree = "<group>"; };
 		AA0000000000000000000005 /* LazyNotes/LazyNotesApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LazyNotes/LazyNotesApp.swift; sourceTree = "<group>"; };
 		AA0000000000000000000006 /* LazyNotes.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; path = LazyNotes.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA0000000000000000000016 /* LazyNotes.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = LazyNotes.xcconfig; sourceTree = "<group>"; };
@@ -86,28 +94,30 @@
 		CB0000000000000000000001 /* TimelineComposer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineComposer.swift; sourceTree = "<group>"; };
 		CB0000000000000000000002 /* NoteBubbleMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteBubbleMenu.swift; sourceTree = "<group>"; };
 		CB0000000000000000000003 /* NoteRowItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteRowItem.swift; sourceTree = "<group>"; };
-		CB00000000000000000000D9 /* NoteRowInteraction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteRowInteraction.swift; sourceTree = "<group>"; };
 		CB0000000000000000000005 /* TimelineScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineScreen.swift; sourceTree = "<group>"; };
 		CB0000000000000000000006 /* TimelineDialogs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineDialogs.swift; sourceTree = "<group>"; };
 		CB0000000000000000000007 /* TimelineList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineList.swift; sourceTree = "<group>"; };
 		CB0000000000000000000008 /* ToastModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastModifier.swift; sourceTree = "<group>"; };
-		CB0000000000000000000025 /* NavigationBarModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationBarModifier.swift; sourceTree = "<group>"; };
 		CB0000000000000000000009 /* FlowLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlowLayout.swift; sourceTree = "<group>"; };
 		CB0000000000000000000010 /* NoteTimeFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTimeFormatter.swift; sourceTree = "<group>"; };
+		CB0000000000000000000011 /* AppDestination.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDestination.swift; sourceTree = "<group>"; };
+		CB0000000000000000000013 /* NoteTagEditorViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTagEditorViewModel.swift; sourceTree = "<group>"; };
+		CB0000000000000000000014 /* NoteTagEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTagEditor.swift; sourceTree = "<group>"; };
+		CB0000000000000000000015 /* TagManagementViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagManagementViewModel.swift; sourceTree = "<group>"; };
+		CB0000000000000000000016 /* TagManagementRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagManagementRoute.swift; sourceTree = "<group>"; };
+		CB0000000000000000000017 /* TagManagementScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagManagementScreen.swift; sourceTree = "<group>"; };
+		CB0000000000000000000018 /* SearchViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchViewModel.swift; sourceTree = "<group>"; };
+		CB0000000000000000000019 /* SearchRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchRoute.swift; sourceTree = "<group>"; };
+		CB0000000000000000000020 /* SearchScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchScreen.swift; sourceTree = "<group>"; };
+		CB0000000000000000000022 /* SearchResultList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchResultList.swift; sourceTree = "<group>"; };
 		CB0000000000000000000023 /* StateLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StateLayout.swift; sourceTree = "<group>"; };
 		CB0000000000000000000024 /* ActionRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActionRow.swift; sourceTree = "<group>"; };
+		CB0000000000000000000025 /* NavigationBarModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationBarModifier.swift; sourceTree = "<group>"; };
 		CB0000000000000000000031 /* UserAvatar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UserAvatar.swift; sourceTree = "<group>"; };
 		CB0000000000000000000032 /* ProfileActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileActions.swift; sourceTree = "<group>"; };
 		CB0000000000000000000033 /* ProfileViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileViewModel.swift; sourceTree = "<group>"; };
 		CB0000000000000000000034 /* ProfileScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileScreen.swift; sourceTree = "<group>"; };
 		CB0000000000000000000035 /* ProfileRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileRoute.swift; sourceTree = "<group>"; };
-		CB0000000000000000000048 /* ProfileInfoScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileInfoScreen.swift; sourceTree = "<group>"; };
-		CB0000000000000000000049 /* ProfileInfoRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileInfoRoute.swift; sourceTree = "<group>"; };
-		CB000000000000000000004A /* SettingsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsScreen.swift; sourceTree = "<group>"; };
-		CB000000000000000000004B /* SettingsRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsRoute.swift; sourceTree = "<group>"; };
-		CB000000000000000000004C /* AccountSecurityScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountSecurityScreen.swift; sourceTree = "<group>"; };
-		CB000000000000000000004D /* AccountSecurityRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountSecurityRoute.swift; sourceTree = "<group>"; };
-		CB0000000000000000000FA1 /* ChangePasswordDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChangePasswordDialog.swift; sourceTree = "<group>"; };
 		CB0000000000000000000036 /* ProfileHeaderCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileHeaderCard.swift; sourceTree = "<group>"; };
 		CB0000000000000000000037 /* NicknameEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NicknameEditorSheet.swift; sourceTree = "<group>"; };
 		CB0000000000000000000038 /* AccountExitSheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountExitSheets.swift; sourceTree = "<group>"; };
@@ -119,31 +129,27 @@
 		CB0000000000000000000045 /* AuthScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthScreen.swift; sourceTree = "<group>"; };
 		CB0000000000000000000046 /* AuthFormSections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthFormSections.swift; sourceTree = "<group>"; };
 		CB0000000000000000000047 /* GuestMergeAlertModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuestMergeAlertModifier.swift; sourceTree = "<group>"; };
+		CB0000000000000000000048 /* ProfileInfoScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileInfoScreen.swift; sourceTree = "<group>"; };
+		CB0000000000000000000049 /* ProfileInfoRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileInfoRoute.swift; sourceTree = "<group>"; };
+		CB000000000000000000004A /* SettingsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsScreen.swift; sourceTree = "<group>"; };
+		CB000000000000000000004B /* SettingsRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsRoute.swift; sourceTree = "<group>"; };
+		CB000000000000000000004C /* AccountSecurityScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountSecurityScreen.swift; sourceTree = "<group>"; };
+		CB000000000000000000004D /* AccountSecurityRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountSecurityRoute.swift; sourceTree = "<group>"; };
+		CB000000000000000000004E /* NoteTagEditorSections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTagEditorSections.swift; sourceTree = "<group>"; };
+		CB0000000000000000000050 /* AppImageCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppImageCache.swift; sourceTree = "<group>"; };
+		CB0000000000000000000051 /* AppImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppImage.swift; sourceTree = "<group>"; };
 		CB0000000000000000000099 /* StoreObservation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreObservation.swift; sourceTree = "<group>"; };
-		CB00000000000000000000DD /* ViewModelHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewModelHost.swift; sourceTree = "<group>"; };
-		CB0000000000000000000011 /* AppDestination.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDestination.swift; sourceTree = "<group>"; };
+		CB00000000000000000000D9 /* NoteRowInteraction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteRowInteraction.swift; sourceTree = "<group>"; };
 		CB00000000000000000000DA /* AppNavigation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppNavigation.swift; sourceTree = "<group>"; };
 		CB00000000000000000000DB /* NavigationResultBus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationResultBus.swift; sourceTree = "<group>"; };
-		CB0000000000000000000013 /* NoteTagEditorViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTagEditorViewModel.swift; sourceTree = "<group>"; };
-		CB0000000000000000000014 /* NoteTagEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTagEditor.swift; sourceTree = "<group>"; };
-		CB0000000000000000000015 /* TagManagementViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagManagementViewModel.swift; sourceTree = "<group>"; };
-		CB0000000000000000000016 /* TagManagementRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagManagementRoute.swift; sourceTree = "<group>"; };
-		CB0000000000000000000017 /* TagManagementScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagManagementScreen.swift; sourceTree = "<group>"; };
-		CE2657D5372946F199FB19E2 /* TagDeleteAlertModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagDeleteAlertModifier.swift; sourceTree = "<group>"; };
-		F705C58E3FC442C0A10F7A7A /* TagRenameSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagRenameSheet.swift; sourceTree = "<group>"; };
-		CB000000000000000000004E /* NoteTagEditorSections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteTagEditorSections.swift; sourceTree = "<group>"; };
-		CB0000000000000000000018 /* SearchViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchViewModel.swift; sourceTree = "<group>"; };
-		CB0000000000000000000019 /* SearchRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchRoute.swift; sourceTree = "<group>"; };
 		CB00000000000000000000DC /* SelectedNoteResult.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectedNoteResult.swift; sourceTree = "<group>"; };
-		CB0000000000000000000020 /* SearchScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchScreen.swift; sourceTree = "<group>"; };
-		5CABAE05A95047FC86ADBF43 /* SearchKeywordField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchKeywordField.swift; sourceTree = "<group>"; };
-		A6ED4F1C43794CF1B097AA15 /* SearchFilterChip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchFilterChip.swift; sourceTree = "<group>"; };
-		EAA7347E74594E31A84B4778 /* SearchDateFilters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchDateFilters.swift; sourceTree = "<group>"; };
-		20A04A44A9CA4FF8A220D739 /* SearchTagSheetContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchTagSheetContent.swift; sourceTree = "<group>"; };
-		78A116064FF74D56BDAAA478 /* SearchTagFilters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchTagFilters.swift; sourceTree = "<group>"; };
-		CB0000000000000000000022 /* SearchResultList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchResultList.swift; sourceTree = "<group>"; };
+		CB00000000000000000000DD /* ViewModelHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewModelHost.swift; sourceTree = "<group>"; };
+		CB0000000000000000000FA1 /* ChangePasswordDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChangePasswordDialog.swift; sourceTree = "<group>"; };
+		CE2657D5372946F199FB19E2 /* TagDeleteAlertModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagDeleteAlertModifier.swift; sourceTree = "<group>"; };
 		D00000000000000000000002 /* LazyNotes/Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = LazyNotes/Assets.xcassets; sourceTree = "<group>"; };
 		D10000000000000000000004 /* TimelineSubscriptionCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineSubscriptionCheck.swift; sourceTree = "<group>"; };
+		EAA7347E74594E31A84B4778 /* SearchDateFilters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchDateFilters.swift; sourceTree = "<group>"; };
+		F705C58E3FC442C0A10F7A7A /* TagRenameSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagRenameSheet.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -151,6 +157,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E10000000000000000000001 /* Nuke in Frameworks */,
+				E10000000000000000000002 /* NukeUI in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -206,62 +214,38 @@
 			path = LazyNotes/Features;
 			sourceTree = "<group>";
 		};
-		D10000000000000000000022 /* Auth */ = {
+		D10000000000000000000002 /* Timeline */ = {
 			isa = PBXGroup;
 			children = (
-				CB0000000000000000000044 /* AuthRoute.swift */,
-				CB0000000000000000000045 /* AuthScreen.swift */,
-				CB0000000000000000000043 /* AuthViewModel.swift */,
-				CB0000000000000000000042 /* AuthActions.swift */,
-				D10000000000000000000023 /* Components */,
+				AA000000000000000000001B /* TimelineRoute.swift */,
+				CB0000000000000000000005 /* TimelineScreen.swift */,
+				AA0000000000000000000018 /* TimelineViewModel.swift */,
+				CB0000000000000000000000 /* TimelineActions.swift */,
+				CA0000000000000000000001 /* Components */,
 			);
-			path = Auth;
+			path = Timeline;
 			sourceTree = "<group>";
 		};
-		D10000000000000000000023 /* Components */ = {
+		D10000000000000000000003 /* Debug */ = {
 			isa = PBXGroup;
 			children = (
-				CB0000000000000000000046 /* AuthFormSections.swift */,
-				CB0000000000000000000047 /* GuestMergeAlertModifier.swift */,
+				D10000000000000000000004 /* TimelineSubscriptionCheck.swift */,
 			);
-			path = Components;
+			name = Debug;
+			path = LazyNotes/Debug;
 			sourceTree = "<group>";
 		};
-		D10000000000000000000020 /* Profile */ = {
+		D10000000000000000000006 /* UI */ = {
 			isa = PBXGroup;
 			children = (
-				CB0000000000000000000035 /* ProfileRoute.swift */,
-				CB0000000000000000000034 /* ProfileScreen.swift */,
-				CB0000000000000000000049 /* ProfileInfoRoute.swift */,
-				CB0000000000000000000048 /* ProfileInfoScreen.swift */,
-				CB0000000000000000000033 /* ProfileViewModel.swift */,
-				CB0000000000000000000032 /* ProfileActions.swift */,
-				CB0000000000000000000040 /* AvatarThumbnailCache.swift */,
-				D10000000000000000000021 /* Components */,
+				D10000000000000000000016 /* Theme */,
+				D10000000000000000000017 /* Image */,
+				D10000000000000000000011 /* Components */,
+				D10000000000000000000012 /* Layouts */,
+				D10000000000000000000013 /* Modifiers */,
+				D10000000000000000000014 /* Format */,
 			);
-			path = Profile;
-			sourceTree = "<group>";
-		};
-		D10000000000000000000024 /* Settings */ = {
-			isa = PBXGroup;
-			children = (
-				CB000000000000000000004B /* SettingsRoute.swift */,
-				CB000000000000000000004A /* SettingsScreen.swift */,
-				CB000000000000000000004D /* AccountSecurityRoute.swift */,
-				CB0000000000000000000FA1 /* ChangePasswordDialog.swift */,
-				CB000000000000000000004C /* AccountSecurityScreen.swift */,
-			);
-			path = Settings;
-			sourceTree = "<group>";
-		};
-		D10000000000000000000021 /* Components */ = {
-			isa = PBXGroup;
-			children = (
-				CB0000000000000000000036 /* ProfileHeaderCard.swift */,
-				CB0000000000000000000037 /* NicknameEditorSheet.swift */,
-				CB0000000000000000000038 /* AccountExitSheets.swift */,
-			);
-			path = Components;
+			path = UI;
 			sourceTree = "<group>";
 		};
 		D10000000000000000000008 /* Tags */ = {
@@ -277,14 +261,6 @@
 				D10000000000000000000025 /* Components */,
 			);
 			path = Tags;
-			sourceTree = "<group>";
-		};
-		D10000000000000000000025 /* Components */ = {
-			isa = PBXGroup;
-			children = (
-				CB000000000000000000004E /* NoteTagEditorSections.swift */,
-			);
-			path = Components;
 			sourceTree = "<group>";
 		};
 		D10000000000000000000009 /* Search */ = {
@@ -312,51 +288,11 @@
 			path = Components;
 			sourceTree = "<group>";
 		};
-		D10000000000000000000002 /* Timeline */ = {
-			isa = PBXGroup;
-			children = (
-				AA000000000000000000001B /* TimelineRoute.swift */,
-				CB0000000000000000000005 /* TimelineScreen.swift */,
-				AA0000000000000000000018 /* TimelineViewModel.swift */,
-				CB0000000000000000000000 /* TimelineActions.swift */,
-				CA0000000000000000000001 /* Components */,
-			);
-			path = Timeline;
-			sourceTree = "<group>";
-		};
-		D10000000000000000000003 /* Debug */ = {
-			isa = PBXGroup;
-			children = (
-				D10000000000000000000004 /* TimelineSubscriptionCheck.swift */,
-			);
-			name = Debug;
-			path = LazyNotes/Debug;
-			sourceTree = "<group>";
-		};
-		D10000000000000000000006 /* UI */ = {
-			isa = PBXGroup;
-			children = (
-				D10000000000000000000016 /* Theme */,
-				D10000000000000000000011 /* Components */,
-				D10000000000000000000012 /* Layouts */,
-				D10000000000000000000013 /* Modifiers */,
-				D10000000000000000000014 /* Format */,
-			);
-			path = UI;
-			sourceTree = "<group>";
-		};
-		D10000000000000000000016 /* Theme */ = {
-			isa = PBXGroup;
-			children = (
-				AA0000000000000000000017 /* TimelineTheme.swift */,
-			);
-			path = Theme;
-			sourceTree = "<group>";
-		};
 		D10000000000000000000011 /* Components */ = {
 			isa = PBXGroup;
 			children = (
 				CB0000000000000000000024 /* ActionRow.swift */,
+				CB0000000000000000000051 /* AppImage.swift */,
 				CB0000000000000000000031 /* UserAvatar.swift */,
 			);
 			path = Components;
@@ -398,15 +334,86 @@
 			path = State;
 			sourceTree = "<group>";
 		};
-		D20000000000000000000002 /* Navigation */ = {
+		D10000000000000000000016 /* Theme */ = {
 			isa = PBXGroup;
 			children = (
-				CB0000000000000000000011 /* AppDestination.swift */,
-				CB00000000000000000000DA /* AppNavigation.swift */,
-				CB00000000000000000000DB /* NavigationResultBus.swift */,
+				AA0000000000000000000017 /* TimelineTheme.swift */,
 			);
-			name = Navigation;
-			path = LazyNotes/Navigation;
+			path = Theme;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000017 /* Image */ = {
+			isa = PBXGroup;
+			children = (
+				CB0000000000000000000050 /* AppImageCache.swift */,
+			);
+			path = Image;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000020 /* Profile */ = {
+			isa = PBXGroup;
+			children = (
+				CB0000000000000000000035 /* ProfileRoute.swift */,
+				CB0000000000000000000034 /* ProfileScreen.swift */,
+				CB0000000000000000000049 /* ProfileInfoRoute.swift */,
+				CB0000000000000000000048 /* ProfileInfoScreen.swift */,
+				CB0000000000000000000033 /* ProfileViewModel.swift */,
+				CB0000000000000000000032 /* ProfileActions.swift */,
+				CB0000000000000000000040 /* AvatarThumbnailCache.swift */,
+				D10000000000000000000021 /* Components */,
+			);
+			path = Profile;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000021 /* Components */ = {
+			isa = PBXGroup;
+			children = (
+				CB0000000000000000000036 /* ProfileHeaderCard.swift */,
+				CB0000000000000000000037 /* NicknameEditorSheet.swift */,
+				CB0000000000000000000038 /* AccountExitSheets.swift */,
+			);
+			path = Components;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000022 /* Auth */ = {
+			isa = PBXGroup;
+			children = (
+				CB0000000000000000000044 /* AuthRoute.swift */,
+				CB0000000000000000000045 /* AuthScreen.swift */,
+				CB0000000000000000000043 /* AuthViewModel.swift */,
+				CB0000000000000000000042 /* AuthActions.swift */,
+				D10000000000000000000023 /* Components */,
+			);
+			path = Auth;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000023 /* Components */ = {
+			isa = PBXGroup;
+			children = (
+				CB0000000000000000000046 /* AuthFormSections.swift */,
+				CB0000000000000000000047 /* GuestMergeAlertModifier.swift */,
+			);
+			path = Components;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000024 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				CB000000000000000000004B /* SettingsRoute.swift */,
+				CB000000000000000000004A /* SettingsScreen.swift */,
+				CB000000000000000000004D /* AccountSecurityRoute.swift */,
+				CB0000000000000000000FA1 /* ChangePasswordDialog.swift */,
+				CB000000000000000000004C /* AccountSecurityScreen.swift */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+		D10000000000000000000025 /* Components */ = {
+			isa = PBXGroup;
+			children = (
+				CB000000000000000000004E /* NoteTagEditorSections.swift */,
+			);
+			path = Components;
 			sourceTree = "<group>";
 		};
 		D20000000000000000000001 /* Core */ = {
@@ -417,6 +424,17 @@
 			);
 			name = Core;
 			path = LazyNotes/Core;
+			sourceTree = "<group>";
+		};
+		D20000000000000000000002 /* Navigation */ = {
+			isa = PBXGroup;
+			children = (
+				CB0000000000000000000011 /* AppDestination.swift */,
+				CB00000000000000000000DA /* AppNavigation.swift */,
+				CB00000000000000000000DB /* NavigationResultBus.swift */,
+			);
+			name = Navigation;
+			path = LazyNotes/Navigation;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -436,6 +454,10 @@
 			dependencies = (
 			);
 			name = LazyNotes;
+			packageProductDependencies = (
+				E20000000000000000000001 /* Nuke */,
+				E20000000000000000000002 /* NukeUI */,
+			);
 			productName = LazyNotes;
 			productReference = AA0000000000000000000006 /* LazyNotes.app */;
 			productType = "com.apple.product-type.application";
@@ -459,6 +481,9 @@
 				en,
 			);
 			mainGroup = AA0000000000000000000002;
+			packageReferences = (
+				E30000000000000000000001 /* XCRemoteSwiftPackageReference "Nuke" */,
+			);
 			productRefGroup = AA0000000000000000000003 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -520,6 +545,8 @@
 				CC0000000000000000000010 /* NoteTimeFormatter.swift in Sources */,
 				CC0000000000000000000023 /* StateLayout.swift in Sources */,
 				CC0000000000000000000024 /* ActionRow.swift in Sources */,
+				CC0000000000000000000050 /* AppImageCache.swift in Sources */,
+				CC0000000000000000000051 /* AppImage.swift in Sources */,
 				CC0000000000000000000031 /* UserAvatar.swift in Sources */,
 				CC0000000000000000000032 /* ProfileActions.swift in Sources */,
 				CC0000000000000000000033 /* ProfileViewModel.swift in Sources */,
@@ -665,6 +692,8 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "懒人笔记";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				SWIFT_VERSION = 6.0;
 			};
 			name = Debug;
@@ -677,6 +706,8 @@
 				INFOPLIST_KEY_CFBundleDisplayName = "懒人笔记";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				SWIFT_VERSION = 6.0;
 			};
 			name = Release;
@@ -703,6 +734,30 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		E30000000000000000000001 /* XCRemoteSwiftPackageReference "Nuke" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/kean/Nuke.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 14.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		E20000000000000000000001 /* Nuke */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E30000000000000000000001 /* XCRemoteSwiftPackageReference "Nuke" */;
+			productName = Nuke;
+		};
+		E20000000000000000000002 /* NukeUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = E30000000000000000000001 /* XCRemoteSwiftPackageReference "Nuke" */;
+			productName = NukeUI;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = AA0000000000000000000001 /* Project object */;
 }

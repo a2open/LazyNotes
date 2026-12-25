@@ -1,17 +1,16 @@
 import SwiftUI
-import UIKit
 
 /// 统一用户方形圆角头像组件，适用于首页顶栏、笔记气泡与个人主页。
 struct UserAvatar: View {
-    /// 本地头像文件路径；为 `nil`、不存在或解码失败时自动回退默认人像占位图。
+    /// 头像来源（远端 HTTPS 链接或本地临时文件路径）；为 `nil`、不可达或解码失败时自动回退默认人像占位图。
     let avatarPath: String?
     /// 头像正方形边长，默认 `39`（与笔记气泡行对齐）。
     let size: CGFloat
     /// 圆角半径，默认 `6`。
     let cornerRadius: CGFloat
 
-    @State private var loadedImage: UIImage?
     @Environment(\.timelineColors) private var palette
+    @Environment(\.displayScale) private var displayScale
 
     init(
         avatarPath: String? = nil,
@@ -25,35 +24,27 @@ struct UserAvatar: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        Group {
-            if let image = loadedImage {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: size, height: size)
-                    .clipShape(shape)
-            } else {
-                shape
-                    .fill(palette.avatarBackground)
-                    .frame(width: size, height: size)
-                    .overlay(
-                        Image(systemName: "person.fill")
-                            .font(.system(size: size * 0.51))
-                            .foregroundStyle(palette.avatarInk)
-                    )
-            }
+        let targetPixels = max(1, (size * displayScale).rounded())
+
+        AppImage(
+            source: avatarPath,
+            targetMaxPixelSize: targetPixels,
+            contentMode: .fill
+        ) {
+            defaultPlaceholder(shape: shape)
         }
-        .task(id: avatarPath) {
-            loadedImage = nil
-            guard let avatarPath, !avatarPath.isEmpty else { return }
-            let image = await Self.loadImage(at: avatarPath)
-            if !Task.isCancelled { loadedImage = image }
-        }
+        .frame(width: size, height: size)
+        .clipShape(shape)
     }
 
-    @concurrent
-    private static func loadImage(at path: String) async -> UIImage? {
-        UIImage(contentsOfFile: path)
+    private func defaultPlaceholder(shape: RoundedRectangle) -> some View {
+        shape
+            .fill(palette.avatarBackground)
+            .overlay(
+                Image(systemName: "person.fill")
+                    .font(.system(size: size * 0.51))
+                    .foregroundStyle(palette.avatarInk)
+            )
     }
 }
 
