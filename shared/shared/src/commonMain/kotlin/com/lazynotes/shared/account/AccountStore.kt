@@ -150,6 +150,7 @@ class AccountStore internal constructor(
         avatarPath: String?,
         onTokenExchanged: (String) -> Unit,
         onAccountCreated: () -> Unit = {},
+        onAvatarTransferred: () -> Unit = {},
     ): AuthFailureReason? {
         val normalizedEmail = AuthInputRules.normalizeEmail(email)
         val normalizedNickname = ProfileInputRules.normalizeNickname(nickname)
@@ -161,7 +162,10 @@ class AccountStore internal constructor(
             // 建号成功后该 verification_token 已被消费，立即通知调用方清理缓存。
             onAccountCreated()
             val displayEmail = verifyAfterSignUp(api, tokens) ?: normalizedEmail
-            val newScope = completeLogin(tokens, displayEmail)
+            val newScope = completeLogin(tokens, displayEmail) {
+                // 必须在 sessionKey 变更销毁 AuthStore 之前同步移交头像所有权，避免临时文件被提前回收。
+                if (cleanAvatar != null) onAvatarTransferred()
+            }
             // 注册成功会触发 sessionKey 重建并销毁 AuthStore，因此资料写入与合并检查必须留在应用级作用域。
             schedulePostSignUp(newScope, normalizedNickname, cleanAvatar)
         }
@@ -214,8 +218,13 @@ class AccountStore internal constructor(
         return completeLogin(tokens, displayEmail)
     }
 
-    private suspend fun completeLogin(tokens: AuthTokens, displayEmail: String): SessionScope {
+    private suspend fun completeLogin(
+        tokens: AuthTokens,
+        displayEmail: String,
+        beforeStart: () -> Unit = {},
+    ): SessionScope {
         withVault { saveSession(tokens) }
+        beforeStart()
         val newScope = session.start(tokens.userId, email = displayEmail)
         activateSession(newScope, tokens, displayEmail)
         return newScope

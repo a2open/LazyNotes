@@ -55,7 +55,22 @@ internal fun AuthScreen(
                     .navigationBarsPadding(),
             ) {
                 Spacer(Modifier.height(12.dp))
-                AuthCredentialsSection(state = state, actions = actions)
+                AuthCredentialsSection(
+                    mode = state.mode,
+                    email = state.email,
+                    password = state.password,
+                    verificationCode = state.verificationCode,
+                    sendCodeLabel = state.sendCodeLabel,
+                    canSendCode = state.canSendCode,
+                    canSubmit = state.canSubmit,
+                    inputsEnabled = state.inputsEnabled,
+                    error = state.error,
+                    onUpdateEmail = actions.onUpdateEmail,
+                    onUpdatePassword = actions.onUpdatePassword,
+                    onUpdateVerificationCode = actions.onUpdateVerificationCode,
+                    onSendVerificationCode = actions.onSendVerificationCode,
+                    onSubmit = actions.onSubmit,
+                )
 
                 if (state.mode == AuthMode.Register) {
                     Spacer(Modifier.height(12.dp))

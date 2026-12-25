@@ -2,9 +2,19 @@ import SwiftUI
 import LazyNotesShared
 
 /// 认证凭据表单卡片：包含邮箱、注册验证码行及支持明暗切换的密码输入。
+/// 仅接收凭据区块自身所需的字段与回调，避免可选昵称/头像变化触发本视图刷新。
 struct AuthCredentialsSection: View {
-    let state: account.AuthState
-    let actions: AuthActions
+    let mode: account.AuthMode
+    let email: String
+    let password: String
+    let verificationCode: String
+    let sendCodeLabel: String
+    let canSendCode: Bool
+    let inputsEnabled: Bool
+    let onUpdateEmail: (String) -> Void
+    let onUpdatePassword: (String) -> Void
+    let onUpdateVerificationCode: (String) -> Void
+    let onSendVerificationCode: () -> Void
 
     @Environment(\.timelineColors) private var palette
     @State private var showPassword = false
@@ -14,22 +24,22 @@ struct AuthCredentialsSection: View {
             labeledField(title: "邮箱") {
                 TextField(
                     "name@example.com",
-                    text: Binding(get: { state.email }, set: actions.onUpdateEmail)
+                    text: Binding(get: { email }, set: onUpdateEmail)
                 )
                 .keyboardType(.emailAddress)
                 .textContentType(.emailAddress)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-                .disabled(!state.inputsEnabled)
+                .disabled(!inputsEnabled)
             }
 
-            if state.mode == .Register {
+            if mode == .Register {
                 verificationCodeRow
             }
 
             passwordField
 
-            if state.mode == .Register {
+            if mode == .Register {
                 Text("密码需 8～60 位，至少包含大写字母、小写字母、数字或符号中的两种。")
                     .font(.system(size: 12))
                     .foregroundStyle(palette.muted)
@@ -47,19 +57,19 @@ struct AuthCredentialsSection: View {
             HStack(spacing: 8) {
                 TextField(
                     "邮箱验证码",
-                    text: Binding(get: { state.verificationCode }, set: actions.onUpdateVerificationCode)
+                    text: Binding(get: { verificationCode }, set: onUpdateVerificationCode)
                 )
                 .keyboardType(.numberPad)
                 .textContentType(.oneTimeCode)
-                .disabled(!state.inputsEnabled)
+                .disabled(!inputsEnabled)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 11)
                 .background(palette.background, in: RoundedRectangle(cornerRadius: 8))
 
-                Button(state.sendCodeLabel, action: actions.onSendVerificationCode)
+                Button(sendCodeLabel, action: onSendVerificationCode)
                     .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(state.canSendCode ? palette.link : palette.muted)
-                    .disabled(!state.canSendCode)
+                    .foregroundStyle(canSendCode ? palette.link : palette.muted)
+                    .disabled(!canSendCode)
             }
         }
     }
@@ -73,20 +83,20 @@ struct AuthCredentialsSection: View {
                 Group {
                     if showPassword {
                         TextField(
-                            state.mode == .Register ? "8～60 位密码" : "请输入密码",
-                            text: Binding(get: { state.password }, set: actions.onUpdatePassword)
+                            mode == .Register ? "8～60 位密码" : "请输入密码",
+                            text: Binding(get: { password }, set: onUpdatePassword)
                         )
                     } else {
                         SecureField(
-                            state.mode == .Register ? "8～60 位密码" : "请输入密码",
-                            text: Binding(get: { state.password }, set: actions.onUpdatePassword)
+                            mode == .Register ? "8～60 位密码" : "请输入密码",
+                            text: Binding(get: { password }, set: onUpdatePassword)
                         )
                     }
                 }
-                .textContentType(state.mode == .Register ? .newPassword : .password)
+                .textContentType(mode == .Register ? .newPassword : .password)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-                .disabled(!state.inputsEnabled)
+                .disabled(!inputsEnabled)
 
                 Button(showPassword ? "隐藏" : "显示") {
                     showPassword.toggle()

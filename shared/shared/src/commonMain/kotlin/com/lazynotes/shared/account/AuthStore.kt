@@ -50,7 +50,6 @@ class AuthStore internal constructor(
     val snapshot: AuthState get() = mutable.value
 
     private var countdownJob: Job? = null
-    private var submitJob: Job? = null
     private var sendCodeJob: Job? = null
 
     /** 当前有效验证码会话绑定的规范化邮箱与 ID。 */
@@ -156,11 +155,11 @@ class AuthStore internal constructor(
         val next = sourcePath.trim().takeIf { it.isNotEmpty() } ?: return
         val old = snapshot
         if (!lifetime.isActive || old.submitting) {
-            discardAvatarDetached(next)
+            discardAvatar(next)
             return
         }
         val previous = old.avatarPath
-        if (previous != null && previous != next) discardAvatarAsync(previous)
+        if (previous != null && previous != next) discardAvatar(previous)
         publish(old.copy(avatarPath = next))
     }
 
@@ -168,7 +167,7 @@ class AuthStore internal constructor(
     fun clearAvatar() {
         val old = snapshot
         if (!lifetime.isActive || old.submitting) return
-        old.avatarPath?.let(::discardAvatarAsync)
+        old.avatarPath?.let(::discardAvatar)
         publish(old.copy(avatarPath = null))
     }
 
@@ -247,7 +246,7 @@ class AuthStore internal constructor(
             return
         }
         publish(current.copy(submitting = true, error = null))
-        submitJob = scope.launch {
+        scope.launch {
             try {
                 val failure = store.signInInteractive(email, current.password)
                 publish(snapshot.copy(submitting = false, error = failure))
@@ -282,7 +281,7 @@ class AuthStore internal constructor(
         val tokenKey = Triple(email, activeId, code)
         val reusableToken = cachedVerificationToken.takeIf { cachedToken == tokenKey }
         publish(current.copy(submitting = true, error = null))
-        submitJob = scope.launch {
+        scope.launch {
             try {
                 val failure = store.signUpInteractive(
                     email = email,
@@ -302,13 +301,13 @@ class AuthStore internal constructor(
                             cachedVerificationToken = null
                         }
                     },
+                    onAvatarTransferred = {
+                        // 在 sessionKey 切换销毁页面前同步标记移交，避免 close() 误删待上传文件。
+                        avatarTransferred = true
+                    },
                 )
                 when (failure) {
-                    null -> {
-                        // 头像临时文件已移交给 AccountStore 异步上传与回收。
-                        avatarTransferred = true
-                        publish(snapshot.copy(submitting = false, error = null))
-                    }
+                    null -> publish(snapshot.copy(submitting = false, error = null))
                     AuthFailureReason.VerificationExpired,
                     AuthFailureReason.InvalidVerificationCode,
                     -> {
@@ -333,7 +332,7 @@ class AuthStore internal constructor(
         countdownJob?.cancel()
         sendCodeJob?.cancel()
         if (!avatarTransferred) {
-            snapshot.avatarPath?.let(::discardAvatarDetached)
+            snapshot.avatarPath?.let(::discardAvatar)
         }
         lifetime.cancel()
     }
@@ -358,17 +357,8 @@ class AuthStore internal constructor(
         cachedVerificationToken = null
     }
 
-    private fun discardAvatarAsync(path: String) {
-        scope.launch(ioDispatcher) {
-            try {
-                discardCachedAvatar(path)
-            } catch (_: Exception) {
-            }
-        }
-    }
-
-    // 页面即将销毁或提交锁定时，须使用独立 IO 作用域清理，避免随 lifetime 取消漏删临时文件。
-    private fun discardAvatarDetached(path: String) {
+    // 使用独立 IO 作用域回收临时头像，避免页面关闭或提交锁定时随 lifetime 取消漏删文件。
+    private fun discardAvatar(path: String) {
         CoroutineScope(ioDispatcher).launch {
             try {
                 discardCachedAvatar(path)

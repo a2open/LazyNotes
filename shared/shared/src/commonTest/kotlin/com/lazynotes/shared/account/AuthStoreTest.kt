@@ -8,6 +8,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -399,6 +400,36 @@ class AuthStoreTest {
             waited++
         }
         assertTrue(discarded.contains("/cache/avatars/late.jpg"))
+        account.close()
+    }
+
+    // 注册激活新 sessionKey 立即触发页面销毁（auth.close()）时，不得误删已移交的待上传头像文件。
+    @Test
+    fun closingAuthImmediatelyOnSessionChangeDoesNotDeleteTransferredAvatar() = runTest {
+        val discarded = mutableListOf<String>()
+        val api = FakeAuthApi()
+        val (account, profile, openAuth) = createEnv(api = api, discarded = discarded)
+        val auth = openAuth()
+        val closer = backgroundScope.launch {
+            account.state.collect { state ->
+                if (state != null) auth.close()
+            }
+        }
+        auth.switchMode()
+        auth.updateEmail("race@example.com")
+        auth.sendVerificationCode()
+        runCurrent()
+        auth.updateVerificationCode("123456")
+        auth.updatePassword("Pass1234")
+        auth.replaceAvatar("/cache/avatars/transferred.jpg")
+        auth.submit()
+        runCurrent()
+
+        assertEquals("u-new", account.state.value?.userId)
+        assertEquals(listOf("/cache/avatars/transferred.jpg"), profile.uploadedAvatars)
+        assertEquals("/cache/avatars/transferred.jpg", account.state.value?.avatarUrl)
+        assertTrue(discarded.isEmpty())
+        closer.cancel()
         account.close()
     }
 }

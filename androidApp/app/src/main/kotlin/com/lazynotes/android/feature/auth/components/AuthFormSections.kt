@@ -30,21 +30,32 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.lazynotes.android.feature.auth.AuthActions
 import com.lazynotes.android.ui.component.UserAvatar
 import com.lazynotes.android.ui.theme.LocalTimelineColors
 import com.lazynotes.shared.account.AuthFailureReason
 import com.lazynotes.shared.account.AuthMode
-import com.lazynotes.shared.account.AuthState
 import com.lazynotes.shared.profile.NICKNAME_LIMIT
 
 /**
  * 认证凭据表单卡片：包含邮箱输入、注册验证码行及支持明暗切换的密码输入。
+ * 仅接收凭据区块自身所需的字段与回调，避免可选昵称/头像变化触发本区块重组。
  */
 @Composable
 internal fun AuthCredentialsSection(
-    state: AuthState,
-    actions: AuthActions,
+    mode: AuthMode,
+    email: String,
+    password: String,
+    verificationCode: String,
+    sendCodeLabel: String,
+    canSendCode: Boolean,
+    canSubmit: Boolean,
+    inputsEnabled: Boolean,
+    error: AuthFailureReason?,
+    onUpdateEmail: (String) -> Unit,
+    onUpdatePassword: (String) -> Unit,
+    onUpdateVerificationCode: (String) -> Unit,
+    onSendVerificationCode: () -> Unit,
+    onSubmit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalTimelineColors.current
@@ -57,36 +68,46 @@ internal fun AuthCredentialsSection(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        val emailHasError = state.error == AuthFailureReason.InvalidEmail ||
-            state.error == AuthFailureReason.EmailAlreadyRegistered
-        val passwordHasError = state.error == AuthFailureReason.InvalidCredentials ||
-            state.error == AuthFailureReason.WeakPassword
+        val emailHasError = error == AuthFailureReason.InvalidEmail ||
+            error == AuthFailureReason.EmailAlreadyRegistered
+        val passwordHasError = error == AuthFailureReason.InvalidCredentials ||
+            error == AuthFailureReason.WeakPassword
         AuthField(
-            value = state.email,
-            onValueChange = actions.onUpdateEmail,
+            value = email,
+            onValueChange = onUpdateEmail,
             label = "邮箱",
             placeholder = "name@example.com",
-            enabled = state.inputsEnabled,
+            enabled = inputsEnabled,
             keyboardType = KeyboardType.Email,
             isError = emailHasError,
             imeAction = ImeAction.Next,
         )
 
-        if (state.mode == AuthMode.Register) {
-            VerificationCodeRow(state = state, actions = actions)
+        if (mode == AuthMode.Register) {
+            val codeHasError = error == AuthFailureReason.InvalidVerificationCode ||
+                error == AuthFailureReason.VerificationExpired
+            VerificationCodeRow(
+                verificationCode = verificationCode,
+                sendCodeLabel = sendCodeLabel,
+                canSendCode = canSendCode,
+                enabled = inputsEnabled,
+                isError = codeHasError,
+                onUpdateVerificationCode = onUpdateVerificationCode,
+                onSendVerificationCode = onSendVerificationCode,
+            )
         }
 
         AuthField(
-            value = state.password,
-            onValueChange = actions.onUpdatePassword,
+            value = password,
+            onValueChange = onUpdatePassword,
             label = "密码",
-            placeholder = if (state.mode == AuthMode.Register) "8～60 位密码" else "请输入密码",
-            enabled = state.inputsEnabled,
+            placeholder = if (mode == AuthMode.Register) "8～60 位密码" else "请输入密码",
+            enabled = inputsEnabled,
             keyboardType = KeyboardType.Password,
             isError = passwordHasError,
-            imeAction = if (state.mode == AuthMode.Login) ImeAction.Done else ImeAction.Next,
+            imeAction = if (mode == AuthMode.Login) ImeAction.Done else ImeAction.Next,
             onImeAction = {
-                if (state.mode == AuthMode.Login && state.canSubmit) actions.onSubmit()
+                if (mode == AuthMode.Login && canSubmit) onSubmit()
             },
             visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
             trailingContent = {
@@ -100,7 +121,7 @@ internal fun AuthCredentialsSection(
             },
         )
 
-        if (state.mode == AuthMode.Register) {
+        if (mode == AuthMode.Register) {
             Text(
                 text = "密码需 8～60 位，至少包含大写字母、小写字母、数字或符号中的两种。",
                 color = colors.muted,
@@ -113,8 +134,13 @@ internal fun AuthCredentialsSection(
 
 @Composable
 private fun VerificationCodeRow(
-    state: AuthState,
-    actions: AuthActions,
+    verificationCode: String,
+    sendCodeLabel: String,
+    canSendCode: Boolean,
+    enabled: Boolean,
+    isError: Boolean,
+    onUpdateVerificationCode: (String) -> Unit,
+    onSendVerificationCode: () -> Unit,
 ) {
     val colors = LocalTimelineColors.current
     Row(
@@ -122,26 +148,24 @@ private fun VerificationCodeRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val codeHasError = state.error == AuthFailureReason.InvalidVerificationCode ||
-            state.error == AuthFailureReason.VerificationExpired
         AuthField(
-            value = state.verificationCode,
-            onValueChange = actions.onUpdateVerificationCode,
+            value = verificationCode,
+            onValueChange = onUpdateVerificationCode,
             label = "验证码",
             placeholder = "邮箱验证码",
-            enabled = state.inputsEnabled,
+            enabled = enabled,
             keyboardType = KeyboardType.Number,
-            isError = codeHasError,
+            isError = isError,
             imeAction = ImeAction.Next,
             modifier = Modifier.weight(1f),
         )
         TextButton(
-            onClick = actions.onSendVerificationCode,
-            enabled = state.canSendCode,
+            onClick = onSendVerificationCode,
+            enabled = canSendCode,
         ) {
             Text(
-                text = state.sendCodeLabel,
-                color = if (state.canSendCode) colors.link else colors.muted,
+                text = sendCodeLabel,
+                color = if (canSendCode) colors.link else colors.muted,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
             )

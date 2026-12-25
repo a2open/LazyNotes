@@ -19,7 +19,19 @@ struct AuthScreen: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                AuthCredentialsSection(state: state, actions: actions)
+                AuthCredentialsSection(
+                    mode: state.mode,
+                    email: state.email,
+                    password: state.password,
+                    verificationCode: state.verificationCode,
+                    sendCodeLabel: state.sendCodeLabel,
+                    canSendCode: state.canSendCode,
+                    inputsEnabled: state.inputsEnabled,
+                    onUpdateEmail: actions.onUpdateEmail,
+                    onUpdatePassword: actions.onUpdatePassword,
+                    onUpdateVerificationCode: actions.onUpdateVerificationCode,
+                    onSendVerificationCode: actions.onSendVerificationCode
+                )
                     .padding(.top, 12)
 
                 if state.mode == .Register {
