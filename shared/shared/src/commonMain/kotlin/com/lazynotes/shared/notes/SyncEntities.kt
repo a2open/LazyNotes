@@ -2,7 +2,6 @@ package com.lazynotes.shared.notes
 
 import androidx.room3.ColumnInfo
 import androidx.room3.Entity
-import androidx.room3.ForeignKey
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
 
@@ -23,12 +22,6 @@ internal object SyncOpStatus {
     const val PENDING = "PENDING"
     const val IN_FLIGHT = "IN_FLIGHT"
     const val FAILED = "FAILED"
-}
-
-/** 游客确认合并批次状态常量。 */
-internal object MergeBatchStatus {
-    const val PENDING = "PENDING"
-    const val COMPLETED = "COMPLETED"
 }
 
 /**
@@ -72,43 +65,6 @@ internal data class SyncTombstoneEntity(
     @ColumnInfo(name = "entity_id") val entityId: String,
     @ColumnInfo(name = "deleted_at_ms") val deletedAtMs: Long,
     @ColumnInfo(name = "server_seq") val serverSeq: Long? = null,
-)
-
-/** 游客笔记确认合并批次头：绑定目标账号空间与批次进度，支持断点续传。 */
-@Entity(
-    tableName = "merge_batches",
-    indices = [Index(value = ["target_space_id", "status"])],
-)
-internal data class MergeBatchEntity(
-    @PrimaryKey @ColumnInfo(name = "batch_id") val batchId: String,
-    @ColumnInfo(name = "target_space_id") val targetSpaceId: String,
-    val status: String = MergeBatchStatus.PENDING,
-    @ColumnInfo(name = "created_at_ms") val createdAtMs: Long,
-)
-
-/**
- * 游客合并源记录映射：记录游客源 ID、冻结时的修订号、目标账号 ID 与远端确认进度。
- * 同一未确认源记录在批次处理中受锁定，防止被其他账号重复迁入。
- */
-@Entity(
-    tableName = "merge_items",
-    primaryKeys = ["batch_id", "source_note_id"],
-    indices = [Index(value = ["source_note_id", "confirmed"])],
-    foreignKeys = [
-        ForeignKey(
-            entity = MergeBatchEntity::class,
-            parentColumns = ["batch_id"],
-            childColumns = ["batch_id"],
-            onDelete = ForeignKey.CASCADE,
-        ),
-    ],
-)
-internal data class MergeItemEntity(
-    @ColumnInfo(name = "batch_id") val batchId: String,
-    @ColumnInfo(name = "source_note_id") val sourceNoteId: String,
-    @ColumnInfo(name = "target_note_id") val targetNoteId: String,
-    @ColumnInfo(name = "source_local_rev") val sourceLocalRev: Long,
-    val confirmed: Boolean = false,
 )
 
 /** 每账号独立保存的增量拉取游标，需与整页远端应用在同一事务中推进。 */

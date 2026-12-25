@@ -98,7 +98,7 @@ internal class SyncWorker(
         if (receipt.deleted && op.action == SyncAction.UPSERT) {
             repository.acceptRemoteDeletion(op.opId, receipt.serverSeq)
         } else {
-            repository.acceptReceipt(op.opId, receipt.serverSeq)
+            repository.acknowledgeOperation(op.opId, receipt.serverSeq)
         }
         return true
     }

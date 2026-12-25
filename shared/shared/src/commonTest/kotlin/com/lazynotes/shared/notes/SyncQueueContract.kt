@@ -21,7 +21,7 @@ internal suspend fun NoteRepositoryContract.transactionalSyncQueue() {
         val guest = RoomNoteRepository(db, NoteSpace.Guest, now = { ++clock }, newOpId = nextOp)
         guest.insert(Note("g-1", "游客笔记", 100), listOf("本地"))
         guest.edit("g-1", "游客修改", 200)
-        // 游客换标签后，合并时冻结的修订号应失效，但不改变正文编辑时间或生成上传任务。
+        // 游客换标签后递增本地修订号，不改变正文编辑时间，也不生成上传任务。
         assertEquals(TagResult.Saved, guest.replaceTags("g-1", listOf(TagChoice.New("新标签"))))
         val changed = assertNotNull(db.noteDao().findNote(GUEST_SPACE_ID, "g-1"))
         assertEquals(3L, changed.localRev)
@@ -106,19 +106,13 @@ internal suspend fun NoteRepositoryContract.transactionalSyncQueue() {
     }
 }
 
-// 03.4：持久化重启恢复 IN_FLIGHT、确认删除回写 serverSeq、合并批次与源锁、整页拉取与游标推进同事务。
+// 03.4：持久化重启恢复 IN_FLIGHT、确认删除回写 serverSeq、整页拉取与游标推进同事务。
 internal suspend fun NoteRepositoryContract.syncPersistenceAndRecovery() {
     val spaceA = NoteSpace.Account("uid-a")
-    val spaceB = NoteSpace.Account("uid-b")
     var clock = 5000L
 
     var originalOpId = ""
     openDatabase { db ->
-        val guest = RoomNoteRepository(db, NoteSpace.Guest, now = { ++clock })
-        guest.insert(Note("guest-src-1", "待迁入游客笔记1", 80), listOf("游客独有"))
-        guest.insert(Note("guest-src-2", "待迁入游客笔记2", 90))
-        guest.edit("guest-src-2", "冻结后被游客修改", 95)
-
         val repo = RoomNoteRepository(db, spaceA, now = { ++clock })
         val sync = RoomSyncRepository(db, spaceA, now = { ++clock })
 
@@ -133,57 +127,16 @@ internal suspend fun NoteRepositoryContract.syncPersistenceAndRecovery() {
         assertTrue(sync.markFailed(originalOpId))
         assertEquals(1, sync.observeFailedCount().first())
         assertTrue(sync.markInFlight(originalOpId))
-
-        // 合并批次锁定游客源记录，防止其他账号重复迁入（guest-src-2 故意按旧修订号 1 冻结以模拟冻结后被改）。
-        sync.createMergeBatch(
-            batchId = "batch-1",
-            items = listOf(
-                MergeItemEntity("batch-1", "guest-src-1", "acct-dst-1", sourceLocalRev = 1L),
-                MergeItemEntity("batch-1", "guest-src-2", "acct-dst-2", sourceLocalRev = 1L),
-            ),
-        )
-        assertTrue(sync.isSourceLockedByMerge("guest-src-1"))
-        val syncB = RoomSyncRepository(db, spaceB, now = { ++clock })
-        assertFailsWith<IllegalStateException> {
-            syncB.createMergeBatch(
-                batchId = "batch-b",
-                items = listOf(MergeItemEntity("batch-b", "guest-src-1", "acct-b-1", sourceLocalRev = 1L)),
-            )
-        }
     }
 
-    // 模拟进程重启重开数据库：IN_FLIGHT 恢复为 PENDING 且沿用原 opId，合并批次和游标保持持久化。
+    // 模拟进程重启重开数据库：IN_FLIGHT 恢复为 PENDING 且沿用原 opId，游标保持持久化。
     openDatabase { db ->
-        val guest = RoomNoteRepository(db, NoteSpace.Guest, now = { ++clock })
         val sync = RoomSyncRepository(db, spaceA, now = { ++clock })
         assertEquals(1, sync.recoverInterruptedOperations())
         val recovered = sync.operationsForEntity(SyncEntityType.NOTE, "n-recover").single()
         assertEquals(originalOpId, recovered.opId)
         assertEquals(SyncOpStatus.PENDING, recovered.status)
         assertEquals(2, recovered.attempts)
-
-        // 确认批次项与完成批次后释放源锁定，且在同事务按冻结修订号清理或保留游客源笔记。
-        assertEquals(listOf("batch-1"), sync.activeMergeBatches().map { it.batchId })
-        // 旧批次 ID 流入其他账号时，不得读明细、确认源记录或完成批次。
-        val syncB = RoomSyncRepository(db, spaceB)
-        assertTrue(syncB.mergeItems("batch-1").isEmpty())
-        assertEquals(MergeConfirmResult.Missing, syncB.confirmMergeItem("batch-1", "guest-src-1"))
-        assertFalse(sync.mergeItems("batch-1").first().confirmed)
-        assertFalse(sync.markMergeBatchCompleted("batch-1"))
-        assertEquals("batch-1", sync.activeMergeBatches().single().batchId)
-
-        assertEquals(MergeConfirmResult.Cleaned, sync.confirmMergeItem("batch-1", "guest-src-1"))
-        assertFalse(db.noteDao().hasNote(GUEST_SPACE_ID, "guest-src-1"))
-        assertTrue(guest.observeTags().first().isEmpty())
-        assertFalse(sync.markMergeBatchCompleted("batch-1"))
-
-        assertEquals(MergeConfirmResult.SourceChanged, sync.confirmMergeItem("batch-1", "guest-src-2"))
-        assertTrue(db.noteDao().hasNote(GUEST_SPACE_ID, "guest-src-2"))
-        assertFalse(syncB.markMergeBatchCompleted("batch-1"))
-        assertTrue(sync.markMergeBatchCompleted("batch-1"))
-        assertFalse(sync.isSourceLockedByMerge("guest-src-1"))
-        assertFalse(sync.isSourceLockedByMerge("guest-src-2"))
-        assertTrue(sync.activeMergeBatches().isEmpty())
 
         // 拉取整页中途异常时，笔记写入与游标推进一起回滚。
         val failingCursor = SyncCursorEntity(spaceA.spaceId, lastServerSeq = 10L, SyncEntityType.NOTE, "r-1", 6000L)

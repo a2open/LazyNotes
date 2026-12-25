@@ -73,7 +73,6 @@ private suspend fun verifyAccountCleanup(db: NotesDatabase, a: NoteSpace.Account
         assertTrue(repo.delete("removed"))
         val sync = RoomSyncRepository(db, space)
         val id = space.spaceId
-        sync.createMergeBatch(id, listOf(MergeItemEntity(id, "source-$id", "target", 1L)))
         sync.applyPullPage(SyncCursorEntity(id, 10L, updatedAtMs = 600L)) { _, _, _ -> }
     }
     val syncA = RoomSyncRepository(db, a)
@@ -82,12 +81,8 @@ private suspend fun verifyAccountCleanup(db: NotesDatabase, a: NoteSpace.Account
     db.clearAccountSpace(a)
     assertTrue(syncA.listOperations().isEmpty())
     assertFalse(syncA.isTombstoned(SyncEntityType.NOTE, "removed"))
-    assertTrue(syncA.activeMergeBatches().isEmpty())
-    assertFalse(syncA.isSourceLockedByMerge("source-${a.spaceId}"))
     assertNull(syncA.loadCursor())
     assertEquals(operationsB, syncB.listOperations())
     assertTrue(syncB.isTombstoned(SyncEntityType.NOTE, "removed"))
-    assertEquals(b.spaceId, syncB.activeMergeBatches().single().batchId)
-    assertTrue(syncB.isSourceLockedByMerge("source-${b.spaceId}"))
     assertEquals(10L, syncB.loadCursor()?.lastServerSeq)
 }

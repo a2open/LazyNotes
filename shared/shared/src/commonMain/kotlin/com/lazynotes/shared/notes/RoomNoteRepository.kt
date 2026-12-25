@@ -58,9 +58,6 @@ internal class RoomNoteRepository(
             check(!syncDao.isTombstoned(spaceId, SyncEntityType.NOTE, entity.id)) {
                 "已删除的笔记不能通过本地新增恢复"
             }
-        } else {
-            // 删除后重建会从修订号 1 开始，旧回执无法区分同 ID 的新笔记。
-            check(!syncDao.isSourceLockedByMerge(entity.id)) { "合并确认前不能复用游客源 ID" }
         }
         dao.insert(entity)
         val attached = dao.attach(spaceId, entity.id, tagNames.map { TagChoice.New(it) })
@@ -109,7 +106,7 @@ internal class RoomNoteRepository(
             val previous = dao.tagsForNotes(spaceId, listOf(noteId))
             dao.unlink(spaceId, noteId)
             val attached = dao.attach(spaceId, noteId, choices, previous)
-            // 合并时按源修订号判断游客笔记是否仍可清理，换标签也必须让冻结的旧版本失效。
+            // 更换标签后递增本地修订号，但不改变正文编辑时间。
             dao.bumpNoteRevision(spaceId, noteId)
             if (space.syncEnabled) {
                 val ts = now()
@@ -138,7 +135,6 @@ internal class RoomNoteRepository(
             }
             // 先取出整组再改名，避免前一条写入改变后续查找范围。
             for (tag in dao.tagsByKey(spaceId, current.nameKey)) {
-                if (!space.syncEnabled) dao.bumpTaggedRevisions(spaceId, tag.id)
                 dao.updateTag(spaceId, tag.id, trimmed, key)
                 if (space.syncEnabled) enqueueTagUpsert(checkNotNull(dao.findTagEntity(spaceId, tag.id)), now())
             }
@@ -152,7 +148,6 @@ internal class RoomNoteRepository(
         if (count != expectedCount) return@withWriteTransaction TagResult.CountChanged(count)
         val key = checkNotNull(dao.findTagEntity(spaceId, id)).nameKey
         for (tag in dao.tagsByKey(spaceId, key)) {
-            if (!space.syncEnabled) dao.bumpTaggedRevisions(spaceId, tag.id)
             dao.removeTag(spaceId, tag.id)
             if (space.syncEnabled) recordTombstoneAndDelete(SyncEntityType.TAG, tag.id, now())
         }

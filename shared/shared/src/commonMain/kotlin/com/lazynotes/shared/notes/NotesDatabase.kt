@@ -15,7 +15,7 @@ import kotlinx.coroutines.sync.withLock
 internal const val DATABASE_NAME = "lazynotes.db"
 
 /**
- * v4 单库多空间与同步持久化表结构。
+ * v5 单库多空间与同步持久化表结构（6 张表：业务 3 张 + 同步队列/墓碑/游标 3 张）。
  * 应用尚未上架，开发阶段不做迁移，采用破坏性重建（[openNotesDatabase] 中开启）。
  */
 @Database(
@@ -25,11 +25,9 @@ internal const val DATABASE_NAME = "lazynotes.db"
         NoteTagEntity::class,
         SyncOperationEntity::class,
         SyncTombstoneEntity::class,
-        MergeBatchEntity::class,
-        MergeItemEntity::class,
         SyncCursorEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 @ConstructedBy(NotesDatabaseConstructor::class)
@@ -59,18 +57,17 @@ internal fun openNotesDatabase(
 internal object ProcessNotes {
     private val mutex = Mutex()
     private var database: NotesDatabase? = null
-    private val noteRepositories = mutableMapOf<String, RoomNoteRepository>()
 
     // 调用方持有 mutex，只有建库成功才缓存，首次打开失败时允许后续调用重试。
     private fun databaseLocked(builder: () -> RoomDatabase.Builder<NotesDatabase>): NotesDatabase =
         database ?: openNotesDatabase(builder()).also { database = it }
 
-    /** 页面按空间复用笔记仓储，游客和各账号互相隔离。 */
+    /** 按空间创建轻量笔记仓储，与同步仓储共用同一进程数据库。 */
     suspend fun notesRepository(
         space: NoteSpace,
         builder: () -> RoomDatabase.Builder<NotesDatabase>,
     ): RoomNoteRepository = mutex.withLock {
-        noteRepositories.getOrPut(space.spaceId) { RoomNoteRepository(databaseLocked(builder), space) }
+        RoomNoteRepository(databaseLocked(builder), space)
     }
 
     /** 同步任务只接受账号空间，按需创建仓储，无需先打开笔记页面。 */
@@ -95,22 +92,18 @@ internal object ProcessNotes {
         builder: () -> RoomDatabase.Builder<NotesDatabase>,
     ) {
         val space = NoteSpace.Account(userId)
-        val db = mutex.withLock {
-            noteRepositories.remove(space.spaceId)
-            databaseLocked(builder)
-        }
+        val db = mutex.withLock { databaseLocked(builder) }
         db.clearAccountSpace(space)
     }
 }
 
-/** 注销清理与同步进度一起提交，避免重启后上传已清空的账号内容。关联和批次明细由外键级联删除。 */
+/** 注销清理与同步进度一起提交，避免重启后上传已清空的账号内容。关联行由外键级联删除。 */
 internal suspend fun NotesDatabase.clearAccountSpace(space: NoteSpace.Account) {
     withWriteTransaction {
         noteDao().clearSpaceNotes(space.spaceId)
         noteDao().clearSpaceTags(space.spaceId)
         syncDao().clearOperations(space.spaceId)
         syncDao().clearTombstones(space.spaceId)
-        syncDao().clearMergeBatches(space.spaceId)
         syncDao().clearCursor(space.spaceId)
     }
 }

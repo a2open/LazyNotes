@@ -6,7 +6,7 @@ import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
 import kotlinx.coroutines.flow.Flow
 
-/** 同步队列、删除标记、合并批次与拉取游标的持久化 DAO。账号数据按空间隔离，游客源占用情况跨账号共享。 */
+/** 同步队列、删除标记与拉取游标的持久化 DAO，全部读写均强制限定 `space_id`。 */
 @Dao
 internal interface SyncDao {
     /** 拉取时只判断是否存在本地版本，不加载队列正文。 */
@@ -23,21 +23,6 @@ internal interface SyncDao {
     /** 失败操作也占据队首，后续编辑及依赖标签的笔记不能越过它。 */
     @Query("SELECT * FROM sync_operations WHERE space_id = :spaceId ORDER BY queue_seq LIMIT 1")
     suspend fun head(spaceId: String): SyncOperationEntity?
-
-    /** 预览只读取可授权的源身份和版本，排除所有账号已占用的源。 */
-    @Query(
-        "SELECT id, local_rev AS revision, local_seq AS sequence FROM notes n WHERE space_id = 'guest' " +
-            "AND NOT EXISTS (SELECT 1 FROM merge_items WHERE source_note_id = n.id AND confirmed = 0) " +
-            "ORDER BY created_at_ms, local_seq",
-    )
-    suspend fun availableGuestSources(): List<GuestSource>
-
-    /** 仅匹配本账号尚未确认的迁入目标。 */
-    @Query(
-        "SELECT i.* FROM merge_items i JOIN merge_batches b ON b.batch_id = i.batch_id " +
-            "WHERE b.target_space_id = :spaceId AND i.target_note_id = :targetId AND i.confirmed = 0",
-    )
-    suspend fun pendingMergeTarget(spaceId: String, targetId: String): MergeItemEntity?
 
     /** 登记新的待同步操作。 */
     @Insert
@@ -134,51 +119,6 @@ internal interface SyncDao {
         serverSeq: Long,
     ): Int
 
-    /** 持久化游客合并批次头。 */
-    @Insert
-    suspend fun insertMergeBatch(batch: MergeBatchEntity)
-
-    /** 持久化游客合并源记录映射。 */
-    @Insert
-    suspend fun insertMergeItems(items: List<MergeItemEntity>)
-
-    /** 查询指定目标账号尚未完成的合并批次。 */
-    @Query("SELECT * FROM merge_batches WHERE target_space_id = :targetSpaceId AND status != 'COMPLETED' ORDER BY created_at_ms ASC")
-    suspend fun activeMergeBatches(targetSpaceId: String): List<MergeBatchEntity>
-
-    /** 批次明细不重复存账号，读写时通过批次头限定归属，避免切号后沿用旧批次 ID。 */
-    @Query(
-        "SELECT * FROM merge_items WHERE batch_id = " +
-            "(SELECT batch_id FROM merge_batches WHERE batch_id = :batchId AND target_space_id = :spaceId) " +
-            "ORDER BY source_note_id ASC",
-    )
-    suspend fun mergeItems(spaceId: String, batchId: String): List<MergeItemEntity>
-
-    /** 按目标账号与批次读取单条源映射，供确认时在同一事务中核对冻结修订号并清理游客源。 */
-    @Query(
-        "SELECT * FROM merge_items WHERE source_note_id = :sourceNoteId AND batch_id = " +
-            "(SELECT batch_id FROM merge_batches WHERE batch_id = :batchId AND target_space_id = :spaceId)",
-    )
-    suspend fun findMergeItem(spaceId: String, batchId: String, sourceNoteId: String): MergeItemEntity?
-
-    /** 判断某条游客源笔记是否被未完成的合并批次锁定（防止被其他账号重复迁入）。 */
-    @Query("SELECT EXISTS(SELECT 1 FROM merge_items WHERE source_note_id = :sourceNoteId AND confirmed = 0)")
-    suspend fun isSourceLockedByMerge(sourceNoteId: String): Boolean
-
-    /** 标记批次内某条源映射已被远端确认。 */
-    @Query(
-        "UPDATE merge_items SET confirmed = 1 WHERE source_note_id = :sourceNoteId AND batch_id = " +
-            "(SELECT batch_id FROM merge_batches WHERE batch_id = :batchId AND target_space_id = :spaceId)",
-    )
-    suspend fun markMergeItemConfirmed(spaceId: String, batchId: String, sourceNoteId: String): Int
-
-    /** 未确认项仍锁定游客源，必须让批次留在恢复列表中，直到最后一项确认。 */
-    @Query(
-        "UPDATE merge_batches SET status = 'COMPLETED' WHERE batch_id = :batchId AND target_space_id = :spaceId " +
-            "AND NOT EXISTS (SELECT 1 FROM merge_items WHERE batch_id = :batchId AND confirmed = 0)",
-    )
-    suspend fun markMergeBatchCompleted(spaceId: String, batchId: String): Int
-
     /** 读取账号当前拉取游标。 */
     @Query("SELECT * FROM sync_cursors WHERE space_id = :spaceId")
     suspend fun loadCursor(spaceId: String): SyncCursorEntity?
@@ -187,15 +127,12 @@ internal interface SyncDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertCursor(cursor: SyncCursorEntity)
 
-    /** 注销账号清理：移除该空间的全部同步队列、删除标记、合并批次与游标。 */
+    /** 注销账号清理：移除该空间的全部同步队列、删除标记与游标。 */
     @Query("DELETE FROM sync_operations WHERE space_id = :spaceId")
     suspend fun clearOperations(spaceId: String)
 
     @Query("DELETE FROM sync_tombstones WHERE space_id = :spaceId")
     suspend fun clearTombstones(spaceId: String)
-
-    @Query("DELETE FROM merge_batches WHERE target_space_id = :spaceId")
-    suspend fun clearMergeBatches(spaceId: String)
 
     @Query("DELETE FROM sync_cursors WHERE space_id = :spaceId")
     suspend fun clearCursor(spaceId: String)

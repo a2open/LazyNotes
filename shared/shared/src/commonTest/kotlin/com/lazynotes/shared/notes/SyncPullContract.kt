@@ -124,7 +124,7 @@ internal suspend fun NoteRepositoryContract.pullClockSkew() = openDatabase { db 
         assertEquals(2L, sync.loadCursor()?.lastServerSeq)
         assertTrue(notes.edit("n", if (index == 0) "快钟" else "慢钟", if (index == 0) 9000L else 100L))
         val op = checkNotNull(sync.claimHead())
-        sync.acceptReceipt(op.opId, 3L + index)
+        sync.acknowledgeOperation(op.opId, 3L + index)
     }
     for (space in devices) {
         val sync = RoomSyncRepository(db, space)

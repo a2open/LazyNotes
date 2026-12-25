@@ -2,7 +2,7 @@
 
 | 源集 | 当前职责 |
 |---|---|
-| commonMain | 时间线状态、账号与个人主页、笔记与标签管理、组合检索、标签解析及 Room v4 多空间与同步持久化 |
+| commonMain | 时间线状态、账号与个人主页、笔记与标签管理、组合检索、标签解析及 Room v5 多空间与同步持久化 |
 | androidMain | Android 本地数据库路径、Keystore 会话存储和平台构造入口 |
 | iosMain | iOS 本地数据库路径、Keychain 会话存储和 Swift 可取消订阅桥接 |
 | commonTest | 时间线与标签规则、空间隔离、同步队列与恢复、组合检索、异常回滚和并发测试 |
@@ -57,9 +57,9 @@ flowchart TD
 | 发送、编辑、删除、给单条笔记换标签 | [NoteRepository](src/commonMain/kotlin/com/lazynotes/shared/notes/NoteRepository.kt) | [基础读写](src/commonTest/kotlin/com/lazynotes/shared/notes/NoteRepositoryContract.kt)、[标签替换](src/commonTest/kotlin/com/lazynotes/shared/notes/TagContract.kt) |
 | 关键词、日期、多个标签取交集 | [NoteSearchRepository 和 NoteQuery](src/commonMain/kotlin/com/lazynotes/shared/notes/NoteSearchRepository.kt) | [组合检索](src/commonTest/kotlin/com/lazynotes/shared/notes/TagContract.kt)、[正文读取次数](src/commonTest/kotlin/com/lazynotes/shared/notes/NoteReadContract.kt) |
 | 全库标签计数、改名、确认删除 | [TagRepository](src/commonMain/kotlin/com/lazynotes/shared/notes/TagRepository.kt) | [冲突与回滚](src/commonTest/kotlin/com/lazynotes/shared/notes/TagContract.kt) |
-| 空间隔离、待同步队列、合并批次与游标 | [RoomSyncRepository](src/commonMain/kotlin/com/lazynotes/shared/notes/RoomSyncRepository.kt) | [空间隔离](src/commonTest/kotlin/com/lazynotes/shared/notes/SpaceIsolationContract.kt)、[同步持久化](src/commonTest/kotlin/com/lazynotes/shared/notes/SyncQueueContract.kt) |
+| 空间隔离、待同步队列与游标 | [RoomSyncRepository](src/commonMain/kotlin/com/lazynotes/shared/notes/RoomSyncRepository.kt) | [空间隔离](src/commonTest/kotlin/com/lazynotes/shared/notes/SpaceIsolationContract.kt)、[同步持久化](src/commonTest/kotlin/com/lazynotes/shared/notes/SyncQueueContract.kt) |
 
-[ProcessNotes](src/commonMain/kotlin/com/lazynotes/shared/notes/NotesDatabase.kt) 统一初始化进程数据库。页面按空间复用 [RoomNoteRepository](src/commonMain/kotlin/com/lazynotes/shared/notes/RoomNoteRepository.kt)，上传任务按账号直接创建 [RoomSyncRepository](src/commonMain/kotlin/com/lazynotes/shared/notes/RoomSyncRepository.kt)。两个仓储共用同一数据库，任一方都可先启动。
+[ProcessNotes](src/commonMain/kotlin/com/lazynotes/shared/notes/NotesDatabase.kt) 统一初始化进程数据库。页面按空间创建轻量 [RoomNoteRepository](src/commonMain/kotlin/com/lazynotes/shared/notes/RoomNoteRepository.kt)，上传任务按账号直接创建 [RoomSyncRepository](src/commonMain/kotlin/com/lazynotes/shared/notes/RoomSyncRepository.kt)。两个仓储共用同一数据库，任一方都可先启动。
 
 ### 新建时传名称，读取后用 ID
 
@@ -69,10 +69,10 @@ flowchart TD
 
 ## 空间隔离与同步队列数据流向
 
-Room v4 沿用单库分空间和事务发件箱（Transactional Outbox）。开发阶段未上架，不维护迁移路径，版本变化直接清空重建。
+Room v5 沿用单库分空间和事务发件箱（Transactional Outbox），共 6 张表（业务 3 张 + 同步队列/墓碑/游标 3 张）。开发阶段未上架，不维护迁移路径，版本变化直接清空重建。
 
 - **本地业务入口 [RoomNoteRepository](src/commonMain/kotlin/com/lazynotes/shared/notes/RoomNoteRepository.kt)**：绑定单个 [NoteSpace](src/commonMain/kotlin/com/lazynotes/shared/notes/NoteSpace.kt)（游客 `"guest"` 或账号 `"account:<uid>"`）。页面增删改只调它；当绑定的是账号空间时，它会在**同一个 SQLite 写事务**内同时更新业务表并把操作登记进待发队列。
-- **同步持久化入口 [RoomSyncRepository](src/commonMain/kotlin/com/lazynotes/shared/notes/RoomSyncRepository.kt)**：仅接受 `NoteSpace.Account`，专供云端同步协调器（v0.3 阶段 04 接入，阶段 03 由 [SyncQueueContract](src/commonTest/kotlin/com/lazynotes/shared/notes/SyncQueueContract.kt) 模拟驱动）读取待发队列、确认云端回执、管理游客合并锁及落库远端增量页。
+- **同步持久化入口 [RoomSyncRepository](src/commonMain/kotlin/com/lazynotes/shared/notes/RoomSyncRepository.kt)**：仅接受 `NoteSpace.Account`，专供云端同步协调器（v0.3 阶段 04 接入，阶段 03 由 [SyncQueueContract](src/commonTest/kotlin/com/lazynotes/shared/notes/SyncQueueContract.kt) 模拟驱动）读取待发队列、确认云端回执及落库远端增量页。
 
 所有数据按以下 **3 条独立流向**运转：
 
@@ -101,7 +101,7 @@ sequenceDiagram
     SyncRepo->>QueueDB: 5. claimHead() 按 queue_seq 取队首并标记发送中
     QueueDB-->>Cloud: 逐条发送，op-1 确认后再处理 op-2
     Cloud->>Cloud: 6. 调用云函数 syncPush 上传
-    Cloud->>SyncRepo: 7. 收到匹配回执后调用 acceptReceipt("op-2", serverSeq)
+    Cloud->>SyncRepo: 7. 收到匹配回执后调用 acknowledgeOperation("op-2", serverSeq)
     SyncRepo->>QueueDB: 8. 按 op_id 精确删除 op-2（期间产生的新修改 op-3 保留待发）
 ```
 
@@ -138,38 +138,30 @@ sequenceDiagram
     BizDB-->>UI: 5. 业务表变化触发 observeNotes，页面自动展示远端最新内容
 ```
 
-### 流向 3：游客笔记确认合并与源记录清理
+### 流向 3：游客笔记确认合并（单事务直接迁入）
 
-[GuestMergeCoordinator](src/commonMain/kotlin/com/lazynotes/shared/notes/GuestMergeCoordinator.kt) 由调用方传入数据库和当前账号会话直接创建。预览提供目标邮箱和可迁入数量，拒绝时直接丢弃预览。确认时复核会话代次、邮箱、源集合与版本。批次、目标笔记和待发操作一起提交。重启后按原账号读取未完成批次与队列，保留原目标 ID 和操作 ID。见 [GuestMergeContract](src/commonTest/kotlin/com/lazynotes/shared/notes/GuestMergeContract.kt)。以下云端回执在 04.1 由测试模拟。
+[GuestMergeCoordinator](src/commonMain/kotlin/com/lazynotes/shared/notes/GuestMergeCoordinator.kt) 由调用方传入数据库和当前账号会话直接创建。预览提供目标邮箱和可迁入数量，拒绝时直接丢弃预览。确认时在单个 SQLite 写事务内复核会话代次、邮箱与游客源快照，迁入目标账号空间（同步登记待发操作）并清空游客源。断网或重启后由账号自身的持久化同步队列自动续传，不再维护跨账号锁源表。见 [GuestMergeContract](src/commonTest/kotlin/com/lazynotes/shared/notes/GuestMergeContract.kt)。
 
 ```mermaid
 sequenceDiagram
     participant GuestDB as 游客业务表 guest
-    participant MergeDB as 合并表 merge_batches+items
+    participant Merge as GuestMergeCoordinator
     participant AcctDB as 账号业务表+队列 u1
-    participant SyncRepo as RoomSyncRepository
     participant Cloud as 同步协调器与云端
 
-    participant Merge as GuestMergeCoordinator
-    GuestDB-->>Merge: 1. 预览未锁定源 g1 (当前 local_rev=1)
-    Note over MergeDB,AcctDB: 用户点击「确认合并」
-    Merge->>SyncRepo: 2a. createMergeBatch("b1", [g1 -> u1_g1, sourceLocalRev=1])
-    SyncRepo->>MergeDB: 写入批次与明细 (confirmed=0，跨账号锁定 g1 防止其他账号重复迁入)
-    Merge->>AcctDB: 2b. 同事务复制写入账号 u1 业务表并入队 sync_operations
+    GuestDB-->>Merge: 1. 预览游客源 g1 (当前 local_rev=1)
+    Note over GuestDB,AcctDB: 用户点击「确认合并」（单个 SQLite 写事务）
+    Merge->>AcctDB: 2a. 复核快照后复制写入账号 u1 业务表并入队 sync_operations
+    Merge->>GuestDB: 2b. 同事务清空游客空间 notes/tags（外键级联清理 note_tags）
 
-    Cloud->>Cloud: 3. 按【流向 1】将 u1_g1 上传云端并收到成功回执
-    Cloud->>SyncRepo: 4. acceptReceipt(opId) 按账号和目标 ID 匹配映射
-    Note over GuestDB,SyncRepo: 同一个 SQLite 写事务核对版本并清理源记录
-    SyncRepo->>MergeDB: 5a. 标记该明细 confirmed = 1
-    SyncRepo->>GuestDB: 5b. 若 g1 的 local_rev 仍为 1 则删除游客源及孤儿标签；若已被改过则保留并返回 SourceChanged
+    Cloud->>Cloud: 3. 按【流向 1】将账号队列中的迁入笔记上传云端并销账
 ```
 
-### 8 张表的数据进出与清理速查
+### 6 张表的数据进出与清理速查
 
 | 表名 | 数据写入入口 | 数据读取出口 | 何时删除或清空 |
 |---|---|---|---|
-| `notes` / `tags` / `note_tags` | 本地操作经 [RoomNoteRepository](src/commonMain/kotlin/com/lazynotes/shared/notes/RoomNoteRepository.kt)；远端拉取经 `applyPullPage` 直写 [NoteDao](src/commonMain/kotlin/com/lazynotes/shared/notes/NoteDao.kt) | [NoteQueries.observeNotes](src/commonMain/kotlin/com/lazynotes/shared/notes/NoteQueries.kt) 与计数流（均按 `space_id` 隔离并 `distinctUntilChanged` 去重） | 用户删除 / `confirmMergeItem` 清理未变游客源 / 注销账号 `clearAccountSpace` |
+| `notes` / `tags` / `note_tags` | 本地操作经 [RoomNoteRepository](src/commonMain/kotlin/com/lazynotes/shared/notes/RoomNoteRepository.kt)；游客合并单事务迁入；远端拉取经 `applyPullPage` 直写 [NoteDao](src/commonMain/kotlin/com/lazynotes/shared/notes/NoteDao.kt) | [NoteQueries.observeNotes](src/commonMain/kotlin/com/lazynotes/shared/notes/NoteQueries.kt) 与计数流（均按 `space_id` 隔离并 `distinctUntilChanged` 去重） | 用户删除 / 确认合并清空游客源 / 注销账号 `clearAccountSpace` |
 | `sync_operations` | 仅 `RoomNoteRepository` 在账号空间本地增删改时同事务写入 | `RoomSyncRepository.listPendingOperations()` 按 `queue_seq` 顺序取出待发载荷 | 云端回执 `acknowledgeOperation(opId)` 精确删除；删除对象时 `purgeUpserts` 清除旧正文；注销清空 |
 | `sync_tombstones` | 账号空间本地删笔记/标签时写入，或拉取远端删除记录时写入 | `RoomNoteRepository.insert` 拦截同 ID 复活、`findTombstone` 核对服务端序号 | 持久保留防止离线旧修改复活（仅注销账号 `clearAccountSpace` 时清空） |
-| `merge_batches` / `merge_items` | 用户确认合并时 `createMergeBatch` 同事务写入 | `activeMergeBatches` 断点恢复、`isSourceLockedByMerge` 查源锁、`confirmMergeItem` 核对冻结修订号 | 明细全部确认后 `markMergeBatchCompleted` 标为 `COMPLETED`（注销账号时外键级联清空） |
 | `sync_cursors` | 仅 `applyPullPage` 在整页远端变更落库同事务内 `upsertCursor` | 下次增量拉取前 `loadCursor()` 读取断点 | 注销账号 `clearAccountSpace` 时清空 |
