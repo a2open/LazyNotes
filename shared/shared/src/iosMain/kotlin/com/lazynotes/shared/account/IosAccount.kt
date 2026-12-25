@@ -2,6 +2,7 @@ package com.lazynotes.shared.account
 
 import com.lazynotes.shared.notes.guestMergeCoordinator
 import com.lazynotes.shared.notes.syncRepository
+import com.lazynotes.shared.profile.IosAvatarFileStore
 import com.lazynotes.shared.profile.deleteIosCachedAvatarFile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -20,6 +21,7 @@ object IosAccount {
             openSync = ::syncRepository,
             openMerge = ::guestMergeCoordinator,
             discardCachedAvatar = ::deleteIosCachedAvatarFile,
+            avatarFiles = IosAvatarFileStore,
             deviceId = ::iosDeviceId,
         )
 

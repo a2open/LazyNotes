@@ -3,6 +3,7 @@ package com.lazynotes.shared.account
 import android.content.Context
 import com.lazynotes.shared.notes.guestMergeCoordinator
 import com.lazynotes.shared.notes.syncRepository
+import com.lazynotes.shared.profile.AndroidAvatarFileStore
 import com.lazynotes.shared.profile.deleteCachedAvatarFile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -21,6 +22,7 @@ fun createAccountStore(
         openSync = { syncRepository(app, it) },
         openMerge = { guestMergeCoordinator(app, it) },
         discardCachedAvatar = { path -> deleteCachedAvatarFile(app, path) },
+        avatarFiles = AndroidAvatarFileStore(app),
         deviceId = { androidDeviceId(app) },
     )
 }

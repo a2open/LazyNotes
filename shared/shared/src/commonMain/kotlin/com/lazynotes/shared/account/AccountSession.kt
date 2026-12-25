@@ -1,6 +1,7 @@
 package com.lazynotes.shared.account
 
 import com.lazynotes.shared.profile.ProfileInputRules
+import com.lazynotes.shared.profile.RemoteAvatar
 import com.lazynotes.shared.sync.SyncPhase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,6 +21,19 @@ internal class SessionScope(val userId: String) {
         require(userId.isNotBlank())
     }
 }
+
+/** 发起远端资料拉取时的本地字段修订快照，按字段隔离迟到回读与本地提交。 */
+internal data class ProfileBaseline(
+    val scope: SessionScope,
+    val nicknameRevision: Long,
+    val avatarRevision: Long,
+)
+
+/** 应用远端资料回读的结果；[replacedAvatarPath] 非空时供调用方按需回收旧本地缓存。 */
+internal data class RemoteProfileApplyResult(
+    val applied: Boolean,
+    val replacedAvatarPath: String? = null,
+)
 
 /**
  * 同步权限三态。CloudBase 账号在服务端删除或冻结后，旧访问令牌过期前仍可能通过鉴权，
@@ -80,6 +94,10 @@ internal class AccountSession {
     private val mutableNavigation = MutableStateFlow(SessionNavigationState(false, null))
     val navigation = mutableNavigation.asStateFlow()
 
+    // 当前活跃会话的本地资料提交修订号，仅在主线程维护，随会话切换归零。
+    private var nicknameRevision = 0L
+    private var avatarRevision = 0L
+
     /** 主线程先确定本地空间，再一次性发布就绪状态及代次，防止游客导航抢先挂载。 */
     fun publishNavigation() {
         mutableNavigation.value = SessionNavigationState(true, state.value?.sessionKey)
@@ -87,6 +105,8 @@ internal class AccountSession {
 
     fun start(userId: String, email: String? = null): SessionScope {
         val scope = SessionScope(userId)
+        nicknameRevision = 0L
+        avatarRevision = 0L
         sync.value = null
         _state.value = AccountState(scope, email = email?.trim()?.ifEmpty { null })
         publishNavigation()
@@ -106,11 +126,69 @@ internal class AccountSession {
         }
     }
 
-    fun publishNickname(scope: SessionScope, nickname: String?): Boolean =
-        updateProfile(scope) { it.copy(nickname = ProfileInputRules.normalizeNickname(nickname)) }
+    /** 捕获当前活跃会话的本地资料修订快照，供远端拉取完成后按字段比对。 */
+    fun captureProfileBaseline(scope: SessionScope): ProfileBaseline? {
+        val current = _state.value ?: return null
+        if (current.scope !== scope || current.access != AccountAccess.Active) return null
+        return ProfileBaseline(scope, nicknameRevision, avatarRevision)
+    }
 
-    fun publishAvatar(scope: SessionScope, avatarUrl: String): Boolean =
-        updateProfile(scope) { it.copy(avatarUrl = avatarUrl) }
+    fun publishNickname(scope: SessionScope, nickname: String?): Boolean {
+        val applied = updateProfile(scope) {
+            it.copy(nickname = ProfileInputRules.normalizeNickname(nickname))
+        }
+        if (applied) nicknameRevision++
+        return applied
+    }
+
+    fun publishAvatar(scope: SessionScope, avatarUrl: String): Boolean {
+        val applied = updateProfile(scope) { it.copy(avatarUrl = avatarUrl) }
+        if (applied) avatarRevision++
+        return applied
+    }
+
+    /**
+     * 按字段应用云端回读资料：仅更新自 [baseline] 以来本机未修改过的字段。
+     * [avatar] 为 [RemoteAvatar.Unavailable] 时保留现有头像，避免网络抖动清空头像展示。
+     */
+    fun applyRemoteProfile(
+        baseline: ProfileBaseline,
+        nickname: String?,
+        avatar: RemoteAvatar,
+    ): RemoteProfileApplyResult {
+        val normalizedNickname = ProfileInputRules.normalizeNickname(nickname)
+        val currentNicknameRev = nicknameRevision
+        val currentAvatarRev = avatarRevision
+        var applied = false
+        var replacedAvatar: String? = null
+        _state.update { state ->
+            if (state?.scope !== baseline.scope || state.access != AccountAccess.Active) {
+                applied = false
+                replacedAvatar = null
+                return@update state
+            }
+            val nextNickname = if (currentNicknameRev == baseline.nicknameRevision) normalizedNickname else state.nickname
+            val nextAvatar = if (currentAvatarRev == baseline.avatarRevision) {
+                when (avatar) {
+                    RemoteAvatar.None -> null
+                    is RemoteAvatar.Ready -> avatar.path
+                    RemoteAvatar.Unavailable -> state.avatarUrl
+                }
+            } else {
+                state.avatarUrl
+            }
+            if (nextNickname == state.nickname && nextAvatar == state.avatarUrl) {
+                applied = false
+                replacedAvatar = null
+                state
+            } else {
+                applied = true
+                replacedAvatar = state.avatarUrl?.takeIf { it != nextAvatar }
+                state.copy(nickname = nextNickname, avatarUrl = nextAvatar)
+            }
+        }
+        return RemoteProfileApplyResult(applied = applied, replacedAvatarPath = replacedAvatar)
+    }
 
     // 按会话代次更新单个字段，保留请求期间收到的其他资料变化；返回是否已写入当前活跃会话。
     private inline fun updateProfile(scope: SessionScope, change: (AccountState) -> AccountState): Boolean {
@@ -128,6 +206,10 @@ internal class AccountSession {
     }
 
     fun signOut(scope: SessionScope) {
+        if (_state.value?.scope === scope) {
+            nicknameRevision = 0L
+            avatarRevision = 0L
+        }
         _state.update { if (it?.scope === scope) null else it }
         sync.update { if (it?.first === scope) null else it }
         publishNavigation()

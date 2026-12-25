@@ -9,6 +9,8 @@ import com.lazynotes.shared.sync.pull
 import com.lazynotes.shared.sync.push
 import com.lazynotes.shared.profile.AccountExitCoordinator
 import com.lazynotes.shared.profile.AccountExitService
+import com.lazynotes.shared.profile.AvatarFileStore
+import com.lazynotes.shared.profile.CloudBaseProfileService
 import com.lazynotes.shared.profile.ProfileInputRules
 import com.lazynotes.shared.profile.ProfileService
 import com.lazynotes.shared.profile.SimulatedProfileService
@@ -42,12 +44,13 @@ class AccountStore internal constructor(
     parent: CoroutineScope,
     private val authApi: AuthApi?,
     private val vault: SessionVault,
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     exitService: AccountExitService? = null,
-    private val profileService: ProfileService = SimulatedProfileService,
+    profileService: ProfileService? = null,
     openMerge: (suspend (AccountSession) -> GuestMergeCoordinator)? = null,
     internal val discardCachedAvatar: (String) -> Unit = {},
     securityClient: CloudBaseClient? = null,
+    avatarFiles: AvatarFileStore? = null,
     private val onClose: () -> Unit = {},
 ) {
     private enum class OperationKind { Refresh, Login, SignOut, Revoke }
@@ -69,10 +72,38 @@ class AccountStore internal constructor(
     /** 每次激活会话都重新计时，退出、失效或关闭时取消。 */
     private var renewalJob: Job? = null
 
+    /** 当前在途的远端个人资料回读任务及其基线，退出、切号或失效时取消。 */
+    private var profileFetchJob: Job? = null
+    private var profileFetchBaseline: ProfileBaseline? = null
+
     /** 仅在内存中持有。续期任务按实例判断自己是否仍对应最新一批令牌。 */
     private var activeTokens: AuthTokens? = null
 
     private var accountSync: AccountSync? = null
+
+    /** 供个人主页与注册流程共用的资料服务：配置云环境时直连 `userProfile` 云函数，否则退回本地模拟实现。 */
+    internal val profileService: ProfileService = profileService ?: if (securityClient != null && avatarFiles != null) {
+        CloudBaseProfileService(
+            client = securityClient,
+            tokenFor = { uid ->
+                activeTokens?.takeIf {
+                    state.value?.access == AccountAccess.Active &&
+                        state.value?.userId == uid &&
+                        it.userId == uid
+                }?.accessToken
+            },
+            files = avatarFiles,
+            ioDispatcher = ioDispatcher,
+            onRejected = { uid, usedToken ->
+                currentScopeForToken(uid, usedToken)?.let(::revokeAfterSync)
+            },
+            onAccessTokenExpired = { uid, usedToken ->
+                if (currentScopeForToken(uid, usedToken) != null) refresh()
+            },
+        )
+    } else {
+        SimulatedProfileService
+    }
 
     private val mergeController = GuestMergeController(
         scope = scope,
@@ -102,6 +133,7 @@ class AccountStore internal constructor(
             refresh()
         } else {
             accountSync?.requestSync()
+            state.value?.takeIf { it.access == AccountAccess.Active }?.let { fetchRemoteProfile(it.scope) }
         }
     }
 
@@ -168,7 +200,8 @@ class AccountStore internal constructor(
             // 建号成功后该 verification_token 已被消费，立即通知调用方清理缓存。
             onAccountCreated()
             val displayEmail = verifyAfterSignUp(api, tokens) ?: normalizedEmail
-            val newScope = completeLogin(tokens, displayEmail) {
+            val hasInitialProfile = normalizedNickname != null || cleanAvatar != null
+            val newScope = completeLogin(tokens, displayEmail, fetchRemoteProfile = !hasInitialProfile) {
                 // 必须在 sessionKey 变更销毁 AuthStore 之前同步移交头像所有权，避免临时文件被提前回收。
                 if (cleanAvatar != null) onAvatarTransferred()
             }
@@ -227,12 +260,13 @@ class AccountStore internal constructor(
     private suspend fun completeLogin(
         tokens: AuthTokens,
         displayEmail: String,
+        fetchRemoteProfile: Boolean = true,
         beforeStart: () -> Unit = {},
     ): SessionScope {
         withVault { saveSession(tokens) }
         beforeStart()
         val newScope = session.start(tokens.userId, email = displayEmail)
-        activateSession(newScope, tokens, displayEmail)
+        activateSession(newScope, tokens, displayEmail, fetchRemoteProfile = fetchRemoteProfile)
         return newScope
     }
 
@@ -264,7 +298,8 @@ class AccountStore internal constructor(
                 }.getOrNull()
                 val published = updated != null && session.publishAvatar(owner, updated)
                 if (!published) {
-                    withContext(ioDispatcher) { trySuspend { discardCachedAvatar(avatarPath) } }
+                    val leftover = updated ?: avatarPath
+                    withContext(ioDispatcher) { trySuspend { discardCachedAvatar(leftover) } }
                 }
             }
         }
@@ -367,10 +402,16 @@ class AccountStore internal constructor(
         }
     }
 
-    private fun activateSession(sessionScope: SessionScope, tokens: AuthTokens, email: String? = null) {
+    private fun activateSession(
+        sessionScope: SessionScope,
+        tokens: AuthTokens,
+        email: String? = null,
+        fetchRemoteProfile: Boolean = true,
+    ) {
         cancelRenewal()
         activeTokens = tokens
         session.onAccessChecked(sessionScope, AccountAccess.Active, tokens.userId, email)
+        if (fetchRemoteProfile) fetchRemoteProfile(sessionScope)
         renewalJob = scope.launch {
             // 通常提前 60 秒续期。短期令牌至少等半个有效期，最短等待 1 秒，避免连续刷新。
             val delaySeconds = (tokens.expiresInSeconds - 60)
@@ -381,6 +422,29 @@ class AccountStore internal constructor(
         }
     }
 
+    private fun currentScopeForToken(uid: String, usedToken: String): SessionScope? {
+        val current = state.value ?: return null
+        if (current.access != AccountAccess.Active || current.userId != uid) return null
+        return current.scope.takeIf { activeTokens?.accessToken == usedToken }
+    }
+
+    private fun fetchRemoteProfile(owner: SessionScope) {
+        if (!lifetime.isActive) return
+        val baseline = session.captureProfileBaseline(owner) ?: return
+        if (profileFetchJob?.isActive == true) {
+            if (profileFetchBaseline == baseline) return
+            profileFetchJob?.cancel()
+        }
+        profileFetchBaseline = baseline
+        profileFetchJob = scope.launch {
+            val remote = trySuspend { profileService.fetchProfile(owner.userId) }.getOrNull() ?: return@launch
+            val result = session.applyRemoteProfile(baseline, remote.nickname, remote.avatar)
+            result.replacedAvatarPath?.let { oldPath ->
+                withContext(ioDispatcher) { trySuspend { discardCachedAvatar(oldPath) } }
+            }
+        }
+    }
+
     private fun expireSession(sessionScope: SessionScope) {
         cancelRenewal()
         session.onAccessChecked(sessionScope, AccountAccess.ReauthenticationRequired)
@@ -388,6 +452,8 @@ class AccountStore internal constructor(
 
     private fun cancelRenewal() {
         renewalJob?.cancel()
+        profileFetchJob?.cancel()
+        profileFetchBaseline = null
         activeTokens = null
     }
 
@@ -454,6 +520,7 @@ internal fun buildAccountStore(
     openSync: (suspend (NoteSpace.Account) -> RoomSyncRepository)? = null,
     openMerge: (suspend (AccountSession) -> GuestMergeCoordinator)? = null,
     discardCachedAvatar: (String) -> Unit = {},
+    avatarFiles: AvatarFileStore? = null,
     deviceId: (suspend () -> String)? = null,
 ): AccountStore {
     if (!isValidEnvironmentId(environment)) {
@@ -473,6 +540,7 @@ internal fun buildAccountStore(
         openMerge = openMerge,
         discardCachedAvatar = discardCachedAvatar,
         securityClient = client,
+        avatarFiles = avatarFiles,
         onClose = client::close,
     ).also {
         if (openSync != null) it.bindSync(client, openSync)
