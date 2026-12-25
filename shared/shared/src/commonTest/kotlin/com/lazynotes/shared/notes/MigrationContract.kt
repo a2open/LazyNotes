@@ -16,7 +16,7 @@ internal fun SQLiteConnection.scalar(sql: String): Long = prepare(sql).use {
     it.getLong(0)
 }
 
-// 03.1（方案 B）：开发期未上架，遇到旧版 v1 文件时直接破坏性重建为干净的 v3 单库多空间表结构。
+// 早期 v1 开发库无迁移路径，沿用重建策略。
 internal suspend fun NoteRepositoryContract.migration() {
     raw {
         execSQL(
@@ -31,11 +31,11 @@ internal suspend fun NoteRepositoryContract.migration() {
         execSQL("INSERT INTO notes VALUES('a','旧文\n#词',10,20,3)")
         execSQL("PRAGMA user_version = 1")
     }
-    verifyV3ResetFromLegacy()
+    verifyLegacyReset()
 }
 
-/** 验证任意旧版库文件打开后重建为干净 v3，包含全部多空间与同步表并可正常写入重开。 */
-internal suspend fun NoteRepositoryContract.verifyV3ResetFromLegacy() {
+/** 验证旧开发库重建后包含全部多空间与同步表，并可正常写入重开。 */
+internal suspend fun NoteRepositoryContract.verifyLegacyReset() {
     val created = Note("fresh-1", "重建后的笔记", 1000)
     open {
         assertEquals(emptyList(), observeTimeline().first())
@@ -47,7 +47,7 @@ internal suspend fun NoteRepositoryContract.verifyV3ResetFromLegacy() {
         assertEquals(listOf("工作"), saved.tags.map { it.name })
     }
     raw {
-        assertEquals(3L, scalar("PRAGMA user_version"))
+        assertEquals(4L, scalar("PRAGMA user_version"))
         for (table in listOf(
             "notes",
             "tags",
@@ -61,4 +61,32 @@ internal suspend fun NoteRepositoryContract.verifyV3ResetFromLegacy() {
             assertEquals(1L, scalar("SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='$table'"), table)
         }
     }
+}
+
+/** v3 与 v4 仅标签索引不同。还原 v3 后重开，验证迁移保留关联、原操作 ID 和断点。 */
+internal suspend fun NoteRepositoryContract.migrateTagIndex() {
+    val space = NoteSpace.Account("migration")
+    val cursor = SyncCursorEntity(space.spaceId, 5, "NOTE", "n", 10)
+    lateinit var operations: List<SyncOperationEntity>
+    openDatabase { db ->
+        RoomNoteRepository(db, space).insert(Note("n", "未上传", 1), listOf("工作"))
+        operations = RoomSyncRepository(db, space).listOperations()
+        db.syncDao().upsertCursor(cursor)
+    }
+    raw {
+        execSQL("DROP INDEX index_tags_space_id_name_key_id")
+        execSQL("CREATE UNIQUE INDEX index_tags_space_id_name_key ON tags(space_id, name_key)")
+        execSQL("UPDATE room_master_table SET identity_hash = '94f8ad0becbec3acfdb1e341f4ab245a' WHERE id = 42")
+        execSQL("PRAGMA user_version = 3")
+    }
+    openDatabase { db ->
+        val sync = RoomSyncRepository(db, space)
+        val note = RoomNoteRepository(db, space).observeTimeline().first().single()
+        assertEquals("未上传", note.body)
+        assertEquals("工作", note.tags.single().name)
+        assertEquals(operations, sync.listOperations())
+        assertEquals(cursor, sync.loadCursor())
+        db.noteDao().insertTag(TagEntity(space.spaceId, "other", "工作", "工作"))
+    }
+    raw { assertEquals(4L, scalar("PRAGMA user_version")) }
 }

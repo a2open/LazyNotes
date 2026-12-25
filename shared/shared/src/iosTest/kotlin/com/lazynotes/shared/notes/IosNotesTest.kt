@@ -35,6 +35,7 @@ class IosNotesTest {
     @Test fun s08Recovery() = verify { recovery() }
 
     @Test fun db01Migration() = verify { migration() }
+    @Test fun migrateV3TagIndex() = verify { migrateTagIndex() }
     @Test fun db02Attach() = verify { attach() }
     @Test fun db03Cleanup() = verify { cleanup() }
     @Test fun db04Manage() = verify { manage() }
@@ -53,6 +54,14 @@ class IosNotesTest {
     @Test fun v03GuestMergeRecovery() = verify { guestMergeRecovery() }
     @Test fun v03GuestMergeChanges() = verify { guestMergeChanges() }
     @Test fun v03GuestMergeRollback() = verify { guestMergeRollback() }
+    @Test fun v03PullPages() = verify { pullPages() }
+    @Test fun v03PullTagBetweenPages() = verify { pullTagBetweenPages() }
+    @Test fun v03PullSameNameRename() = verify { pullSameNameRename() }
+    @Test fun v03PullSameNameDelete() = verify { pullSameNameDelete() }
+    @Test fun v03PullRenameOrder() = verify { pullRenameOrder() }
+    @Test fun v03PullTagManagement() = verify { pullTagManagement() }
+    @Test fun v03PullConflicts() = verify { pullConflicts() }
+    @Test fun v03PullScheduling() = verify { pullScheduling() }
     @Test fun v03PushSession() = verify { pushSession() }
     @Test fun v03PushSwitchInFlight() = verify { pushSwitchInFlight() }
     @Test fun v03PushAuthentication() = verify { pushAuthentication() }

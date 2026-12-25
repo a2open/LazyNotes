@@ -34,12 +34,13 @@ class AndroidNotesTest {
     @Test fun s08Recovery() = verify { recovery() }
 
     @Test fun db01Migration() = verify { migration() }
+    @Test fun migrateV3TagIndex() = verify { migrateTagIndex() }
 
-    // 03.1（方案 B）：开发期遇到历史 v1 库文件时重置重建为干净 v3，验证表结构与重开持久化。
+    // 历史 v1 库文件重建后验证表结构与重开持久化。
     @Test fun db01HistoricalFile() = verify {
         val input = checkNotNull(AndroidNotesTest::class.java.getResourceAsStream("/notes-v1-3cfc9ef.db"))
         input.use { source -> File(path).outputStream().use { source.copyTo(it) } }
-        verifyV3ResetFromLegacy()
+        verifyLegacyReset()
     }
 
     @Test fun db02Attach() = verify { attach() }
@@ -57,6 +58,14 @@ class AndroidNotesTest {
     @Test fun v03GuestMergeRecovery() = verify { guestMergeRecovery() }
     @Test fun v03GuestMergeChanges() = verify { guestMergeChanges() }
     @Test fun v03GuestMergeRollback() = verify { guestMergeRollback() }
+    @Test fun v03PullPages() = verify { pullPages() }
+    @Test fun v03PullTagBetweenPages() = verify { pullTagBetweenPages() }
+    @Test fun v03PullSameNameRename() = verify { pullSameNameRename() }
+    @Test fun v03PullSameNameDelete() = verify { pullSameNameDelete() }
+    @Test fun v03PullRenameOrder() = verify { pullRenameOrder() }
+    @Test fun v03PullTagManagement() = verify { pullTagManagement() }
+    @Test fun v03PullConflicts() = verify { pullConflicts() }
+    @Test fun v03PullScheduling() = verify { pullScheduling() }
     @Test fun v03PushSession() = verify { pushSession() }
     @Test fun v03PushSwitchInFlight() = verify { pushSwitchInFlight() }
     @Test fun v03PushAuthentication() = verify { pushAuthentication() }
