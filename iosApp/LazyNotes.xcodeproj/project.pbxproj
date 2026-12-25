@@ -36,6 +36,7 @@
 		CC000000000000000000004B /* SettingsRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB000000000000000000004B /* SettingsRoute.swift */; };
 		CC000000000000000000004C /* AccountSecurityScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB000000000000000000004C /* AccountSecurityScreen.swift */; };
 		CC000000000000000000004D /* AccountSecurityRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB000000000000000000004D /* AccountSecurityRoute.swift */; };
+		CC0000000000000000000FA1 /* ChangePasswordDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000FA1 /* ChangePasswordDialog.swift */; };
 		CC0000000000000000000036 /* ProfileHeaderCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000036 /* ProfileHeaderCard.swift */; };
 		CC0000000000000000000037 /* NicknameEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000037 /* NicknameEditorSheet.swift */; };
 		CC0000000000000000000038 /* AccountExitSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000038 /* AccountExitSheets.swift */; };
@@ -107,6 +108,7 @@
 		CB000000000000000000004B /* SettingsRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsRoute.swift; sourceTree = "<group>"; };
 		CB000000000000000000004C /* AccountSecurityScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountSecurityScreen.swift; sourceTree = "<group>"; };
 		CB000000000000000000004D /* AccountSecurityRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountSecurityRoute.swift; sourceTree = "<group>"; };
+		CB0000000000000000000FA1 /* ChangePasswordDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChangePasswordDialog.swift; sourceTree = "<group>"; };
 		CB0000000000000000000036 /* ProfileHeaderCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileHeaderCard.swift; sourceTree = "<group>"; };
 		CB0000000000000000000037 /* NicknameEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NicknameEditorSheet.swift; sourceTree = "<group>"; };
 		CB0000000000000000000038 /* AccountExitSheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountExitSheets.swift; sourceTree = "<group>"; };
@@ -249,6 +251,7 @@
 				CB000000000000000000004B /* SettingsRoute.swift */,
 				CB000000000000000000004A /* SettingsScreen.swift */,
 				CB000000000000000000004D /* AccountSecurityRoute.swift */,
+				CB0000000000000000000FA1 /* ChangePasswordDialog.swift */,
 				CB000000000000000000004C /* AccountSecurityScreen.swift */,
 			);
 			path = Settings;
@@ -539,6 +542,7 @@
 				CC000000000000000000004B /* SettingsRoute.swift in Sources */,
 				CC000000000000000000004C /* AccountSecurityScreen.swift in Sources */,
 				CC000000000000000000004D /* AccountSecurityRoute.swift in Sources */,
+				CC0000000000000000000FA1 /* ChangePasswordDialog.swift in Sources */,
 				CC0000000000000000000036 /* ProfileHeaderCard.swift in Sources */,
 				CC0000000000000000000037 /* NicknameEditorSheet.swift in Sources */,
 				CC0000000000000000000038 /* AccountExitSheets.swift in Sources */,

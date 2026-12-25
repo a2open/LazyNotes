@@ -3,7 +3,7 @@ import LazyNotesShared
 
 /// 账号与安全页纯展示回调集合，由路由绑定至 ViewModel，预览使用默认空实现。
 struct AccountSecurityActions {
-    /// 修改密码入口；功能尚未上线时为空并隐藏入口。
+    /// 修改密码入口；未绑定回调时隐藏入口。
     var onOpenChangePassword: (() -> Void)? = nil
     /// 发起永久注销账号流程。
     var onRequestDeleteAccount: (() -> Void)? = nil
@@ -17,7 +17,7 @@ struct AccountSecurityActions {
     var onConfirmDeleteAccount: () -> Void = {}
 }
 
-/// 账号与安全纯展示视图：展示只读登录邮箱、预留修改密码位并将不可逆的「注销账号」收纳至更深层级。
+/// 账号与安全纯展示视图：展示只读登录邮箱、提供修改密码入口并将不可逆的「注销账号」收纳至更深层级。
 struct AccountSecurityScreen: View {
     let email: String
     let deleteAccountDialog: profile.DeleteAccountDialogState?

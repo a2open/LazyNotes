@@ -5,6 +5,8 @@ import LazyNotesShared
 struct AccountSecurityRoute: View {
     @Environment(\.accountStore) private var accountStore
 
+    @State private var passwordStore: account.ChangePasswordStore?
+
     var body: some View {
         ViewModelHost({
             ProfileViewModel(
@@ -17,6 +19,9 @@ struct AccountSecurityRoute: View {
                 email: model.state.identity.email ?? "",
                 deleteAccountDialog: model.state.deleteAccountDialog,
                 actions: AccountSecurityActions(
+                    onOpenChangePassword: accountStore.map { owner in
+                        { passwordStore = owner.createChangePassword() }
+                    },
                     onRequestDeleteAccount: model.requestDeleteAccount,
                     onDismissDeleteAccountDialog: model.dismissDeleteAccountDialog,
                     onSendDeleteCode: model.sendDeleteCode,
@@ -24,6 +29,14 @@ struct AccountSecurityRoute: View {
                     onConfirmDeleteAccount: model.confirmDeleteAccount
                 )
             )
+            .sheet(isPresented: Binding(
+                get: { passwordStore != nil },
+                set: { if !$0 { passwordStore = nil } }
+            )) {
+                if let store = passwordStore {
+                    ChangePasswordDialog(store: store)
+                }
+            }
             .task {
                 await model.observe()
             }
