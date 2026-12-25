@@ -7,7 +7,7 @@
 - [x] 03.3　扩展 RoomNoteRepository 的事务边界，账号写入同时登记操作与本地修订号
 - [x] 03.4　持久化删除标记、操作状态、合并批次和拉取游标
 
-- [ ] 会话接入后补验 03.4 的自动切换行为，包括撤销旧订阅、清空缓存及忽略旧结果。当前存储层仅验证显式取消订阅。
+- [x] 会话接入后补验 03.4 的自动切换行为，包括撤销旧订阅、清空缓存及忽略旧结果。当前存储层仅验证显式取消订阅。
 
 ## 验证记录
 
@@ -21,3 +21,4 @@
   - 共享层 `:shared:testAndroidHostTest` 全量通过；`:shared:connectedAndroidDeviceTest` 在 `medium_phone`（Android 16 AVD）120/120 通过（含 `AndroidNotesTest` 23 项）；`:shared:iosSimulatorArm64Test --tests "com.lazynotes.shared.notes.IosNotesTest"` 22/22 通过（含 10,000 条检索规模测试）。
   - Android `:app:assembleDebug` 与 `:app:testDebugUnitTest` 通过；iOS `xcodebuild` 模拟器 Debug 构建通过。
 - **上线前备忘**：正式发布 v1.0 上架前锁定最终 schema 并关闭 `fallbackToDestructiveMigration`。
+- **03.4 双端实机自动切换补验（2026-12-25）**：在小米 `M2102K1C`（Android 14）与 `iPhone 11 Pro`（iOS 18.1.1）通过真实会话退出、切换账号 A/B 及注销临时账号 B 复核：切号与退出时 `sessionKey` 变更立即重建导航与页面作用域，输入框未发草稿、列表与标签订阅干净释放，A/B 双账号及游客空间数据互不串号；注销账号 B 后白盒核对 iOS `lazynotes.db` 确认仅清空账号 B 空间，账号 A 数据完好无损。

@@ -2,12 +2,12 @@
 
 [规格与验收条件](spec.md) · [实施顺序](plan.md)
 
-- [ ] 02.1　用两个测试账号验证邮箱验证码注册、密码登录、会话刷新与恢复、失效、改密和注销二次验证
-- [ ] 02.2　验证服务端按会话隔离数据、操作去重、删除优先与增量读取
-- [ ] 02.3　建立共享会话状态和平台会话存储适配
-- [ ] 02.4　双端实现个人主页及资料编辑
-- [ ] 02.5　区分退出与注销
-- [ ] 02.6　消除冷启动游客闪切：`AccountStore` 暴露 `isSessionReady`（仅等本机读完凭据即就绪，不等网络刷新），Android（`MainActivity` SplashScreen/占位）与 iOS（`LazyNotesApp` 启动占位）在就绪后再挂载导航树
+- [x] 02.1　用两个测试账号验证邮箱验证码注册、密码登录、会话刷新与恢复、失效、改密和注销二次验证
+- [x] 02.2　验证服务端按会话隔离数据、操作去重、删除优先与增量读取
+- [x] 02.3　建立共享会话状态和平台会话存储适配
+- [x] 02.4　双端实现个人主页及资料编辑
+- [x] 02.5　区分退出与注销
+- [x] 02.6　消除冷启动游客闪切：`AccountStore` 暴露 `isSessionReady`（仅等本机读完凭据即就绪，不等网络刷新），Android（`MainActivity` SplashScreen/占位）与 iOS（`LazyNotesApp` 启动占位）在就绪后再挂载导航树
 
 ## 验证记录
 
@@ -99,3 +99,24 @@
   2. CloudBase 控制台「身份认证 → Token 管理」中「最大会话数（Max Sessions）」默认值为 `1`，超限时服务端自动吊销最早签发的 `refresh_token`（即使客户端已传不同 `x-device-id`，若未在控制台调大该值仍会互踢；修改仅对后续新登录生效）。
 - **代码修复**：新增 [AndroidDeviceId.kt](../../../../shared/shared/src/androidMain/kotlin/com/lazynotes/shared/account/AndroidDeviceId.kt)（存 `noBackupFilesDir`）与 [IosDeviceId.kt](../../../../shared/shared/src/iosMain/kotlin/com/lazynotes/shared/account/IosDeviceId.kt)（存 `Application Support/LazyNotes/device-id` 并排除 iCloud 备份），退出账号不删除；[CloudBaseClient.kt](../../../../shared/shared/src/commonMain/kotlin/com/lazynotes/shared/cloudbase/CloudBaseClient.kt) 对 `/auth/v1/*` 统一携带并缓存 `x-device-id`。共享层主机单测与双端编译通过，真机实查确认两端生成独立标识（Android `bf55bc03-9513-40ee-9424-2c2dafb1ca7e`，iOS `d20210d3-453b-4d43-9cb2-b6f24dde3633`）。
 - **环境要求**：已确认 `lazynotes-dev` 免费体验版受套餐限制无法调大「最大会话数」（锁定 `1`），正式多端在线需升级支持调整该项的套餐；已同步记录至根 `README.md`、`cloudfunctions/README.md` 与 `docs/architecture/v0.3.md`。体验环境双端验收改为同账号错开登录（不同账号可双端并发在线）。
+
+### 02.1 / 02.2 / 02.3 / 02.5 / 02.6 双端实机端到端补验通过
+
+2026-12-25，macOS，小米 `M2102K1C`（Android 14，Debug 构建）与 `iPhone 11 Pro`（iOS 18.1.1，Debug 构建），基于 `66bd272` 及本轮 `x-device-id`、注册页收起键盘与改密完成态弹窗修复。
+
+- **冷启动无闪切与会话恢复（02.3 / 02.6）**：双端强杀进程冷启动直接恢复账号 A（UID `2136302281967009792`）时间线，无游客首页闪切；离线冷启动保留账号空间与待发笔记；会话被体验版单会话策略顶掉失效时，本地加密凭据自动清空、4 条笔记与 1 个标签完好保留并展示「重新登录 / 会话已失效」，点击重新登录后恢复同步。
+- **双账号注册/登录、退出、改密与真实注销（02.1 / 02.2 / 02.5）**：使用两个真实邮箱完成双账号登录与隔离复核（不同账号在双端并行同步互不可见）；原生界面完成改密（发码 → 改密成功 → 旧密码登录被拒 → 新密码登录成功）；在 `iPhone 11 Pro` 对临时账号 B（Outlook 邮箱）执行真实注销（发码 → 错码拦截未冻结 → 正确验证码完成注销 → 退回游客态、冷启动不再恢复、新密码重登被拒）。白盒拉取 `iPhone 11 Pro` `lazynotes.db` 确认账号 B 空间记录全部清零，而同库 `account:2136302281967009792`（4 条笔记、1 个标签、1 条删除记录、游标 `serverSeq=7`）完好未受影响。
+- **邮件投递备忘**：CloudBase 默认邮件通道发往 Outlook 邮箱的注销验证码落入「垃圾邮件（Junk Email）」，生产环境建议配置自定义 SMTP 发信域并提示用户检查垃圾箱。
+- **实机发现并顺手修复两处 UI 缺陷**：
+  1. 双端 `AuthScreen` / `AuthFormSections` 补齐轻点空白区、滚动表单、软键盘完成键及提交/发码/切模式时的收起键盘行为。
+  2. Android `ChangePasswordDialog` 改用统一 `AppDialogHost` + `AppDialogCard` 修复改密完成后隐藏表单导致卡片横向缩窄变形问题，已通过 Compose Preview 浅/深色渲染核验。
+- **自动化回归**：`cloudfunctions` 26/26 通过；`shared` `:shared:testAndroidHostTest` 123 通过、3 跳过（真实网关）、0 失败，`compileKotlinIosArm64` 与 `compileTestKotlinIosSimulatorArm64` 通过；`androidApp` `:app:testDebugUnitTest` 11/11 通过；`iosApp` 真机 Debug 构建与安装通过。
+- **02.4 未关闭原因**：共享层 `ProfileService` 仍为 `SimulatedProfileService`，跨设备资料/头像持久化回读与注销清理真实云端私有头像留待接通 `profiles` 集合与私有云存储后补验关闭。
+
+### 02.4 补记：已实现真实云端资料与私有头像持久化（待部署 `userProfile` 联调）
+
+2026-12-25，macOS。
+
+- **云函数**：在 `cloudfunctions/checkAccountAccess` 新增 [userProfile.js](../../../../cloudfunctions/checkAccountAccess/userProfile.js) 与入口 `index.profile`（函数名 `userProfile`），覆盖 `get`、`updateNickname`、`replaceAvatar`；写入事务先写 `gate-<uid>` 并复查冻结状态，头像按 JPEG/PNG 魔数与 1 MB 上限校验后写入 `avatars/{uid}/{uuid}.{ext}`，写入失败回收新上传孤儿文件并保留旧头像，提交成功后清理旧 `avatarFileID`，字段与路径规则严格对齐 `deleteAccountData`。Node.js 新增 4 项测试，全套 30/30 通过。
+- **共享层与双端**：新增 [AvatarFileStore.kt](../../../../shared/shared/src/commonMain/kotlin/com/lazynotes/shared/profile/AvatarFileStore.kt) 与 [CloudBaseProfileService.kt](../../../../shared/shared/src/commonMain/kotlin/com/lazynotes/shared/profile/CloudBaseProfileService.kt)，扩展 `CloudBaseClient.downloadBytes`（纯 HTTPS 下载签名头像且不附带 Bearer 令牌），Android（[AndroidProfile.kt](../../../../shared/shared/src/androidMain/kotlin/com/lazynotes/shared/profile/AndroidProfile.kt)）与 iOS（[IosProfile.kt](../../../../shared/shared/src/iosMain/kotlin/com/lazynotes/shared/profile/IosProfile.kt)）分别接入本地按 `avatarFileID` 索引的缓存并将 `AccountStore.profileService` 注入 `ProfileStore`；登录、冷启动恢复及手动同步自动回读远端资料，并通过 `SessionScope.profileMutationVersion` 防止迟到回读覆盖更新的本地编辑。
+- **实机端到端验收通过（2026-12-25）**：`userProfile`（入口 `index.profile`）部署至 `lazynotes-dev` 后，在小米 `M2102K1C`（Android 14）与 `iPhone 11 Pro`（iOS 18.1.1）完成全链路实机验证：① Android 上传头像、依次修改昵称（`小满` → `懒人` → `小满`）、断网换头像失败保留旧头像、强杀冷启动自动回读；② iOS 登录同一账号自动回读 `小满` 与同一云端头像，随后清空昵称恢复默认标题「懒人笔记」与称呼「懒人」并保留头像。白盒查验双端缓存目录均仅保留同一稳定缓存文件 `remote_d081014bfa028ce681d6ae01f3da7700.jpg`（26,038 B），上传成功及断网失败产生的选择器临时文件均已干净回收。阶段 02 全部 6 项关闭。
