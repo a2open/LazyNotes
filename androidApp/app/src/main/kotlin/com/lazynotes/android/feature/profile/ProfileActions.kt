@@ -22,6 +22,10 @@ internal class ProfileActions(
     val onDismissError: () -> Unit = {},
     /** 点击「关于懒人笔记」打开关于弹窗。 */
     val onOpenAbout: () -> Unit = {},
+    /** 游客态或会话失效态入口：打开登录页。未配置云环境时为空。 */
+    val onOpenLogin: (() -> Unit)? = null,
+    /** 游客态入口：打开注册新账号页。未配置云环境时为空。 */
+    val onOpenRegister: (() -> Unit)? = null,
     /** 已登录态入口：修改密码（由 02.5/后续联调接通）。 */
     val onOpenChangePassword: (() -> Unit)? = null,
     /** 已登录态入口：退出登录。 */

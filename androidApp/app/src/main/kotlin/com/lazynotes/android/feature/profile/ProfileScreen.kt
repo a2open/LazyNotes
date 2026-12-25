@@ -22,10 +22,10 @@ import androidx.compose.ui.unit.sp
 import com.lazynotes.android.feature.profile.components.AboutDialogCard
 import com.lazynotes.android.feature.profile.components.DeleteAccountDialogCard
 import com.lazynotes.android.feature.profile.components.NicknameEditorDialogCard
-import com.lazynotes.android.feature.profile.components.ProfileDialogHost
 import com.lazynotes.android.feature.profile.components.ProfileHeaderCard
 import com.lazynotes.android.feature.profile.components.SignOutDialogCard
 import com.lazynotes.android.ui.component.ActionRow
+import com.lazynotes.android.ui.component.AppDialogHost
 import com.lazynotes.android.ui.component.PageTopBar
 import com.lazynotes.android.ui.theme.LazyNotesTheme
 import com.lazynotes.android.ui.theme.LocalTimelineColors
@@ -36,7 +36,7 @@ import com.lazynotes.shared.profile.ProfileSyncStatus
 
 /**
  * 个人主页纯 UI 页面：不持有 ViewModel 或 Store，仅根据 [state] 渲染身份卡片、资料项、同步入口与关于入口。
- * 真实登录入口在阶段 03/04 就绪前按规划隐藏，游客态展示本地身份、统计与关于入口。
+ * 游客态在传入登录/注册回调时展示账号入口；未配置云端环境时保持纯本地体验。
  */
 @Composable
 internal fun ProfileScreen(
@@ -70,6 +70,8 @@ internal fun ProfileScreen(
                     }
                 } else if (state.identity.signedIn) {
                     SignedInSections(state = state, actions = actions)
+                } else {
+                    GuestAuthSections(actions = actions)
                 }
                 Spacer(Modifier.height(12.dp))
                 ActionRow(title = "关于懒人笔记", onClick = actions.onOpenAbout)
@@ -79,7 +81,7 @@ internal fun ProfileScreen(
     }
 
     state.nicknameDraft?.let { draft ->
-        ProfileDialogHost(canDismiss = !state.savingNickname, onDismiss = actions.onDismissNicknameEditor) {
+        AppDialogHost(canDismiss = !state.savingNickname, onDismiss = actions.onDismissNicknameEditor) {
             NicknameEditorDialogCard(
                 draft = draft,
                 saving = state.savingNickname,
@@ -93,13 +95,13 @@ internal fun ProfileScreen(
     }
 
     if (showAboutDialog) {
-        ProfileDialogHost(canDismiss = true, onDismiss = onDismissAboutDialog) {
+        AppDialogHost(canDismiss = true, onDismiss = onDismissAboutDialog) {
             AboutDialogCard(onDismiss = onDismissAboutDialog)
         }
     }
 
     state.signOutDialog?.let { dialog ->
-        ProfileDialogHost(canDismiss = dialog.canDismiss, onDismiss = actions.onDismissSignOutDialog) {
+        AppDialogHost(canDismiss = dialog.canDismiss, onDismiss = actions.onDismissSignOutDialog) {
             SignOutDialogCard(
                 dialog = dialog,
                 onDismiss = actions.onDismissSignOutDialog,
@@ -109,7 +111,7 @@ internal fun ProfileScreen(
     }
 
     state.deleteAccountDialog?.let { dialog ->
-        ProfileDialogHost(canDismiss = dialog.canDismiss, onDismiss = actions.onDismissDeleteAccountDialog) {
+        AppDialogHost(canDismiss = dialog.canDismiss, onDismiss = actions.onDismissDeleteAccountDialog) {
             DeleteAccountDialogCard(
                 dialog = dialog,
                 onSendCode = actions.onSendDeleteCode,
@@ -137,6 +139,23 @@ private fun ProfileInlineError(error: ProfileError?) {
 }
 
 @Composable
+private fun GuestAuthSections(actions: ProfileActions) {
+    val onLogin = actions.onOpenLogin
+    val onRegister = actions.onOpenRegister
+    if (onLogin == null && onRegister == null) return
+    Spacer(Modifier.height(12.dp))
+    Column(modifier = Modifier.fillMaxWidth().background(LocalTimelineColors.current.surface)) {
+        if (onLogin != null) {
+            ActionRow(title = "登录", onClick = onLogin)
+        }
+        if (onLogin != null && onRegister != null) SectionDivider()
+        if (onRegister != null) {
+            ActionRow(title = "注册新账号", onClick = onRegister)
+        }
+    }
+}
+
+@Composable
 private fun SignedInSections(
     state: ProfileState,
     actions: ProfileActions,
@@ -157,6 +176,13 @@ private fun SignedInSections(
             enabled = state.canEditProfile,
             onClick = actions.onOpenNicknameEditor,
         )
+    }
+
+    if (state.syncStatus == ProfileSyncStatus.ReauthenticationRequired) {
+        actions.onOpenLogin?.let { relogin ->
+            Spacer(Modifier.height(12.dp))
+            ActionRow(title = "重新登录", trailingText = "会话已失效", onClick = relogin)
+        }
     }
 
     actions.onRequestManualSync?.let { onSync ->
@@ -226,13 +252,17 @@ private fun ProfilePreviewHost(
             state = state,
             actions = if (showAccountActions) {
                 ProfileActions(
+                    onOpenLogin = {},
                     onRequestManualSync = {},
                     onOpenChangePassword = {},
                     onRequestSignOut = {},
                     onRequestDeleteAccount = {},
                 )
             } else {
-                ProfileActions()
+                ProfileActions(
+                    onOpenLogin = {},
+                    onOpenRegister = {},
+                )
             },
         )
     }
@@ -277,3 +307,13 @@ private fun ProfileFailureDarkPreview() =
 @Composable
 private fun ProfileCleanupPostponedPreview() =
     ProfilePreviewHost(ProfilePreviewFixtures.deletionPostponed(), darkTheme = false)
+
+@Preview(name = "个人主页 · 会话失效浅色", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun ProfileReauthRequiredLightPreview() =
+    ProfilePreviewHost(ProfilePreviewFixtures.reauthenticationRequired(), darkTheme = false)
+
+@Preview(name = "个人主页 · 会话失效深色", showBackground = true, widthDp = 390, heightDp = 844, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun ProfileReauthRequiredDarkPreview() =
+    ProfilePreviewHost(ProfilePreviewFixtures.reauthenticationRequired(), darkTheme = true)

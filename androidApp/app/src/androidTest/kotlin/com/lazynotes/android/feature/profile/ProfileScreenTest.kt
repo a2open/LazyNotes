@@ -188,4 +188,38 @@ class ProfileScreenTest {
         compose.onNodeWithText("继续清理注销账号").performClick()
         compose.runOnIdle { assertEquals(1, resumed) }
     }
+
+    @Test
+    fun guestModeRoutesLoginAndRegisterActionsWhenConfigured() {
+        val events = mutableListOf<String>()
+        compose.setContent {
+            LazyNotesTheme {
+                ProfileScreen(
+                    state = ProfilePreviewFixtures.guest(),
+                    actions = ProfileActions(
+                        onOpenLogin = { events += "login" },
+                        onOpenRegister = { events += "register" },
+                    ),
+                )
+            }
+        }
+        compose.onNodeWithText("登录").performClick()
+        compose.onNodeWithText("注册新账号").performClick()
+        compose.runOnIdle { assertEquals(listOf("login", "register"), events) }
+    }
+
+    @Test
+    fun reauthenticationRequiredShowsAndRoutesRelogin() {
+        var relogins = 0
+        compose.setContent {
+            LazyNotesTheme {
+                ProfileScreen(
+                    state = ProfilePreviewFixtures.reauthenticationRequired(),
+                    actions = ProfileActions(onOpenLogin = { relogins++ }),
+                )
+            }
+        }
+        compose.onNodeWithText("重新登录").performClick()
+        compose.runOnIdle { assertEquals(1, relogins) }
+    }
 }

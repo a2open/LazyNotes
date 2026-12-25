@@ -28,6 +28,9 @@ class ProfileViewModel(application: Application) : AndroidViewModel(application)
     /** 供 Compose 按生命周期收集的只读个人主页状态流。 */
     val state: StateFlow<ProfileState> = store.state
 
+    /** 当前构建是否已配置有效的云端认证环境，用于控制登录/注册入口显隐。 */
+    val isAuthConfigured: Boolean = application.findAccountStore()?.isConfigured == true
+
     fun openNicknameEditor() = store.openNicknameEditor()
     fun updateNicknameDraft(text: String) = store.updateNicknameDraft(text)
     fun dismissNicknameEditor() = store.dismissNicknameEditor()

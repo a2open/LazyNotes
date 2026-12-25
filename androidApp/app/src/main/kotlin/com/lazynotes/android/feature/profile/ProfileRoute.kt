@@ -14,14 +14,17 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 
 /**
  * 个人主页路由容器：负责绑定 [ProfileViewModel]、系统选图与「关于」弹窗局部状态。
+ * 仅在已配置云端环境时注入登录与注册入口。
  */
 @Composable
 internal fun ProfileRoute(
     onBack: () -> Unit,
+    onOpenAuth: (Boolean) -> Unit = {},
     viewModel: ProfileViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var showAboutDialog by rememberSaveable { mutableStateOf(false) }
+    val authConfigured = viewModel.isAuthConfigured
 
     val avatarPicker = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
         if (uri != null) {
@@ -29,7 +32,7 @@ internal fun ProfileRoute(
         }
     }
 
-    val actions = remember(viewModel, onBack, avatarPicker) {
+    val actions = remember(viewModel, onBack, onOpenAuth, authConfigured, avatarPicker) {
         ProfileActions(
             onBack = onBack,
             onPickAvatar = {
@@ -43,6 +46,8 @@ internal fun ProfileRoute(
             onRetryStats = viewModel::retryStats,
             onDismissError = viewModel::dismissError,
             onOpenAbout = { showAboutDialog = true },
+            onOpenLogin = if (authConfigured) ({ onOpenAuth(false) }) else null,
+            onOpenRegister = if (authConfigured) ({ onOpenAuth(true) }) else null,
             onRequestSignOut = viewModel::requestSignOut,
             onDismissSignOutDialog = viewModel::dismissSignOutDialog,
             onConfirmSignOut = viewModel::confirmSignOut,

@@ -16,6 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lazynotes.android.ui.component.AppDialogCard
+import com.lazynotes.android.ui.component.AppDialogPreviewHost
 import com.lazynotes.android.ui.theme.LocalTimelineColors
 import com.lazynotes.shared.profile.DeleteAccountDialogState
 import com.lazynotes.shared.profile.DeleteAccountError
@@ -31,7 +33,7 @@ internal fun SignOutDialogCard(
     onConfirm: () -> Unit,
 ) {
     val colors = LocalTimelineColors.current
-    ProfileDialogCard(
+    AppDialogCard(
         title = "退出登录",
         confirmText = when {
             dialog.signingOut -> "退出中…"
@@ -87,7 +89,7 @@ internal fun DeleteAccountDialogCard(
     }
     val primaryColor = if (dialog.step == DeleteAccountStep.ConfirmImpact) colors.primary else colors.danger
 
-    ProfileDialogCard(
+    AppDialogCard(
         title = "注销账号",
         confirmText = confirmText,
         confirmColor = primaryColor,
@@ -205,7 +207,7 @@ private fun deleteAccountErrorMessage(error: DeleteAccountError): String = when 
 @Composable
 private fun SignOutDialogPreview() {
     val dialog = requireNotNull(ProfilePreviewFixtures.confirmingSignOut().signOutDialog)
-    ProfileDialogPreviewHost {
+    AppDialogPreviewHost {
         SignOutDialogCard(dialog = dialog, onDismiss = {}, onConfirm = {})
     }
 }
@@ -215,7 +217,7 @@ private fun SignOutDialogPreview() {
 @Composable
 private fun DeleteAccountImpactPreview() {
     val dialog = requireNotNull(ProfilePreviewFixtures.deleteAccountImpact().deleteAccountDialog)
-    ProfileDialogPreviewHost {
+    AppDialogPreviewHost {
         DeleteAccountDialogCard(
             dialog = dialog,
             onSendCode = {},
@@ -231,7 +233,7 @@ private fun DeleteAccountImpactPreview() {
 @Composable
 private fun DeleteAccountCodeExpiredPreview() {
     val dialog = requireNotNull(ProfilePreviewFixtures.deleteAccountCodeExpired().deleteAccountDialog)
-    ProfileDialogPreviewHost {
+    AppDialogPreviewHost {
         DeleteAccountDialogCard(
             dialog = dialog,
             onSendCode = {},
@@ -247,7 +249,7 @@ private fun DeleteAccountCodeExpiredPreview() {
 @Composable
 private fun DeleteAccountCleanupInterruptedPreview() {
     val dialog = requireNotNull(ProfilePreviewFixtures.deleteAccountCleanupInterrupted().deleteAccountDialog)
-    ProfileDialogPreviewHost {
+    AppDialogPreviewHost {
         DeleteAccountDialogCard(
             dialog = dialog,
             onSendCode = {},

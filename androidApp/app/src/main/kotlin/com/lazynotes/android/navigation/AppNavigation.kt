@@ -12,6 +12,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.runtime.result.LocalResultEventBus
 import androidx.navigation3.runtime.result.rememberResultEventBus
 import androidx.navigation3.ui.NavDisplay
+import com.lazynotes.android.feature.auth.authEntry
 import com.lazynotes.android.feature.chatinfo.chatInfoEntry
 import com.lazynotes.android.feature.profile.profileEntry
 import com.lazynotes.android.feature.search.searchEntry
@@ -64,6 +65,7 @@ internal fun LazyNotesApp() {
             entryProvider = entryProvider {
                 timelineEntry(navigator)
                 profileEntry(navigator)
+                authEntry(navigator)
                 chatInfoEntry(navigator)
                 tagManagementEntry(navigator)
                 searchEntry(navigator)
