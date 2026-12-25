@@ -2,10 +2,12 @@ package com.lazynotes.shared.account
 
 import com.lazynotes.shared.notes.AccessTokenRejectedException
 import com.lazynotes.shared.notes.NoteSpace
+import com.lazynotes.shared.notes.PullKey
+import com.lazynotes.shared.notes.PullPage
 import com.lazynotes.shared.notes.PushReceipt
 import com.lazynotes.shared.notes.RoomSyncRepository
 import com.lazynotes.shared.notes.SyncOperationEntity
-import com.lazynotes.shared.notes.SyncPushWorker
+import com.lazynotes.shared.notes.SyncWorker
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.currentCoroutineContext
@@ -16,16 +18,17 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-/** 在账号主线程作用域内管理上传。换号先取消并等待旧任务，更新昵称或头像不影响发送。 */
-internal class AccountUploads(
+/** 在账号主线程作用域内串行协调推拉。换号先取消并等待旧任务，更新资料不影响同步。 */
+internal class AccountSync(
     private val session: AccountSession,
     private val open: suspend (NoteSpace.Account) -> RoomSyncRepository,
     private val tokens: () -> AuthTokens?,
     private val send: suspend (AuthTokens, SyncOperationEntity) -> PushReceipt,
     private val revoke: (SessionScope) -> Unit,
     private val refresh: () -> Unit,
+    private val fetch: (suspend (AuthTokens, PullKey?) -> PullPage)? = null,
 ) {
-    private var worker: SyncPushWorker? = null
+    private var worker: SyncWorker? = null
 
     fun requestSync() = worker?.requestSync()
 
@@ -35,7 +38,7 @@ internal class AccountUploads(
             .distinctUntilChanged().collectLatest { state ->
                 val (owner, access) = state ?: return@collectLatest
                 when (access) {
-                    AccountAccess.Active -> upload(owner)
+                    AccountAccess.Active -> synchronize(owner)
                     AccountAccess.Pending -> retryAccess(owner)
                     AccountAccess.ReauthenticationRequired -> Unit
                 }
@@ -52,11 +55,15 @@ internal class AccountUploads(
         }
     }
 
-    private suspend fun upload(owner: SessionScope) {
+    private suspend fun synchronize(owner: SessionScope) {
         while (isCurrent(owner, AccountAccess.Active)) {
             try {
                 val repo = open(NoteSpace.Account(owner.userId))
-                val consumer = SyncPushWorker(repo) { op -> pushCurrent(owner, op) }
+                val consumer = SyncWorker(
+                    repository = repo,
+                    pull = fetch?.let { load -> { cursor -> withSession(owner) { load(it, cursor) } } },
+                    push = { op -> withSession(owner) { send(it, op) } },
+                )
                 worker = consumer
                 consumer.run()
             } catch (error: CancellationException) {
@@ -72,11 +79,11 @@ internal class AccountUploads(
         }
     }
 
-    private suspend fun pushCurrent(owner: SessionScope, op: SyncOperationEntity): PushReceipt {
+    private suspend fun <T> withSession(owner: SessionScope, request: suspend (AuthTokens) -> T): T {
         check(isCurrent(owner, AccountAccess.Active))
         val current = checkNotNull(tokens())
         return try {
-            val receipt = send(current, op)
+            val receipt = request(current)
             // 网络返回时可能已经切号。续期不改变会话代次，同一会话的成功回执仍可出队。
             currentCoroutineContext().ensureActive()
             check(isCurrent(owner, AccountAccess.Active))

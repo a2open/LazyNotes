@@ -21,8 +21,9 @@ internal suspend fun attemptPush(push: suspend () -> PushReceipt): PushReceipt? 
 }
 
 /** 每个活跃会话仅运行一个消费者。后台通知和手动点击只唤醒它，不另起发送任务。 */
-internal class SyncPushWorker(
+internal class SyncWorker(
     private val repository: RoomSyncRepository,
+    private val pull: (suspend (PullKey?) -> PullPage)? = null,
     private val push: suspend (SyncOperationEntity) -> PushReceipt,
 ) {
     // 待发内容以 Room 为准。一个唤醒信号就能消费整条队列，连续点击无需排队。
@@ -35,18 +36,46 @@ internal class SyncPushWorker(
     /** 会话失效时由父作用域取消。下次启动以相同 opId 恢复中断操作。 */
     suspend fun run(): Unit = coroutineScope {
         repository.recoverInterruptedOperations()
-        launch { repository.observeHead().collect { if (it != null) requestSync() } }
+        // 即使本机没有待发操作，登录后也需要拉取另一台设备的修改。
+        launch {
+            var initial = true
+            repository.observeHead().collect {
+                if (initial || it != null) requestSync()
+                initial = false
+            }
+        }
         while (true) {
             wake.receive()
+            var failures = 0
             while (true) {
-                val op = repository.claimHead() ?: break
+                val op = repository.claimHead()
+                if (op == null) {
+                    val fetch = pull ?: break
+                    val cursor = repository.loadCursor()
+                    val page = try {
+                        fetch(cursor?.pullKey())
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: AuthRejectedException) {
+                        throw error
+                    } catch (_: Exception) {
+                        withTimeoutOrNull(backoff(failures++)) { wake.receive() }
+                        continue
+                    }
+                    currentCoroutineContext().ensureActive()
+                    if (!repository.receivePage(cursor, page)) break
+                    failures = 0
+                    // 每页之间让新写入优先上传，网络请求期间不占用数据库事务。
+                    continue
+                }
                 if (send(op)) continue
                 // 队首保持原位，网络恢复或手动重试可打断最长一分钟的退避。
-                val backoff = (1000L shl op.attempts.coerceIn(0, 6)).coerceAtMost(60_000L)
-                withTimeoutOrNull(backoff) { wake.receive() }
+                withTimeoutOrNull(backoff(op.attempts)) { wake.receive() }
             }
         }
     }
+
+    private fun backoff(attempts: Int) = (1000L shl attempts.coerceIn(0, 6)).coerceAtMost(60_000L)
 
     private suspend fun send(op: SyncOperationEntity): Boolean {
         val receipt = try {

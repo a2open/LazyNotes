@@ -2,7 +2,7 @@ package com.lazynotes.shared.notes
 
 import com.lazynotes.shared.account.AccountAccess
 import com.lazynotes.shared.account.AccountSession
-import com.lazynotes.shared.account.AccountUploads
+import com.lazynotes.shared.account.AccountSync
 import com.lazynotes.shared.account.AuthRejectedException
 import com.lazynotes.shared.account.AuthTokens
 import kotlinx.coroutines.CompletableDeferred
@@ -29,7 +29,7 @@ internal suspend fun NoteRepositoryContract.pushSession() = openDatabase { db ->
     for (uid in listOf("a", "b")) {
         RoomNoteRepository(db, NoteSpace.Account(uid)).insert(Note("n", uid, 1))
     }
-    val uploads = AccountUploads(
+    val uploads = AccountSync(
         session, { RoomSyncRepository(db, it) }, { active.value },
         send = { token, op ->
             calls += token.accessToken
@@ -88,7 +88,7 @@ internal suspend fun NoteRepositoryContract.pushSwitchInFlight() = openDatabase 
     val original = repoA.listOperations().single().opId
     val started = CompletableDeferred<Unit>()
     val cancelled = CompletableDeferred<Unit>()
-    val uploads = AccountUploads(
+    val uploads = AccountSync(
         session, { RoomSyncRepository(db, it) }, { active.value },
         send = { token, op ->
             assertEquals(NoteSpace.Account(token.userId).spaceId, op.spaceId)

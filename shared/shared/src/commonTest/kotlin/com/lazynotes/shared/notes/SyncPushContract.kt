@@ -22,7 +22,7 @@ internal suspend fun NoteRepositoryContract.pushRecovery() {
         ids = repo.listOperations().map { it.opId }
         val committed = CompletableDeferred<Unit>()
         val sent = mutableListOf<String>()
-        val worker = SyncPushWorker(repo) { op ->
+        val worker = SyncWorker(repo) { op ->
             sent += op.opId
             if (sent.size == 1) error("断网")
             committed.complete(Unit)
@@ -44,7 +44,7 @@ internal suspend fun NoteRepositoryContract.pushRecovery() {
     openDatabase { db ->
         val repo = RoomSyncRepository(db, space)
         val sent = mutableListOf<String>()
-        val worker = SyncPushWorker(repo) { op ->
+        val worker = SyncWorker(repo) { op ->
             sent += op.opId
             PushReceipt(ids.indexOf(op.opId) + 1L, false)
         }
@@ -69,7 +69,7 @@ internal suspend fun NoteRepositoryContract.pushOrdering() = openDatabase { db -
     val started = CompletableDeferred<Unit>()
     val release = CompletableDeferred<Unit>()
     val actions = mutableListOf<String>()
-    val worker = SyncPushWorker(repo) { op ->
+    val worker = SyncWorker(repo) { op ->
         actions += op.action
         if (actions.size == 1) {
             started.complete(Unit)
