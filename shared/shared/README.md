@@ -69,7 +69,7 @@ flowchart TD
 
 ## 空间隔离与同步队列数据流向
 
-Room v4 沿用单库分空间和事务发件箱（Transactional Outbox）。从 v3 升级只替换标签索引，保留原始数据。
+Room v4 沿用单库分空间和事务发件箱（Transactional Outbox）。开发阶段未上架，不维护迁移路径，版本变化直接清空重建。
 
 - **本地业务入口 [RoomNoteRepository](src/commonMain/kotlin/com/lazynotes/shared/notes/RoomNoteRepository.kt)**：绑定单个 [NoteSpace](src/commonMain/kotlin/com/lazynotes/shared/notes/NoteSpace.kt)（游客 `"guest"` 或账号 `"account:<uid>"`）。页面增删改只调它；当绑定的是账号空间时，它会在**同一个 SQLite 写事务**内同时更新业务表并把操作登记进待发队列。
 - **同步持久化入口 [RoomSyncRepository](src/commonMain/kotlin/com/lazynotes/shared/notes/RoomSyncRepository.kt)**：仅接受 `NoteSpace.Account`，专供云端同步协调器（v0.3 阶段 04 接入，阶段 03 由 [SyncQueueContract](src/commonTest/kotlin/com/lazynotes/shared/notes/SyncQueueContract.kt) 模拟驱动）读取待发队列、确认云端回执、管理游客合并锁及落库远端增量页。

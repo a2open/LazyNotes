@@ -17,7 +17,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** 双端共享同一组临时文件场景，覆盖 S01–S08 与 DB01–DB09。 */
+/** 双端共享同一组临时文件场景，覆盖 S01–S08 与 DB02–DB09。 */
 internal class NoteRepositoryContract(
     val path: String,
     private val builder: () -> RoomDatabase.Builder<NotesDatabase>,
@@ -176,6 +176,16 @@ internal class NoteRepositoryContract(
         }
         open { expectRows(a, b) }
     }
+}
+
+/** 独立连接用于检查库关闭后的底层持久化状态。 */
+internal fun NoteRepositoryContract.raw(block: SQLiteConnection.() -> Unit) {
+    BundledSQLiteDriver().open(path).use { it.block() }
+}
+
+internal fun SQLiteConnection.scalar(sql: String): Long = prepare(sql).use {
+    check(it.step())
+    it.getLong(0)
 }
 
 internal class InjectedFailure : IllegalStateException()

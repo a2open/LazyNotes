@@ -33,16 +33,6 @@ class AndroidNotesTest {
     @Test fun s07Observe() = verify { observe() }
     @Test fun s08Recovery() = verify { recovery() }
 
-    @Test fun db01Migration() = verify { migration() }
-    @Test fun migrateV3TagIndex() = verify { migrateTagIndex() }
-
-    // 历史 v1 库文件重建后验证表结构与重开持久化。
-    @Test fun db01HistoricalFile() = verify {
-        val input = checkNotNull(AndroidNotesTest::class.java.getResourceAsStream("/notes-v1-3cfc9ef.db"))
-        input.use { source -> File(path).outputStream().use { source.copyTo(it) } }
-        verifyLegacyReset()
-    }
-
     @Test fun db02Attach() = verify { attach() }
     @Test fun db03Cleanup() = verify { cleanup() }
     @Test fun db04Manage() = verify { manage() }

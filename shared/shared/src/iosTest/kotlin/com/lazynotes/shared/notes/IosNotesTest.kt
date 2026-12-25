@@ -34,8 +34,6 @@ class IosNotesTest {
     @Test fun s07Observe() = verify { observe() }
     @Test fun s08Recovery() = verify { recovery() }
 
-    @Test fun db01Migration() = verify { migration() }
-    @Test fun migrateV3TagIndex() = verify { migrateTagIndex() }
     @Test fun db02Attach() = verify { attach() }
     @Test fun db03Cleanup() = verify { cleanup() }
     @Test fun db04Manage() = verify { manage() }
