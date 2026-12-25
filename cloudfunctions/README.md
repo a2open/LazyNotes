@@ -38,14 +38,18 @@
 
 ## 注销清理编排
 
-[deleteAccount.js](deleteAccountData/deleteAccount.js) 提供编排逻辑，尚未部署。进度保存在 `account_deletions`，以 UID 为主键，集合权限设为 `ADMINONLY`。
+[deleteAccount.js](deleteAccountData/deleteAccount.js) 提供编排逻辑。[运行时适配器](deleteAccountData/runtime.js) 使用云函数临时身份，仅按运行时 UID 操作。进度保存在 `account_deletions`，以 UID 为主键，集合权限设为 `ADMINONLY`。
 
-1. 用户入口调用 `deleteAccount(identity, request, deps)`。身份来自运行时，请求体只提供验证码。没有断点时先校验验证码，失败不会冻结账号。
+1. 用户入口调用 `deleteAccount(identity, request, deps)`。身份来自运行时，客户端先请求 `{"action":"sendCode"}`，再请求 `{"action":"delete","verificationCode":"邮箱验证码"}`。续跑时验证码可为空。没有断点时先校验验证码，失败不会冻结账号。
 2. [progress.js](deleteAccountData/progress.js) 用 `deps.db.runTransaction` 将冻结记录与 `FROZEN` 一起提交。后续事务读取最新进度，仅允许按顺序推进到 `DATA_CLEARED`、`AVATAR_CLEARED`、`COMPLETED`，并发迟到的请求沿用较新的进度。
 3. 业务数据、私有头像及认证身份分别由 `clearBusinessData`、`clearAvatars` 和 `deleteIdentity` 清理。外部操作放在事务外，可能因并发或写入回执丢失而重放，适配器必须支持重复执行。只有明确确认目标认证身份已不存在时才映射为 `IDENTITY_NOT_FOUND`，其余失败保留断点。
 4. 仅服务端调度任务调用 `retryPendingDeletions(deps, afterUid)`，每次最多处理 20 个未完成账号。将返回的 `nextCursor` 传给下一批，空页返回 `null`，下一轮从头扫描以重试之前失败的账号。单账号恢复入口 `resumeDeletion` 只接受已提交的断点。两者均不得直接暴露给客户端。
 
-当前单测使用内存事务和模拟适配器。上线前仍需绑定真实验证码校验、数据和身份删除适配器、定时触发器，验证数据库事务、分页查询与并发写入冻结规则。
+部署两个 Node.js 20 事件函数，源码均取自 deleteAccountData，云端安装依赖。用户入口 deleteAccountData 指向 index.main，定时补偿 retryAccountDeletions 指向 index.retry，每十分钟执行，禁止给客户端配置补偿入口。执行角色需具备 DescribeUserList、DeleteUsers 及对应数据库、存储操作权限。环境 ID 与密钥不接受外部传入。
+
+- 部署前创建 account_deletions、deletion_challenges 和 profiles，均设 ADMINONLY，并确认原有同步集合与 account_freezes 同样受限。deletion_challenges 按 UID 记录绑定邮箱、服务端挑战 ID 与时间，五分钟后失效，成功清理时移除。不要记录验证码、令牌或完整请求。
+- 冻结后按 uid 分页清理 notes、tags、sync_operations、sync_counters 和注销挑战。profiles 以 UID 为文档 ID，私有头像字段约定为 avatarFileID，路径为 avatars/UID/文件名。当前资料上传仍未接入，遇到无法验证的头像引用时中止，不能删除任意路径。冻结和完成断点保留用于阻止旧令牌和幂等重试。
+- 改密由客户端通过 [重新认证](https://docs.cloudbase.net/http-api/auth/user-reauthenticate) 和 [修改密码](https://docs.cloudbase.net/http-api/auth/user-update-password) 直接调用认证服务。注销通过 [发码](https://docs.cloudbase.net/http-api/auth/auth-send-verification) 和服务端校验挑战确认邮箱归属，最后调用 [DeleteUsers](https://cloud.tencent.com/document/api/876/127960)，回查确认身份已不存在。
 
 ## 验证与部署
 

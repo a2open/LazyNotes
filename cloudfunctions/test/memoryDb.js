@@ -7,6 +7,12 @@ function createMemoryDeps(overrides = {}) {
   // 事务先写副本，回调成功才提交；按顺序处理并发事务，外部清理仍可交错。
   const collection = records => name => ({
     where(filter) {
+      if ('uid' in filter) {
+        const rows = [...records].filter(([key, value]) =>
+          key.startsWith(name + '/') && filter.uid === value.uid
+        ).map(([key, value]) => ({ ...value, _id: key.slice(name.length + 1) }))
+        return { limit: count => ({ get: async () => ({ data: rows.slice(0, count) }) }) }
+      }
       const rows = [...records].filter(([key, value]) =>
         key.startsWith(name + '/') && filter.stage.includes(value.stage)
       ).map(([key]) => ({ _id: key.slice(name.length + 1) }))
@@ -18,6 +24,7 @@ function createMemoryDeps(overrides = {}) {
       }
     },
     doc: uid => ({
+      async remove() { records.delete(name + "/" + uid) },
       async set(value) {
         if (name === 'account_freezes') {
           calls.push(`freeze:${uid}`)
