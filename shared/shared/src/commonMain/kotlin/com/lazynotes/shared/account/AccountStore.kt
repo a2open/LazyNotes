@@ -51,6 +51,7 @@ class AccountStore internal constructor(
     internal val discardCachedAvatar: (String) -> Unit = {},
     securityClient: CloudBaseClient? = null,
     avatarFiles: AvatarFileStore? = null,
+    profileStorage: ProfileSnapshotStorage = NoOpProfileSnapshotStorage,
     private val onClose: () -> Unit = {},
 ) {
     private enum class OperationKind { Refresh, Login, SignOut, Revoke }
@@ -63,6 +64,12 @@ class AccountStore internal constructor(
 
     /** 仅串行化安全存储读写，避免退出清理与已开始的写入并发，且不阻塞网络取消。 */
     private val vaultLock = Mutex()
+
+    /** 本地资料快照协调器：统一管理编解码与并发串行化。 */
+    private val profileCache = ProfileCache(
+        storage = profileStorage,
+        ioDispatcher = ioDispatcher,
+    )
 
     /** 正在执行的认证或清理任务及递增编号，防止被取消的旧任务回写状态。 */
     private var operationJob: Deferred<AccountOperation>? = null
@@ -161,7 +168,12 @@ class AccountStore internal constructor(
     init {
         // 等子任务全部结束再释放网络客户端，避免关闭时仍有请求在使用它。
         lifetime.invokeOnCompletion { onClose() }
-        if (authApi == null) session.publishNavigation() else refresh()
+        if (authApi == null) {
+            session.publishNavigation()
+        } else {
+            profileCache.observe(scope, session.state)
+            refresh()
+        }
     }
 
     /** 交互式登录并等待结果；成功返回 null，失败返回可分类错误原因。 */
@@ -331,11 +343,25 @@ class AccountStore internal constructor(
             } else {
                 val stored = withVault { readSession() }
                 if (stored == null) {
-                    if (previousState == null) return@launchOperation
+                    if (previousState == null) {
+                        // 清理因凭据自愈或异常中断可能遗留的孤儿资料快照。
+                        profileCache.clear()
+                        return@launchOperation
+                    }
                     expireSession(previousState.scope)
+                    profileCache.clear()
                     throw AuthRejectedException("Stored credentials missing")
                 }
-                sessionScope = previousState?.scope ?: session.start(stored.userId)
+                sessionScope = previousState?.scope ?: run {
+                    // 冷启动在联网前先回填本地资料快照，避免首页和个人主页短暂退回默认昵称和占位头像。
+                    val cached = profileCache.read(stored.userId)
+                    session.start(
+                        userId = stored.userId,
+                        email = cached?.email,
+                        nickname = cached?.nickname,
+                        avatarUrl = cached?.avatarUrl,
+                    )
+                }
                 refreshToken = stored.refreshToken
             }
             try {
@@ -381,14 +407,25 @@ class AccountStore internal constructor(
         // 已有退出任务时共享同一结果，避免取消正在等待凭据写入的清理。
         if (operationKind == OperationKind.SignOut) operationJob?.takeIf { it.isActive }?.let { return it }
         operationJob?.cancel()
-        state.value?.scope?.let { session.signOut(it) }
+        val signedOutScope = state.value?.scope
+        signedOutScope?.let { session.signOut(it) }
         cancelRenewal()
-        return launchOperation(OperationKind.SignOut) { withVault { clear() } }
+        return launchOperation(OperationKind.SignOut) {
+            try {
+                withVault { clear() }
+            } finally {
+                profileCache.clear()
+            }
+        }
     }
 
     private suspend fun revokeSession(sessionScope: SessionScope) {
         expireSession(sessionScope)
-        withVault { clear() }
+        try {
+            withVault { clear() }
+        } finally {
+            profileCache.clear()
+        }
     }
 
     // 失效会取消上传协程，凭据清理交给账号作用域。中断旧续期，防止它稍后写回凭据。
@@ -397,7 +434,11 @@ class AccountStore internal constructor(
         if (operationKind == OperationKind.Refresh) operationJob?.cancel()
         expireSession(owner)
         launchOperation(OperationKind.Revoke) {
-            withVault { clear() }
+            try {
+                withVault { clear() }
+            } finally {
+                profileCache.clear()
+            }
             throw AuthRejectedException()
         }
     }
@@ -521,6 +562,7 @@ internal fun buildAccountStore(
     openMerge: (suspend (AccountSession) -> GuestMergeCoordinator)? = null,
     discardCachedAvatar: (String) -> Unit = {},
     avatarFiles: AvatarFileStore? = null,
+    profileStorage: ProfileSnapshotStorage = NoOpProfileSnapshotStorage,
     deviceId: (suspend () -> String)? = null,
 ): AccountStore {
     if (!isValidEnvironmentId(environment)) {
@@ -541,6 +583,7 @@ internal fun buildAccountStore(
         discardCachedAvatar = discardCachedAvatar,
         securityClient = client,
         avatarFiles = avatarFiles,
+        profileStorage = profileStorage,
         onClose = client::close,
     ).also {
         if (openSync != null) it.bindSync(client, openSync)

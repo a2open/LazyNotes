@@ -63,23 +63,31 @@ class AccountSessionTest {
 
         // 仅修改昵称后，迟到的远端回读不得覆盖新昵称，但应正常应用远端头像。
         assertTrue(session.publishNickname(scope, "新昵称"))
-        val merged = session.applyRemoteProfile(baseline, "旧昵称", RemoteAvatar.Ready("/cache/avatars/a.jpg"))
+        val merged = session.applyRemoteProfile(
+            baseline,
+            "旧昵称",
+            RemoteAvatar.Ready("https://cos.example/a.jpg?sign=1"),
+        )
         assertTrue(merged.applied)
         assertNull(merged.replacedAvatarPath)
         assertEquals("新昵称", session.state.value?.nickname)
-        assertEquals("/cache/avatars/a.jpg", session.state.value?.avatarUrl)
+        assertEquals("https://cos.example/a.jpg?sign=1", session.state.value?.avatarUrl)
 
         // 头像拉取不可用时保留现有头像；且版本已过期的全丢弃应返回 applied = false。
         val nextBaseline = checkNotNull(session.captureProfileBaseline(scope))
         val unavailable = session.applyRemoteProfile(nextBaseline, "新昵称", RemoteAvatar.Unavailable)
         assertFalse(unavailable.applied)
-        assertEquals("/cache/avatars/a.jpg", session.state.value?.avatarUrl)
+        assertEquals("https://cos.example/a.jpg?sign=1", session.state.value?.avatarUrl)
 
-        // 远端换头像时返回被替换的旧路径供调用方清理。
-        val replaced = session.applyRemoteProfile(nextBaseline, "远端昵称", RemoteAvatar.Ready("/cache/avatars/b.jpg"))
+        // 远端换头像时更新 URL，并返回被替换的旧地址供调用方按需清理临时文件。
+        val replaced = session.applyRemoteProfile(
+            nextBaseline,
+            "远端昵称",
+            RemoteAvatar.Ready("https://cos.example/b.jpg?sign=2"),
+        )
         assertTrue(replaced.applied)
-        assertEquals("/cache/avatars/a.jpg", replaced.replacedAvatarPath)
+        assertEquals("https://cos.example/a.jpg?sign=1", replaced.replacedAvatarPath)
         assertEquals("远端昵称", session.state.value?.nickname)
-        assertEquals("/cache/avatars/b.jpg", session.state.value?.avatarUrl)
+        assertEquals("https://cos.example/b.jpg?sign=2", session.state.value?.avatarUrl)
     }
 }

@@ -22,6 +22,7 @@ object IosAccount {
             openMerge = ::guestMergeCoordinator,
             discardCachedAvatar = ::deleteIosCachedAvatarFile,
             avatarFiles = IosAvatarFileStore,
+            profileStorage = IosProfileSnapshotStorage(environment),
             deviceId = ::iosDeviceId,
         )
 

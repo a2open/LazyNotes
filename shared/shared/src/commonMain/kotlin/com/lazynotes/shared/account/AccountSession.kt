@@ -49,7 +49,7 @@ enum class AccountAccess { Pending, Active, ReauthenticationRequired }
  * @property access 当前会话的同步权限，建立会话时默认待验证。
  * @property nickname 最近一次接受的自定义昵称，尚未加载、跳过或清空时为 null。
  * @property email 当前账号的登录邮箱，仅用于身份信息展示，不替代 [userId]。
- * @property avatarUrl 当前生效的头像路径或地址，未设置时为 null。
+ * @property avatarUrl 当前生效的头像来源（远端 HTTPS 签名链接或本地临时文件路径），未设置时为 null。
  */
 @ConsistentCopyVisibility
 data class AccountState internal constructor(
@@ -103,12 +103,22 @@ internal class AccountSession {
         mutableNavigation.value = SessionNavigationState(true, state.value?.sessionKey)
     }
 
-    fun start(userId: String, email: String? = null): SessionScope {
+    fun start(
+        userId: String,
+        email: String? = null,
+        nickname: String? = null,
+        avatarUrl: String? = null,
+    ): SessionScope {
         val scope = SessionScope(userId)
         nicknameRevision = 0L
         avatarRevision = 0L
         sync.value = null
-        _state.value = AccountState(scope, email = email?.trim()?.ifEmpty { null })
+        _state.value = AccountState(
+            scope = scope,
+            nickname = ProfileInputRules.normalizeNickname(nickname),
+            email = email?.trim()?.ifEmpty { null },
+            avatarUrl = avatarUrl?.trim()?.ifEmpty { null },
+        )
         publishNavigation()
         return scope
     }
@@ -171,7 +181,7 @@ internal class AccountSession {
             val nextAvatar = if (currentAvatarRev == baseline.avatarRevision) {
                 when (avatar) {
                     RemoteAvatar.None -> null
-                    is RemoteAvatar.Ready -> avatar.path
+                    is RemoteAvatar.Ready -> avatar.url
                     RemoteAvatar.Unavailable -> state.avatarUrl
                 }
             } else {

@@ -23,6 +23,7 @@ fun createAccountStore(
         openMerge = { guestMergeCoordinator(app, it) },
         discardCachedAvatar = { path -> deleteCachedAvatarFile(app, path) },
         avatarFiles = AndroidAvatarFileStore(app),
+        profileStorage = AndroidProfileSnapshotStorage(app, environment),
         deviceId = { androidDeviceId(app) },
     )
 }
