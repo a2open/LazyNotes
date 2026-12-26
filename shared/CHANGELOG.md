@@ -1,5 +1,11 @@
 # LazyNotesShared 变更记录
 
+## v0.3.0 候选版（未发布）
+
+- 支持账号登录、游客数据合并、文字与标签同步、冲突处理及手动重试。单条正文最多 1,000 字，标签最多 9 个。
+- Android 默认使用固定版本 Maven 库，可显式切换到共享源码。iOS 保留源码构建并提供本地 SwiftPM 实验包。
+- 将现有六张表统一作为 Room v1 初始基线。开发期不迁移旧库，旧版本本地数据不保留。
+
 ## 未发布
 
 - **注册、登录与游客笔记确认合并**：扩展 CloudBase 认证协议（邮箱验证码发送/校验与无用户名注册），新增页面级 `AuthStore` / `AuthState` / `AuthMode` / `AuthFailureReason` / `AuthInputRules` / `AuthPreviewFixtures`；`AccountStore` 新增 `isConfigured`、`guestMergeDialog`、`confirmGuestMerge()`、`dismissGuestMerge()`，并在应用级作用域内完成注册后初始昵称/头像发布与游客笔记合并确认检查。`AndroidProfile` 与 `IosProfile` 接通 `clearAccountNotes` 清理本地账号空间。

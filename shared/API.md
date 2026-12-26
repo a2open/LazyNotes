@@ -2,6 +2,10 @@
 
 基准为 `3cfc9ef`（0.1.0）。下文已定稿至 **0.2.0** 归档版本。版本由 [库模块](shared/build.gradle.kts) 声明。以下手工清单覆盖公开业务接口，排除内部构造器、Room 类型与编译器合成成员。
 
+## 0.3.0 候选基线
+
+基于 `eaf243c` 的业务接口与 Room v1。下列 v0.3 增量叠加在 v0.2 归档上。阶段 05 改变构建和分发，未新增公开业务接口。Android 坐标为 `com.lazynotes:shared:0.3.0`。Swift 包产品 `LazyNotesSharedLibrary` 导出的模块仍为 `LazyNotesShared`。详见[验证记录](../docs/specs/v0.3/05-release/tasks.md)。
+
 ## v0.3 冷启动导航增量（未发布）
 
 - `AccountStore.isSessionReady` 同步读取本机恢复是否结束。双端导航订阅 `AccountStore.navigation`，从同一个 `SessionNavigationState` 读取 `isSessionReady` 和 `sessionKey`。就绪前只显示背景，就绪后按代次创建导航。空代次进入游客空间，账号代次在网络验证前即可读取本地数据。
