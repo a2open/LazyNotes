@@ -58,7 +58,7 @@ struct TimelineList: View {
                 }
 
                 if #available(iOS 18.0, *) {
-                    list.onScrollPhaseChange { _, phase in
+                    list.withoutInvertedScrollEdgeEffect().onScrollPhaseChange { _, phase in
                         if phase.isScrolling { onScroll?() }
                     }
                 } else {
@@ -104,6 +104,18 @@ struct TimelineList: View {
     private var availableScrollId: String? {
         guard let request = scrollRequest, rows.contains(where: { $0.id == request.id }) else { return nil }
         return request.id
+    }
+}
+
+private extension View {
+    // 翻转后的滚动边缘效果可能覆盖整个长列表，使正文模糊且底部气泡无法长按。
+    @ViewBuilder
+    func withoutInvertedScrollEdgeEffect() -> some View {
+        if #available(iOS 26.0, *) {
+            scrollEdgeEffectHidden(true, for: .vertical)
+        } else {
+            self
+        }
     }
 }
 

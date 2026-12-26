@@ -132,6 +132,11 @@ struct TimelineScreen: View {
             }
     }
 
+    private var menuScrollHandler: (() -> Void)? {
+        guard menuTargetId != nil else { return nil }
+        return dismissMenu
+    }
+
     private var timelineBody: some View {
         StateLayout(
             state: state.viewState,
@@ -160,7 +165,7 @@ struct TimelineScreen: View {
                     dismissMenu()
                     actions.onOpenTagSearch(tagId)
                 },
-                onScroll: menuTargetId == nil ? nil : dismissMenu,
+                onScroll: menuScrollHandler,
                 onAcknowledgeScroll: actions.onAcknowledgeScroll,
                 avatarPath: avatarPath,
                 onOpenProfile: {
