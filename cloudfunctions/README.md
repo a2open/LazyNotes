@@ -21,7 +21,7 @@
 - 请求仅包含 `opId`、`entityType`（NOTE 或 TAG）、`entityId`、`action`（UPSERT 或 DELETE）及 `payload`。删除载荷为空。UID 取自运行时，文档键由 UID 和对象或操作 ID 共同生成。
 - 按 [04.6 输入规则](../docs/specs/v0.3/04-sync/spec.md#同步失败隔离)校验正文与标签。部署目录锁定 `unicode-segmenter` 以匹配 KMP 的 Unicode 17 字素计数。更新依赖时用目标 Node.js 版本复验千字边界。
 - [上传事务](checkAccountAccess/syncPush.js) 再查冻结记录，按账号和操作 ID 去重。账号计数器、对象和无正文回执一起提交。冻结事务覆盖同一计数器，保留冻结标志，阻止并发写入。已删除对象收到新编辑时沿用删除序号。
-- 成功响应包含 `access=ACTIVE`、`uid`、`opId`、`serverSeq`、`deleted`。只有匹配的回执才允许出队。`INVALID` 表示无效请求，`UNAVAILABLE` 表示暂时不可用，`REAUTHENTICATE` 要求重新登录。
+- 成功响应包含 `access=ACTIVE`、`uid`、`opId`、`serverSeq`、`deleted`。只有匹配的回执才允许出队。`INVALID` 仅在 `uid` 和 `opId` 匹配且 `reason` 为 `CONTENT_REJECTED`（内容拒绝）或 `OP_ID_CONFLICT`（操作 ID 冲突）时隔离。缺失或未知原因沿用原操作重试。新回执保存规范化载荷摘要，旧回执仍按对象类型、对象 ID 和动作核对。`UNAVAILABLE` 表示暂时不可用，`REAUTHENTICATE` 要求重新登录。
 - 上海开发环境已通过[真实上传联调](../docs/specs/v0.3/04-sync/tasks.md)。PG Document 并发读后覆盖可能产生重复序号。上传与冻结必须先写 `sync_counters` 的 `gate-<uid>` 文档，再读取账号状态及计数器。该文档不参与序号计算。
 - 新建和更新 `syncPush` 时都要显式传入 `handler=index.push`，部署后核对入口和实际回执。省略时工具可能重置为 `index.main`，只检查身份。真实上传回归需显式设置 `LAZYNOTES_TEST_PUSH=1` 和 `LAZYNOTES_TEST_ENV`、`LAZYNOTES_TEST_EMAIL`、`LAZYNOTES_TEST_PASSWORD`。仅使用可清理的临时账号，测试后按 UID 清理操作、计数器、对象与冻结记录。
 

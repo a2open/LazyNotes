@@ -163,3 +163,17 @@ test('A03 交换设备时钟和上传顺序，最后成功的编辑胜出，删�
     }
   }
 })
+
+test('拒绝响应绑定账号和操作，同目标不同内容不能复用回执', async () => {
+  const { send, rows } = fixture()
+  assert.deepEqual(await send(note('bad', ' ')), {
+    access: 'INVALID', uid: 'a', opId: 'bad', reason: 'CONTENT_REJECTED'
+  })
+  const first = await send(note('one', '初稿'))
+  assert.deepEqual(await send(note('one', '修改')), {
+    access: 'INVALID', uid: 'a', opId: 'one', reason: 'OP_ID_CONFLICT'
+  })
+  assert.deepEqual(await send(note('one', '初稿')), first)
+  assert.equal(rows('notes')[0].body, '初稿')
+  assert.equal(rows('sync_operations').length, 1)
+})

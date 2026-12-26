@@ -60,10 +60,13 @@ async function commit(tx, uid, op) {
   if (await isFrozen(tx, uid)) return { access: 'REAUTHENTICATE' }
   const { opId, entityId, entityType, action } = op
   const receipt = tx.collection('sync_operations').doc(key(uid, opId))
+  // 对规范化载荷做摘要，避免同一目标复用操作 ID 时误确认不同内容。旧回执沿用目标校验。
+  const payloadHash = createHash('sha256').update(JSON.stringify(op.payload ?? null)).digest('hex')
   const previous = await read(receipt)
   if (previous) {
-    if (previous.entityId !== entityId || previous.entityType !== entityType || previous.action !== action) {
-      return { access: 'INVALID' }
+    if (previous.entityId !== entityId || previous.entityType !== entityType || previous.action !== action ||
+        (previous.payloadHash != null && previous.payloadHash !== payloadHash)) {
+      return { access: 'INVALID', uid, opId, reason: 'OP_ID_CONFLICT' }
     }
     return { access: 'ACTIVE', uid, opId, serverSeq: previous.serverSeq, deleted: previous.deleted }
   }
@@ -81,7 +84,7 @@ async function commit(tx, uid, op) {
     await counter.set({ uid, serverSeq })
     await target.set({ uid, entityId, serverSeq, deleted, ...(deleted ? {} : op.payload) })
   }
-  await receipt.set({ uid, opId, entityId, entityType, action, serverSeq, deleted })
+  await receipt.set({ uid, opId, payloadHash, entityId, entityType, action, serverSeq, deleted })
   return { access: 'ACTIVE', uid, opId, serverSeq, deleted }
 }
 
@@ -89,7 +92,14 @@ async function commit(tx, uid, op) {
 async function syncPush(identity, event, { db, lookup }) {
   return withActiveAccount(identity, { lookup, isFrozen: uid => isFrozen(db, uid) }, async uid => {
     const op = parseOperation(event)
-    if (!op) return { access: 'INVALID' }
+    if (!op) {
+      // 无法识别操作时不给出永久拒绝，防止协议不匹配导致隔离。
+      if (event?.action === 'UPSERT' && validId(event.opId) && validId(event.entityId) &&
+          ['NOTE', 'TAG'].includes(event.entityType)) {
+        return { access: 'INVALID', uid, opId: event.opId, reason: 'CONTENT_REJECTED' }
+      }
+      return { access: 'INVALID' }
+    }
     try {
       return await db.runTransaction(tx => commit(tx, uid, op))
     } catch {
