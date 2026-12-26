@@ -2,7 +2,7 @@
 
 版本 `0.3.0`（Build `3`），最低 iOS 16.0，Swift 6。使用 Kotlin 2.4.21 和 SKIE 0.10.17 构建静态框架。打开 `LazyNotes.xcodeproj`，选择 `LazyNotes` scheme 与 arm64 模拟器；真机运行另需选择自己的开发团队。
 
-> [v0.3 迁移计划](../docs/architecture/v0.3-toolchain.md)已将部署目标降至 16.0，最低系统的运行验收待补。新框架的链接与设备结果见[验收清单](../docs/specs/v0.3/05-release/tasks.md)。
+> [v0.3 迁移计划](../docs/architecture/v0.3-toolchain.md)中的 iOS 16 兼容（05.C）和 iOS 独立构建（05.2）均已处理。新框架的链接与设备结果见[验收清单](../docs/specs/v0.3/05-release/tasks.md)。
 
 ## 架构与源码联调
 
@@ -19,7 +19,7 @@ xcodebuild -project LazyNotes.xcodeproj -scheme LazyNotes -configuration Debug \
 
 从 Swift Export 切换到 SKIE 后，如果能导入 `LazyNotesShared`，但编译报 `cannot find type`（如 `SessionNavigationState`、`AuthStore`），请在 Xcode 执行 Product → Clean Build Folder（⇧⌘K）后重新构建。真机和模拟器分别使用 `Debug-iphoneos` 和 `Debug-iphonesimulator`，旧产物目录下同名的 `LazyNotesShared.swiftmodule` 会遮蔽新框架。无需卸载手机上的应用。
 
-如需验证草稿刷新隔离与 SKIE 订阅链路，可在 Debug 启动参数中传入 `-checkTimelineStore`，确认日志输出 `TS13 SKIE OK`、`ST08 SKIE OK` 和 `AT01 SKIE OK`。
+如需验证草稿刷新隔离与 SKIE 订阅链路，可在 Debug 启动参数中传入 `-checkTimelineStore`，确认日志输出 `TS13 SKIE OK`、`ST08 SKIE OK` 和 `AT01 SKIE OK`。每项自检限时 10 秒，订阅提前结束或等待超时会报告失败。TS13 使用页面的 `observe()` 验证取消与恢复。
 
 [SKIE 安装说明](https://skie.touchlab.co/Installation) · [Flow 订阅](https://skie.touchlab.co/features/flows)
 

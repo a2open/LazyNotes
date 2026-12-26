@@ -11,29 +11,33 @@ struct TimelineList: View {
     var onRetrySync: () -> Void = {}
     let onLongPress: (String) -> Void
     var onTagClick: (String) -> Void = { _ in }
-    let onScroll: () -> Void
+    /// 仅在气泡菜单打开时提供，避免平时跟踪每一帧的滚动偏移。
+    let onScroll: (() -> Void)?
     let onAcknowledgeScroll: (String) -> Void
     var avatarPath: String? = nil
     var onOpenProfile: () -> Void = {}
 
     /// 长列表保持 nil，避免懒加载修正估算高度时反复触发视图更新。
     @State private var shortHeight: CGFloat?
+    @Namespace private var scrollSpace
 
     var body: some View {
         GeometryReader { geometry in
             let viewport = geometry.size.height
             let target = availableScrollId
             ScrollViewReader { proxy in
-                ScrollView {
+                let list = ScrollView {
                     rowStack
                         .padding(.horizontal, 13)
                         .padding(.vertical, 10)
+                        .background { menuScrollObserver }
                         .onGeometryChange(for: CGFloat?.self) { content in
                             content.size.height < viewport ? content.size.height : nil
                         } action: { height in
                             shortHeight = height
                         }
                 }
+                .coordinateSpace(name: scrollSpace)
                 // 短列表按实际高度翻转并靠顶，长列表始终占满可用空间。
                 .frame(height: min(shortHeight ?? viewport, viewport))
                 .transaction { transaction in
@@ -44,7 +48,6 @@ struct TimelineList: View {
                 }
                 .scaleEffect(y: -1)
                 .scrollDismissesKeyboard(.interactively)
-                .simultaneousGesture(DragGesture().onChanged { _ in onScroll() })
                 .task(id: target) {
                     guard let request = scrollRequest, let id = target else { return }
                     // 等待首次布局注册目标行，离页或请求替换后不再回执。
@@ -52,6 +55,27 @@ struct TimelineList: View {
                     guard !Task.isCancelled else { return }
                     proxy.scrollTo(id, anchor: request.mode == .locate ? .bottom : .top)
                     onAcknowledgeScroll(id)
+                }
+
+                if #available(iOS 18.0, *) {
+                    list.onScrollPhaseChange { _, phase in
+                        if phase.isScrolling { onScroll?() }
+                    }
+                } else {
+                    list.simultaneousGesture(DragGesture().onChanged { _ in onScroll?() })
+                }
+            }
+        }
+    }
+
+    // 辅助功能滚动或无动画跳转可能没有拖动手势或滚动阶段变化。
+    // 只观察内容相对视口的位置，挂载时以当前偏移为基准，避免长按后菜单立即关闭。
+    @ViewBuilder
+    private var menuScrollObserver: some View {
+        if let onScroll {
+            GeometryReader { proxy in
+                Color.clear.onChange(of: proxy.frame(in: .named(scrollSpace)).minY) { _ in
+                    onScroll()
                 }
             }
         }
@@ -90,7 +114,7 @@ struct TimelineList: View {
         editingId: nil,
         onRetrySave: { _ in },
         onLongPress: { _ in },
-        onScroll: {},
+        onScroll: nil,
         onAcknowledgeScroll: { _ in }
     )
     .background(TimelineColors.standard.background)
@@ -105,7 +129,7 @@ struct TimelineList: View {
         highlightedId: state.highlightedId,
         onRetrySave: { _ in },
         onLongPress: { _ in },
-        onScroll: {},
+        onScroll: nil,
         onAcknowledgeScroll: { _ in }
     )
     .background(TimelineColors.standard.background)

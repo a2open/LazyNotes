@@ -160,7 +160,7 @@ struct TimelineScreen: View {
                     dismissMenu()
                     actions.onOpenTagSearch(tagId)
                 },
-                onScroll: dismissMenu,
+                onScroll: menuTargetId == nil ? nil : dismissMenu,
                 onAcknowledgeScroll: actions.onAcknowledgeScroll,
                 avatarPath: avatarPath,
                 onOpenProfile: {

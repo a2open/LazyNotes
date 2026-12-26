@@ -9,20 +9,38 @@ final class TimelineSubscriptionCheck {
     private var waiter: CheckedContinuation<Void, Never>?
 
     func run() async {
+        await check("TS13", checkTimeline)
+        await check("ST08", checkOrganization)
+        await check("AT01", checkAuthExport)
+    }
+
+    // 订阅无首帧、一直处于加载态或取消后无法退出时，明确指出卡住的用例。
+    private func check(_ name: String, _ action: @MainActor () async -> Void) async {
+        let timeout = Task {
+            try await Task.sleep(for: .seconds(10))
+            preconditionFailure("\(name) 订阅自检超时")
+        }
+        defer { timeout.cancel() }
+        await action()
+        precondition(!Task.isCancelled, "\(name) 订阅自检被取消")
+        print("\(name) SKIE OK")
+    }
+
+    // TS13：与页面共用 observe，验证取消、重新订阅和关闭 Store 各自的行为。
+    private func checkTimeline() async {
         let store = IosTimeline.shared.create(account: nil) { _ in }
         precondition(store.state.value.confirmation == nil)
-        // 弱引用避免异步订阅任务延长页面模型生命周期。
         func subscribe() -> Task<Void, Never> {
             Task { [weak self] in
-                for await state in store.state {
+                await store.state.observe { state in
                     MainActor.preconditionIsolated()
-                    guard let self else { break }
-                    guard !state.loading else { continue }
+                    guard let self, !state.loading else { return }
                     precondition(state.canWrite || state.confirmation != nil)
                     self.targets.append(state.confirmation?.id ?? "")
                     self.waiter?.resume()
                     self.waiter = nil
                 }
+                precondition(Task.isCancelled, "TS13 时间线订阅提前结束")
             }
         }
         func waitForCount(_ count: Int) async {
@@ -53,8 +71,6 @@ final class TimelineSubscriptionCheck {
         second.cancel()
         await second.value
         checkDraftIsolation()
-        print("TS13 SKIE OK")
-        await checkOrganization()
     }
 
     // 键入只刷新输入栏，不能发布页面变更或触发编辑回填聚焦。
@@ -81,23 +97,15 @@ final class TimelineSubscriptionCheck {
             management.close()
             lookup.close()
         }
-        for await snapshot in management.state where !snapshot.loading {
-            precondition(!snapshot.readFailed)
-            break
-        }
-        for await snapshot in editor.state where !snapshot.loading {
-            precondition(!snapshot.readFailed)
-            break
-        }
+        let tags = await management.state.requireSnapshot("ST08 标签管理") { !$0.loading }
+        precondition(!tags.readFailed)
+        let selection = await editor.state.requireSnapshot("ST08 标签编辑") { !$0.loading }
+        precondition(!selection.readFailed)
         for keyword in ["", "恢复订阅"] {
             lookup.updateKeyword(keyword: keyword)
-            for await snapshot in lookup.state where !snapshot.loading {
-                precondition(!snapshot.readFailed && snapshot.keyword == keyword)
-                break
-            }
+            let snapshot = await lookup.state.requireSnapshot("ST08 检索") { !$0.loading }
+            precondition(!snapshot.readFailed && snapshot.keyword == keyword)
         }
-        print("ST08 SKIE OK")
-        await checkAuthExport()
     }
 
     // AT01：验证 SKIE 导出 AuthStore、AuthMode、AuthPreviewFixtures 与状态订阅，不发网络请求。
@@ -106,26 +114,30 @@ final class TimelineSubscriptionCheck {
         let guest = IosAccount.shared.create(environment: "")
         defer { guest.close() }
         precondition(guest.state.value == nil)
-        var receivedGuest = false
-        for await account in guest.state {
-            MainActor.preconditionIsolated()
-            precondition(account == nil)
-            receivedGuest = true
-            break
-        }
-        precondition(receivedGuest)
+        let account = await guest.state.requireSnapshot("AT01 游客账号") { _ in true }
+        precondition(account == nil)
 
         let auth = IosAccount.shared.createAuth(accountStore: nil, initialMode: .register)
         defer { auth.close() }
         precondition(auth.state.value.mode == .register)
         precondition(!auth.state.value.configured)
         auth.switchMode()
-        for await snapshot in auth.state where snapshot.mode == .login {
-            break
-        }
+        let login = await auth.state.requireSnapshot("AT01 切换登录") { $0.mode == .login }
+        precondition(!login.configured)
         let mergeSample = AuthPreviewFixtures.shared.guestMergeConfirm()
         precondition(mergeSample.noteCount == 20)
-        print("AT01 SKIE OK")
+    }
+}
+
+private extension SkieSwiftFlowProtocol where AsyncIterator == SkieSwiftFlowIterator<Element> {
+    /// 返回首个符合条件的快照。可空元素仍是有效的一帧，只有迭代提前结束才判定失败。
+    @MainActor
+    func requireSnapshot(_ name: String, matching matches: (Element) -> Bool) async -> Element {
+        for await snapshot in self {
+            MainActor.preconditionIsolated()
+            if matches(snapshot) { return snapshot }
+        }
+        preconditionFailure("\(name) 未收到目标状态，订阅已结束")
     }
 }
 #endif
