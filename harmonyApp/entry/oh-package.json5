@@ -1,0 +1,7 @@
+{
+  "name": "entry",
+  "version": "0.4.0",
+  "dependencies": {
+    "libkn.so": "file:./src/main/cpp/types/libkn"
+  }
+}

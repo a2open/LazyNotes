@@ -1,0 +1,24 @@
+# 仅 -Pohos=true 时使用 CPF 发行版。Room 运行库使用 CPF 版本，处理器沿用上游版本。
+
+[versions]
+cpfKotlin = "2.4.21-0.1.0"
+akinterop = "1.3.0"
+cpfRoom = "3.0.2-0.1.0"
+room3 = "3.0.2"
+cpfSqlite = "2.7.0-0.1.0"
+cpfCoroutines = "1.11.0-0.1.0"
+cpfSerialization = "1.11.0-0.1.0"
+cpfKtor = "3.5.1-0.1.0"
+
+[libraries]
+ohos-room = { module = "androidx.room3:room3-runtime", version.ref = "cpfRoom" }
+room3-compiler = { module = "androidx.room3:room3-compiler", version.ref = "room3" }
+ohos-sqlite = { module = "androidx.sqlite:sqlite-bundled", version.ref = "cpfSqlite" }
+ohos-coroutines = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "cpfCoroutines" }
+ohos-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "cpfSerialization" }
+ohos-ktor = { module = "io.ktor:ktor-client-core", version.ref = "cpfKtor" }
+
+[plugins]
+ohos-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "cpfKotlin" }
+ohos-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "cpfKotlin" }
+ohos-interop = { id = "org.cpf.kotlin.akinterop-gradle-plugin", version.ref = "akinterop" }

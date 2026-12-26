@@ -1,0 +1,11 @@
+{
+  "color": [
+    { "name": "background", "value": "#EDEDED" },
+    { "name": "surface", "value": "#F7F7F7" },
+    { "name": "ink", "value": "#181818" },
+    { "name": "muted", "value": "#616161" },
+    { "name": "bubble", "value": "#95EC69" },
+    { "name": "link", "value": "#166B45" },
+    { "name": "error", "value": "#B82F32" }
+  ]
+}

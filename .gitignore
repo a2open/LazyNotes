@@ -22,3 +22,18 @@ DerivedData/
 /cloudfunctions/**/*.log
 /cloudfunctions/**/.env.*
 !/cloudfunctions/**/.env.example
+
+# 鸿蒙本机配置、签名和从共享层同步的产物
+/harmonyApp/**/.hvigor/
+/harmonyApp/**/oh_modules/
+/harmonyApp/**/node_modules/
+/harmonyApp/**/.sign/
+/harmonyApp/**/.preview/
+/harmonyApp/**/.cxx/
+/harmonyApp/**/*.p12
+/harmonyApp/**/*.cer
+/harmonyApp/**/*.p7b
+/harmonyApp/**/oh-package-lock.json5.bak
+/harmonyApp/entry/libs/*/libkn.so
+/harmonyApp/entry/libs/*/libc++_shared.so
+/harmonyApp/entry/src/main/cpp/types/libkn/ffi_export.d.ts
