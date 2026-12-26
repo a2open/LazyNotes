@@ -18,7 +18,7 @@ import kotlinx.coroutines.withContext
 /**
  * 登录后检测到本机游客笔记时展示的合并确认弹窗状态。
  * @property email 即将迁入的目标账号邮箱。
- * @property noteCount 本次待确认合并的游客笔记数量。
+ * @property noteCount 打开弹窗时的游客笔记数，实际迁入范围以确认事务读取的全部游客笔记为准。
  * @property merging 是否正在写入目标空间并登记同步队列。
  * @property failed 本次合并写入失败，可重试或暂不合并。
  */

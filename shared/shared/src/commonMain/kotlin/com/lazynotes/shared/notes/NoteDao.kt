@@ -51,10 +51,6 @@ internal abstract class NoteDao {
     @Query("SELECT * FROM notes WHERE space_id = :spaceId ORDER BY created_at_ms, local_seq")
     abstract suspend fun timeline(spaceId: String): List<NoteEntity>
 
-    /** 合并时只读取本批次已授权的笔记。 */
-    @Query("SELECT * FROM notes WHERE space_id = :spaceId AND id IN (:ids)")
-    abstract suspend fun notesByIds(spaceId: String, ids: List<String>): List<NoteEntity>
-
     /** 按空间检索笔记，详见 [SEARCH_ROWS]。 */
     @Query(SEARCH_ROWS)
     abstract suspend fun search(
