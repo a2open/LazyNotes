@@ -26,15 +26,16 @@ struct TimelineScreen: View {
             timelineContent
                 .toast($toast)
 
-            TimelineComposer(
+            TimelineDraftComposer(
+                draft: draft,
+                canFocusEdit: state.editingId != nil && state.confirmation == nil,
+                onAcknowledge: actions.onAcknowledgeEditFocus,
                 state: TimelineComposerState(
                     isEditing: state.editingId != nil,
                     canWrite: state.canWrite,
                     isInputFrozen: state.writing || state.confirmation != nil,
                     isDisabled: state.confirmation != nil
                 ),
-                // 通过 Bindable 创建绑定不会在父视图 body 读取 draft.text，保持打字隔离。
-                text: Bindable(draft).text,
                 isFocused: $composerFocused,
                 onSubmit: actions.onSubmitNote,
                 onCancelEdit: actions.onCancelEdit
@@ -44,7 +45,7 @@ struct TimelineScreen: View {
         .background(palette.background.ignoresSafeArea())
         .appNavigationBar(title: title ?? ProfileStateKt.DEFAULT_TIMELINE_TITLE)
         .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
+            ToolbarItemGroup(placement: .navigationBarTrailing) {
                 Button {
                     dismissMenu()
                     actions.onOpenSearch()
@@ -64,13 +65,7 @@ struct TimelineScreen: View {
                 .accessibilityLabel("更多")
             }
         }
-        // 回填正文和订阅快照可能分两次到达，等确认框关闭且输入框可用后再聚焦。
-        .onChange(of: draft.editFocusRequested && state.editingId != nil && state.confirmation == nil) { _, ready in
-            guard ready else { return }
-            actions.onAcknowledgeEditFocus()
-            composerFocused = true
-        }
-        .onChange(of: state.error) { _, error in
+        .onChange(of: state.error) { error in
             switch error {
             case .writeFailed: toast = ToastMessage(message: "保存失败，请重试")
             case .missingNote: toast = ToastMessage(message: "笔记已不存在")
@@ -231,4 +226,31 @@ private func previewHost(_ state: TimelineState, draftText: String? = nil) -> so
 #Preview("放弃草稿确认 · 深色") {
     previewHost(TimelinePreviewFixtures.shared.discardConfirmation(), draftText: "周末去骑车，记得带相机")
         .preferredColorScheme(.dark)
+}
+
+/// 仅输入区订阅草稿，逐字输入不会使时间线列表失效。
+private struct TimelineDraftComposer: View {
+    @ObservedObject var draft: TimelineDraft
+    let canFocusEdit: Bool
+    let onAcknowledge: () -> Void
+    let state: TimelineComposerState
+    let isFocused: FocusState<Bool>.Binding
+    let onSubmit: () -> Void
+    let onCancelEdit: () -> Void
+
+    var body: some View {
+        TimelineComposer(
+            state: state,
+            text: $draft.text,
+            isFocused: isFocused,
+            onSubmit: onSubmit,
+            onCancelEdit: onCancelEdit
+        )
+        // 等待回填与确认框关闭两个条件均满足，再消费聚焦请求。
+        .onChange(of: draft.editFocusRequested && canFocusEdit) { ready in
+            guard ready else { return }
+            onAcknowledge()
+            isFocused.wrappedValue = true
+        }
+    }
 }

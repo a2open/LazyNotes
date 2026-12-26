@@ -67,12 +67,15 @@ struct SearchScreen: View {
                 // 空态和失败态没有可滚动列表，也允许点击留白结束输入。
                 .contentShape(Rectangle())
                 .onTapGesture(perform: dismissKeyboard)
+                .simultaneousGesture(DragGesture().onChanged { _ in
+                    if keywordFocused { dismissKeyboard() }
+                })
             }
         }
         .background(palette.background.ignoresSafeArea())
         .appNavigationBar(title: "查看聊天记录")
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItem(placement: .navigationBarTrailing) {
                 Button("重置", action: handleReset)
                     .foregroundStyle(palette.link)
             }
@@ -100,7 +103,7 @@ private struct SearchFilterPanel<Content: View>: View {
     @State private var filterHeight: CGFloat = 0
 
     var body: some View {
-        ScrollView {
+        let panel = ScrollView {
             VStack(alignment: .leading, spacing: 10, content: content)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
@@ -112,8 +115,12 @@ private struct SearchFilterPanel<Content: View>: View {
                 }
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { filterHeight = $0 }
         }
-        .scrollBounceBehavior(.basedOnSize)
         .frame(height: filterHeight > 0 ? min(filterHeight, maxHeight) : maxHeight)
+        if #available(iOS 16.4, *) {
+            panel.scrollBounceBehavior(.basedOnSize)
+        } else {
+            panel
+        }
     }
 }
 

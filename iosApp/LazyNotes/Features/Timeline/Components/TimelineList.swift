@@ -16,50 +16,64 @@ struct TimelineList: View {
     var avatarPath: String? = nil
     var onOpenProfile: () -> Void = {}
 
-    @State private var position = ScrollPosition(idType: String.self)
+    /// 长列表保持 nil，避免懒加载修正估算高度时反复触发视图更新。
+    @State private var shortHeight: CGFloat?
 
     var body: some View {
-        ScrollView {
-            LazyVStack(spacing: 0) {
-                // 最新笔记放在滚动起点，键盘改变高度时无需根据历史行的估算高度追赶末行。
-                ForEach(rows.reversed(), id: \.id) { row in
-                    NoteRowItem(
-                        row: row,
-                        isEditing: row.id == editingId,
-                        isHighlighted: row.id == highlightedId,
-                        onRetrySave: onRetrySave,
-                        onRetrySync: onRetrySync,
-                        onLongPress: onLongPress,
-                        onTagClick: onTagClick,
-                        avatarPath: avatarPath,
-                        onAvatarClick: onOpenProfile
-                    )
-                    .scaleEffect(y: -1)
+        GeometryReader { geometry in
+            let viewport = geometry.size.height
+            let target = availableScrollId
+            ScrollViewReader { proxy in
+                ScrollView {
+                    rowStack
+                        .padding(.horizontal, 13)
+                        .padding(.vertical, 10)
+                        .onGeometryChange(for: CGFloat?.self) { content in
+                            content.size.height < viewport ? content.size.height : nil
+                        } action: { height in
+                            shortHeight = height
+                        }
+                }
+                // 短列表按实际高度翻转并靠顶，长列表始终占满可用空间。
+                .frame(height: min(shortHeight ?? viewport, viewport))
+                .transaction { transaction in
+                    // 新系统在键盘伸缩时避免重复补偿翻转列表的滚动偏移。
+                    if #available(iOS 18.0, *) {
+                        transaction.scrollContentOffsetAdjustmentBehavior = .disabled
+                    }
+                }
+                .scaleEffect(y: -1)
+                .scrollDismissesKeyboard(.interactively)
+                .simultaneousGesture(DragGesture().onChanged { _ in onScroll() })
+                .task(id: target) {
+                    guard let request = scrollRequest, let id = target else { return }
+                    // 等待首次布局注册目标行，离页或请求替换后不再回执。
+                    await Task.yield()
+                    guard !Task.isCancelled else { return }
+                    proxy.scrollTo(id, anchor: request.mode == .locate ? .bottom : .top)
+                    onAcknowledgeScroll(id)
                 }
             }
-            .scrollTargetLayout()
-            .padding(.horizontal, 13)
-            .padding(.vertical, 10)
         }
-        .scrollPosition($position)
-        // 列表随输入栏移动，避免系统在键盘动画期间再次补偿滚动偏移。
-        .transaction { $0.scrollContentOffsetAdjustmentBehavior = .disabled }
-        // 翻转列表和各行后，内容不足一屏时的底部对齐在视觉上对应顶部对齐。
-        .defaultScrollAnchor(.bottom, for: .alignment)
-        .scaleEffect(y: -1)
-        .scrollDismissesKeyboard(.interactively)
-        .onScrollPhaseChange { _, phase in
-            if phase.isScrolling { onScroll() }
-        }
-        .onChange(of: availableScrollId, initial: true) { _, id in
-            guard let request = scrollRequest, let id else { return }
-            // 翻转后，搜索结果的视觉顶部对应 .bottom，列表起点对应最新笔记。
-            switch request.mode {
-            case .locate: position.scrollTo(id: id, anchor: .bottom)
-            case .tail: position.scrollTo(edge: .top)
+    }
+
+    private var rowStack: some View {
+        LazyVStack(spacing: 0) {
+            // 最新笔记放在滚动起点，键盘改变高度时无需根据历史行的估算高度追赶末行。
+            ForEach(rows.reversed(), id: \.id) { row in
+                NoteRowItem(
+                    row: row,
+                    isEditing: row.id == editingId,
+                    isHighlighted: row.id == highlightedId,
+                    onRetrySave: onRetrySave,
+                    onRetrySync: onRetrySync,
+                    onLongPress: onLongPress,
+                    onTagClick: onTagClick,
+                    avatarPath: avatarPath,
+                    onAvatarClick: onOpenProfile
+                )
+                .scaleEffect(y: -1)
             }
-            // 发起定位后直接回执清除请求；Locate 模式随即触发高亮。
-            onAcknowledgeScroll(id)
         }
     }
 

@@ -1,9 +1,8 @@
 import SwiftUI
 
-/// 延迟创建并持有页面级 `@Observable` 模型，避免 `View` 结构体反复初始化时误建 KMP Store。
-struct ViewModelHost<Model: AnyObject, Content: View>: View {
-    @State private var model: Model?
-    private let make: () -> Model
+/// 延迟创建并持有页面级 `ObservableObject` 模型，避免 `View` 结构体反复初始化时误建 KMP Store。
+struct ViewModelHost<Model: ObservableObject, Content: View>: View {
+    @StateObject private var model: Model
     private let content: (Model) -> Content
 
     /// - Parameters:
@@ -13,19 +12,12 @@ struct ViewModelHost<Model: AnyObject, Content: View>: View {
         _ make: @escaping () -> Model,
         @ViewBuilder content: @escaping (Model) -> Content
     ) {
-        self.make = make
+        // StateObject 的自动闭包仅在 SwiftUI 首次挂载时求值。
+        _model = StateObject(wrappedValue: make())
         self.content = content
     }
 
     var body: some View {
-        if let model {
-            content(model)
-        } else {
-            Color.clear.onAppear {
-                if model == nil {
-                    model = make()
-                }
-            }
-        }
+        content(model)
     }
 }

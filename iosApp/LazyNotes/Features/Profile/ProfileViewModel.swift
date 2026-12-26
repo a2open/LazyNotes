@@ -1,14 +1,13 @@
 import Foundation
-import Observation
+import Combine
 import LazyNotesShared
 
 /// 个人主页及子页（个人信息、设置、账号与安全）视图模型：
 /// 订阅共享层 `ProfileStore`，页面销毁时在主线程释放 Store。
 @MainActor
-@Observable
-final class ProfileViewModel {
+final class ProfileViewModel: ObservableObject {
     private let store: ProfileStore
-    private(set) var state: ProfileState
+    @Published private(set) var state: ProfileState
 
     /// 创建个人主页或子页视图模型；子页关闭统计订阅以避免重复查询。
     init(

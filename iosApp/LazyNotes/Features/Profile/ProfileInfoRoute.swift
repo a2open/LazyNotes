@@ -34,7 +34,7 @@ struct ProfileInfoRoute: View {
                 selection: $selectedPhotoItem,
                 matching: .images
             )
-            .onChange(of: selectedPhotoItem) { _, item in
+            .onChange(of: selectedPhotoItem) { item in
                 guard let item else { return }
                 selectedPhotoItem = nil
                 Task {

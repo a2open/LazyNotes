@@ -1,14 +1,13 @@
 import Foundation
-import Observation
+import Combine
 import LazyNotesShared
 
 /// 组合检索页视图模型：独立持有 `SearchStore`，由视图 `.task` 驱动状态收集，页面销毁时关闭 Store。
 @MainActor
-@Observable
-final class SearchViewModel {
+final class SearchViewModel: ObservableObject {
     private let store: SearchStore
 
-    private(set) var state: SearchState
+    @Published private(set) var state: SearchState
 
     init(initialTagId: String?, owner: AccountState? = nil) {
         let created = IosSearch.shared.create(initialTagId: initialTagId, account: owner)

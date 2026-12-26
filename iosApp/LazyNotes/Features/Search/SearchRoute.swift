@@ -32,7 +32,7 @@ struct SearchRoute: View {
             )
             .task { await model.observe() }
             .onAppear { model.refreshTime() }
-            .onChange(of: scenePhase) { _, phase in
+            .onChange(of: scenePhase) { phase in
                 if phase == .active {
                     model.refreshTime()
                 }

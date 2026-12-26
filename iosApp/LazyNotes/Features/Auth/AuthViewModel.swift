@@ -1,13 +1,12 @@
 import Foundation
-import Observation
+import Combine
 import LazyNotesShared
 
 /// 登录与注册视图模型：订阅共享层 `AuthStore`，页面释放时在主线程关闭 Store 并回收未提交的头像缓存。
 @MainActor
-@Observable
-final class AuthViewModel {
+final class AuthViewModel: ObservableObject {
     private let store: AuthStore
-    private(set) var state: AuthState
+    @Published private(set) var state: AuthState
 
     init(accountStore: AccountStore?, initialMode: AuthMode) {
         let created = IosAccount.shared.createAuth(accountStore: accountStore, initialMode: initialMode)

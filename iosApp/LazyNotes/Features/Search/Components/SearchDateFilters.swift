@@ -48,7 +48,7 @@ struct SearchDateFilters: View {
                 customDateRangeView
             }
         }
-        .onChange(of: resetVersion) { _, _ in
+        .onChange(of: resetVersion) { _ in
             customExpanded = false
             draftStart = nil
             draftEnd = nil

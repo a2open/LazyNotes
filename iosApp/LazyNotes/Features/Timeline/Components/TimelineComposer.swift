@@ -146,7 +146,7 @@ struct TimelineComposer: View {
         return TextField(
             "笔记输入框",
             text: textBinding,
-            prompt: Text("记下此刻…").foregroundStyle(palette.muted),
+            prompt: Text("记下此刻…").foregroundColor(palette.muted),
             axis: .vertical
         )
             .textFieldStyle(.plain)

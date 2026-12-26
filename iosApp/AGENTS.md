@@ -19,7 +19,7 @@
 
 ## 状态管理
 
-- 新增 SwiftUI 模型优先使用 `@Observable`，页面用 `@State` 持有模型。创建 Store 等有副作用的操作延迟到首次显示，避免随 View 初始化重复执行。
+- 兼容 iOS 16.0，页面模型遵循 `ObservableObject`，仅使用 `@Published` 发布界面依赖的字段。由 `ViewModelHost` 通过 `@StateObject` 持有，借用模型的子视图按需使用 `@ObservedObject`。输入草稿由输入区独立观察。创建 Store 等有副作用的操作延迟到首次显示，避免随 View 初始化重复执行。
 
 ## Swift 扩展与作用域
 

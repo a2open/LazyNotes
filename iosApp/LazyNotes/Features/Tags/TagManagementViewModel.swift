@@ -1,14 +1,13 @@
 import Foundation
-import Observation
+import Combine
 import LazyNotesShared
 
 /// 标签管理页视图模型：通过 SKIE 消费 `TagManagementStore.state`，由视图 `.task` 驱动状态收集，释放时关闭 Store。
 @MainActor
-@Observable
-final class TagManagementViewModel {
+final class TagManagementViewModel: ObservableObject {
     private let store: TagManagementStore
 
-    private(set) var state: TagManagementState
+    @Published private(set) var state: TagManagementState
 
     init(owner: AccountState? = nil) {
         let created = IosTags.shared.createManagement(account: owner)

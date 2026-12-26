@@ -29,7 +29,7 @@ struct SearchResultList: View {
                     onAction: onResetFilters
                 )
             } content: {
-                ScrollView {
+                let list = ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         Text("\(results.count) 条笔记")
                             .font(.system(size: 13))
@@ -50,8 +50,12 @@ struct SearchResultList: View {
                     }
                 }
                 // 短列表也允许纵向拖动，开始滚动即结束输入，无需将键盘拖到底部。
-                .scrollBounceBehavior(.always, axes: .vertical)
                 .scrollDismissesKeyboard(.immediately)
+                if #available(iOS 16.4, *) {
+                    list.scrollBounceBehavior(.always, axes: .vertical)
+                } else {
+                    list
+                }
             }
         }
     }

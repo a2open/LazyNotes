@@ -97,28 +97,23 @@ private struct NicknameEditorSheet: View {
     }
 }
 
+private struct NicknameEditorPreview: View {
+    @State var draft: String
+
+    var body: some View {
+        let tooLong = draft.count > Int(ProfileStateKt.NICKNAME_LIMIT)
+        NicknameEditorSheet(
+            draft: $draft, saving: false, canSave: !tooLong,
+            error: tooLong ? .nicknameTooLong : nil, onCancel: {}, onSave: {}
+        )
+    }
+}
+
 #Preview("修改昵称 · 浅色") {
-    @Previewable @State var draft = "小满"
-    NicknameEditorSheet(
-        draft: $draft,
-        saving: false,
-        canSave: true,
-        error: nil,
-        onCancel: {},
-        onSave: {}
-    )
-    .preferredColorScheme(.light)
+    NicknameEditorPreview(draft: "小满").preferredColorScheme(.light)
 }
 
 #Preview("修改昵称超限 · 深色") {
-    @Previewable @State var draft = String(repeating: "字", count: Int(ProfileStateKt.NICKNAME_LIMIT) + 2)
-    NicknameEditorSheet(
-        draft: $draft,
-        saving: false,
-        canSave: false,
-        error: .nicknameTooLong,
-        onCancel: {},
-        onSave: {}
-    )
-    .preferredColorScheme(.dark)
+    NicknameEditorPreview(draft: String(repeating: "字", count: Int(ProfileStateKt.NICKNAME_LIMIT) + 2))
+        .preferredColorScheme(.dark)
 }

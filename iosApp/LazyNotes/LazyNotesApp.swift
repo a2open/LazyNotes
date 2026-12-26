@@ -55,7 +55,7 @@ struct LazyNotesApp: App {
                         onConfirm: { accountStore?.confirmGuestMerge() }
                     )
                 )
-                .onChange(of: scenePhase) { _, phase in
+                .onChange(of: scenePhase) { phase in
                     // 仅从后台真正返回前台时唤醒同步，避免冷启动重复触发或关闭相册/通知栏误触发。
                     if phase == .background {
                         wasBackground = true

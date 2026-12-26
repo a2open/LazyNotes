@@ -53,11 +53,12 @@ struct TagManagementScreen: View {
                 onDelete: onConfirmDelete
             )
         )
-        .onChange(of: deleteTarget, initial: true) { _, target in
+        .onAppear { showingDelete = deleteTarget != nil }
+        .onChange(of: deleteTarget) { target in
             // 只跟随 Store 的确认快照，关联数量变化后再次请求确认。
             showingDelete = target != nil
         }
-        .onChange(of: state.error) { _, error in
+        .onChange(of: state.error) { error in
             if error == .missingTag {
                 toast = ToastMessage(message: "标签已不存在")
             } else if error == .writeFailed, state.dialog?.kind == .delete {

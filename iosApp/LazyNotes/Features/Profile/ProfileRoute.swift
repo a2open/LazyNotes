@@ -43,7 +43,7 @@ struct ProfileRoute: View {
             .task {
                 await model.observe()
             }
-            .onChange(of: model.state.deleteAccountDialog == nil) { _, isNil in
+            .onChange(of: model.state.deleteAccountDialog == nil) { isNil in
                 if isNil {
                     presentingDeleteResume = false
                 }

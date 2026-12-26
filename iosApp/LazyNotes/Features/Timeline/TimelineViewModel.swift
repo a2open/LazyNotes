@@ -1,14 +1,13 @@
 import Foundation
-import Observation
+import Combine
 import LazyNotesShared
 
 /// 仅输入栏观察正文，打字时无需刷新列表或跨语言传递字符串。
 @MainActor
-@Observable
-final class TimelineDraft {
-    var text: String
+final class TimelineDraft: ObservableObject {
+    @Published var text: String
     /// 仅由共享层回填正文触发，普通输入不会重新唤起键盘；视图只能读取并通过回调回执清除。
-    fileprivate(set) var editFocusRequested = false
+    @Published fileprivate(set) var editFocusRequested = false
 
     init(_ text: String = "") {
         self.text = text
@@ -18,20 +17,19 @@ final class TimelineDraft {
 /// 首页时间线视图模型：通过 SKIE 直接消费 `TimelineStore.state`。
 /// 由视图 `.task` 驱动状态收集，页面销毁时关闭 Store，不持久化任何输入草稿。
 @MainActor
-@Observable
-final class TimelineViewModel {
+final class TimelineViewModel: ObservableObject {
     let draft: TimelineDraft
     private let store: TimelineStore
     private let accountStore: AccountStore?
 
     /// 复用 SKIE 转换出的数组，随 state 一起更新。
-    private(set) var rows: [NoteRow]
+    @Published private(set) var rows: [NoteRow]
     /// 共享层的页面快照，草稿输入独立更新。
-    private(set) var state: TimelineState
+    @Published private(set) var state: TimelineState
     /// 当前账号状态快照，用于同步自定义昵称标题与顶栏头像。
-    private(set) var accountState: AccountState?
+    @Published private(set) var accountState: AccountState?
     /// 当前正在编辑标签的笔记 ID，为 `nil` 时关闭标签编辑面板。
-    private(set) var editingTagNoteId: String?
+    @Published private(set) var editingTagNoteId: String?
 
     init(accountStore: AccountStore? = nil) {
         let draft = TimelineDraft()

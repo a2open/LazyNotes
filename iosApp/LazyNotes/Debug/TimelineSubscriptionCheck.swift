@@ -1,4 +1,5 @@
 #if DEBUG
+import Combine
 import LazyNotesShared
 
 // Xcode 的启动参数加 -checkTimelineStore 即可验证 SKIE StateFlow，不写入笔记。
@@ -51,8 +52,22 @@ final class TimelineSubscriptionCheck {
         // StateFlow 不会随 Store.close() 结束，调用方需显式取消收集任务。
         second.cancel()
         await second.value
+        checkDraftIsolation()
         print("TS13 SKIE OK")
         await checkOrganization()
+    }
+
+    // 键入只刷新输入栏，不能发布页面变更或触发编辑回填聚焦。
+    private func checkDraftIsolation() {
+        let model = TimelineViewModel()
+        var draftChanges = 0
+        let draft = model.draft.objectWillChange.sink { draftChanges += 1 }
+        let page = model.objectWillChange.sink { preconditionFailure("键入导致整页刷新") }
+        withExtendedLifetime((draft, page)) {
+            model.draft.text = "草"
+            model.draft.text = "草稿"
+            precondition(draftChanges == 2 && !model.draft.editFocusRequested)
+        }
     }
 
     // ST08：从 Swift 直接消费三个共享会话。只观察，不向真实数据库写入样例。

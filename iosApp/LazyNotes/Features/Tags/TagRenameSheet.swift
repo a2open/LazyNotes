@@ -108,16 +108,23 @@ private struct TagRenameSheet: View {
     }
 }
 
+private struct TagRenamePreview: View {
+    @State var name: String
+    let conflict: Bool
+
+    var body: some View {
+        TagRenameSheet(
+            name: $name, writing: false, loading: false, readFailed: false,
+            error: conflict ? .nameConflict : nil, canConfirm: true,
+            onCancel: {}, onSave: {}, onRetryRead: {}
+        )
+    }
+}
+
 #Preview("重命名 · 浅色") {
-    @Previewable @State var name = "工作"
-    TagRenameSheet(name: $name, writing: false, loading: false, readFailed: false,
-                   error: nil, canConfirm: true, onCancel: {}, onSave: {}, onRetryRead: {})
-        .preferredColorScheme(.light)
+    TagRenamePreview(name: "工作", conflict: false).preferredColorScheme(.light)
 }
 
 #Preview("重名冲突 · 深色") {
-    @Previewable @State var name = "灵感"
-    TagRenameSheet(name: $name, writing: false, loading: false, readFailed: false,
-                   error: .nameConflict, canConfirm: true, onCancel: {}, onSave: {}, onRetryRead: {})
-        .preferredColorScheme(.dark)
+    TagRenamePreview(name: "灵感", conflict: true).preferredColorScheme(.dark)
 }

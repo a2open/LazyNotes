@@ -43,16 +43,20 @@ struct SearchKeywordField: View {
     }
 }
 
+private struct SearchKeywordPreview: View {
+    let keyword: String
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        SearchKeywordField(keyword: keyword, isFocused: $focused, onUpdateKeyword: { _ in })
+            .padding()
+    }
+}
+
 #Preview("空关键词 · 浅色") {
-    @Previewable @FocusState var focused: Bool
-    SearchKeywordField(keyword: "", isFocused: $focused, onUpdateKeyword: { _ in })
-        .padding()
-        .preferredColorScheme(.light)
+    SearchKeywordPreview(keyword: "").preferredColorScheme(.light)
 }
 
 #Preview("可清除 · 深色") {
-    @Previewable @FocusState var focused: Bool
-    SearchKeywordField(keyword: "骑行", isFocused: $focused, onUpdateKeyword: { _ in })
-        .padding()
-        .preferredColorScheme(.dark)
+    SearchKeywordPreview(keyword: "骑行").preferredColorScheme(.dark)
 }

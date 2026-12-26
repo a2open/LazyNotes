@@ -21,7 +21,7 @@ struct NoteTagEditorSheet: View {
             )
             .task { await model.observe() }
             .interactiveDismissDisabled(model.state.writing)
-            .onChange(of: model.state.saved) { _, saved in
+            .onChange(of: model.state.saved) { saved in
                 if saved { onDismiss() }
             }
         }

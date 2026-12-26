@@ -1,14 +1,13 @@
 import Foundation
-import Observation
+import Combine
 import LazyNotesShared
 
 /// 单条笔记标签编辑模型：随编辑弹窗独立创建，由视图 `.task` 驱动状态收集，释放时关闭 Store。
 @MainActor
-@Observable
-final class NoteTagEditorViewModel {
+final class NoteTagEditorViewModel: ObservableObject {
     private let store: NoteTagEditorStore
 
-    private(set) var state: NoteTagEditorState
+    @Published private(set) var state: NoteTagEditorState
 
     init(noteId: String, owner: AccountState? = nil) {
         let created = IosTags.shared.createEditor(noteId: noteId, account: owner)

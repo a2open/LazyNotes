@@ -100,7 +100,7 @@ private struct DeleteAccountSheet: View {
                         .disabled(!dialog.canDismiss)
                 }
             }
-            .onChange(of: dialog.step) { _, step in
+            .onChange(of: dialog.step) { step in
                 if step == .verifyEmail { codeFocused = true }
             }
         }

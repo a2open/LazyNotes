@@ -48,7 +48,7 @@ struct TimelineRoute: View {
                     model.locateNote(id: result.noteId)
                 }
             }
-            .onChange(of: scenePhase) { _, phase in
+            .onChange(of: scenePhase) { phase in
                 if phase == .active {
                     model.refreshTime()
                 }
