@@ -1,6 +1,6 @@
 # iOS 客户端
 
-版本 `0.2.0`（Build `2`），最低 iOS 18.0，Swift 6。使用 Kotlin 2.5.0 Swift Export（Beta）直接集成 Xcode。打开 `LazyNotes.xcodeproj`，选择 `LazyNotes` scheme 与 arm64 模拟器；真机运行另需选择自己的开发团队。
+版本 `0.3.0`（Build `3`），最低 iOS 18.0，Swift 6。使用 Kotlin 2.5.0 Swift Export（Beta）直接集成 Xcode。打开 `LazyNotes.xcodeproj`，选择 `LazyNotes` scheme 与 arm64 模拟器；真机运行另需选择自己的开发团队。
 
 ## 架构与源码联调
 
@@ -18,3 +18,17 @@ xcodebuild -project LazyNotes.xcodeproj -scheme LazyNotes -configuration Debug \
 如需验证 Swift Export 订阅链路，可在 Debug 启动参数中传入 `-checkTimelineStore`，确认日志输出 `TS13 Swift Export OK` 与 `ST08 Swift Export OK`。
 
 [官方配置](https://kotlinlang.org/docs/native-swift-export-setup.html) · [迁移说明](https://kotlinlang.org/docs/native-swift-export-migration-guide.html)
+
+## 本地 SwiftPM 实验
+
+默认保留 Xcode 源码联调。下列实验只覆盖同一 Xcode 工具链、iOS 18 及以上、arm64 模拟器和真机的 Debug 包。生成包依赖 Kotlin 2.5 的中间目录和 Package.swift 格式，升级插件后需要重新验证。
+
+1. 在本目录先构建上文的模拟器 Debug 包，再使用相同源码与环境构建真机包。
+   ```sh
+   xcodebuild -project LazyNotes.xcodeproj -scheme LazyNotes -configuration Debug \
+     -destination 'generic/platform=iOS' ARCHS=arm64 build
+   bash ../shared/tools/swift-package.sh
+   ```
+2. 将 `../shared/shared/build/LazyNotesShared` 整个复制到独立工程旁。重新生成前移走上一次的包。包内包含 Swift 导出源码、桥接头文件、协程支持和 Kotlin 静态库的 XCFramework。应用图片及 Nuke 依赖仍留在应用侧。
+3. 在客户端副本移除目标的 Build LazyNotesShared 脚本阶段。用 Add Local Package 导入该目录并添加 `LazyNotesSharedLibrary` 产品。使用新的 DerivedData 构建，代码继续 `import LazyNotesShared`，无需 Gradle、共享源码或另加合并库。
+4. 用 `-checkTimelineStore` 启动，两端均应输出 TS13、ST08、AT01 成功标记。检查结束后手动结束调试进程。回切使用原工程和原脚本，勿同时链接两种产物。
