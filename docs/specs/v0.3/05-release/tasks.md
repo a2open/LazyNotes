@@ -2,7 +2,7 @@
 
 [规格与验收条件](spec.md) · [实施顺序](plan.md)
 
-- [ ] **发布前 P0**　核对 [04.6 同步失败隔离](../04-sync/tasks.md#046-同步失败隔离) 全部完成，归档 L01、A02 的校验对照结果及 Android、iOS 互换发送方的恢复记录。未通过不得发布 v0.3。
+- [x] **发布前 P0**　核对 [04.6 同步失败隔离](../04-sync/tasks.md#046-同步失败隔离) 全部完成，归档 L01、A02 的校验对照结果及 Android、iOS 互换发送方的恢复记录。未通过不得发布 v0.3。
 - [x] 05.A 预研　在隔离副本验证统一版本目录、Android 两种构建、两种 iOS Kotlin 目标和 Room schema。记录 [SKIE 与 CPF 的兼容性限制](../../../architecture/v0.3-toolchain.md)。
 - [ ] 05.A　在正式工程迁移版本目录，调整 SDK、插件、依赖与 Kotlin 解构语法，锁定两套 Wrapper，复验依赖图、主机测试、旧库读写与不兼容库保护。
 - [ ] 05.B　在 Mac 切换 SKIE 与 Xcode 脚本，迁移 Swift 类型、StateFlow 订阅及自检，复验 TS13、ST08、AT01。核对 Swift 6 Debug 和 Release。
