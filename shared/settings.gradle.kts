@@ -7,10 +7,12 @@ pluginManagement {
 }
 
 dependencyResolutionManagement {
-    // 独立消费时可使用随 SDK 交付的同版目录快照。
     versionCatalogs {
         create("libs") {
-            from(files(providers.gradleProperty("versionCatalog").getOrElse("../gradle/lazynotes.versions.toml")))
+            from(files("gradle/kmp.versions.toml"))
+        }
+        create("sdk") {
+            from(files(providers.gradleProperty("versionCatalog").getOrElse("../gradle/sdk.versions.toml")))
         }
     }
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)

@@ -2,7 +2,7 @@
 
 **候选版验收中**　对应 [PRD](../../../PRD.md) L01、A01–A05、B01–B02、[ADR 0006](../../../adr/0006-independent-builds.md)。参见[架构与阶段依赖](../../../architecture/v0.3.md)。
 
-v0.3 内完成[双端 SDK、插件和依赖调整](../../../architecture/v0.3-toolchain.md)。Android 与 shared 导入同一份版本目录，Android 保留固定 Maven 和显式源码联调，iOS 使用 SKIE 生成的 `LazyNotesShared` framework，最低支持 16.0。鸿蒙原生工程与本地读写在 v0.4 验收。
+v0.3 内完成[双端 SDK、插件和依赖调整](../../../architecture/v0.3-toolchain.md)。Android 与 shared 通过同一份 [SDK 契约](../../../../gradle/sdk.versions.toml)锁定共享库版本，Android 保留固定 Maven 和显式源码联调，iOS 使用 SKIE 生成的 `LazyNotesShared` framework，最低支持 16.0。鸿蒙原生工程与本地读写在 v0.4 验收。
 
 ## 验收场景
 

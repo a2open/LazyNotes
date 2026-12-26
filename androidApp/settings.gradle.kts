@@ -9,10 +9,10 @@ pluginManagement {
 val useSharedSource = providers.gradleProperty("useSharedSource").orNull?.toBooleanStrict() ?: false
 
 dependencyResolutionManagement {
-    // 独立消费时可使用随 SDK 交付的同版目录快照。
+    // 应用依赖由本工程的 libs 自动导入。旧快照中的同名依赖不会覆盖应用版本。
     versionCatalogs {
-        create("libs") {
-            from(files(providers.gradleProperty("versionCatalog").getOrElse("../gradle/lazynotes.versions.toml")))
+        create("sdk") {
+            from(files(providers.gradleProperty("versionCatalog").getOrElse("../gradle/sdk.versions.toml")))
         }
     }
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)

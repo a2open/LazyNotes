@@ -1,0 +1,5 @@
+[versions]
+sharedSdk = "0.3.0"
+
+[libraries]
+shared = { module = "com.lazynotes:shared", version.ref = "sharedSdk" }

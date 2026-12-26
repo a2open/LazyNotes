@@ -23,7 +23,13 @@ if (providers.gradleProperty("distributeFramework").orNull == "true") {
 }
 
 group = "com.lazynotes"
-version = libs.versions.sharedSdk.get()
+version = sdk.versions.sharedSdk.get()
+
+// 契约必须指向本模块实际发布的根坐标，避免客户端拿到无法解析的快照。
+val sdkModule = sdk.shared.get()
+require(sdkModule.group == group && sdkModule.name == name && sdkModule.version == version) {
+    "-PversionCatalog 中的 shared 应指向 $group:$name:$version"
+}
 
 // 只写入独立本地仓库，便于客户端在没有共享源码时消费。
 val sdkRepository = uri(providers.gradleProperty("sharedRepo").getOrElse(rootProject.file("build/repository").path))
@@ -36,9 +42,15 @@ publishing.repositories.maven {
 tasks.withType<PublishToMavenRepository>().configureEach {
     if (name == "publishAndroidPublicationToLocalSdkRepository") {
         dependsOn("publishKotlinMultiplatformPublicationToLocalSdkRepository")
-        val catalog = providers.gradleProperty("versionCatalog").getOrElse("../gradle/lazynotes.versions.toml")
+        // 旧的完整目录可供客户端消费，但不能作为新版本的 SDK 快照再次分发。
+        val contract = project.extensions.getByType<VersionCatalogsExtension>().named("sdk")
+        require(
+            contract.versionAliases == listOf("sharedSdk") && contract.libraryAliases == listOf("shared") &&
+                contract.pluginAliases.isEmpty() && contract.bundleAliases.isEmpty()
+        ) { "发布时 -PversionCatalog 只能包含 sharedSdk 版本和 shared 坐标" }
+        val catalog = providers.gradleProperty("versionCatalog").getOrElse("../gradle/sdk.versions.toml")
         val source = rootProject.file(catalog).toPath()
-        val snapshot = file(sdkRepository).toPath().resolve("catalog/${project.version}/lazynotes.versions.toml")
+        val snapshot = file(sdkRepository).toPath().resolve("catalog/${project.version}/sdk.versions.toml")
         doLast {
             Files.createDirectories(snapshot.parent)
             Files.copy(source, snapshot, StandardCopyOption.REPLACE_EXISTING)
