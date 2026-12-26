@@ -27,7 +27,7 @@ cd LazyNotes
 
 ### Android
 
-安装 JDK 25 和 Android SDK Platform 37.1、37.0，设置 `ANDROID_HOME`。用 Android Studio 打开 `androidApp/`，选择 API 26 或更高版本的设备运行。也可以在仓库根目录执行以下命令通过共享源码生成调试包（默认构建依赖本地 Maven 仓库，发布方式见[共享层说明](shared/README.md)）：
+安装 JDK 25 和 Android SDK Platform 37.1、37.0，设置 `ANDROID_HOME`。用 Android Studio 打开 `androidApp/`，选择 API 26 或更高版本的设备运行。也可以在仓库根目录执行以下命令通过共享源码生成调试包（独立 Maven 消费方式见[共享层说明](shared/README.md)）：
 
 ```sh
 cd androidApp
@@ -78,7 +78,7 @@ Git 会忽略本地的 `.cloudbase/project.json`。请保留示例文件中的�
 - **账号体系与个人主页**：配置 CloudBase 后支持邮箱验证码注册、邮箱密码登录、本地安全存储（Android Keystore / iOS Keychain）与冷启动自动会话恢复；点击首页气泡头像或顶栏「更多」进入个人主页，统一承载资料卡与统计、查看聊天记录、标签管理、个人信息（云端昵称与私有头像本地缓存）、设置、修改密码、退出登录（保留云端与本机未同步数据）及账号注销（邮箱二次验证、云端冻结与断点续跑清理）。
 - **游客合并与跨端同步**：登录后若存在游客笔记，展示目标账号与数量确认，同意后按单事务迁入并按比较键复用同名标签（拒绝则保留在本机）；底层采用单库多空间（Room v1）与持久化操作队列，支持离线写入、增量分页拉取、并发冲突收敛（编辑按云端成功顺序覆盖、删除优先）、同步失败气泡红叹号提示与个人主页手动重试。
 
-**v0.3 发布前计划**　[统一 Android 与 iOS 的 SDK、依赖和插件版本管理](docs/architecture/v0.3-toolchain.md)，将 iOS 从 Swift Export 迁到 SKIE，最低版本降到 16.0。下方构建说明对应当前可运行的候选工程，迁移进度见[验收清单](docs/specs/v0.3/05-release/tasks.md)。
+**v0.3 发布前计划**　Android 与共享层已共用[版本目录](gradle/lazynotes.versions.toml)。iOS 已切换到 SKIE，下一步按[工具链计划](docs/architecture/v0.3-toolchain.md)将最低版本降到 16.0。下方构建说明对应当前可运行的候选工程，迁移进度见[验收清单](docs/specs/v0.3/05-release/tasks.md)。
 
 按[版本规划](docs/roadmap.md)，[v0.4 计划验证鸿蒙原生 ArkUI 调用 KMP 读写本地笔记](docs/architecture/v0.4.md)，v0.5 在鸿蒙端对齐 v0.3 功能。图片与图文顺延至 v0.6，[批量整理](docs/specs/note-selection-and-merge.md)顺延至 v0.7，v1.0 公开演示。
 
@@ -86,8 +86,8 @@ Git 会忽略本地的 `.cloudbase/project.json`。请保留示例文件中的�
 
 根目录没有 Gradle Wrapper，请分别进入三个子工程按对应 README 构建：
 
-- **工具链**：Android Studio 自带 JBR 25（Java 编译目标 17）、Gradle 9.7.1、AGP 9.5.3、Kotlin 2.5.0、Android SDK Platform 37.1（应用）与 37.0（共享库）、完整 Xcode（Swift 6）。
-- **跨端集成**：Android 默认消费[固定版本本地 Maven 依赖](androidApp/README.md)（`com.lazynotes:shared:0.3.0`），源码联调传入 `-PuseSharedSource=true`；iOS 默认通过 Kotlin 2.5 Swift Export 直接导出 `LazyNotesShared` 模块（由 Xcode 构建脚本自动触发），并附带[本地 SwiftPM 实验包](iosApp/README.md#本地-swiftpm-实验)。详见 [shared/API.md](shared/API.md) 与 [shared/CHANGELOG.md](shared/CHANGELOG.md)。
+- **工具链**：Android Studio 自带 JBR 25（Java 编译目标 17）、Gradle 9.7.0、AGP 9.3.1、Kotlin 2.4.21、Android SDK Platform 37.1（应用）与 37.0（共享库）、完整 Xcode（Swift 6）。
+- **跨端集成**：Android 默认使用共享源码，独立消费[本地 Maven 制品](androidApp/README.md)时传入 `-PuseSharedSource=false`。iOS 通过 SKIE 0.10.17 生成 `LazyNotesShared` 模块（由 Xcode 构建脚本自动触发），并附带[本地 SwiftPM 实验包](iosApp/README.md#本地-swiftpm-实验)。详见 [shared/API.md](shared/API.md) 与 [shared/CHANGELOG.md](shared/CHANGELOG.md)。
 
 ## 原型与存储设计
 

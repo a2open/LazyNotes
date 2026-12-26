@@ -4,13 +4,32 @@
 
 - [x] **发布前 P0**　核对 [04.6 同步失败隔离](../04-sync/tasks.md#046-同步失败隔离) 全部完成，归档 L01、A02 的校验对照结果及 Android、iOS 互换发送方的恢复记录。未通过不得发布 v0.3。
 - [x] 05.A 预研　在隔离副本验证统一版本目录、Android 两种构建、两种 iOS Kotlin 目标和 Room schema。记录 [SKIE 与 CPF 的兼容性限制](../../../architecture/v0.3-toolchain.md)。
-- [ ] 05.A　在正式工程迁移版本目录，调整 SDK、插件、依赖与 Kotlin 解构语法，锁定两套 Wrapper，复验依赖图、主机测试、旧库读写与不兼容库保护。
-- [ ] 05.B　在 Mac 切换 SKIE 与 Xcode 脚本，迁移 Swift 类型、StateFlow 订阅及自检，复验 TS13、ST08、AT01。核对 Swift 6 Debug 和 Release。
+- [x] 05.A　在正式工程迁移版本目录，调整 SDK、插件、依赖与 Kotlin 解构语法，锁定两套 Wrapper，复验依赖图、主机测试、旧库读写与不兼容库保护。
+- [x] 05.B　在 Mac 切换 SKIE 与 Xcode 脚本，迁移 Swift 类型、StateFlow 订阅及自检，复验 TS13、ST08、AT01。核对 Swift 6 Debug 和 Release。
 - [ ] 05.C　最低系统改至 iOS 16.0，迁移模型、滚动与监听 API，更新开发规则和深浅色预览，验证短列表、输入法、标签弹窗和搜索定位。
-- [ ] 05.1　在新基线重验 Android 独立 Maven 消费与源码切换，更新 shared/API.md。
+- [x] 05.1　在新基线重验 Android 独立 Maven 消费与源码切换，更新 shared/API.md。
 - [ ] 05.2　在新基线验证 SKIE framework、SwiftPM 导入、模拟器和真机链接、订阅取消、Room 打开及源码回切。
 - [ ] 05.3　在 Android API 26、iOS 16.0 和较新系统记录构建、设备、主题、升级路径与结果
 - [ ] 05.4　核对三工程版本、API、变更日志、README 与独立配置说明
+
+## 05.B 与 Coil 降级验证记录
+
+2026-12-26，macOS arm64，基于 `c5f3a83` 的 05.A 与 05.B 工作区。JDK 25，Xcode 27.0。
+
+- **iOS**　SKIE 0.10.17 生成静态框架。Swift 6 Debug 模拟器与 Release 通用 iOS 设备构建通过，后者关闭签名。iOS 27 模拟器运行 `-checkTimelineStore`，TS13、ST08、AT01 均通过，覆盖首帧、主线程更新、取消与恢复订阅、游客账号首帧为 `nil`。
+- **Android**　将 Coil Compose 和 OkHttp 网络模块从 3.7.0 降至 3.6.3。源码和独立 Maven 两种模式均通过 Debug 构建及单元测试，运行时均解析到 Kotlin 标准库 2.4.21，未强制覆盖版本。应用单元测试 12/12，Android 16 模拟器界面测试 45/45，包含头像缓存、通用图片缓存及个人资料页。
+- **共享层**　Android 主机测试通过 137 项，跳过 3 项真实云端用例。iOS 27 模拟器测试 183/183。
+- **05.2 部分验证**　打包时启用 SKIE 分发模式生成 Swift 模块接口。在无共享源码的独立工程中通过 SwiftPM 引入 XCFramework，arm64 模拟器和未签名 iOS 设备目标均构建成功。独立包及切回源码后，模拟器均通过上述三项自检。源码模式在 iOS 18.1.1 真机目标复现旧 Swift Export 模块遮蔽 SKIE 框架，移走旧构建产物后，Debug 签名构建、覆盖安装与正常启动通过。SwiftPM 独立包尚未在实体 iPhone 上运行。
+
+## 05.A 与 05.1 验证记录
+
+2026-12-26，macOS arm64，基于 `c5f3a83` 的 05.A 工作区。JDK 25，Xcode 27.0。两套 Wrapper 均为 Gradle 9.7.0，发行包固定相同的 SHA-256。AGP 9.3.1，Kotlin、序列化和 Compose 编译器插件 2.4.21，KSP 2.3.11。保留应用 compileSdk 37.1、共享层 37.0、targetSdk 37 与最低 API 26。
+
+- **共享层**　在 `shared/` 通过 `:shared:testAndroidHostTest`、`:shared:connectedAndroidDeviceTest`、`:shared:compileKotlinIosArm64`、`:shared:compileKotlinIosSimulatorArm64` 和指定已启动模拟器的 `:shared:iosSimulatorArm64Test`。主机 137 项通过，3 项真实云端用例按默认配置跳过。Android 16 模拟器 185/185，iOS 27 模拟器 183/183。设备测试在同版隔离副本中运行。
+- **旧库**　在 Android 模拟器用迁移前 Room 3.1.0-rc01 写入游客和账号笔记各一条、各自标签及账号队列两条。用 Room 3.0.2 打开原文件，核对隔离、正文、标签、待发操作 ID 和顺序。两个空间分别编辑，重开后新正文仍在，账号队列为三条。单表 v1、开发版 v2 和 v5 拒绝打开并保留数据。空目录重新生成 Android 和两个 Apple 目标的六表 v1，三份 JSON 与迁移前逐字节一致，身份哈希为 `35cd7899b3ac78b099616a9e10710819`。
+- **Android 分发**　用[本地发布命令](../../../../shared/README.md#本地分发)写入临时仓库，核对快照与源目录文件一致。无共享源码的副本指定仓库和快照路径，原工程显式使用源码。分别用 Android Wrapper 离线通过 `:app:assembleDebug`、重复类检查和 `:app:testDebugUnitTest`（各 12/12）。`debugRuntimeClasspath` 分别只有 `shared-android:0.3.0` 或 `project :shared:shared`。
+- **Coil 降级前的依赖解析**　两个消费模式均解析到 Room 3.0.2、SQLite bundled 2.7.0、Ktor 3.5.1、序列化与协程 1.11.0。共享层独立运行时 Kotlin 标准库为 2.4.21。应用的 `:app:dependencyInsight --configuration debugRuntimeClasspath --dependency org.jetbrains.kotlin:kotlin-stdlib` 显示 Coil 3.7.0 请求 2.5.0，两个模式均选中 2.5.0。保留原生 UI 依赖，未强制降低运行库版本。
+- **Swift Export 过渡验证**　新 DerivedData 的 Debug 模拟器构建通过。`-checkTimelineStore` 输出 TS13、ST08、AT01 三条成功记录。导出期间 Kotlin 工具后台线程报 `IntellijCoroutines` 类缺失，任务仍成功。05.B 切换 SKIE 后仍须重跑完整验收。
 
 ## 迁移前的验证记录
 

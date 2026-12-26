@@ -1,10 +1,12 @@
 # LazyNotesShared 公开 API 基线
 
-基准为 `3cfc9ef`（0.1.0）。下文已定稿至 **0.2.0** 归档版本。版本由 [库模块](shared/build.gradle.kts) 声明。以下手工清单覆盖公开业务接口，排除内部构造器、Room 类型与编译器合成成员。
+基准为 `3cfc9ef`（0.1.0）。下文已定稿至 **0.2.0** 归档版本。[库模块](shared/build.gradle.kts)与 Android 消费端均从[版本目录](../gradle/lazynotes.versions.toml)读取 `sharedSdk`。以下手工清单覆盖公开业务接口，排除内部构造器、Room 类型与编译器合成成员。
 
 ## 0.3.0 候选基线
 
 基于 `eaf243c` 的业务接口与 Room v1。下列 v0.3 增量叠加在 v0.2 归档上。阶段 05 改变构建和分发，未新增公开业务接口。Android 坐标为 `com.lazynotes:shared:0.3.0`。Swift 包产品 `LazyNotesSharedLibrary` 导出的模块仍为 `LazyNotesShared`。详见[验证记录](../docs/specs/v0.3/05-release/tasks.md)。
+
+05.A 基于 `c5f3a83` 迁移构建工具链，公开业务接口及六表 v1 未变。独立 Android 工程使用 Maven 仓库中的 `catalog/lazynotes.versions.toml` 快照，通过 `-PversionCatalog` 指定绝对路径。05.B 使用 SKIE 0.10.17 生成静态框架，保留模块名。
 
 ## v0.3 冷启动导航增量（未发布）
 
@@ -20,7 +22,7 @@
 
 - `account.AccountStore` 新增 `isConfigured: Boolean`、`guestMergeDialog: StateFlow<GuestMergeDialogState?>`、`confirmGuestMerge()` 与 `dismissGuestMerge()`。仅当 `isConfigured` 为真时开放注册/登录入口；交互式登录或注册激活会话后在应用级作用域检查待迁入游客笔记并发布 `GuestMergeDialogState`（`email`、`noteCount`、`merging`、`failed`、`canDismiss`）。
 - 新增 `account.AuthMode`（`Login`、`Register`）、`account.AuthFailureReason`（`InvalidEmail`、`InvalidCredentials`、`EmailAlreadyRegistered`、`InvalidVerificationCode`、`VerificationExpired`、`WeakPassword`、`RateLimited`、`AccountRejected`、`StorageError`、`ServiceUnavailable`）、`account.AuthInputRules`（`PASSWORD_MIN_LENGTH`、`PASSWORD_MAX_LENGTH`、`normalizeEmail`、`isValidEmail`、`isValidVerificationCode`、`isRegistrationPasswordValid`）、`account.AuthState`、`account.AuthStore` 与 `account.AuthPreviewFixtures`。
-- `AuthStore` 工厂：Android 使用 `createAuthStore(context, parent, accountStore, initialMode = AuthMode.Login)`；iOS 使用 `account.IosAccount.shared.createAuth(accountStore:initialMode:)`。页面关闭时调用 `close()` 以取消倒计时并清理未提交的本地临时头像缩略图。
+- `AuthStore` 工厂：Android 使用 `createAuthStore(context, parent, accountStore, initialMode = AuthMode.Login)`；iOS 使用 `IosAccount.shared.createAuth(accountStore:initialMode:)`。页面关闭时调用 `close()` 以取消倒计时并清理未提交的本地临时头像缩略图。
 - `profile.ProfilePreviewFixtures` 新增 `reauthenticationRequired()`。
 
 ## v0.3 阶段 04 增量（未发布）
@@ -36,12 +38,12 @@
 ## v0.3 阶段 02 增量（未发布）
 
 - 移除 `timeline.TimelineState.title`。双端首页使用 `AccountState.timelineTitle`，游客和无账号预览使用 `profile.DEFAULT_TIMELINE_TITLE`。
-- Android 用 `createAccountStore(context, parent, environment)`，iOS 用 `account.IosAccount.shared.create(environment:)`。Android 省略环境参数、iOS 调用 `createDevelopmentStore()` 时使用构建时的本地开发配置。空环境保持游客模式。
+- Android 用 `createAccountStore(context, parent, environment)`，iOS 用 `IosAccount.shared.create(environment:)`。Android 省略环境参数、iOS 调用 `createDevelopmentStore()` 时使用构建时的本地开发配置。空环境保持游客模式。
 - 每个应用进程在主线程创建一个 `account.AccountStore`，构造时异步恢复。通过 `isConfigured`、`state` 和 `guestMergeDialog` 观察账号配置、会话和合并提示。同步入口见阶段 04。交互式登录/注册由 `AuthStore` 驱动，已激活登录态须先退出回到游客后再登录其他账号。`refresh()`、`signOut()`、`operation` 与 `AccountOperation` 限共享层内部使用，单独调用 `AccountStore.close()` 不会退出账号。
-- `state` 发布可空的 `AccountState`，包含 `userId`、`nickname`、`email`、`avatarUrl`、`access` 及派生名称 `timelineTitle`、`displayName`。空值表示无当前账号，`Pending` 表示等待验证，只有 `Active` 可进入同步，`ReauthenticationRequired` 必须重新登录。访问令牌和刷新令牌不经 Swift Export 传递。冷启动核验通过后从 `checkAccountAccess` 恢复展示邮箱，旧版响应未提供邮箱时保持空值。邮箱不写入恢复凭据。
+- `state` 发布可空的 `AccountState`，包含 `userId`、`nickname`、`email`、`avatarUrl`、`access` 及派生名称 `timelineTitle`、`displayName`。空值表示无当前账号，`Pending` 表示等待验证，只有 `Active` 可进入同步，`ReauthenticationRequired` 必须重新登录。Swift 层不接收访问令牌或刷新令牌。冷启动核验通过后从 `checkAccountAccess` 恢复展示邮箱，旧版响应未提供邮箱时保持空值。邮箱不写入恢复凭据。
 - 本地凭据损坏或解密失效会自动清理并回退为游客态；恢复联网或设备解锁后由 `requestSync()` 触发认证恢复。
 - 当前 UID 经续期或同步核验明确拒绝时，停止续期、要求重新登录并清理凭据；登录态下拒绝直接发起新账号交互式登录。
-- 新增 `profile` 子包：Android 用 `createProfileStore(context, parent, accountStore, onRequestSync)`，iOS 用 `profile.IosProfile.shared.create(accountStore:onRequestSync:)`。`ProfileStore` 订阅当前空间笔记与标签统计并同步会话资料，提供 `openNicknameEditor()`、`updateNicknameDraft(input)`、`dismissNicknameEditor()`、`saveNickname()`、`replaceAvatar(sourcePath)`、`requestManualSync()`、`retryStats()`、`dismissError()`、`requestSignOut()`、`dismissSignOutDialog()`、`confirmSignOut()`、`requestDeleteAccount()`、`dismissDeleteAccountDialog()`、`sendDeleteCode()`、`updateDeleteCode(input)`、`confirmDeleteAccount()`、`close()`。`SignOutDialogState`、`DeleteAccountDialogState`、`DeleteAccountStep`、`DeleteAccountError` 区分退出登录与注销账号二次确认和断点重试，`ProfileInputRules` 统一昵称规范化与首页/个人主页标题规则，`ProfilePreviewFixtures` 提供游客、已登录默认昵称、自定义昵称、失败态及退出/注销虚构状态。
+- 新增 `profile` 子包：Android 用 `createProfileStore(context, parent, accountStore, onRequestSync)`，iOS 用 `IosProfile.shared.create(accountStore:onRequestSync:)`。`ProfileStore` 订阅当前空间笔记与标签统计并同步会话资料，提供 `openNicknameEditor()`、`updateNicknameDraft(input)`、`dismissNicknameEditor()`、`saveNickname()`、`replaceAvatar(sourcePath)`、`requestManualSync()`、`retryStats()`、`dismissError()`、`requestSignOut()`、`dismissSignOutDialog()`、`confirmSignOut()`、`requestDeleteAccount()`、`dismissDeleteAccountDialog()`、`sendDeleteCode()`、`updateDeleteCode(input)`、`confirmDeleteAccount()`、`close()`。`SignOutDialogState`、`DeleteAccountDialogState`、`DeleteAccountStep`、`DeleteAccountError` 区分退出登录与注销账号二次确认和断点重试，`ProfileInputRules` 统一昵称规范化与首页/个人主页标题规则，`ProfilePreviewFixtures` 提供游客、已登录默认昵称、自定义昵称、失败态及退出/注销虚构状态。
 - `AccountStore` 持有已确认的退出与注销操作，关闭个人主页不会取消清理。`DeleteAccountDialogState.cleanupStarted` 表示已进入不可撤销阶段，此时关闭弹层会设置 `ProfileState.deletionPostponed`。同进程内再次调用 `requestDeleteAccount()` 恢复原清理阶段，无需重新发码。
 - `ProfileState.identity`（`ProfileIdentity`）提供登录状态、邮箱、已保存的自定义昵称和头像路径，派生 `displayName`、`subtitle`、`nicknameSummary` 与 `timelineTitle`。`ProfileState.stats`（`ProfileStats`）提供 `noteCount`、`tagCount`、`loading` 和 `readFailed`。双端顶卡直接接收这两份快照和重试回调，编辑草稿及提交进度留在页面状态。
 
@@ -97,9 +99,9 @@ Android 工厂接收 Context 和父 CoroutineScope，返回值与下表同名。
 
 | 包与状态 | Android 工厂 | Swift 入口（已核对生成签名） |
 | --- | --- | --- |
-| tags / NoteTagEditorState | createNoteTagEditorStore(context, parent, noteId: String) | tags.IosTags.shared.createEditor(noteId:) |
-| tags / TagManagementState | createTagManagementStore(context, parent) | tags.IosTags.shared.createManagement() |
-| search / SearchState | createSearchStore(context, parent, initialTagId: String? = null) | search.IosSearch.shared.create(initialTagId:) |
+| tags / NoteTagEditorState | createNoteTagEditorStore(context, parent, noteId: String) | IosTags.shared.createEditor(noteId:account:) |
+| tags / TagManagementState | createTagManagementStore(context, parent) | IosTags.shared.createManagement(account:) |
+| search / SearchState | createSearchStore(context, parent, initialTagId: String? = null) | IosSearch.shared.create(initialTagId:account:) |
 
 - 按 `noteId` 打开编辑器，Store 会读取该笔记当前的标签（笔记不存在置 `MissingNote`，不标 `readFailed`）；从首页唤起时仍先检查 `canEditTags`。NoteTagEditorStore 提供 toggleTag(id: String)、addTag(name: String): Boolean、removeNewTag(name: String)、save()。状态包含 selectedTags: List<NoteTag>、availableTags: List<TagItem>、saved: Boolean、viewState: ViewState（加载、读错、正常，无 Empty）。关闭即丢弃未提交选择。
 - TagManagementStore 提供 requestRename(id: String)、updateName(name: String)、requestDelete(id: String)、dismiss()、confirmRename()、confirmDelete()。状态包含 tags: List<TagItem>、dialog: TagManagementDialog?（kind: TagDialogKind、tag: TagItem、renameInput: String）、canConfirm: Boolean、isEmpty: Boolean、viewState: ViewState、showReadErrorBanner: Boolean。读取失败、加载中或写入中禁止确认。
@@ -110,20 +112,19 @@ Android 工厂接收 Context 和父 CoroutineScope，返回值与下表同名。
 - SearchState 提供 keyword: String、dates: SearchDates（period、start、end 同 setDates 参数）、availableTags: List<TagItem>、selectedIds: List<String>、results: List<SearchResult> 以及布尔字段 untagged、invalidDates、loading、readFailed、tagsFailed、isEmpty、showReadErrorBanner 和派生状态 viewState: ViewState。SearchResult 提供 id、body（String）、createdAtMs（Long）和 tags: List<NoteTag>。
 - `tags.TagInputRules.hasNoteBody(input: String): Boolean` 供双端输入栏判定新建文本是否含标签外的有效正文。`tags.TagPreviewFixtures` 与 `search.SearchPreviewFixtures` 供双端预览复用纯内存虚构状态。
 
-## Swift Export 调用面
+## Swift 调用面
 
-模块 LazyNotesShared 去掉 Kotlin 根包前缀。Swift 6 已通过完整 Xcode Debug 构建验证实际生成的声明、[订阅检查](../iosApp/LazyNotes/Debug/TimelineSubscriptionCheck.swift) 与四个页面的调用面。
+`import LazyNotesShared` 后直接引用类型。SKIE 将 Kotlin 枚举导出为小写开头的 Swift 枚举成员，例如 `ViewState.loading`、`AuthMode.register`。对象仍用 `.shared`，文件级常量从 `ProfileStateKt` 读取。
 
-- `timeline.IosTimeline.shared.create(replaceDraft: (String) -> Void)` 返回 `timeline.TimelineStore`。通过 `store.state.value` 读取 `timeline.TimelineState`，通过 `store.state.asAsyncSequence()` 观察。行转换为 `[timeline.NoteRow]`，按 `sharesRowsWith(previous:)` 复用。
-- 写操作为 `submit(text: String)`、`retrySave(id: String)`、`requestEdit(id: String, hasDraft: Bool)`、`requestDelete(id: String)`、`locateNote(id: String)`、`acknowledgeScroll(id: String)`，无参操作沿用上表名称，返回 Void。可空的编辑 ID、滚动 ID、时间文字、确认与错误按可选值处理。预览由 `timeline.TimelinePreviewFixtures.shared` 调用。
-- 四个 Store 的 `state` 均导出为 `any KotlinCoroutineSupport.KotlinTypedStateFlow<对应状态>`。三个新增工厂分别返回 `tags.NoteTagEditorStore`、`tags.TagManagementStore`、`search.SearchStore`。`create(initialTagId:)` 接收 `String?`，无预选时显式传 `nil`。
-- `search.SearchDay(year:month:day:)` 的三个参数和 `tags.TagItem.count` 均为 `Int32`。`setDates(period:start:end:)` 接收 `search.SearchPeriod` 和两个 `search.SearchDay?`。`selectedIds` 为 `[String]`，`results` 为 `[search.SearchResult]`。
-- `tags.TagInputRules.shared.hasNoteBody(input:)`、`tags.TagPreviewFixtures.shared` 与 `search.SearchPreviewFixtures.shared` 已在 Xcode Debug 构建中编译验证。根包 `ViewState`（`.Loading`、`.Failure`、`.Empty`、`.Success`）随 `LazyNotesShared` 顶层导出，四个状态分别提供 `viewState`（有列表的三个状态另提供 `showReadErrorBanner`）。
-- 两端在主线程创建和操作，页面释放时取消收集并 close。Android 由父作用域管理，iOS 由主执行器上的模型持有。close 不自动结束 StateFlow 收集。
+- 通过 `IosTimeline.shared.create(account:replaceDraft:)` 创建 `TimelineStore`。用 `store.state.value` 读取首帧，用 `for await state in store.state` 订阅，按 `sharesRowsWith(previous:)` 复用 `[NoteRow]`。
+- `SkieSwiftStateFlow<T>` 和 `SkieSwiftOptionalStateFlow<T>` 共用 [observe](../iosApp/LazyNotes/Core/State/StoreObservation.swift)。游客的空账号是一帧有效状态。页面任务取消仅退订，模型释放时调用 `close()`。账号 Store 由应用持有。
+- 通过 `IosTags.shared.createEditor(noteId:account:)`、`IosTags.shared.createManagement(account:)` 和 `IosSearch.shared.create(initialTagId:account:)` 创建整理与检索 Store。无预选或游客账号显式传 `nil`。
+- `SearchDay(year:month:day:)` 的三个参数和 `TagItem.count` 均为 `Int32`。`setDates(period:start:end:)` 接收 `SearchPeriod` 和两个 `SearchDay?`。`selectedIds` 为 `[String]`，`results` 为 `[SearchResult]`。
+- [订阅检查](../iosApp/LazyNotes/Debug/TimelineSubscriptionCheck.swift)覆盖主线程回调、取消和恢复、整理与检索、游客空值及认证状态。
 
 ## 复核步骤
 
-在 shared/ 使用 JDK 25、Gradle Wrapper 9.7.1、Kotlin 2.5.0、AGP 9.5.3。分别在基准与候选版本执行 `./gradlew :shared:compileAndroidMain`，用同一 JDK 在 PowerShell 中输出以下清单。用 Compare-Object 比较两次输出。javap 只辅助检查 JVM 签名，需另核对源码中新类型、参数名、可空性与平台入口。
+在 shared/ 使用 JDK 25、Gradle Wrapper 9.7.0、Kotlin 2.4.21、AGP 9.3.1。分别在基准与候选版本执行 `./gradlew :shared:compileAndroidMain`，用同一 JDK 在 PowerShell 中输出以下清单。用 Compare-Object 比较两次输出。javap 只辅助检查 JVM 签名，需另核对源码中新类型、参数名、可空性与平台入口。
 
 ```powershell
 $classes='TimelinePreview','TimelineSnapshot','ViewState','timeline.AndroidTimelineKt','timeline.TimelineStore','timeline.TimelineState','timeline.NoteRow','timeline.TimelinePreviewFixtures','timeline.TimelineError','timeline.Confirmation','timeline.SaveStatus','timeline.ScrollMode','timeline.ScrollRequest','timeline.NoteTag','tags.TagItem','tags.TagError','tags.TagDialogKind','tags.TagManagementDialog','tags.AndroidTagsKt','tags.NoteTagEditorState','tags.NoteTagEditorStore','tags.TagManagementState','tags.TagManagementStore','search.AndroidSearchKt','search.SearchStore','search.SearchState','search.SearchResult','search.SearchDay','search.SearchDates','search.SearchPeriod' | ForEach-Object {"com.lazynotes.shared.$_"}

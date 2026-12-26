@@ -1,6 +1,6 @@
 # Android 客户端
 
-> [v0.3 发布前计划](../docs/architecture/v0.3-toolchain.md)将 Android 与 shared 的版本目录合并，调整 Kotlin、AGP 和 Gradle。最低 API 26 及应用 compileSdk 37.1 保持不变。
+> [v0.3 发布前计划](../docs/architecture/v0.3-toolchain.md)已统一 Android 与 shared 的版本目录。最低 API 26 及应用 compileSdk 37.1 保持不变。
 
 独立 Gradle 构建，版本 `0.3.0`（`versionCode = 3`），最低 API 26。使用 Android Studio 打开 `androidApp/`，Android Gradle 使用 Android Studio 自带的 JBR 25，Java 编译目标为 17。需安装 Android SDK Platform 37.1（应用）和 37.0（共享库），可通过 `ANDROID_HOME` 共享同一套 SDK。
 
@@ -9,21 +9,21 @@
 - [MainActivity](app/src/main/kotlin/com/lazynotes/android/MainActivity.kt) 仅启用边到边显示并挂载 `LazyNotesTheme { LazyNotesApp() }`，不持有业务 `ViewModel`。
 - [AppNavigation](app/src/main/kotlin/com/lazynotes/android/navigation/AppNavigation.kt) 基于 **AndroidX Navigation 3（1.2.2）** 组装返回栈与 `NavDisplay`：`AppNavigator` 仅封装 `navigate`、`popBack`、`popToRoot` 通用栈原语，各 Feature（`timeline`、`profile`、`settings`、`auth`、`tags`、`search`）自行维护路由键与 `entryProvider` 扩展。
 - 每个页面通过 `ViewModelStoreNavEntryDecorator` 按导航条目作用域获取专属 `AndroidViewModel`（出栈自动调用 `onCleared()` 关闭 KMP Store）；检索结果点击通过 `LocalResultEventBus` 回传 `SelectedNoteResult` 给首页定位并高亮。
-- [settings.gradle.kts](settings.gradle.kts) 默认从本地 Maven 仓库解析 `com.lazynotes:shared:0.3.0`，版本在 `gradle/libs.versions.toml` 固定。
+- [settings.gradle.kts](settings.gradle.kts) 默认使用共享源码替换 `com.lazynotes:shared`。发布与消费使用[仓库版本目录](../gradle/lazynotes.versions.toml)中的 `sharedSdk`。
 
 ## 构建与检查
 
-**日常修改 KMP** 时，在 `androidApp/` 显式选择源码联调，省去每轮本地发布。Android Studio 可以在用户级 `gradle.properties` 配置同名属性。只改原生页面时可沿用默认 Maven 模式。
+**日常修改 KMP** 时，在 `androidApp/` 可显式选择源码联调，省去每轮本地发布。Android Studio 可以在用户级 `gradle.properties` 配置同名属性。独立消费时显式关闭源码联调。
 
 ```sh
 ./gradlew -PuseSharedSource=true :app:assembleDebug :app:testDebugUnitTest
 ```
 
-**候选版或公共 API、依赖、导出、打包配置变更** 时，按[共享库说明](../shared/README.md)从同一份源码生成本地仓库（默认 `../shared/build/repository`）。将应用单独检出到没有共享源码的目录，在该副本中运行下列命令，将仓库路径换成实际绝对路径。随后回到原工程，将两个属性替换为 `-PuseSharedSource=true` 重跑，核对依赖分别只使用 Maven 的 Android 变体或 `project :shared:shared`。
+**候选版或公共 API、依赖、导出、打包配置变更** 时，按[共享库说明](../shared/README.md)从同一份源码生成本地仓库（默认 `../shared/build/repository`）。将应用单独检出到没有共享源码的目录，在该副本中运行下列命令，将仓库路径换成实际绝对路径。随后回到原工程，将三个属性替换为 `-PuseSharedSource=true` 重跑，核对依赖分别只使用 Maven 的 Android 变体或 `project :shared:shared`。
 
 ```sh
-./gradlew -PuseSharedSource=false -PsharedRepo=/绝对路径 :app:dependencyInsight --configuration debugRuntimeClasspath --dependency com.lazynotes:shared
-./gradlew -PuseSharedSource=false -PsharedRepo=/绝对路径 :app:assembleDebug :app:testDebugUnitTest
+./gradlew -PuseSharedSource=false -PsharedRepo=/绝对路径 -PversionCatalog=/绝对路径/catalog/lazynotes.versions.toml :app:dependencyInsight --configuration debugRuntimeClasspath --dependency com.lazynotes:shared
+./gradlew -PuseSharedSource=false -PsharedRepo=/绝对路径 -PversionCatalog=/绝对路径/catalog/lazynotes.versions.toml :app:assembleDebug :app:testDebugUnitTest
 ```
 
 输出包位于 `app/build/outputs/apk/debug/app-debug.apk`。在线环境可另执行 `./gradlew :app:lintDebug` 与 Android Compose Preview 渲染检查。

@@ -6,7 +6,7 @@
 
 ### Android（`androidApp/`）
 
-1. **依赖更新**（[libs.versions.toml](../../../../androidApp/gradle/libs.versions.toml)、[app/build.gradle.kts](../../../../androidApp/app/build.gradle.kts)）
+1. **依赖更新**（[版本目录](../../../../gradle/lazynotes.versions.toml)、[app/build.gradle.kts](../../../../androidApp/app/build.gradle.kts)）
    - 新增 `androidx.lifecycle:lifecycle-runtime-compose` 与 `androidx.lifecycle:lifecycle-viewmodel-ktx`（用于 `ViewModel`、`viewModelScope`、`collectAsStateWithLifecycle`），版本为 2.11.1。预览使用 ui-tooling-preview，调试构建另引入 ui-tooling。
 2. **主题与颜色**（`feature/timeline/TimelineTheme.kt`）
    - 定义与 `LazyNotes.html` 一致的浅色/深色配色 token（`LocalTimelineColors`），跟随 `isSystemInDarkTheme()`。
