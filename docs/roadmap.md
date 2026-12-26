@@ -1,6 +1,6 @@
 # LazyNotes 版本规划
 
-**v0.3 发布前先完成 Android 和 iOS 的工具链调整。** 两端统一管理 KMP 依赖与插件版本，iOS 从 Swift Export 迁移到 SKIE，最低支持 iOS 16.0。当前候选工程已按 iOS 16.0 构建，待补最低系统运行验收。详见[版本对照与兼容性实测](architecture/v0.3-toolchain.md)及[发布前任务](specs/v0.3/05-release/tasks.md)。
+**v0.3 发布前还需完成 05.3 双端回归和 05.4 发布前核对。** 两端已统一管理 KMP 依赖与插件版本，iOS 已从 Swift Export 迁移到 SKIE。05.C iOS 16 兼容和 05.2 iOS 独立构建均已处理。详见[版本对照与兼容性实测](architecture/v0.3-toolchain.md)及[发布前任务](specs/v0.3/05-release/tasks.md)。
 
 [原生工程各自构建](adr/0006-independent-builds.md)，共享业务只维护一份。v0.4 仅验证鸿蒙 ArkUI 调用 KMP 本地读写，v0.5 在鸿蒙上对齐 v0.3。图片和批量整理依次顺延。各版本隐藏未实现的入口，[PRD](PRD.md) 记录分阶段验收标准。
 
