@@ -15,30 +15,30 @@ final class TimelineDraft {
     }
 }
 
-/// 首页时间线视图模型：通过 Kotlin 2.5 Swift Export 直接消费 `TimelineStore.state`。
+/// 首页时间线视图模型：通过 SKIE 直接消费 `TimelineStore.state`。
 /// 由视图 `.task` 驱动状态收集，页面销毁时关闭 Store，不持久化任何输入草稿。
 @MainActor
 @Observable
 final class TimelineViewModel {
     let draft: TimelineDraft
-    private let store: timeline.TimelineStore
-    private let accountStore: account.AccountStore?
+    private let store: TimelineStore
+    private let accountStore: AccountStore?
 
-    /// 复用 Swift Export 转换出的数组，随 state 一起更新。
-    private(set) var rows: [timeline.NoteRow]
+    /// 复用 SKIE 转换出的数组，随 state 一起更新。
+    private(set) var rows: [NoteRow]
     /// 共享层的页面快照，草稿输入独立更新。
-    private(set) var state: timeline.TimelineState
+    private(set) var state: TimelineState
     /// 当前账号状态快照，用于同步自定义昵称标题与顶栏头像。
-    private(set) var accountState: account.AccountState?
+    private(set) var accountState: AccountState?
     /// 当前正在编辑标签的笔记 ID，为 `nil` 时关闭标签编辑面板。
     private(set) var editingTagNoteId: String?
 
-    init(accountStore: account.AccountStore? = nil) {
+    init(accountStore: AccountStore? = nil) {
         let draft = TimelineDraft()
         self.draft = draft
         self.accountStore = accountStore
         // Store 在主线程同步载入或清空正文，后台暂停订阅时也不会漏掉写入结果。
-        let created = timeline.IosTimeline.shared.create(account: accountStore?.state.value) { [weak draft] text in
+        let created = IosTimeline.shared.create(account: accountStore?.state.value) { [weak draft] text in
             draft?.text = text
             draft?.editFocusRequested = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         }

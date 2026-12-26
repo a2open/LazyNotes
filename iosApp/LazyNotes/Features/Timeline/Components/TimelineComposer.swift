@@ -25,15 +25,15 @@ struct TimelineComposerState: Equatable {
 /// 随输入栏释放，只在主线程复用最近一次展示校验，提交时仍由 Store 独立复核。
 @MainActor
 private final class ComposerValidationCache {
-    private var last: (text: String, editing: Bool, status: tags.NoteInputStatus)?
+    private var last: (text: String, editing: Bool, status: NoteInputStatus)?
 
     /// 仅文本和模式均未变化时复用结果。同一段「正文 #工作」在新建时提取标签，编辑时全部计入正文。
-    func status(for text: String, editing: Bool) -> tags.NoteInputStatus {
+    func status(for text: String, editing: Bool) -> NoteInputStatus {
         // Swift 字符串相等允许规范等价，标签去重依赖原始拼写，需区分组合与预组字符。
         if let last, last.editing == editing, last.text.utf8.elementsEqual(text.utf8) {
             return last.status
         }
-        let status = tags.TagInputRules.shared.validate(input: text, editing: editing)
+        let status = TagInputRules.shared.validate(input: text, editing: editing)
         last = (text, editing, status)
         return status
     }
@@ -109,7 +109,7 @@ struct TimelineComposer: View {
         .background(palette.bar.ignoresSafeArea(edges: .bottom))
     }
 
-    private func counterText(_ status: tags.NoteInputStatus) -> String {
+    private func counterText(_ status: NoteInputStatus) -> String {
         if status.hasInvalidTag { return "标签含不可见字符，请重新输入标签" }
         if status.hasInvisibleBody { return "正文只有空白或不可见字符，请补充正文" }
         var summary = ""
@@ -124,7 +124,7 @@ struct TimelineComposer: View {
         return summary
     }
 
-    private func inputCounter(_ status: tags.NoteInputStatus) -> some View {
+    private func inputCounter(_ status: NoteInputStatus) -> some View {
         let warning = status.excess > 0 || status.tooManyTags || status.hasInvalidTag || status.hasInvisibleBody
         return Text(counterText(status))
             .font(.system(size: 12))

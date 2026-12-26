@@ -12,7 +12,7 @@ struct NoteBubbleAnchorKey: PreferenceKey {
 
 /// 将高亮、菜单锚点与长按手势限定在样式提供的笔记内容上。
 struct NoteRowInteraction<Content: View>: View {
-    let row: timeline.NoteRow
+    let row: NoteRow
     let showHighlight: Bool
     let onLongPress: (String) -> Void
     @ViewBuilder let content: () -> Content
@@ -45,7 +45,7 @@ struct NoteRowInteraction<Content: View>: View {
 
 private struct NoteRowInteractionPreview: View {
     var body: some View {
-        let row = timeline.TimelinePreviewFixtures.shared.populated().rows[0]
+        let row = TimelinePreviewFixtures.shared.populated().rows[0]
         NoteRowInteraction(row: row, showHighlight: true, onLongPress: { _ in }) {
             Text(row.body).padding(12)
         }

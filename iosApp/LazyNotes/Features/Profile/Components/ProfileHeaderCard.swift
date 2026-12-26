@@ -4,8 +4,8 @@ import LazyNotesShared
 /// 个人主页顶部身份与空间统计卡片：展示头像、名称、邮箱或游客说明以及实时笔记与标签数。
 /// 已登录态传入 `onOpenProfileInfo` 时，顶部身份行支持点击进入「个人信息」页并展示右侧箭头。
 struct ProfileHeaderCard: View {
-    let identity: profile.ProfileIdentity
-    let stats: profile.ProfileStats
+    let identity: ProfileIdentity
+    let stats: ProfileStats
     let onRetryStats: () -> Void
     var onOpenProfileInfo: (() -> Void)? = nil
 
@@ -27,7 +27,7 @@ struct ProfileHeaderCard: View {
 }
 
 private struct ProfileIdentityRow: View {
-    let identity: profile.ProfileIdentity
+    let identity: ProfileIdentity
     let onTap: (() -> Void)?
     @Environment(\.timelineColors) private var palette
 
@@ -70,7 +70,7 @@ private struct ProfileIdentityRow: View {
 }
 
 private struct ProfileStatsRow: View {
-    let stats: profile.ProfileStats
+    let stats: ProfileStats
     let onRetry: () -> Void
     @Environment(\.timelineColors) private var palette
 
@@ -105,7 +105,7 @@ private struct ProfileStatsRow: View {
 }
 
 #Preview("顶卡 · 已登录浅色") {
-    let state = profile.ProfilePreviewFixtures.shared.signedInNamed()
+    let state = ProfilePreviewFixtures.shared.signedInNamed()
     ProfileHeaderCard(
         identity: state.identity,
         stats: state.stats,
@@ -118,7 +118,7 @@ private struct ProfileStatsRow: View {
 }
 
 #Preview("顶卡 · 游客浅色") {
-    let state = profile.ProfilePreviewFixtures.shared.guest()
+    let state = ProfilePreviewFixtures.shared.guest()
     ProfileHeaderCard(
         identity: state.identity,
         stats: state.stats,
@@ -130,7 +130,7 @@ private struct ProfileStatsRow: View {
 }
 
 #Preview("顶卡 · 统计失败深色") {
-    let state = profile.ProfilePreviewFixtures.shared.statsReadFailed()
+    let state = ProfilePreviewFixtures.shared.statsReadFailed()
     ProfileHeaderCard(
         identity: state.identity,
         stats: state.stats,

@@ -3,10 +3,10 @@ import LazyNotesShared
 
 /// 弹窗仅观察本次改密会话，离开时释放在途请求。
 struct ChangePasswordDialog: View {
-    let store: account.ChangePasswordStore
-    @State private var state: account.ChangePasswordState
+    let store: ChangePasswordStore
+    @State private var state: ChangePasswordState
 
-    init(store: account.ChangePasswordStore) {
+    init(store: ChangePasswordStore) {
         self.store = store
         _state = State(initialValue: store.state.value)
     }

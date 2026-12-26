@@ -1,26 +1,35 @@
 #!/bin/bash
-# 在 Xcode 已生成两端 Debug 产物后，将 Swift 桥接源码与 Kotlin 静态库组成独立的本地包。
+# 使用同一份源码生成两个 arm64 静态框架，避免混用旧的 Swift Export 产物。
 set -eu
-cd "$(dirname "$0")/../shared/build"
-out="$PWD/LazyNotesShared"
-tmp=$(mktemp -d "$PWD/package.XXXXXX")
-trap 'rm -r "$tmp"' EXIT
+cd "$(dirname "$0")/.."
+build="$PWD/shared/build"
+out="$build/LazyNotesShared"
 if [[ -e "$out" ]]; then
     echo "请先移走旧产物 $out" >&2
     exit 1
 fi
-diff -qr SPMPackage/{iosArm64,iosSimulatorArm64}/Debug/Sources
-cp -R SPMPackage/iosArm64/Debug/{Sources,Package.swift} "$tmp/"
-# SwiftPM 负责编译并链接所有源目标，不再自动查找 Xcode 脚本合并后的同名库。
-find "$tmp/Sources" -name module.modulemap -exec sed -i '' '/^ *link "/d' {} +
-sed -i '' 's/^    products:/    platforms: [.iOS("18.0")], products:/
- /^    targets: \[$/a\
-        .binaryTarget(name: "SwiftExportBinary", path: "SwiftExportBinary.xcframework"),
-s/dependencies: \["ExportedKotlinPackages"/dependencies: ["SwiftExportBinary", "ExportedKotlinPackages"/' "$tmp/Package.swift"
-grep -q 'dependencies: \["SwiftExportBinary"' "$tmp/Package.swift"
+
+./gradlew -PdistributeFramework=true :shared:linkDebugFrameworkIosArm64 :shared:linkDebugFrameworkIosSimulatorArm64
+tmp=$(mktemp -d "$build/package.XXXXXX")
+trap 'rm -r "$tmp"' EXIT
 xcodebuild -create-xcframework \
-    -library "$PWD/bin/iosArm64/SwiftExportBinaryDebugStatic/libSwiftExportBinary.a" \
-    -library "$PWD/bin/iosSimulatorArm64/SwiftExportBinaryDebugStatic/libSwiftExportBinary.a" \
-    -output "$tmp/SwiftExportBinary.xcframework"
+    -framework "$build/bin/iosArm64/debugFramework/LazyNotesShared.framework" \
+    -framework "$build/bin/iosSimulatorArm64/debugFramework/LazyNotesShared.framework" \
+    -output "$tmp/LazyNotesShared.xcframework"
+cat > "$tmp/Package.swift" <<'SWIFT'
+// swift-tools-version: 6.0
+import PackageDescription
+
+let package = Package(
+    name: "LazyNotesShared",
+    platforms: [.iOS(.v18)],
+    products: [
+        .library(name: "LazyNotesSharedLibrary", targets: ["LazyNotesShared"])
+    ],
+    targets: [
+        .binaryTarget(name: "LazyNotesShared", path: "LazyNotesShared.xcframework")
+    ]
+)
+SWIFT
 mv "$tmp" "$out"
 trap - EXIT

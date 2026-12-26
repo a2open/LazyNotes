@@ -15,7 +15,7 @@ struct AuthRoute: View {
         ViewModelHost({
             AuthViewModel(
                 accountStore: accountStore,
-                initialMode: register ? .Register : .Login
+                initialMode: register ? .register : .login
             )
         }) { model in
             AuthScreen(

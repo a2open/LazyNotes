@@ -3,7 +3,7 @@ import LazyNotesShared
 
 /// 单条时间线记录视图（含可选居中时间头、右侧绿色气泡、可点击标签区、高亮框与默认方形圆角头像）。
 struct NoteRowItem: View {
-    let row: timeline.NoteRow
+    let row: NoteRow
     let isEditing: Bool
     var isHighlighted: Bool = false
     let onRetrySave: ((String) -> Void)?
@@ -81,7 +81,7 @@ struct NoteRowItem: View {
     }
 
     @ViewBuilder
-    private func bubbleTagChip(_ tag: timeline.NoteTag) -> some View {
+    private func bubbleTagChip(_ tag: NoteTag) -> some View {
         let label = Text("#\(tag.name)")
             .font(.system(size: 13, weight: .medium))
             .foregroundStyle(palette.bubbleTag)
@@ -112,7 +112,7 @@ struct NoteRowItem: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("同步失败，点击重试")
-        } else if row.saveStatus == .Failed {
+        } else if row.saveStatus == .failed {
             Button { onRetrySave?(row.id) } label: {
                 Image(systemName: "arrow.clockwise.circle.fill")
                     .font(.system(size: 21))
@@ -123,7 +123,7 @@ struct NoteRowItem: View {
             .buttonStyle(.plain)
             .disabled(onRetrySave == nil)
             .accessibilityLabel("保存失败，点击重试")
-        } else if row.saveStatus == .Saving {
+        } else if row.saveStatus == .saving {
             ProgressView()
                 .controlSize(.small)
                 .frame(width: 44, height: 44)
@@ -146,7 +146,7 @@ private struct BubbleTail: Shape {
 }
 
 #Preview("带标签笔记 · 浅色") {
-    let rows = timeline.TimelinePreviewFixtures.shared.populated().rows
+    let rows = TimelinePreviewFixtures.shared.populated().rows
     VStack {
         NoteRowItem(row: rows[0], isEditing: false, onRetrySave: nil, onLongPress: { _ in })
         NoteRowItem(row: rows[1], isEditing: false, onRetrySave: nil, onLongPress: { _ in })
@@ -157,7 +157,7 @@ private struct BubbleTail: Shape {
 }
 
 #Preview("定位高亮 · 深色") {
-    let row = timeline.TimelinePreviewFixtures.shared.highlighted().rows[1]
+    let row = TimelinePreviewFixtures.shared.highlighted().rows[1]
     NoteRowItem(row: row, isEditing: false, isHighlighted: true, onRetrySave: nil, onLongPress: { _ in })
         .padding()
         .background(TimelineColors.standard.background)
@@ -167,7 +167,7 @@ private struct BubbleTail: Shape {
 @MainActor
 private var saveStatusPreview: some View {
     VStack {
-        ForEach(timeline.TimelinePreviewFixtures.shared.savingAndFailed().rows, id: \.id) { row in
+        ForEach(TimelinePreviewFixtures.shared.savingAndFailed().rows, id: \.id) { row in
             NoteRowItem(row: row, isEditing: false, onRetrySave: { _ in }, onLongPress: { _ in })
         }
     }

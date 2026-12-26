@@ -19,7 +19,7 @@ struct SettingsActions {
 /// 游客态隐藏「账号与安全」及「退出登录」，始终保留「关于懒人笔记」。
 struct SettingsScreen: View {
     let signedIn: Bool
-    let signOutDialog: profile.SignOutDialogState?
+    let signOutDialog: SignOutDialogState?
     let actions: SettingsActions
     let versionName: String
     @Binding var showAboutAlert: Bool
@@ -28,7 +28,7 @@ struct SettingsScreen: View {
 
     init(
         signedIn: Bool,
-        signOutDialog: profile.SignOutDialogState? = nil,
+        signOutDialog: SignOutDialogState? = nil,
         actions: SettingsActions = SettingsActions(),
         versionName: String = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.2.0",
         showAboutAlert: Binding<Bool> = .constant(false)

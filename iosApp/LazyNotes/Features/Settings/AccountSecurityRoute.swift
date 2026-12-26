@@ -5,7 +5,7 @@ import LazyNotesShared
 struct AccountSecurityRoute: View {
     @Environment(\.accountStore) private var accountStore
 
-    @State private var passwordStore: account.ChangePasswordStore?
+    @State private var passwordStore: ChangePasswordStore?
 
     var body: some View {
         ViewModelHost({

@@ -3,7 +3,7 @@ import LazyNotesShared
 
 /// 切换编辑目标前确认放弃当前输入。
 struct TimelineConfirmationDialogModifier: ViewModifier {
-    let confirmation: timeline.Confirmation?
+    let confirmation: Confirmation?
     let onConfirm: () -> Void
     let onDismiss: () -> Void
 
@@ -33,7 +33,7 @@ struct TimelineConfirmationDialogModifier: ViewModifier {
         .ignoresSafeArea()
         .modifier(
             TimelineConfirmationDialogModifier(
-                confirmation: timeline.TimelinePreviewFixtures.shared.discardConfirmation().confirmation,
+                confirmation: TimelinePreviewFixtures.shared.discardConfirmation().confirmation,
                 onConfirm: {},
                 onDismiss: {}
             )
@@ -46,7 +46,7 @@ struct TimelineConfirmationDialogModifier: ViewModifier {
         .ignoresSafeArea()
         .modifier(
             TimelineConfirmationDialogModifier(
-                confirmation: timeline.TimelinePreviewFixtures.shared.discardConfirmation().confirmation,
+                confirmation: TimelinePreviewFixtures.shared.discardConfirmation().confirmation,
                 onConfirm: {},
                 onDismiss: {}
             )

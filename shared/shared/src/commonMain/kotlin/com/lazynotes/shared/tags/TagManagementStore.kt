@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 
-/** 标签管理弹窗类型；使用枚举确保 Kotlin 与 Swift Export 均可进行穷尽分支检查。 */
+/** 标签管理弹窗类型；使用枚举确保 Kotlin 与 SKIE 均可进行穷尽分支检查。 */
 enum class TagDialogKind { Rename, Delete }
 
 /**

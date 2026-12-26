@@ -3,7 +3,7 @@ import LazyNotesShared
 
 /// 标签快捷筛选、读取重试与全部标签面板入口。
 struct SearchTagFilters: View {
-    let availableTags: [tags.TagItem]
+    let availableTags: [TagItem]
     let selectedIds: Set<String>
     let untagged: Bool
     let tagsFailed: Bool
@@ -72,7 +72,7 @@ struct SearchTagFilters: View {
 }
 
 #Preview("标签多选 · 浅色") {
-    let state = search.SearchPreviewFixtures.shared.populated()
+    let state = SearchPreviewFixtures.shared.populated()
     SearchTagFilters(
         availableTags: state.availableTags,
         selectedIds: Set(state.selectedIds),
@@ -86,7 +86,7 @@ struct SearchTagFilters: View {
 }
 
 #Preview("标签读取失败 · 深色") {
-    let state = search.SearchPreviewFixtures.shared.untagged()
+    let state = SearchPreviewFixtures.shared.untagged()
     SearchTagFilters(
         availableTags: state.availableTags,
         selectedIds: Set(state.selectedIds),

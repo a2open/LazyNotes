@@ -6,11 +6,11 @@ import LazyNotesShared
 struct LazyNotesApp: App {
     @Environment(\.scenePhase) private var scenePhase
     @State private var wasBackground = false
-    @State private var navigation: account.SessionNavigationState?
-    @State private var guestMergeDialog: account.GuestMergeDialogState?
+    @State private var navigation: SessionNavigationState?
+    @State private var guestMergeDialog: GuestMergeDialogState?
     private let runningCheck: Bool
     // 进程内各窗口共用，预览和调试自检不访问钥匙串。
-    private let accountStore: account.AccountStore?
+    private let accountStore: AccountStore?
 
     init() {
         #if DEBUG
@@ -20,7 +20,7 @@ struct LazyNotesApp: App {
         #endif
         runningCheck = check
         let preview = ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
-        let store = check || preview ? nil : account.IosAccount.shared.createDevelopmentStore()
+        let store = check || preview ? nil : IosAccount.shared.createDevelopmentStore()
         accountStore = store
         _navigation = State(initialValue: store?.navigation.value)
         _guestMergeDialog = State(initialValue: store?.guestMergeDialog.value)
@@ -85,5 +85,5 @@ struct LazyNotesApp: App {
 
 extension EnvironmentValues {
     /// 进程级账号会话协调器；预览或调试自检环境为 `nil`（保持游客模式）。
-    @Entry var accountStore: account.AccountStore?
+    @Entry var accountStore: AccountStore?
 }

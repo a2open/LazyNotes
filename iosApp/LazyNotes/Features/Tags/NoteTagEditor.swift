@@ -30,7 +30,7 @@ struct NoteTagEditorSheet: View {
 
 /// 单条笔记标签编辑纯 UI 视图：独立管理输入焦点，支持多选已有标签、新建标签与失败重试。
 struct NoteTagEditor: View {
-    let state: tags.NoteTagEditorState
+    let state: NoteTagEditorState
     let onToggleTag: (String) -> Void
     let onAddNewTag: (String) -> Bool
     let onRemoveNewTag: (String) -> Void
@@ -44,7 +44,7 @@ struct NoteTagEditor: View {
     private var canSave: Bool { canEdit && !state.tooManyTags }
 
     private var canEdit: Bool {
-        !state.loading && !state.readFailed && !state.writing && state.error != .MissingNote
+        !state.loading && !state.readFailed && !state.writing && state.error != .missingNote
     }
 
     var body: some View {
@@ -120,14 +120,14 @@ struct NoteTagEditor: View {
         }
     }
 
-    private func errorMessage(_ error: tags.TagError?) -> String? {
+    private func errorMessage(_ error: TagError?) -> String? {
         switch error {
-        case .InvalidName: "标签不能为空，也不能含空白、不可见字符或「#，。！？、,!?」"
-        case .NameConflict: "已存在同名标签，请重新保存"
-        case .CountChanged: "标签状态已变化，请重新保存"
-        case .MissingTag: "部分标签已不存在，已自动移除"
-        case .MissingNote: "该笔记已不存在"
-        case .WriteFailed: "保存失败，请重试"
+        case .invalidName: "标签不能为空，也不能含空白、不可见字符或「#，。！？、,!?」"
+        case .nameConflict: "已存在同名标签，请重新保存"
+        case .countChanged: "标签状态已变化，请重新保存"
+        case .missingTag: "部分标签已不存在，已自动移除"
+        case .missingNote: "该笔记已不存在"
+        case .writeFailed: "保存失败，请重试"
         case nil: nil
         }
     }
@@ -135,7 +135,7 @@ struct NoteTagEditor: View {
 
 #Preview("标签编辑 · 浅色") {
     NoteTagEditor(
-        state: tags.TagPreviewFixtures.shared.editorPopulated(),
+        state: TagPreviewFixtures.shared.editorPopulated(),
         onToggleTag: { _ in },
         onAddNewTag: { _ in true },
         onRemoveNewTag: { _ in },
@@ -148,7 +148,7 @@ struct NoteTagEditor: View {
 
 #Preview("标签编辑错误 · 深色") {
     NoteTagEditor(
-        state: tags.TagPreviewFixtures.shared.editorInvalidName(),
+        state: TagPreviewFixtures.shared.editorInvalidName(),
         onToggleTag: { _ in },
         onAddNewTag: { _ in false },
         onRemoveNewTag: { _ in },
@@ -161,7 +161,7 @@ struct NoteTagEditor: View {
 
 #Preview("标签超限 · 深色") {
     NoteTagEditor(
-        state: tags.TagPreviewFixtures.shared.editorOverLimit(),
+        state: TagPreviewFixtures.shared.editorOverLimit(),
         onToggleTag: { _ in },
         onAddNewTag: { _ in true },
         onRemoveNewTag: { _ in },
@@ -174,7 +174,7 @@ struct NoteTagEditor: View {
 
 #Preview("标签读取失败 · 浅色") {
     NoteTagEditor(
-        state: tags.TagPreviewFixtures.shared.editorReadFailed(),
+        state: TagPreviewFixtures.shared.editorReadFailed(),
         onToggleTag: { _ in },
         onAddNewTag: { _ in false },
         onRemoveNewTag: { _ in },
@@ -187,7 +187,7 @@ struct NoteTagEditor: View {
 
 #Preview("标签保存中 · 深色") {
     NoteTagEditor(
-        state: tags.TagPreviewFixtures.shared.editorWriting(),
+        state: TagPreviewFixtures.shared.editorWriting(),
         onToggleTag: { _ in },
         onAddNewTag: { _ in false },
         onRemoveNewTag: { _ in },
@@ -200,7 +200,7 @@ struct NoteTagEditor: View {
 
 #Preview("暂无可选标签 · 浅色") {
     NoteTagEditor(
-        state: tags.TagPreviewFixtures.shared.editorEmpty(),
+        state: TagPreviewFixtures.shared.editorEmpty(),
         onToggleTag: { _ in },
         onAddNewTag: { _ in true },
         onRemoveNewTag: { _ in },
@@ -213,7 +213,7 @@ struct NoteTagEditor: View {
 
 #Preview("笔记已不存在 · 深色") {
     NoteTagEditor(
-        state: tags.TagPreviewFixtures.shared.editorMissingNote(),
+        state: TagPreviewFixtures.shared.editorMissingNote(),
         onToggleTag: { _ in },
         onAddNewTag: { _ in false },
         onRemoveNewTag: { _ in },

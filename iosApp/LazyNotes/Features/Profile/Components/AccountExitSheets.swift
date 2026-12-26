@@ -3,7 +3,7 @@ import LazyNotesShared
 
 /// 退出登录二次确认弹窗修饰器：明示保留云端与未同步数据，并支持存储清理失败后重试。
 struct SignOutAlertModifier: ViewModifier {
-    let dialog: profile.SignOutDialogState?
+    let dialog: SignOutDialogState?
     let onDismiss: () -> Void
     let onConfirm: () -> Void
 
@@ -36,7 +36,7 @@ struct SignOutAlertModifier: ViewModifier {
 
 /// 注销账号二次确认与邮箱复核表单修饰器，清理进行中禁用下拉关闭。
 struct DeleteAccountSheetModifier: ViewModifier {
-    let dialog: profile.DeleteAccountDialogState?
+    let dialog: DeleteAccountDialogState?
     let onSendCode: () -> Void
     let onUpdateCode: (String) -> Void
     let onDismiss: () -> Void
@@ -70,7 +70,7 @@ struct DeleteAccountSheetModifier: ViewModifier {
 
 /// 注销账号独立表单：清晰区分影响说明、邮箱验证码复核、清理中断续跑与本机凭据清理重试。
 private struct DeleteAccountSheet: View {
-    let dialog: profile.DeleteAccountDialogState
+    let dialog: DeleteAccountDialogState
     let onSendCode: () -> Void
     let onUpdateCode: (String) -> Void
     let onDismiss: () -> Void
@@ -101,7 +101,7 @@ private struct DeleteAccountSheet: View {
                 }
             }
             .onChange(of: dialog.step) { _, step in
-                if step == .VerifyEmail { codeFocused = true }
+                if step == .verifyEmail { codeFocused = true }
             }
         }
     }
@@ -109,7 +109,7 @@ private struct DeleteAccountSheet: View {
     @ViewBuilder
     private var stepSection: some View {
         switch dialog.step {
-        case .ConfirmImpact:
+        case .confirmImpact:
             Section("永久注销说明") {
                 Text("注销将永久删除该账号的云端笔记、标签、个人资料与私有头像，同时清除本机该账号的数据，包括尚未同步的笔记。此操作无法撤销。同一邮箱日后仅可重新注册为新账号。")
                     .font(.system(size: 14))
@@ -118,12 +118,12 @@ private struct DeleteAccountSheet: View {
                     LabeledContent("验证邮箱", value: dialog.email)
                 }
             }
-        case .VerifyEmail:
+        case .verifyEmail:
             Section {
                 HStack(spacing: 8) {
                     TextField(
                         "输入验证码",
-                        text: Binding(get: { dialog.code }, set: onUpdateCode)
+                        text: Binding(get: { dialog.code }, set: { onUpdateCode($0) })
                     )
                     .focused($codeFocused)
                     .disabled(dialog.busy)
@@ -138,13 +138,13 @@ private struct DeleteAccountSheet: View {
             } footer: {
                 Text("请输入发送至\(dialog.email.isEmpty ? "绑定邮箱" : dialog.email)的验证码以确认永久注销。")
             }
-        case .RetryCleanup:
+        case .retryCleanup:
             Section("云端清理中断") {
                 Text("账号已在服务端冻结，但云端数据或头像清理中途失败。点击下方按钮可从断点继续完成注销，无需重新验证邮箱。")
                     .font(.system(size: 14))
                     .foregroundStyle(palette.ink)
             }
-        case .LocalCleanupRetry:
+        case .localCleanupRetry:
             Section("清理本机数据") {
                 Text("云端账号已注销。本机数据或登录凭据尚未清理完，请解锁设备后重试。")
                     .font(.system(size: 14))
@@ -155,7 +155,7 @@ private struct DeleteAccountSheet: View {
 
     private var actionSection: some View {
         Section {
-            if dialog.step == .ConfirmImpact {
+            if dialog.step == .confirmImpact {
                 Button(action: onSendCode) {
                     buttonLabel(dialog.busy ? "发送中…" : "发送验证码", destructive: false)
                 }
@@ -186,28 +186,28 @@ private struct DeleteAccountSheet: View {
 
     private var primaryTitle: String {
         switch dialog.step {
-        case .ConfirmImpact: "发送验证码"
-        case .VerifyEmail: "确认注销"
-        case .RetryCleanup: "重试清理"
-        case .LocalCleanupRetry: "重试本机清理"
+        case .confirmImpact: "发送验证码"
+        case .verifyEmail: "确认注销"
+        case .retryCleanup: "重试清理"
+        case .localCleanupRetry: "重试本机清理"
         }
     }
 
     private var errorText: String? {
         switch dialog.error {
-        case .SendCodeFailed: "验证码发送失败，请检查网络后重试"
-        case .CodeInvalid: "验证码错误，请核对后重新输入"
-        case .CodeExpired: "验证码已过期，请点击「重发」重新获取"
-        case .RemoteFailed: "暂时无法确认注销进度，请重试"
-        case .CleanupInterrupted: "云端清理中断，已保留断点，请点击「重试清理」"
-        case .LocalCleanupFailed: "本机清理失败，请重试"
+        case .sendCodeFailed: "验证码发送失败，请检查网络后重试"
+        case .codeInvalid: "验证码错误，请核对后重新输入"
+        case .codeExpired: "验证码已过期，请点击「重发」重新获取"
+        case .remoteFailed: "暂时无法确认注销进度，请重试"
+        case .cleanupInterrupted: "云端清理中断，已保留断点，请点击「重试清理」"
+        case .localCleanupFailed: "本机清理失败，请重试"
         case nil: nil
         }
     }
 }
 
 #Preview("注销说明 · 浅色") {
-    let dialog = profile.ProfilePreviewFixtures.shared.deleteAccountImpact().deleteAccountDialog!
+    let dialog = ProfilePreviewFixtures.shared.deleteAccountImpact().deleteAccountDialog!
     DeleteAccountSheet(
         dialog: dialog,
         onSendCode: {},
@@ -219,7 +219,7 @@ private struct DeleteAccountSheet: View {
 }
 
 #Preview("注销验证码过期 · 深色") {
-    let dialog = profile.ProfilePreviewFixtures.shared.deleteAccountCodeExpired().deleteAccountDialog!
+    let dialog = ProfilePreviewFixtures.shared.deleteAccountCodeExpired().deleteAccountDialog!
     DeleteAccountSheet(
         dialog: dialog,
         onSendCode: {},
@@ -231,7 +231,7 @@ private struct DeleteAccountSheet: View {
 }
 
 #Preview("注销清理中断 · 浅色") {
-    let dialog = profile.ProfilePreviewFixtures.shared.deleteAccountCleanupInterrupted().deleteAccountDialog!
+    let dialog = ProfilePreviewFixtures.shared.deleteAccountCleanupInterrupted().deleteAccountDialog!
     DeleteAccountSheet(
         dialog: dialog,
         onSendCode: {},

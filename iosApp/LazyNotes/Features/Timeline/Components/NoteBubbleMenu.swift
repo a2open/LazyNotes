@@ -95,7 +95,7 @@ private struct AnchoredMenuLayout: Layout {
 
 @MainActor
 private func menuPreview(failed: Bool = false, canWrite: Bool = true) -> some View {
-    let fixtures = timeline.TimelinePreviewFixtures.shared
+    let fixtures = TimelinePreviewFixtures.shared
     let row = failed ? fixtures.savingAndFailed().rows[0] : fixtures.populated().rows[1]
     return ZStack {
         TimelineColors.standard.background.ignoresSafeArea()

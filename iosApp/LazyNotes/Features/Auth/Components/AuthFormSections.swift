@@ -12,7 +12,7 @@ enum AuthInputField: Hashable {
 /// 认证凭据表单卡片：包含邮箱、注册验证码行及支持明暗切换的密码输入。
 /// 仅接收凭据区块自身所需的字段与回调，避免可选昵称/头像变化触发本视图刷新。
 struct AuthCredentialsSection: View {
-    let mode: account.AuthMode
+    let mode: AuthMode
     let email: String
     let password: String
     let verificationCode: String
@@ -35,7 +35,7 @@ struct AuthCredentialsSection: View {
             labeledField(title: "邮箱") {
                 TextField(
                     "name@example.com",
-                    text: Binding(get: { email }, set: onUpdateEmail)
+                    text: Binding(get: { email }, set: { onUpdateEmail($0) })
                 )
                 .keyboardType(.emailAddress)
                 .textContentType(.emailAddress)
@@ -44,18 +44,18 @@ struct AuthCredentialsSection: View {
                 .submitLabel(.next)
                 .focused(focusedField, equals: .email)
                 .onSubmit {
-                    focusedField.wrappedValue = mode == .Register ? .verificationCode : .password
+                    focusedField.wrappedValue = mode == .register ? .verificationCode : .password
                 }
                 .disabled(!inputsEnabled)
             }
 
-            if mode == .Register {
+            if mode == .register {
                 verificationCodeRow
             }
 
             passwordField
 
-            if mode == .Register {
+            if mode == .register {
                 Text("密码需 8～60 位，至少包含大写字母、小写字母、数字或符号中的两种。")
                     .font(.system(size: 12))
                     .foregroundStyle(palette.muted)
@@ -73,7 +73,7 @@ struct AuthCredentialsSection: View {
             HStack(spacing: 8) {
                 TextField(
                     "邮箱验证码",
-                    text: Binding(get: { verificationCode }, set: onUpdateVerificationCode)
+                    text: Binding(get: { verificationCode }, set: { onUpdateVerificationCode($0) })
                 )
                 .keyboardType(.numberPad)
                 .textContentType(.oneTimeCode)
@@ -100,23 +100,23 @@ struct AuthCredentialsSection: View {
                 Group {
                     if showPassword {
                         TextField(
-                            mode == .Register ? "8～60 位密码" : "请输入密码",
-                            text: Binding(get: { password }, set: onUpdatePassword)
+                            mode == .register ? "8～60 位密码" : "请输入密码",
+                            text: Binding(get: { password }, set: { onUpdatePassword($0) })
                         )
                     } else {
                         SecureField(
-                            mode == .Register ? "8～60 位密码" : "请输入密码",
-                            text: Binding(get: { password }, set: onUpdatePassword)
+                            mode == .register ? "8～60 位密码" : "请输入密码",
+                            text: Binding(get: { password }, set: { onUpdatePassword($0) })
                         )
                     }
                 }
-                .textContentType(mode == .Register ? .newPassword : .password)
+                .textContentType(mode == .register ? .newPassword : .password)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
-                .submitLabel(mode == .Login ? .done : .next)
+                .submitLabel(mode == .login ? .done : .next)
                 .focused(focusedField, equals: .password)
                 .onSubmit {
-                    if mode == .Login {
+                    if mode == .login {
                         focusedField.wrappedValue = nil
                         if canSubmit { onSubmit() }
                     } else {
@@ -194,7 +194,7 @@ struct AuthOptionalProfileSection: View {
                     .foregroundStyle(palette.muted)
                 TextField(
                     "默认显示「懒人」",
-                    text: Binding(get: { nickname }, set: onUpdateNickname)
+                    text: Binding(get: { nickname }, set: { onUpdateNickname($0) })
                 )
                 .submitLabel(.done)
                 .focused(focusedField, equals: .nickname)
@@ -209,7 +209,7 @@ struct AuthOptionalProfileSection: View {
                 )
 
                 if nicknameTooLong {
-                    Text("昵称最多 \(profile.NICKNAME_LIMIT) 字")
+                    Text("昵称最多 \(ProfileStateKt.NICKNAME_LIMIT) 字")
                         .font(.system(size: 12))
                         .foregroundStyle(palette.danger)
                 }

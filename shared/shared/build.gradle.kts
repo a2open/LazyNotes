@@ -1,5 +1,4 @@
 import groovy.json.JsonSlurper
-import org.jetbrains.kotlin.gradle.swiftexport.ExperimentalSwiftExportDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -9,15 +8,36 @@ plugins {
     alias(libs.plugins.android.kmp.library)
     alias(libs.plugins.ksp)
     alias(libs.plugins.room3)
+    alias(libs.plugins.skie)
+}
+
+// 打包 XCFramework 时生成 Swift 模块接口，日常源码构建沿用默认配置。
+if (providers.gradleProperty("distributeFramework").orNull == "true") {
+    skie {
+        build {
+            produceDistributableFramework()
+        }
+    }
 }
 
 group = "com.lazynotes"
-version = "0.3.0"
+version = libs.versions.sharedSdk.get()
 
 // 只写入独立本地仓库，便于客户端在没有共享源码时消费。
+val sdkRepository = uri(providers.gradleProperty("sharedRepo").getOrElse(rootProject.file("build/repository").path))
 publishing.repositories.maven {
     name = "localSdk"
-    url = uri(providers.gradleProperty("sharedRepo").getOrElse(rootProject.file("build/repository").path))
+    url = sdkRepository
+}
+
+// 独立 Android 工程与发布方使用同一份目录，避免依赖版本漂移。
+val publishVersionCatalog = tasks.register<Copy>("publishVersionCatalog") {
+    from(rootProject.file(providers.gradleProperty("versionCatalog").getOrElse("../gradle/lazynotes.versions.toml")))
+    into(file(sdkRepository).resolve("catalog"))
+    rename { "lazynotes.versions.toml" }
+}
+tasks.withType<PublishToMavenRepository>().configureEach {
+    if (repository.name == "localSdk") dependsOn(publishVersionCatalog)
 }
 
 // 独立构建和未配置的工作区均可运行。仅提取国内站开发环境 ID，原文件不会打包。
@@ -57,21 +77,19 @@ kotlin {
         withHostTestBuilder {}.configure {}
     }
 
-    iosArm64()
-    iosSimulatorArm64 {
+    val device = iosArm64()
+    val simulator = iosSimulatorArm64 {
         // 独立测试程序没有宿主应用，模拟器通过 Mach-O 段读取测试专用钥匙串权限。
         binaries.withType<org.jetbrains.kotlin.gradle.plugin.mpp.TestExecutable>().configureEach {
             linkerOpts("-sectcreate", "__TEXT", "__entitlements", project.file("src/iosTest/Test.entitlements").absolutePath)
         }
     }
 
-    export {
-        @OptIn(ExperimentalSwiftExportDsl::class)
-        swift {
-            moduleName.set("LazyNotesShared")
-            // 省略包名前缀，让 Swift 直接引用 TimelinePreview 和 TimelineSnapshot。
-            rootPackage.set("com.lazynotes.shared")
-            xcodeIntegration()
+    listOf(device, simulator).forEach { target ->
+        target.binaries.framework {
+            baseName = "LazyNotesShared"
+            isStatic = true
+            binaryOption("bundleId", "com.lazynotes.shared")
         }
     }
 
@@ -82,8 +100,6 @@ kotlin {
             implementation(libs.serialization.json)
             implementation(libs.room3.runtime)
             implementation(libs.sqlite.bundled)
-            // Swift Export 通过 KotlinCoroutineSupport 桥接 StateFlow，不导出整个 kotlinx-coroutines-core，
-            // 避免 1.11.0 的 Flow.groupByTo 触发 Kotlin 2.5.0 Swift Export 桥接类型错误。
             implementation(libs.coroutines.core)
         }
         androidMain.dependencies {

@@ -15,7 +15,7 @@ enum class SaveStatus { Pending, Saving, Saved, Failed }
 @ConsistentCopyVisibility
 data class NoteTag internal constructor(val id: String?, val name: String)
 
-/** 滚动定位意图；使用枚举确保 Kotlin 与 Swift Export 均可进行穷尽分支检查。 */
+/** 滚动定位意图；使用枚举确保 Kotlin 与 SKIE 均可进行穷尽分支检查。 */
 enum class ScrollMode {
     /** 滚到末尾（首屏或新建发送）：靠底对齐、不高亮、目标缺失静默忽略。 */
     Tail,

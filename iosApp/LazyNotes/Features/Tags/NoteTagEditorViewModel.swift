@@ -6,12 +6,12 @@ import LazyNotesShared
 @MainActor
 @Observable
 final class NoteTagEditorViewModel {
-    private let store: tags.NoteTagEditorStore
+    private let store: NoteTagEditorStore
 
-    private(set) var state: tags.NoteTagEditorState
+    private(set) var state: NoteTagEditorState
 
-    init(noteId: String, owner: account.AccountState? = nil) {
-        let created = tags.IosTags.shared.createEditor(noteId: noteId, account: owner)
+    init(noteId: String, owner: AccountState? = nil) {
+        let created = IosTags.shared.createEditor(noteId: noteId, account: owner)
         self.store = created
         self.state = created.state.value
     }

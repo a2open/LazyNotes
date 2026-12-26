@@ -44,7 +44,7 @@ class TimelineStore internal constructor(
     private val scope = CoroutineScope(parent.coroutineContext + lifetime)
     private val mutable = MutableStateFlow(TimelineState())
     /**
-     * 只读时间线状态流。Android 直接按生命周期收集；iOS 通过 Swift Export 使用 `.value` 和 `.asAsyncSequence()`。
+     * 只读时间线状态流。Android 直接按生命周期收集；iOS 通过 SKIE 读取 `.value` 并用 `for await` 订阅。
      * 注意：[close] 仅停止后续状态发布，不会结束该流，订阅方离开页面时仍需取消收集任务。
      */
     val state: StateFlow<TimelineState> = mutable.asStateFlow()

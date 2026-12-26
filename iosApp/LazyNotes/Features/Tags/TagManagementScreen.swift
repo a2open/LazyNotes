@@ -3,7 +3,7 @@ import LazyNotesShared
 
 /// 标签管理纯 UI 视图：展示标签与笔记数量、支持重名冲突保留与删除数量变化二次确认。
 struct TagManagementScreen: View {
-    let state: tags.TagManagementState
+    let state: TagManagementState
     let onSelectTag: (String) -> Void
     let onRequestRename: (String) -> Void
     let onUpdateRenameInput: (String) -> Void
@@ -29,10 +29,10 @@ struct TagManagementScreen: View {
         .toast($toast)
         .disabled(state.writing)
         .appNavigationBar(title: "标签管理")
-        .navigationBarBackButtonHidden(state.writing && state.dialog?.kind == .Delete)
+        .navigationBarBackButtonHidden(state.writing && state.dialog?.kind == .delete)
         .modifier(
             TagRenameSheetModifier(
-                draft: state.dialog?.kind == .Rename ? state.dialog?.renameInput : nil,
+                draft: state.dialog?.kind == .rename ? state.dialog?.renameInput : nil,
                 writing: state.writing,
                 loading: state.loading,
                 error: state.error,
@@ -48,7 +48,7 @@ struct TagManagementScreen: View {
             TagDeleteAlertModifier(
                 isPresented: $showingDelete,
                 target: deleteTarget,
-                countChanged: state.error == .CountChanged,
+                countChanged: state.error == .countChanged,
                 onCancel: onDismissDialog,
                 onDelete: onConfirmDelete
             )
@@ -58,9 +58,9 @@ struct TagManagementScreen: View {
             showingDelete = target != nil
         }
         .onChange(of: state.error) { _, error in
-            if error == .MissingTag {
+            if error == .missingTag {
                 toast = ToastMessage(message: "标签已不存在")
-            } else if error == .WriteFailed, state.dialog?.kind == .Delete {
+            } else if error == .writeFailed, state.dialog?.kind == .delete {
                 // 删除确认框已由系统关闭，下次点击删除时重新获取关联数量。
                 onDismissDialog()
                 toast = ToastMessage(message: "删除失败，请重试")
@@ -68,9 +68,9 @@ struct TagManagementScreen: View {
         }
     }
 
-    private var deleteTarget: tags.TagItem? {
-        guard let dialog = state.dialog, dialog.kind == .Delete,
-              state.canConfirm, state.error != .WriteFailed else { return nil }
+    private var deleteTarget: TagItem? {
+        guard let dialog = state.dialog, dialog.kind == .delete,
+              state.canConfirm, state.error != .writeFailed else { return nil }
         return dialog.tag
     }
 
@@ -103,7 +103,7 @@ struct TagManagementScreen: View {
         }
     }
 
-    private func tagRow(_ tag: tags.TagItem) -> some View {
+    private func tagRow(_ tag: TagItem) -> some View {
         HStack(spacing: 10) {
             Button { onSelectTag(tag.id) } label: {
                 VStack(alignment: .leading, spacing: 3) {
@@ -135,7 +135,7 @@ struct TagManagementScreen: View {
 }
 
 @MainActor
-private func tagManagementPreview(_ state: tags.TagManagementState) -> some View {
+private func tagManagementPreview(_ state: TagManagementState) -> some View {
     NavigationStack {
         TagManagementScreen(
             state: state,
@@ -152,31 +152,31 @@ private func tagManagementPreview(_ state: tags.TagManagementState) -> some View
 }
 
 #Preview("标签管理 · 浅色") {
-    tagManagementPreview(tags.TagPreviewFixtures.shared.managementPopulated())
+    tagManagementPreview(TagPreviewFixtures.shared.managementPopulated())
         .preferredColorScheme(.light)
 }
 
 #Preview("标签管理 · 深色") {
-    tagManagementPreview(tags.TagPreviewFixtures.shared.managementPopulated())
+    tagManagementPreview(TagPreviewFixtures.shared.managementPopulated())
         .preferredColorScheme(.dark)
 }
 
 #Preview("标签管理空态 · 浅色") {
-    tagManagementPreview(tags.TagPreviewFixtures.shared.managementEmpty())
+    tagManagementPreview(TagPreviewFixtures.shared.managementEmpty())
         .preferredColorScheme(.light)
 }
 
 #Preview("重名冲突 · 浅色") {
-    tagManagementPreview(tags.TagPreviewFixtures.shared.managementRenameConflict())
+    tagManagementPreview(TagPreviewFixtures.shared.managementRenameConflict())
         .preferredColorScheme(.light)
 }
 
 #Preview("删除确认 · 深色") {
-    tagManagementPreview(tags.TagPreviewFixtures.shared.managementDeleteConfirmation())
+    tagManagementPreview(TagPreviewFixtures.shared.managementDeleteConfirmation())
         .preferredColorScheme(.dark)
 }
 
 #Preview("读取失败 · 浅色") {
-    tagManagementPreview(tags.TagPreviewFixtures.shared.managementReadFailed())
+    tagManagementPreview(TagPreviewFixtures.shared.managementReadFailed())
         .preferredColorScheme(.light)
 }

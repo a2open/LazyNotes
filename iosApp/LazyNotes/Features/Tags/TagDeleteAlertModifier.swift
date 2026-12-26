@@ -4,7 +4,7 @@ import LazyNotesShared
 /// 删除确认使用 Store 固定的标签快照，关联数量变化时再次确认。
 struct TagDeleteAlertModifier: ViewModifier {
     @Binding var isPresented: Bool
-    let target: tags.TagItem?
+    let target: TagItem?
     let countChanged: Bool
     let onCancel: () -> Void
     let onDelete: () -> Void

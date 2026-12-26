@@ -99,7 +99,7 @@ class NoteTagEditorStore internal constructor(
             return@observe
         }
         byName = tags.associateBy { tagNameKey(it.name) }
-        val [selected, removed] = reconcileSelection(current.selectedTags, tags)
+        val (selected, removed) = reconcileSelection(current.selectedTags, tags)
         mutable.value = current.copy(
             availableTags = tags,
             selectedTags = selected,

@@ -4,7 +4,7 @@ import LazyNotesShared
 /// 游客笔记合并确认弹窗修饰器：使用 `.sheet` 承载确认与失败重试状态，
 /// 避免原生 `.alert` 点击确认后被系统立即关闭而误触发取消或丢失后续重试界面。
 struct GuestMergeAlertModifier: ViewModifier {
-    let dialog: account.GuestMergeDialogState?
+    let dialog: GuestMergeDialogState?
     let onDismiss: () -> Void
     let onConfirm: () -> Void
 
@@ -33,7 +33,7 @@ struct GuestMergeAlertModifier: ViewModifier {
 }
 
 private struct GuestMergeSheet: View {
-    let dialog: account.GuestMergeDialogState
+    let dialog: GuestMergeDialogState
     let onDismiss: () -> Void
     let onConfirm: () -> Void
 
@@ -107,7 +107,7 @@ private struct GuestMergeSheet: View {
 
 #Preview("游客合并确认 · 浅色") {
     GuestMergeSheet(
-        dialog: account.AuthPreviewFixtures.shared.guestMergeConfirm(),
+        dialog: AuthPreviewFixtures.shared.guestMergeConfirm(),
         onDismiss: {},
         onConfirm: {}
     )
@@ -116,7 +116,7 @@ private struct GuestMergeSheet: View {
 
 #Preview("游客笔记待修正 · 浅色") {
     GuestMergeSheet(
-        dialog: account.AuthPreviewFixtures.shared.guestMergeInvalidInput(),
+        dialog: AuthPreviewFixtures.shared.guestMergeInvalidInput(),
         onDismiss: {},
         onConfirm: {}
     )
@@ -125,7 +125,7 @@ private struct GuestMergeSheet: View {
 
 #Preview("游客合并失败 · 深色") {
     GuestMergeSheet(
-        dialog: account.AuthPreviewFixtures.shared.guestMergeFailed(),
+        dialog: AuthPreviewFixtures.shared.guestMergeFailed(),
         onDismiss: {},
         onConfirm: {}
     )

@@ -14,7 +14,7 @@ data class SignOutDialogState internal constructor(
     val canDismiss: Boolean get() = !signingOut
 }
 
-/** 注销账号流程阶段；使用枚举确保 Kotlin 与 Swift Export 均可穷尽匹配。 */
+/** 注销账号流程阶段；使用枚举确保 Kotlin 与 SKIE 均可穷尽匹配。 */
 enum class DeleteAccountStep {
     /** 说明不可逆影响，请求向当前邮箱发送二次确认验证码。 */
     ConfirmImpact,

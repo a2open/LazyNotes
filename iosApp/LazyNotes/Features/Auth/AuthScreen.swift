@@ -3,14 +3,14 @@ import LazyNotesShared
 
 /// 登录与注册纯展示视图：不依赖 ViewModel 或数据库，便于 SwiftUI `#Preview` 覆盖双主题与关键状态。
 struct AuthScreen: View {
-    let state: account.AuthState
+    let state: AuthState
     let actions: AuthActions
 
     @Environment(\.timelineColors) private var palette
     @FocusState private var focusedField: AuthInputField?
 
     init(
-        state: account.AuthState,
+        state: AuthState,
         actions: AuthActions = AuthActions()
     ) {
         self.state = state
@@ -44,7 +44,7 @@ struct AuthScreen: View {
                 )
                     .padding(.top, 12)
 
-                if state.mode == .Register {
+                if state.mode == .register {
                     AuthOptionalProfileSection(
                         nickname: state.nickname,
                         avatarPath: state.avatarPath,
@@ -89,7 +89,7 @@ struct AuthScreen: View {
                 .padding(.top, 20)
 
                 Button(
-                    state.mode == .Login ? "注册新账号" : "已有账号，去登录",
+                    state.mode == .login ? "注册新账号" : "已有账号，去登录",
                     action: {
                         focusedField = nil
                         actions.onSwitchMode()
@@ -109,46 +109,46 @@ struct AuthScreen: View {
         .appNavigationBar(title: state.title)
     }
 
-    private func failureMessage(_ reason: account.AuthFailureReason) -> String {
+    private func failureMessage(_ reason: AuthFailureReason) -> String {
         switch reason {
-        case .InvalidEmail: "请输入有效的邮箱地址"
-        case .InvalidCredentials: "邮箱或密码不正确，请核对后重试"
-        case .EmailAlreadyRegistered: "该邮箱已注册，请直接登录"
-        case .InvalidVerificationCode: "验证码不正确或尚未获取"
-        case .VerificationExpired: "验证码已过期，请重新发送"
-        case .WeakPassword: "密码需 8～60 位，至少包含大写字母、小写字母、数字或符号中的两种"
-        case .RateLimited: "操作过于频繁或触发安全校验，请稍后再试"
-        case .AccountRejected: "该账号当前不可用，请重新验证或更换账号"
-        case .StorageError: "本机安全存储不可用，请确认设备已解锁后重试"
-        case .ServiceUnavailable: "网络或服务暂时不可用，请稍后重试"
+        case .invalidEmail: "请输入有效的邮箱地址"
+        case .invalidCredentials: "邮箱或密码不正确，请核对后重试"
+        case .emailAlreadyRegistered: "该邮箱已注册，请直接登录"
+        case .invalidVerificationCode: "验证码不正确或尚未获取"
+        case .verificationExpired: "验证码已过期，请重新发送"
+        case .weakPassword: "密码需 8～60 位，至少包含大写字母、小写字母、数字或符号中的两种"
+        case .rateLimited: "操作过于频繁或触发安全校验，请稍后再试"
+        case .accountRejected: "该账号当前不可用，请重新验证或更换账号"
+        case .storageError: "本机安全存储不可用，请确认设备已解锁后重试"
+        case .serviceUnavailable: "网络或服务暂时不可用，请稍后重试"
         }
     }
 }
 
 #Preview("登录 · 浅色") {
     NavigationStack {
-        AuthScreen(state: account.AuthPreviewFixtures.shared.loginFilled())
+        AuthScreen(state: AuthPreviewFixtures.shared.loginFilled())
     }
     .preferredColorScheme(.light)
 }
 
 #Preview("登录报错 · 深色") {
     NavigationStack {
-        AuthScreen(state: account.AuthPreviewFixtures.shared.loginInvalidCredentials())
+        AuthScreen(state: AuthPreviewFixtures.shared.loginInvalidCredentials())
     }
     .preferredColorScheme(.dark)
 }
 
 #Preview("注册 · 浅色") {
     NavigationStack {
-        AuthScreen(state: account.AuthPreviewFixtures.shared.registerCodeSent())
+        AuthScreen(state: AuthPreviewFixtures.shared.registerCodeSent())
     }
     .preferredColorScheme(.light)
 }
 
 #Preview("注册昵称超限 · 深色") {
     NavigationStack {
-        AuthScreen(state: account.AuthPreviewFixtures.shared.registerNicknameTooLong())
+        AuthScreen(state: AuthPreviewFixtures.shared.registerNicknameTooLong())
     }
     .preferredColorScheme(.dark)
 }

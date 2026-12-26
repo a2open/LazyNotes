@@ -1,18 +1,12 @@
-import KotlinCoroutineSupport
+import LazyNotesShared
 
-extension KotlinTypedStateFlow {
-    /// 在主线程持续收集共享状态流，随所属结构化任务（如 SwiftUI `.task`）取消自动退订，不关闭底层 Store。
+extension SkieSwiftFlowProtocol where AsyncIterator == SkieSwiftFlowIterator<Element> {
+    /// 在主线程收集状态，页面任务取消时仅退订，Store 仍由持有它的模型负责关闭。
     @MainActor
     func observe(_ receive: @MainActor (Element) -> Void) async {
-        do {
-            for try await value in asAsyncSequence() {
-                guard !Task.isCancelled else { return }
-                receive(value)
-            }
-        } catch is CancellationError {
-            // 页面离开或任务重启时由结构化并发作用域自动取消。
-        } catch {
-            if !Task.isCancelled { assertionFailure("共享状态订阅异常：\(error)") }
+        for await value in self {
+            guard !Task.isCancelled else { return }
+            receive(value)
         }
     }
 }

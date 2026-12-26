@@ -6,7 +6,7 @@ struct NicknameEditorSheetModifier: ViewModifier {
     let draft: String?
     let saving: Bool
     let canSave: Bool
-    let error: profile.ProfileError?
+    let error: ProfileError?
     let onUpdateDraft: (String) -> Void
     let onDismiss: () -> Void
     let onSave: () -> Void
@@ -43,7 +43,7 @@ private struct NicknameEditorSheet: View {
     @Binding var draft: String
     let saving: Bool
     let canSave: Bool
-    let error: profile.ProfileError?
+    let error: ProfileError?
     let onCancel: () -> Void
     let onSave: () -> Void
 
@@ -90,8 +90,8 @@ private struct NicknameEditorSheet: View {
 
     private var errorMessage: String? {
         switch error {
-        case .NicknameTooLong: "昵称最多 \(profile.NICKNAME_LIMIT) 字"
-        case .NicknameSaveFailed: "昵称保存失败，请重试"
+        case .nicknameTooLong: "昵称最多 \(ProfileStateKt.NICKNAME_LIMIT) 字"
+        case .nicknameSaveFailed: "昵称保存失败，请重试"
         default: nil
         }
     }
@@ -111,12 +111,12 @@ private struct NicknameEditorSheet: View {
 }
 
 #Preview("修改昵称超限 · 深色") {
-    @Previewable @State var draft = String(repeating: "字", count: Int(profile.NICKNAME_LIMIT) + 2)
+    @Previewable @State var draft = String(repeating: "字", count: Int(ProfileStateKt.NICKNAME_LIMIT) + 2)
     NicknameEditorSheet(
         draft: $draft,
         saving: false,
         canSave: false,
-        error: .NicknameTooLong,
+        error: .nicknameTooLong,
         onCancel: {},
         onSave: {}
     )

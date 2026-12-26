@@ -3,7 +3,7 @@ import LazyNotesShared
 
 /// 通用多状态布局容器：统一协调加载、失败、空态与正常内容的切换。
 ///
-/// `.Success` 按左上对齐交由业务视图自行排布，其余状态在容器内居中展示；
+/// `.success` 按左上对齐交由业务视图自行排布，其余状态在容器内居中展示；
 /// 通过 `fillsAvailableSpace` 区分全页内容区（铺满剩余空间）与弹层内的局部区块（按内容高度包裹）。
 struct StateLayout<
     Content: View,
@@ -39,20 +39,20 @@ struct StateLayout<
     var body: some View {
         Group {
             switch state {
-            case .Loading:
+            case .loading:
                 loading()
-            case .Failure:
+            case .failure:
                 failure()
-            case .Empty:
+            case .empty:
                 empty()
-            case .Success:
+            case .success:
                 content()
             }
         }
         .frame(
             maxWidth: .infinity,
             maxHeight: fillsAvailableSpace ? .infinity : nil,
-            alignment: state == .Success ? .topLeading : .center
+            alignment: state == .success ? .topLeading : .center
         )
     }
 }
@@ -276,31 +276,31 @@ struct ReadErrorBanner: View {
 }
 
 #Preview("加载态 · 浅色") {
-    StateLayout(state: .Loading) { EmptyView() }
+    StateLayout(state: .loading) { EmptyView() }
         .background(TimelineColors.standard.background)
         .preferredColorScheme(.light)
 }
 
 #Preview("加载态 · 深色") {
-    StateLayout(state: .Loading) { EmptyView() }
+    StateLayout(state: .loading) { EmptyView() }
         .background(TimelineColors.standard.background)
         .preferredColorScheme(.dark)
 }
 
 #Preview("失败态 · 浅色") {
-    StateLayout(state: .Failure, onRetry: {}) { EmptyView() }
+    StateLayout(state: .failure, onRetry: {}) { EmptyView() }
         .background(TimelineColors.standard.background)
         .preferredColorScheme(.light)
 }
 
 #Preview("失败态 · 深色") {
-    StateLayout(state: .Failure, onRetry: {}) { EmptyView() }
+    StateLayout(state: .failure, onRetry: {}) { EmptyView() }
         .background(TimelineColors.standard.background)
         .preferredColorScheme(.dark)
 }
 
 #Preview("空态 · 浅色") {
-    StateLayout(state: .Empty) {
+    StateLayout(state: .empty) {
         StateEmptyView(
             title: "暂无内容",
             description: "这里还没有可展示的数据。",
@@ -317,7 +317,7 @@ struct ReadErrorBanner: View {
 #Preview("成功态与重试横幅 · 深色") {
     VStack(spacing: 0) {
         ReadErrorBanner(onRetry: {})
-        StateLayout(state: .Success) {
+        StateLayout(state: .success) {
             Text("正常内容区域")
                 .font(.system(size: 15))
                 .foregroundStyle(TimelineColors.standard.ink)

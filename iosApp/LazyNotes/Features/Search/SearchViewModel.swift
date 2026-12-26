@@ -6,12 +6,12 @@ import LazyNotesShared
 @MainActor
 @Observable
 final class SearchViewModel {
-    private let store: search.SearchStore
+    private let store: SearchStore
 
-    private(set) var state: search.SearchState
+    private(set) var state: SearchState
 
-    init(initialTagId: String?, owner: account.AccountState? = nil) {
-        let created = search.IosSearch.shared.create(initialTagId: initialTagId, account: owner)
+    init(initialTagId: String?, owner: AccountState? = nil) {
+        let created = IosSearch.shared.create(initialTagId: initialTagId, account: owner)
         self.store = created
         self.state = created.state.value
     }
@@ -28,7 +28,7 @@ final class SearchViewModel {
     func updateKeyword(_ keyword: String) { store.updateKeyword(keyword: keyword) }
     func toggleTag(id: String) { store.toggleTag(id: id) }
     func toggleUntagged() { store.toggleUntagged() }
-    func updateDateFilter(period: search.SearchPeriod, start: search.SearchDay?, end: search.SearchDay?) {
+    func updateDateFilter(period: SearchPeriod, start: SearchDay?, end: SearchDay?) {
         store.setDates(period: period, start: start, end: end)
     }
     func resetFilters() { store.reset() }

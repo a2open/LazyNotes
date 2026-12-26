@@ -3,28 +3,28 @@ import LazyNotesShared
 
 /// 日期预设和自定义区间。未通过校验的日期仅保留在本地草稿中。
 struct SearchDateFilters: View {
-    let dates: search.SearchDates
+    let dates: SearchDates
     let invalidDates: Bool
     let resetVersion: Int
-    let onUpdateDateFilter: (search.SearchPeriod, search.SearchDay?, search.SearchDay?) -> Void
+    let onUpdateDateFilter: (SearchPeriod, SearchDay?, SearchDay?) -> Void
 
     @Environment(\.timelineColors) private var palette
     @State private var customExpanded: Bool
-    @State private var draftStart: search.SearchDay?
-    @State private var draftEnd: search.SearchDay?
+    @State private var draftStart: SearchDay?
+    @State private var draftEnd: SearchDay?
     @State private var activePicker: DatePickerTarget?
 
     init(
-        dates: search.SearchDates,
+        dates: SearchDates,
         invalidDates: Bool,
         resetVersion: Int,
-        onUpdateDateFilter: @escaping (search.SearchPeriod, search.SearchDay?, search.SearchDay?) -> Void
+        onUpdateDateFilter: @escaping (SearchPeriod, SearchDay?, SearchDay?) -> Void
     ) {
         self.dates = dates
         self.invalidDates = invalidDates
         self.resetVersion = resetVersion
         self.onUpdateDateFilter = onUpdateDateFilter
-        _customExpanded = State(initialValue: dates.period == .Custom || invalidDates)
+        _customExpanded = State(initialValue: dates.period == .custom || invalidDates)
         _draftStart = State(initialValue: dates.start)
         _draftEnd = State(initialValue: dates.end)
     }
@@ -33,13 +33,13 @@ struct SearchDateFilters: View {
         VStack(alignment: .leading, spacing: 10) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    preset("全部日期", .All)
-                    preset("今天", .Today)
-                    preset("近 7 天", .LastWeek)
-                    preset("近 30 天", .LastMonth)
-                    SearchFilterChip(label: "自定义", selected: customExpanded || dates.period == .Custom) {
+                    preset("全部日期", .all)
+                    preset("今天", .today)
+                    preset("近 7 天", .lastWeek)
+                    preset("近 30 天", .lastMonth)
+                    SearchFilterChip(label: "自定义", selected: customExpanded || dates.period == .custom) {
                         customExpanded = true
-                        onUpdateDateFilter(.Custom, draftStart, draftEnd)
+                        onUpdateDateFilter(.custom, draftStart, draftEnd)
                     }
                 }
             }
@@ -65,14 +65,14 @@ struct SearchDateFilters: View {
                         draftEnd = selectedDay
                     }
                     activePicker = nil
-                    onUpdateDateFilter(.Custom, draftStart, draftEnd)
+                    onUpdateDateFilter(.custom, draftStart, draftEnd)
                 }
             )
             .presentationDetents([.medium, .large])
         }
     }
 
-    private func preset(_ label: String, _ period: search.SearchPeriod) -> some View {
+    private func preset(_ label: String, _ period: SearchPeriod) -> some View {
         SearchFilterChip(label: label, selected: !customExpanded && dates.period == period) {
             customExpanded = false
             onUpdateDateFilter(period, nil, nil)
@@ -119,7 +119,7 @@ struct SearchDateFilters: View {
         .buttonStyle(.plain)
     }
 
-    private func formatDay(_ day: search.SearchDay?) -> String? {
+    private func formatDay(_ day: SearchDay?) -> String? {
         guard let day else { return nil }
         return String(format: "%04d-%02d-%02d", day.year, day.month, day.day)
     }
@@ -134,7 +134,7 @@ private enum DatePickerTarget: String, Identifiable {
 private struct SearchDayPickerSheet: View {
     let title: String
     let onDismiss: () -> Void
-    let onConfirm: (search.SearchDay) -> Void
+    let onConfirm: (SearchDay) -> Void
 
     @Environment(\.timelineColors) private var palette
     @State private var selectedDate: Date
@@ -148,9 +148,9 @@ private struct SearchDayPickerSheet: View {
 
     init(
         title: String,
-        initial: search.SearchDay?,
+        initial: SearchDay?,
         onDismiss: @escaping () -> Void,
-        onConfirm: @escaping (search.SearchDay) -> Void
+        onConfirm: @escaping (SearchDay) -> Void
     ) {
         self.title = title
         self.onDismiss = onDismiss
@@ -178,7 +178,7 @@ private struct SearchDayPickerSheet: View {
                 Button("确定") {
                     let comps = Self.localGregorian.dateComponents([.year, .month, .day], from: selectedDate)
                     guard let year = comps.year, let month = comps.month, let dayOfMonth = comps.day else { return }
-                    let day = search.SearchDay(year: Int32(year), month: Int32(month), day: Int32(dayOfMonth))
+                    let day = SearchDay(year: Int32(year), month: Int32(month), day: Int32(dayOfMonth))
                     onConfirm(day)
                 }
                 .fontWeight(.medium)
@@ -201,13 +201,13 @@ private struct SearchDayPickerSheet: View {
 }
 
 #Preview("日期预设 · 浅色") {
-    let state = search.SearchPreviewFixtures.shared.populated()
+    let state = SearchPreviewFixtures.shared.populated()
     SearchDateFilters(dates: state.dates, invalidDates: state.invalidDates, resetVersion: 0, onUpdateDateFilter: { _, _, _ in })
         .preferredColorScheme(.light)
 }
 
 #Preview("日期无效 · 深色") {
-    let state = search.SearchPreviewFixtures.shared.invalidDates()
+    let state = SearchPreviewFixtures.shared.invalidDates()
     SearchDateFilters(dates: state.dates, invalidDates: state.invalidDates, resetVersion: 0, onUpdateDateFilter: { _, _, _ in })
         .preferredColorScheme(.dark)
 }

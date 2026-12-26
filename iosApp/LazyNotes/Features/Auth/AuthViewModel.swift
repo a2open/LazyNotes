@@ -6,11 +6,11 @@ import LazyNotesShared
 @MainActor
 @Observable
 final class AuthViewModel {
-    private let store: account.AuthStore
-    private(set) var state: account.AuthState
+    private let store: AuthStore
+    private(set) var state: AuthState
 
-    init(accountStore: account.AccountStore?, initialMode: account.AuthMode) {
-        let created = account.IosAccount.shared.createAuth(accountStore: accountStore, initialMode: initialMode)
+    init(accountStore: AccountStore?, initialMode: AuthMode) {
+        let created = IosAccount.shared.createAuth(accountStore: accountStore, initialMode: initialMode)
         self.store = created
         self.state = created.state.value
     }

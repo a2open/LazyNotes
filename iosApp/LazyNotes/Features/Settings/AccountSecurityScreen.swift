@@ -20,14 +20,14 @@ struct AccountSecurityActions {
 /// 账号与安全纯展示视图：展示只读登录邮箱、提供修改密码入口并将不可逆的「注销账号」收纳至更深层级。
 struct AccountSecurityScreen: View {
     let email: String
-    let deleteAccountDialog: profile.DeleteAccountDialogState?
+    let deleteAccountDialog: DeleteAccountDialogState?
     let actions: AccountSecurityActions
 
     @Environment(\.timelineColors) private var palette
 
     init(
         email: String,
-        deleteAccountDialog: profile.DeleteAccountDialogState? = nil,
+        deleteAccountDialog: DeleteAccountDialogState? = nil,
         actions: AccountSecurityActions = AccountSecurityActions()
     ) {
         self.email = email

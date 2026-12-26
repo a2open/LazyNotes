@@ -6,7 +6,7 @@ struct SearchActions {
     /// 更新搜索关键词输入。
     var onUpdateKeyword: (String) -> Void = { _ in }
     /// 更新日期预设或自定义起止日期筛选条件。
-    var onUpdateDateFilter: (search.SearchPeriod, search.SearchDay?, search.SearchDay?) -> Void = { _, _, _ in }
+    var onUpdateDateFilter: (SearchPeriod, SearchDay?, SearchDay?) -> Void = { _, _, _ in }
     /// 切换指定 ID 标签的筛选选中态。
     var onToggleTag: (String) -> Void = { _ in }
     /// 切换“未分类”筛选条件。
@@ -21,7 +21,7 @@ struct SearchActions {
 
 /// 组合检索纯 UI 视图：组合关键词、日期、标签和结果列表，提供顶栏「重置」操作。
 struct SearchScreen: View {
-    let state: search.SearchState
+    let state: SearchState
     let actions: SearchActions
 
     @Environment(\.timelineColors) private var palette
@@ -118,38 +118,38 @@ private struct SearchFilterPanel<Content: View>: View {
 }
 
 @MainActor
-private func searchPreview(_ state: search.SearchState) -> some View {
+private func searchPreview(_ state: SearchState) -> some View {
     NavigationStack {
         SearchScreen(state: state, actions: SearchActions())
     }
 }
 
 #Preview("检索结果 · 浅色") {
-    searchPreview(search.SearchPreviewFixtures.shared.populated())
+    searchPreview(SearchPreviewFixtures.shared.populated())
         .preferredColorScheme(.light)
 }
 
 #Preview("检索结果 · 深色") {
-    searchPreview(search.SearchPreviewFixtures.shared.populated())
+    searchPreview(SearchPreviewFixtures.shared.populated())
         .preferredColorScheme(.dark)
 }
 
 #Preview("检索无结果 · 浅色") {
-    searchPreview(search.SearchPreviewFixtures.shared.empty())
+    searchPreview(SearchPreviewFixtures.shared.empty())
         .preferredColorScheme(.light)
 }
 
 #Preview("检索未分类 · 深色") {
-    searchPreview(search.SearchPreviewFixtures.shared.untagged())
+    searchPreview(SearchPreviewFixtures.shared.untagged())
         .preferredColorScheme(.dark)
 }
 
 #Preview("检索日期无效 · 浅色") {
-    searchPreview(search.SearchPreviewFixtures.shared.invalidDates())
+    searchPreview(SearchPreviewFixtures.shared.invalidDates())
         .preferredColorScheme(.light)
 }
 
 #Preview("检索读取失败 · 浅色") {
-    searchPreview(search.SearchPreviewFixtures.shared.readFailed())
+    searchPreview(SearchPreviewFixtures.shared.readFailed())
         .preferredColorScheme(.light)
 }

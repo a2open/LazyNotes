@@ -3,10 +3,10 @@ import LazyNotesShared
 
 /// 列表只接收展示与定位所需的数据，复用模型缓存的行。
 struct TimelineList: View {
-    let rows: [timeline.NoteRow]
+    let rows: [NoteRow]
     let editingId: String?
     var highlightedId: String? = nil
-    var scrollRequest: timeline.ScrollRequest? = nil
+    var scrollRequest: ScrollRequest? = nil
     let onRetrySave: ((String) -> Void)?
     var onRetrySync: () -> Void = {}
     let onLongPress: (String) -> Void
@@ -55,8 +55,8 @@ struct TimelineList: View {
             guard let request = scrollRequest, let id else { return }
             // 翻转后，搜索结果的视觉顶部对应 .bottom，列表起点对应最新笔记。
             switch request.mode {
-            case .Locate: position.scrollTo(id: id, anchor: .bottom)
-            case .Tail: position.scrollTo(edge: .top)
+            case .locate: position.scrollTo(id: id, anchor: .bottom)
+            case .tail: position.scrollTo(edge: .top)
             }
             // 发起定位后直接回执清除请求；Locate 模式随即触发高亮。
             onAcknowledgeScroll(id)
@@ -70,7 +70,7 @@ struct TimelineList: View {
 }
 
 #Preview("时间线列表 · 浅色") {
-    let state = timeline.TimelinePreviewFixtures.shared.populated()
+    let state = TimelinePreviewFixtures.shared.populated()
     TimelineList(
         rows: state.rows,
         editingId: nil,
@@ -84,7 +84,7 @@ struct TimelineList: View {
 }
 
 #Preview("定位高亮 · 深色") {
-    let state = timeline.TimelinePreviewFixtures.shared.highlighted()
+    let state = TimelinePreviewFixtures.shared.highlighted()
     TimelineList(
         rows: state.rows,
         editingId: nil,

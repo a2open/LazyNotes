@@ -6,7 +6,7 @@ struct TagRenameSheetModifier: ViewModifier {
     let draft: String?
     let writing: Bool
     let loading: Bool
-    let error: tags.TagError?
+    let error: TagError?
     let readFailed: Bool
     let canConfirm: Bool
     let onUpdateRenameInput: (String) -> Void
@@ -50,7 +50,7 @@ private struct TagRenameSheet: View {
     let writing: Bool
     let loading: Bool
     let readFailed: Bool
-    let error: tags.TagError?
+    let error: TagError?
     let canConfirm: Bool
     let onCancel: () -> Void
     let onSave: () -> Void
@@ -100,9 +100,9 @@ private struct TagRenameSheet: View {
 
     private var errorMessage: String? {
         switch error {
-        case .NameConflict: "已存在同名标签，请换一个名称"
-        case .InvalidName: "标签不能为空，也不能含空白、不可见字符或「#，。！？、,!?」"
-        case .WriteFailed: "保存失败，请重试"
+        case .nameConflict: "已存在同名标签，请换一个名称"
+        case .invalidName: "标签不能为空，也不能含空白、不可见字符或「#，。！？、,!?」"
+        case .writeFailed: "保存失败，请重试"
         default: nil
         }
     }
@@ -118,6 +118,6 @@ private struct TagRenameSheet: View {
 #Preview("重名冲突 · 深色") {
     @Previewable @State var name = "灵感"
     TagRenameSheet(name: $name, writing: false, loading: false, readFailed: false,
-                   error: .NameConflict, canConfirm: true, onCancel: {}, onSave: {}, onRetryRead: {})
+                   error: .nameConflict, canConfirm: true, onCancel: {}, onSave: {}, onRetryRead: {})
         .preferredColorScheme(.dark)
 }

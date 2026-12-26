@@ -18,13 +18,13 @@ struct ProfileInfoActions {
 /// 个人信息纯展示视图：集中管理已登录账号的头像、昵称与只读邮箱展示。
 /// 离线或会话失效时页面仍可读，编辑行禁用并给出原因说明。
 struct ProfileInfoScreen: View {
-    let state: profile.ProfileState
+    let state: ProfileState
     let actions: ProfileInfoActions
 
     @Environment(\.timelineColors) private var palette
 
     init(
-        state: profile.ProfileState,
+        state: ProfileState,
         actions: ProfileInfoActions = ProfileInfoActions()
     ) {
         self.state = state
@@ -90,11 +90,11 @@ struct ProfileInfoScreen: View {
     }
 
     private var feedbackMessage: (text: String, isError: Bool)? {
-        if state.error == .AvatarUploadFailed {
+        if state.error == .avatarUploadFailed {
             return ("头像更新失败，已保留原头像", true)
         }
         if !state.canEditProfile && !state.uploadingAvatar && !state.savingNickname {
-            let reason = state.syncStatus == .ReauthenticationRequired
+            let reason = state.syncStatus == .reauthenticationRequired
                 ? "会话已失效，请重新登录后修改资料"
                 : "当前离线，恢复网络后可修改资料"
             return (reason, false)
@@ -167,28 +167,28 @@ private struct ProfileReadOnlyRow: View {
 
 #Preview("个人信息 · 已设昵称浅色") {
     NavigationStack {
-        ProfileInfoScreen(state: profile.ProfilePreviewFixtures.shared.signedInNamed())
+        ProfileInfoScreen(state: ProfilePreviewFixtures.shared.signedInNamed())
     }
     .preferredColorScheme(.light)
 }
 
 #Preview("个人信息 · 已设昵称深色") {
     NavigationStack {
-        ProfileInfoScreen(state: profile.ProfilePreviewFixtures.shared.signedInNamed())
+        ProfileInfoScreen(state: ProfilePreviewFixtures.shared.signedInNamed())
     }
     .preferredColorScheme(.dark)
 }
 
 #Preview("个人信息 · 头像失败浅色") {
     NavigationStack {
-        ProfileInfoScreen(state: profile.ProfilePreviewFixtures.shared.syncFailedWithAvatarError())
+        ProfileInfoScreen(state: ProfilePreviewFixtures.shared.syncFailedWithAvatarError())
     }
     .preferredColorScheme(.light)
 }
 
 #Preview("个人信息 · 离线只读深色") {
     NavigationStack {
-        ProfileInfoScreen(state: profile.ProfilePreviewFixtures.shared.offlineSignedIn())
+        ProfileInfoScreen(state: ProfilePreviewFixtures.shared.offlineSignedIn())
     }
     .preferredColorScheme(.dark)
 }

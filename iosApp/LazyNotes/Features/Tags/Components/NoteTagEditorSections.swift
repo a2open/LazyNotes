@@ -44,7 +44,7 @@ struct NoteTagInputRow: View {
 
 /// 单条笔记标签编辑中的待新建与可选标签列表区域（含加载与失败占位）。
 struct NoteTagSelectionSection: View {
-    let state: tags.NoteTagEditorState
+    let state: NoteTagEditorState
     let canEdit: Bool
     let onToggleTag: (String) -> Void
     let onRemoveNewTag: (String) -> Void

@@ -26,7 +26,7 @@ object IosAccount {
             deviceId = ::iosDeviceId,
         )
 
-    /** 创建登录/注册页面独占的 [AuthStore]；显式参数列表以便 Swift Export 生成稳定签名。 */
+    /** 创建登录/注册页面独占的 [AuthStore]；显式参数列表以便 SKIE 生成稳定签名。 */
     fun createAuth(accountStore: AccountStore?, initialMode: AuthMode): AuthStore =
         AuthStore(
             parent = CoroutineScope(Dispatchers.Main.immediate),

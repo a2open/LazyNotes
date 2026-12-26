@@ -4,8 +4,8 @@ import LazyNotesShared
 
 /// 纯展示时间线视图：不依赖 [TimelineViewModel] 或数据库，便于 SwiftUI `#Preview` 直接注入虚构状态。
 struct TimelineScreen: View {
-    let state: timeline.TimelineState
-    let rows: [timeline.NoteRow]
+    let state: TimelineState
+    let rows: [NoteRow]
     let draft: TimelineDraft
     var title: String? = nil
     var avatarPath: String? = nil
@@ -42,7 +42,7 @@ struct TimelineScreen: View {
             .simultaneousGesture(TapGesture().onEnded { dismissMenu() })
         }
         .background(palette.background.ignoresSafeArea())
-        .appNavigationBar(title: title ?? profile.DEFAULT_TIMELINE_TITLE)
+        .appNavigationBar(title: title ?? ProfileStateKt.DEFAULT_TIMELINE_TITLE)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button {
@@ -72,10 +72,10 @@ struct TimelineScreen: View {
         }
         .onChange(of: state.error) { _, error in
             switch error {
-            case .WriteFailed: toast = ToastMessage(message: "保存失败，请重试")
-            case .MissingNote: toast = ToastMessage(message: "笔记已不存在")
+            case .writeFailed: toast = ToastMessage(message: "保存失败，请重试")
+            case .missingNote: toast = ToastMessage(message: "笔记已不存在")
             // 读取失败时，横幅或失败页已提供重试入口。
-            case .ReadFailed, nil: break
+            case .readFailed, nil: break
             }
         }
         .modifier(
@@ -112,12 +112,12 @@ struct TimelineScreen: View {
                                 dismissMenu()
                                 toast = ToastMessage(message: "已复制")
                             },
-                            failed: row.saveStatus == .Failed,
+                            failed: row.saveStatus == .failed,
                             canWrite: state.canWrite,
                             canEditTags: row.canEditTags,
                             onEditOrRetry: {
                                 dismissMenu()
-                                if row.saveStatus == .Failed {
+                                if row.saveStatus == .failed {
                                     actions.onRetrySave(row.id)
                                 } else {
                                     actions.onRequestEdit(row.id)
@@ -180,7 +180,7 @@ struct TimelineScreen: View {
 // MARK: - SwiftUI Previews（复用共享层纯内存虚构状态，不打开真实数据库）
 
 @MainActor
-private func previewHost(_ state: timeline.TimelineState, draftText: String? = nil) -> some View {
+private func previewHost(_ state: TimelineState, draftText: String? = nil) -> some View {
     let rows = state.rows
     let text = draftText ?? rows.first { $0.id == state.editingId }?.body ?? ""
     return NavigationStack {
@@ -189,46 +189,46 @@ private func previewHost(_ state: timeline.TimelineState, draftText: String? = n
 }
 
 #Preview("空态 · 浅色") {
-    previewHost(timeline.TimelinePreviewFixtures.shared.empty())
+    previewHost(TimelinePreviewFixtures.shared.empty())
         .preferredColorScheme(.light)
 }
 
 #Preview("空态 · 深色") {
-    previewHost(timeline.TimelinePreviewFixtures.shared.empty())
+    previewHost(TimelinePreviewFixtures.shared.empty())
         .preferredColorScheme(.dark)
 }
 
 #Preview("时间线 · 浅色") {
-    previewHost(timeline.TimelinePreviewFixtures.shared.populated())
+    previewHost(TimelinePreviewFixtures.shared.populated())
         .preferredColorScheme(.light)
 }
 
 #Preview("时间线 · 深色") {
-    previewHost(timeline.TimelinePreviewFixtures.shared.populated())
+    previewHost(TimelinePreviewFixtures.shared.populated())
         .preferredColorScheme(.dark)
 }
 
 #Preview("定位高亮 · 浅色") {
-    previewHost(timeline.TimelinePreviewFixtures.shared.highlighted())
+    previewHost(TimelinePreviewFixtures.shared.highlighted())
         .preferredColorScheme(.light)
 }
 
 #Preview("编辑态 · 浅色") {
-    previewHost(timeline.TimelinePreviewFixtures.shared.editing())
+    previewHost(TimelinePreviewFixtures.shared.editing())
         .preferredColorScheme(.light)
 }
 
 #Preview("编辑态 · 深色") {
-    previewHost(timeline.TimelinePreviewFixtures.shared.editing())
+    previewHost(TimelinePreviewFixtures.shared.editing())
         .preferredColorScheme(.dark)
 }
 
 #Preview("读取失败") {
-    previewHost(timeline.TimelinePreviewFixtures.shared.readFailed())
+    previewHost(TimelinePreviewFixtures.shared.readFailed())
         .preferredColorScheme(.light)
 }
 
 #Preview("放弃草稿确认 · 深色") {
-    previewHost(timeline.TimelinePreviewFixtures.shared.discardConfirmation(), draftText: "周末去骑车，记得带相机")
+    previewHost(TimelinePreviewFixtures.shared.discardConfirmation(), draftText: "周末去骑车，记得带相机")
         .preferredColorScheme(.dark)
 }

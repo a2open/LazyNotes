@@ -4,17 +4,17 @@ import LazyNotesShared
 /// 个人主页纯展示视图：不依赖 ViewModel 或数据库，仅渲染身份顶卡、空间统计、
 /// 同步状态、游客「登录/注册」、注销续跑提醒与「设置」入口。
 struct ProfileScreen: View {
-    let state: profile.ProfileState
+    let state: ProfileState
     let actions: ProfileActions
     /// 本页展示的注销清理续跑弹层；路由层仅在从本页唤起续跑时传入，避免与账号安全页产生双弹窗。
-    let deleteAccountDialog: profile.DeleteAccountDialogState?
+    let deleteAccountDialog: DeleteAccountDialogState?
 
     @Environment(\.timelineColors) private var palette
 
     init(
-        state: profile.ProfileState,
+        state: ProfileState,
         actions: ProfileActions = ProfileActions(),
-        deleteAccountDialog: profile.DeleteAccountDialogState? = nil
+        deleteAccountDialog: DeleteAccountDialogState? = nil
     ) {
         self.state = state
         self.actions = actions
@@ -31,7 +31,7 @@ struct ProfileScreen: View {
                     onOpenProfileInfo: state.identity.signedIn ? actions.onOpenProfileInfo : nil
                 )
 
-                if state.error == .SyncUnavailable {
+                if state.error == .syncUnavailable {
                     Text("当前不可同步，请检查网络或重新登录")
                         .font(.system(size: 13))
                         .foregroundStyle(palette.danger)
@@ -77,15 +77,15 @@ struct ProfileScreen: View {
 
     @ViewBuilder
     private var signedInSyncSections: some View {
-        if state.syncStatus == .ReauthenticationRequired, let relogin = actions.onOpenAuth {
+        if state.syncStatus == .reauthenticationRequired, let relogin = actions.onOpenAuth {
             ActionRow(title: "重新登录", trailingText: "会话已失效", action: relogin)
         }
 
         if let onSync = actions.onRequestManualSync {
             ActionRow(
-                title: state.syncStatus == .Failed ? "重试同步" : "手动同步",
+                title: state.syncStatus == .failed ? "重试同步" : "手动同步",
                 trailingText: syncStatusLabel,
-                enabled: state.syncStatus != .Syncing,
+                enabled: state.syncStatus != .syncing,
                 action: onSync
             )
         }
@@ -93,13 +93,13 @@ struct ProfileScreen: View {
 
     private var syncStatusLabel: String {
         switch state.syncStatus {
-        case .Idle: "已同步"
-        case .Syncing: "同步中…"
-        case .Offline: "离线"
-        case .Failed: "同步失败"
-        case .ContentRejected: "请检查标签或正文"
-        case .Conflict: "同步异常，操作冲突"
-        case .ReauthenticationRequired: "请重新登录"
+        case .idle: "已同步"
+        case .syncing: "同步中…"
+        case .offline: "离线"
+        case .failed: "同步失败"
+        case .contentRejected: "请检查标签或正文"
+        case .conflict: "同步异常，操作冲突"
+        case .reauthenticationRequired: "请重新登录"
         }
     }
 }
@@ -119,7 +119,7 @@ private func profilePreviewActions(signedIn: Bool) -> ProfileActions {
 #Preview("个人主页 · 游客浅色") {
     NavigationStack {
         ProfileScreen(
-            state: profile.ProfilePreviewFixtures.shared.guest(),
+            state: ProfilePreviewFixtures.shared.guest(),
             actions: profilePreviewActions(signedIn: false)
         )
     }
@@ -129,7 +129,7 @@ private func profilePreviewActions(signedIn: Bool) -> ProfileActions {
 #Preview("个人主页 · 游客深色") {
     NavigationStack {
         ProfileScreen(
-            state: profile.ProfilePreviewFixtures.shared.guest(),
+            state: ProfilePreviewFixtures.shared.guest(),
             actions: profilePreviewActions(signedIn: false)
         )
     }
@@ -137,7 +137,7 @@ private func profilePreviewActions(signedIn: Bool) -> ProfileActions {
 }
 
 #Preview("个人主页 · 已登录未设昵称浅色") {
-    let state = profile.ProfilePreviewFixtures.shared.signedInDefaultNickname()
+    let state = ProfilePreviewFixtures.shared.signedInDefaultNickname()
     NavigationStack {
         ProfileScreen(state: state, actions: profilePreviewActions(signedIn: true))
     }
@@ -145,7 +145,7 @@ private func profilePreviewActions(signedIn: Bool) -> ProfileActions {
 }
 
 #Preview("个人主页 · 已登录小满浅色") {
-    let state = profile.ProfilePreviewFixtures.shared.signedInNamed()
+    let state = ProfilePreviewFixtures.shared.signedInNamed()
     NavigationStack {
         ProfileScreen(state: state, actions: profilePreviewActions(signedIn: true))
     }
@@ -153,7 +153,7 @@ private func profilePreviewActions(signedIn: Bool) -> ProfileActions {
 }
 
 #Preview("个人主页 · 已登录小满深色") {
-    let state = profile.ProfilePreviewFixtures.shared.signedInNamed()
+    let state = ProfilePreviewFixtures.shared.signedInNamed()
     NavigationStack {
         ProfileScreen(state: state, actions: profilePreviewActions(signedIn: true))
     }
@@ -161,7 +161,7 @@ private func profilePreviewActions(signedIn: Bool) -> ProfileActions {
 }
 
 #Preview("个人主页 · 同步失败浅色") {
-    let state = profile.ProfilePreviewFixtures.shared.syncFailedWithAvatarError()
+    let state = ProfilePreviewFixtures.shared.syncFailedWithAvatarError()
     NavigationStack {
         ProfileScreen(state: state, actions: profilePreviewActions(signedIn: true))
     }
@@ -169,7 +169,7 @@ private func profilePreviewActions(signedIn: Bool) -> ProfileActions {
 }
 
 #Preview("个人主页 · 同步失败深色") {
-    let state = profile.ProfilePreviewFixtures.shared.syncFailedWithAvatarError()
+    let state = ProfilePreviewFixtures.shared.syncFailedWithAvatarError()
     NavigationStack {
         ProfileScreen(state: state, actions: profilePreviewActions(signedIn: true))
     }
@@ -179,7 +179,7 @@ private func profilePreviewActions(signedIn: Bool) -> ProfileActions {
 #Preview("个人主页 · 稍后清理") {
     NavigationStack {
         ProfileScreen(
-            state: profile.ProfilePreviewFixtures.shared.deletionPostponed(),
+            state: ProfilePreviewFixtures.shared.deletionPostponed(),
             actions: ProfileActions(onRequestDeleteAccount: {})
         )
     }
@@ -189,7 +189,7 @@ private func profilePreviewActions(signedIn: Bool) -> ProfileActions {
 #Preview("个人主页 · 会话失效浅色") {
     NavigationStack {
         ProfileScreen(
-            state: profile.ProfilePreviewFixtures.shared.reauthenticationRequired(),
+            state: ProfilePreviewFixtures.shared.reauthenticationRequired(),
             actions: profilePreviewActions(signedIn: true)
         )
     }
@@ -199,7 +199,7 @@ private func profilePreviewActions(signedIn: Bool) -> ProfileActions {
 #Preview("个人主页 · 会话失效深色") {
     NavigationStack {
         ProfileScreen(
-            state: profile.ProfilePreviewFixtures.shared.reauthenticationRequired(),
+            state: ProfilePreviewFixtures.shared.reauthenticationRequired(),
             actions: profilePreviewActions(signedIn: true)
         )
     }
@@ -207,7 +207,7 @@ private func profilePreviewActions(signedIn: Bool) -> ProfileActions {
 }
 
 #Preview("个人主页 · 内容被拒") {
-    let state = profile.ProfilePreviewFixtures.shared.syncRejected(conflict: false)
+    let state = ProfilePreviewFixtures.shared.syncRejected(conflict: false)
     NavigationStack {
         ProfileScreen(state: state, actions: profilePreviewActions(signedIn: true))
     }
@@ -215,7 +215,7 @@ private func profilePreviewActions(signedIn: Bool) -> ProfileActions {
 }
 
 #Preview("个人主页 · 操作冲突") {
-    let state = profile.ProfilePreviewFixtures.shared.syncRejected(conflict: true)
+    let state = ProfilePreviewFixtures.shared.syncRejected(conflict: true)
     NavigationStack {
         ProfileScreen(state: state, actions: profilePreviewActions(signedIn: true))
     }

@@ -7,16 +7,16 @@ import LazyNotesShared
 @MainActor
 @Observable
 final class ProfileViewModel {
-    private let store: profile.ProfileStore
-    private(set) var state: profile.ProfileState
+    private let store: ProfileStore
+    private(set) var state: ProfileState
 
     /// 创建个人主页或子页视图模型；子页关闭统计订阅以避免重复查询。
     init(
-        accountStore: account.AccountStore? = nil,
+        accountStore: AccountStore? = nil,
         observeStats: Bool = true,
         observeExitDialogs: Bool = true
     ) {
-        let created = profile.IosProfile.shared.create(
+        let created = IosProfile.shared.create(
             accountStore: accountStore,
             observeStats: observeStats,
             observeExitDialogs: observeExitDialogs,

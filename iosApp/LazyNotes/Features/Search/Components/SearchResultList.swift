@@ -3,7 +3,7 @@ import LazyNotesShared
 
 /// 检索结果区：区分加载、读错、零匹配与创建时间倒序结果列表。
 struct SearchResultList: View {
-    let results: [search.SearchResult]
+    let results: [SearchResult]
     let viewState: ViewState
     let showReadErrorBanner: Bool
     let canSelectResult: Bool
@@ -58,7 +58,7 @@ struct SearchResultList: View {
 }
 
 private struct SearchResultRow: View {
-    let result: search.SearchResult
+    let result: SearchResult
     let onSelectNote: (String) -> Void
 
     @Environment(\.timelineColors) private var palette
@@ -96,7 +96,7 @@ private struct SearchResultRow: View {
 }
 
 @MainActor
-private func previewSearchResultList(_ state: search.SearchState) -> some View {
+private func previewSearchResultList(_ state: SearchState) -> some View {
     SearchResultList(
         results: state.results,
         viewState: state.viewState,
@@ -109,23 +109,23 @@ private func previewSearchResultList(_ state: search.SearchState) -> some View {
 }
 
 #Preview("静默刷新 · 浅色") {
-    previewSearchResultList(search.SearchPreviewFixtures.shared.refreshing())
+    previewSearchResultList(SearchPreviewFixtures.shared.refreshing())
         .preferredColorScheme(.light)
 }
 
 #Preview("刷新失败 · 深色") {
-    previewSearchResultList(search.SearchPreviewFixtures.shared.refreshFailed())
+    previewSearchResultList(SearchPreviewFixtures.shared.refreshFailed())
         .preferredColorScheme(.dark)
 }
 
 #Preview("检索结果 · 浅色") {
-    previewSearchResultList(search.SearchPreviewFixtures.shared.populated())
+    previewSearchResultList(SearchPreviewFixtures.shared.populated())
         .background(TimelineColors.standard.background)
         .preferredColorScheme(.light)
 }
 
 #Preview("检索无结果 · 深色") {
-    previewSearchResultList(search.SearchPreviewFixtures.shared.empty())
+    previewSearchResultList(SearchPreviewFixtures.shared.empty())
         .background(TimelineColors.standard.background)
         .preferredColorScheme(.dark)
 }

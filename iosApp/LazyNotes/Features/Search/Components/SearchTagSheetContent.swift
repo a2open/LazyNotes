@@ -3,7 +3,7 @@ import LazyNotesShared
 
 /// 全部标签面板，选择立即生效，完成按钮仅关闭面板。
 struct SearchTagSheetContent: View {
-    let availableTags: [tags.TagItem]
+    let availableTags: [TagItem]
     let selectedIds: Set<String>
     let untagged: Bool
     let onToggleTag: (String) -> Void
@@ -31,7 +31,7 @@ struct SearchTagSheetContent: View {
 }
 
 #Preview("标签多选 · 浅色") {
-    let state = search.SearchPreviewFixtures.shared.populated()
+    let state = SearchPreviewFixtures.shared.populated()
     SearchTagSheetContent(
         availableTags: state.availableTags,
         selectedIds: Set(state.selectedIds),
@@ -43,7 +43,7 @@ struct SearchTagSheetContent: View {
 }
 
 #Preview("未分类 · 深色") {
-    let state = search.SearchPreviewFixtures.shared.untagged()
+    let state = SearchPreviewFixtures.shared.untagged()
     SearchTagSheetContent(
         availableTags: state.availableTags,
         selectedIds: Set(state.selectedIds),
