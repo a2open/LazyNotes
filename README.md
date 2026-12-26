@@ -69,7 +69,7 @@ Android、iOS 和鸿蒙客户端各自构建，复用同一个 KMP 共享工程�
 | --- | --- | --- | --- |
 | [androidApp](androidApp/README.md) | Kotlin、Compose、Navigation 3 | `0.3.0`（API 26+） | Android Studio 打开 `androidApp/` |
 | [iosApp](iosApp/README.md) | Swift 6、SwiftUI、NavigationStack | `0.3.0`（iOS 16.0+） | Xcode 打开 `iosApp/LazyNotes.xcodeproj` |
-| [harmonyApp](harmonyApp/README.md) | ArkTS、ArkUI、游客本地读写验证 | `0.4.0`（设备待验收） | DevEco Studio 打开 `harmonyApp/` |
+| [harmonyApp](harmonyApp/README.md) | ArkTS、ArkUI、游客本地读写验证 | `0.4.0`（鸿蒙模拟器验收通过） | DevEco Studio 打开 `harmonyApp/` |
 | [shared](shared/README.md) | KMP 共享状态、认证与同步、标签解析、Room KMP（v1） | `0.3.0`（API 26+ / iOS 16.0+） | Android Studio 打开 `shared/` |
 
 ## 当前候选版 · v0.3.0（账号、跨端同步与输入限制）
@@ -85,7 +85,9 @@ Android、iOS 和鸿蒙客户端各自构建，复用同一个 KMP 共享工程�
 
 **v0.3 发布前计划**　Android 与共享层共用 [SDK 坐标和版本](gradle/sdk.versions.toml)。iOS 已切换到 SKIE，已按[工具链计划](docs/architecture/v0.3-toolchain.md)将最低版本降到 16.0。下方构建说明对应当前可运行的候选工程，迁移进度见[验收清单](docs/specs/v0.3/05-release/tasks.md)。
 
-按[版本规划](docs/roadmap.md)，[v0.4 正在验证鸿蒙 ArkUI 调用 KMP 读写本地笔记](docs/specs/v0.4/tasks.md)，v0.5 在鸿蒙端对齐 v0.3 功能。图片与图文顺延至 v0.6，[批量整理](docs/specs/note-selection-and-merge.md)顺延至 v0.7，v1.0 公开演示。
+[v0.4 全部验收通过](docs/specs/v0.4/tasks.md)，包括鸿蒙游客笔记本地持久化、异常恢复和 iOS 16 兼容性复验。
+
+按[版本规划](docs/roadmap.md)，v0.5 将在鸿蒙端对齐 v0.3 功能。图片与图文顺延至 v0.6，[批量整理](docs/specs/note-selection-and-merge.md)顺延至 v0.7，v1.0 公开演示。
 
 ## 环境与构建
 
