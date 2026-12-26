@@ -37,6 +37,11 @@ object ProfilePreviewFixtures {
         stats = ProfileStats(noteCount = 12, tagCount = 4, loading = false),
     )
 
+    /** 永久拒绝提示使用虚构账号，不连接云端。 */
+    fun syncRejected(conflict: Boolean): ProfileState = signedInNamed().copy(
+        syncStatus = if (conflict) ProfileSyncStatus.Conflict else ProfileSyncStatus.ContentRejected,
+    )
+
     /** 同步失败与头像替换失败并存：保留旧头像地址并展示错误说明。 */
     fun syncFailedWithAvatarError(): ProfileState = ProfileState(
         identity = ProfileIdentity(

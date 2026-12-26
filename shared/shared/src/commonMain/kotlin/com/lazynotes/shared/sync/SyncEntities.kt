@@ -22,6 +22,11 @@ internal object SyncOpStatus {
     const val PENDING = "PENDING"
     const val IN_FLIGHT = "IN_FLIGHT"
     const val FAILED = "FAILED"
+    const val REJECTED = "REJECTED"
+    const val CONFLICT = "CONFLICT"
+
+    /** 两类永久拒绝都必须保留到修正版确认，重启后仍区分提示。 */
+    fun isolated(status: String) = status == REJECTED || status == CONFLICT
 }
 
 /**

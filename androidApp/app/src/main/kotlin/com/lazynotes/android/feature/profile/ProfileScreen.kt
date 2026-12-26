@@ -169,6 +169,8 @@ private fun syncStatusLabel(status: ProfileSyncStatus): String = when (status) {
     ProfileSyncStatus.Syncing -> "同步中…"
     ProfileSyncStatus.Offline -> "离线"
     ProfileSyncStatus.Failed -> "同步失败"
+    ProfileSyncStatus.ContentRejected -> "请检查标签或正文"
+    ProfileSyncStatus.Conflict -> "同步异常，操作冲突"
     ProfileSyncStatus.ReauthenticationRequired -> "请重新登录"
 }
 
@@ -243,3 +245,13 @@ private fun ProfileReauthRequiredLightPreview() =
 @Composable
 private fun ProfileReauthRequiredDarkPreview() =
     ProfilePreviewHost(ProfilePreviewFixtures.reauthenticationRequired(), darkTheme = true)
+
+@Preview(name = "个人主页 · 内容被拒", showBackground = true, widthDp = 390, heightDp = 844)
+@Composable
+private fun ProfileContentRejectedPreview() =
+    ProfilePreviewHost(ProfilePreviewFixtures.syncRejected(conflict = false), darkTheme = false)
+
+@Preview(name = "个人主页 · 操作冲突", showBackground = true, widthDp = 390, heightDp = 844, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun ProfileConflictPreview() =
+    ProfilePreviewHost(ProfilePreviewFixtures.syncRejected(conflict = true), darkTheme = true)

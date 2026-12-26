@@ -20,9 +20,20 @@ internal interface SyncDao {
     @Query("SELECT op_id FROM sync_operations WHERE space_id = :spaceId ORDER BY queue_seq LIMIT 1")
     fun observeHead(spaceId: String): Flow<String?>
 
-    /** 失败操作也占据队首，后续编辑及依赖标签的笔记不能越过它。 */
+    /** 拒绝版本可能长期占据队首，新增操作通过队尾变化唤醒。 */
+    @Query("SELECT op_id FROM sync_operations WHERE space_id = :spaceId ORDER BY queue_seq DESC LIMIT 1")
+    fun observeTail(spaceId: String): Flow<String?>
+
+    /** 普通路径只读取队首。 */
     @Query("SELECT * FROM sync_operations WHERE space_id = :spaceId ORDER BY queue_seq LIMIT 1")
     suspend fun head(spaceId: String): SyncOperationEntity?
+
+    /** 仅允许在首次派发前移除已永久删除的标签引用。 */
+    @Query(
+        "UPDATE sync_operations SET payload_json = :payload WHERE space_id = :spaceId AND op_id = :opId " +
+            "AND attempts = 0 AND status = 'PENDING' AND entity_type = 'NOTE' AND action = 'UPSERT'",
+    )
+    suspend fun updateUnsentNote(spaceId: String, opId: String, payload: String): Int
 
     /** 登记新的待同步操作。 */
     @Insert
@@ -55,12 +66,22 @@ internal interface SyncDao {
     @Query(
         "SELECT DISTINCT entity_id FROM sync_operations WHERE space_id = :spaceId " +
             "AND entity_type = 'NOTE' AND action = 'UPSERT' " +
-            "AND (status = 'FAILED' OR (status = 'IN_FLIGHT' AND attempts > 1))",
+            "AND (status IN ('FAILED', 'REJECTED', 'CONFLICT') OR (status = 'IN_FLIGHT' AND attempts > 1)) " +
+            "UNION SELECT nt.note_id FROM note_tags nt JOIN sync_operations op " +
+            "ON op.space_id = nt.space_id AND op.entity_id = nt.tag_id " +
+            "WHERE nt.space_id = :spaceId AND op.entity_type = 'TAG' AND op.status IN ('REJECTED', 'CONFLICT')",
     )
     fun observeFailedNotes(spaceId: String): Flow<List<String>>
 
+    /** 已隔离的操作仍需提示，不能在拉取完成后误报同步成功。 */
+    @Query(
+        "SELECT status FROM sync_operations WHERE space_id = :spaceId AND status IN ('CONFLICT', 'REJECTED') " +
+            "ORDER BY status LIMIT 1",
+    )
+    suspend fun rejectionStatus(spaceId: String): String?
+
     /** 观察当前空间的失败操作数量，供个人主页同步状态展示。 */
-    @Query("SELECT COUNT(*) FROM sync_operations WHERE space_id = :spaceId AND status = 'FAILED'")
+    @Query("SELECT COUNT(*) FROM sync_operations WHERE space_id = :spaceId AND status IN ('FAILED', 'REJECTED', 'CONFLICT')")
     fun observeFailedCount(spaceId: String): Flow<Int>
 
     /** 进程重启时将残留的 IN_FLIGHT 操作复位为 PENDING，沿用原 op_id 重试。 */
@@ -70,13 +91,24 @@ internal interface SyncDao {
     /** 标记待发或失败操作进入发送中并累加尝试次数；已在发送中时返回 0 防止并发重复派发。 */
     @Query(
         "UPDATE sync_operations SET status = 'IN_FLIGHT', attempts = attempts + 1 " +
-            "WHERE space_id = :spaceId AND op_id = :opId AND status != 'IN_FLIGHT'",
+            "WHERE space_id = :spaceId AND op_id = :opId AND status IN ('PENDING', 'FAILED')",
     )
     suspend fun markInFlight(spaceId: String, opId: String): Int
 
     /** 标记指定操作失败，保留原 op_id 与载荷供后续重试。 */
     @Query("UPDATE sync_operations SET status = 'FAILED' WHERE space_id = :spaceId AND op_id = :opId")
     suspend fun markFailed(spaceId: String, opId: String): Int
+
+    /** 只处理当前在途版本，忽略本地已删除操作的迟到拒绝。 */
+    @Query("UPDATE sync_operations SET status = :status WHERE space_id = :spaceId AND op_id = :opId AND status = 'IN_FLIGHT'")
+    suspend fun markRejected(spaceId: String, opId: String, status: String)
+
+    /** 修正版确认后才移除该对象更早的拒绝版本。 */
+    @Query(
+        "DELETE FROM sync_operations WHERE space_id = :spaceId AND entity_type = :type AND entity_id = :id " +
+            "AND status IN ('REJECTED', 'CONFLICT') AND queue_seq < :seq",
+    )
+    suspend fun clearRejected(spaceId: String, type: String, id: String, seq: Long)
 
     /** 仅删除精确匹配的已确认操作；同对象更高修订号的后续操作保持不变。 */
     @Query("DELETE FROM sync_operations WHERE space_id = :spaceId AND op_id = :opId")

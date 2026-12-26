@@ -22,11 +22,43 @@ internal class RoomSyncRepository(
 
     fun observeHead(): Flow<String?> = syncDao.observeHead(spaceId).distinctUntilChanged()
 
-    /** 单次只加载队首载荷，重试沿用冻结版本。 */
+    fun observeTail(): Flow<String?> = syncDao.observeTail(spaceId).distinctUntilChanged()
+
+    /** 操作冲突优先于可修正的内容错误。 */
+    suspend fun rejection(): PushRejection? = when (syncDao.rejectionStatus(spaceId)) {
+        SyncOpStatus.CONFLICT -> PushRejection.OP_ID_CONFLICT
+        SyncOpStatus.REJECTED -> PushRejection.CONTENT_REJECTED
+        else -> null
+    }
+
+    suspend fun markRejected(opId: String, reason: PushRejection) {
+        val status = when (reason) {
+            PushRejection.CONTENT_REJECTED -> SyncOpStatus.REJECTED
+            PushRejection.OP_ID_CONFLICT -> SyncOpStatus.CONFLICT
+        }
+        syncDao.markRejected(spaceId, opId, status)
+    }
+
+    /** 仅在队首被拒绝时检查后续冻结快照。 */
     suspend fun claimHead(): SyncOperationEntity? = database.withWriteTransaction {
-        val op = syncDao.head(spaceId) ?: return@withWriteTransaction null
-        check(markInFlight(op.opId))
-        op
+        val head = syncDao.head(spaceId) ?: return@withWriteTransaction null
+        val op = if (SyncOpStatus.isolated(head.status)) {
+            nextAfterRejection(listOperations()) ?: return@withWriteTransaction null
+        } else head
+        val ready = removeDeletedReferences(op)
+        check(markInFlight(ready.opId))
+        ready
+    }
+
+    /** 被拒标签可能从未到达云端。首次派发前剔除已删除引用，并持久化以保证重试载荷一致。 */
+    private suspend fun removeDeletedReferences(op: SyncOperationEntity): SyncOperationEntity {
+        if (op.attempts != 0 || op.entityType != SyncEntityType.NOTE || op.action != SyncAction.UPSERT) return op
+        val note = SyncPayloadCodec.decodeNote(checkNotNull(op.payloadJson))
+        val ids = note.tagIds.filterNot { isTombstoned(SyncEntityType.TAG, it) }
+        if (ids.size == note.tagIds.size) return op
+        val payload = SyncPayloadCodec.encodeNote(note.body, note.createdAtMs, note.updatedAtMs, ids)
+        check(syncDao.updateUnsentNote(spaceId, op.opId, payload) == 1)
+        return op.copy(payloadJson = payload)
     }
 
     /** 远端删除优先，丢弃未完成的本地更新并落地不可逆删除标记。 */
@@ -73,6 +105,7 @@ internal class RoomSyncRepository(
     ): Boolean = database.withWriteTransaction {
         val op = syncDao.findOperation(spaceId, opId) ?: return@withWriteTransaction false
         check(syncDao.deleteOperation(spaceId, opId) == 1)
+        syncDao.clearRejected(spaceId, op.entityType, op.entityId, op.queueSeq)
         if (op.action == SyncAction.DELETE && serverSeq != null) {
             syncDao.updateTombstoneServerSeq(spaceId, op.entityType, op.entityId, serverSeq)
         }

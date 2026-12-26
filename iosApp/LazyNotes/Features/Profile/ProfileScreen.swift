@@ -97,6 +97,8 @@ struct ProfileScreen: View {
         case .Syncing: "同步中…"
         case .Offline: "离线"
         case .Failed: "同步失败"
+        case .ContentRejected: "请检查标签或正文"
+        case .Conflict: "同步异常，操作冲突"
         case .ReauthenticationRequired: "请重新登录"
         }
     }
@@ -200,6 +202,22 @@ private func profilePreviewActions(signedIn: Bool) -> ProfileActions {
             state: profile.ProfilePreviewFixtures.shared.reauthenticationRequired(),
             actions: profilePreviewActions(signedIn: true)
         )
+    }
+    .preferredColorScheme(.dark)
+}
+
+#Preview("个人主页 · 内容被拒") {
+    let state = profile.ProfilePreviewFixtures.shared.syncRejected(conflict: false)
+    NavigationStack {
+        ProfileScreen(state: state, actions: profilePreviewActions(signedIn: true))
+    }
+    .preferredColorScheme(.light)
+}
+
+#Preview("个人主页 · 操作冲突") {
+    let state = profile.ProfilePreviewFixtures.shared.syncRejected(conflict: true)
+    NavigationStack {
+        ProfileScreen(state: state, actions: profilePreviewActions(signedIn: true))
     }
     .preferredColorScheme(.dark)
 }

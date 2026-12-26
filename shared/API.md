@@ -28,7 +28,8 @@
 - `account.GuestMergeDialogState.needsCorrection` 表示游客笔记需要修正。此时 `failed` 为真、`canConfirm` 为假，提示暂不合并，退出账号修正后重新登录。临时写入失败仍可重试。`AuthPreviewFixtures.guestMergeInvalidInput()` 提供相应预览。
 - `AccountState.sessionKey` 标识本次会话。登录、退出或同账号重新登录时重新创建导航及页面作用域。更新资料和令牌续期保留页面。
 - 创建时间线、检索和标签 Store 时传入当前 `AccountState?`，空值选择游客空间。Android 的 `createTimelineStore` 在 `replaceDraft` 前新增默认值为 null 的 `account`，其余三个工厂在末尾新增该参数。Swift 使用 `IosTimeline.shared.create(account:replaceDraft:)`、`IosSearch.shared.create(initialTagId:account:)`、`IosTags.shared.createEditor(noteId:account:)` 和 `IosTags.shared.createManagement(account:)`。
-- `NoteRow.syncFailed` 仅表示已保存笔记的上传失败。红色感叹号调用 `AccountStore.requestNoteSync()`，本地保存失败仍由 `TimelineStore.retrySave(id)` 处理。上传队首失败时显示 1 条，尚未发送的后续项不计入失败数。拉取失败不标记具体笔记。
+- `NoteRow.syncFailed` 表示已保存笔记上传失败或关联标签被永久拒绝。红色感叹号调用 `AccountStore.requestNoteSync()`，本地保存失败仍由 `TimelineStore.retrySave(id)` 处理。无关的待发项和拉取失败不标记具体笔记。
+- `ProfileSyncStatus.Failed` 表示暂时失败，`ContentRejected` 提示检查标签或正文，`Conflict` 提示操作 ID 冲突。手动同步不会重发已隔离版本。修改后由新操作上传，确认后清理同一对象更早的拒绝记录。
 - 主线程调用 `AccountStore.requestNoteSync()` 唤醒笔记和标签推拉，活跃会话不额外读取资料。游客合并成功后自动调用。弹窗的 `noteCount` 为预览值，确认时迁入事务读取的全部游客笔记。
 - 网络恢复、回到前台和个人主页手动同步（`ProfileStore.requestManualSync()`）通过主线程的 `AccountStore.requestSync()` 同时刷新账号资料。两个入口共用推拉任务，连续唤醒会合并。先发送本地操作，再逐页拉取，空队列也会拉取。待核验或冷启动存储锁定后先恢复认证，激活时回读资料。游客和需要重新登录的账号不会启动同步。
 

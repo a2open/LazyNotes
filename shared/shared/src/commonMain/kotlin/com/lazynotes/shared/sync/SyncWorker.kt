@@ -16,6 +16,8 @@ internal suspend fun attemptPush(push: suspend () -> PushReceipt): PushReceipt? 
     throw error
 } catch (error: AuthRejectedException) {
     throw error
+} catch (error: PushRejectedException) {
+    throw error
 } catch (_: Exception) {
     null
 }
@@ -40,7 +42,7 @@ internal class SyncWorker(
         // 即使本机没有待发操作，登录后也需要拉取另一台设备的修改。
         launch {
             var initial = true
-            repository.observeHead().collect {
+            repository.observeTail().collect {
                 if (initial || it != null) requestSync()
                 initial = false
             }
@@ -76,7 +78,12 @@ internal class SyncWorker(
                 // 队首保持原位，网络恢复或手动重试可打断最长一分钟的退避。
                 withTimeoutOrNull(backoff(op.attempts)) { wake.receive() }
             }
-            report(SyncPhase.Idle)
+            val phase = when (repository.rejection()) {
+                PushRejection.CONTENT_REJECTED -> SyncPhase.ContentRejected
+                PushRejection.OP_ID_CONFLICT -> SyncPhase.Conflict
+                null -> SyncPhase.Idle
+            }
+            report(phase)
         }
     }
 
@@ -85,6 +92,10 @@ internal class SyncWorker(
     private suspend fun send(op: SyncOperationEntity): Boolean {
         val receipt = try {
             attemptPush { push(op) }
+        } catch (error: PushRejectedException) {
+            currentCoroutineContext().ensureActive()
+            repository.markRejected(op.opId, error.reason)
+            return true
         } catch (error: AuthRejectedException) {
             repository.markFailed(op.opId)
             throw error
@@ -105,4 +116,4 @@ internal class SyncWorker(
 }
 
 /** 当前会话的同步执行阶段，供个人主页展示同步状态。 */
-internal enum class SyncPhase { Running, Failed, Idle }
+internal enum class SyncPhase { Running, Failed, ContentRejected, Conflict, Idle }

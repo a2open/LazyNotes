@@ -18,6 +18,8 @@ import com.lazynotes.shared.sync.pullTagBetweenPages
 import com.lazynotes.shared.sync.pullTagManagement
 import com.lazynotes.shared.sync.pushAuthentication
 import com.lazynotes.shared.sync.pushOrdering
+import com.lazynotes.shared.sync.pushIsolation
+import com.lazynotes.shared.sync.rejectedTagDeletion
 import com.lazynotes.shared.sync.pushRecovery
 import com.lazynotes.shared.sync.pushSession
 import com.lazynotes.shared.sync.pushSwitchInFlight
@@ -93,6 +95,8 @@ class IosNotesTest {
     @Test fun v03PushSession() = verify { pushSession() }
     @Test fun v03PushSwitchInFlight() = verify { pushSwitchInFlight() }
     @Test fun v03PushAuthentication() = verify { pushAuthentication() }
+    @Test fun v03RejectedTagDeletion() = verify { rejectedTagDeletion() }
+    @Test fun v03PushIsolation() = verify { pushIsolation() }
     @Test fun v03PushRecovery() = verify { pushRecovery() }
     @Test fun v03PushOrdering() = verify { pushOrdering() }
     @Test fun v03SyncPersistenceAndRecovery() = verify { syncPersistenceAndRecovery() }

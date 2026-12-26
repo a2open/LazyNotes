@@ -2,6 +2,7 @@ package com.lazynotes.shared.account
 
 import com.lazynotes.shared.notes.NoteSpace
 import com.lazynotes.shared.sync.AccessTokenRejectedException
+import com.lazynotes.shared.sync.PushRejectedException
 import com.lazynotes.shared.sync.PullKey
 import com.lazynotes.shared.sync.PullPage
 import com.lazynotes.shared.sync.PushReceipt
@@ -94,6 +95,11 @@ internal class AccountSync(
             currentCoroutineContext().ensureActive()
             check(isCurrent(owner, AccountAccess.Active))
             receipt
+        } catch (error: PushRejectedException) {
+            // 迟到的拒绝不能改变已切换会话的队列。
+            currentCoroutineContext().ensureActive()
+            check(isCurrent(owner, AccountAccess.Active))
+            throw error
         } catch (error: AccessTokenRejectedException) {
             // 回前台时上传可能先于续期返回 401。复用已有刷新任务，队首按原 opId 退避重试。
             // 旧令牌的迟到响应无需再轮换已更新的凭据。

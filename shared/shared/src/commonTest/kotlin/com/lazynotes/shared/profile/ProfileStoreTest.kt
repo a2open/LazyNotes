@@ -32,6 +32,14 @@ class ProfileStoreTest {
         session.sync.value = a to SyncPhase.Failed
         runCurrent()
         assertEquals(ProfileSyncStatus.Failed, store.snapshot.syncStatus)
+        session.sync.value = a to SyncPhase.ContentRejected
+        runCurrent()
+        assertEquals(ProfileSyncStatus.ContentRejected, store.snapshot.syncStatus)
+        session.sync.value = a to SyncPhase.Conflict
+        runCurrent()
+        assertEquals(ProfileSyncStatus.Conflict, store.snapshot.syncStatus)
+        session.sync.value = a to SyncPhase.Failed
+        runCurrent()
         store.requestManualSync()
         session.sync.value = a to SyncPhase.Running
         runCurrent()

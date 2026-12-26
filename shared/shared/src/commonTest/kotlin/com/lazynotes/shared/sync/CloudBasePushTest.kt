@@ -9,6 +9,8 @@ import io.ktor.http.HttpHeaders
 import kotlin.test.*
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class CloudBasePushTest {
     /** 虚拟时间推进至超时，模拟服务端提交后响应丢失。 */
@@ -30,6 +32,12 @@ class CloudBasePushTest {
             """{"access":"ACTIVE","uid":"b","opId":"op","serverSeq":1,"deleted":false}""",
             """{"access":"ACTIVE","uid":"a","opId":"other","serverSeq":1,"deleted":false}""",
             """{"access":"ACTIVE","uid":"a","opId":"op","serverSeq":0,"deleted":false}""",
+            """{"access":"INVALID","uid":"b","opId":"op","reason":"CONTENT_REJECTED"}""",
+            """{"access":"INVALID","uid":"a","opId":"other","reason":"OP_ID_CONFLICT"}""",
+            """{"access":"INVALID","uid":"a","opId":"op","reason":"UNKNOWN"}""",
+            """{"access":"UNAVAILABLE"}""",
+            """{"access":"INVALID","uid":"a","opId":"op","reason":"CONTENT_REJECTED"}""",
+            """{"access":"INVALID","uid":"a","opId":"op","reason":"OP_ID_CONFLICT"}""",
             """{"access":"REAUTHENTICATE"}""",
             """{"access":"ACTIVE","uid":"a","opId":"op","serverSeq":7,"deleted":false}""",
         ).iterator()
@@ -49,7 +57,14 @@ class CloudBasePushTest {
                 "op", "account:a", "NOTE", "n", "UPSERT", 1,
                 SyncPayloadCodec.encodeNote("正文", 1, 1, emptyList()), createdAtMs = 1,
             )
-            repeat(3) { assertFailsWith<IllegalStateException> { client.push(tokens, op) } }
+            repeat(7) { assertFailsWith<IllegalStateException> { client.push(tokens, op) } }
+            for (reason in listOf(PushRejection.CONTENT_REJECTED, PushRejection.OP_ID_CONFLICT)) {
+                // MockEngine 异步派发，避免测试调度器在响应返回前直接推进到超时。
+                val error = withContext(Dispatchers.Default) {
+                    assertFailsWith<PushRejectedException> { attemptPush { client.push(tokens, op) } }
+                }
+                assertEquals(reason, error.reason)
+            }
             assertFailsWith<AuthRejectedException> { client.push(tokens, op) }
             assertEquals(PushReceipt(7, false), client.push(tokens, op))
         } finally {

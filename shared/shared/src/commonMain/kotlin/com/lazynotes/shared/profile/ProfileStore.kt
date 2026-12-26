@@ -113,6 +113,8 @@ class ProfileStore internal constructor(
             !active -> ProfileSyncStatus.Offline
             phase == SyncPhase.Running -> ProfileSyncStatus.Syncing
             phase == SyncPhase.Failed -> ProfileSyncStatus.Failed
+            phase == SyncPhase.ContentRejected -> ProfileSyncStatus.ContentRejected
+            phase == SyncPhase.Conflict -> ProfileSyncStatus.Conflict
             else -> ProfileSyncStatus.Idle
         }
         publish(

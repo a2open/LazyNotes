@@ -26,7 +26,13 @@ private class PushResponse(
     val opId: String? = null,
     val serverSeq: Long? = null,
     val deleted: Boolean? = null,
+    val reason: String? = null,
 )
+
+/** 只有归属明确且协议已知的拒绝才可终止该版本的重试。 */
+internal enum class PushRejection { CONTENT_REJECTED, OP_ID_CONFLICT }
+
+internal class PushRejectedException(val reason: PushRejection) : Exception()
 
 internal data class PushReceipt(val serverSeq: Long, val deleted: Boolean)
 
@@ -47,7 +53,14 @@ internal suspend fun CloudBaseClient.push(tokens: AuthTokens, op: SyncOperationE
     }
     // 只有云函数核验账号后明确要求重登，才终止当前会话。
     if (result.access == "REAUTHENTICATE") throw AuthRejectedException()
-    check(result.access == "ACTIVE" && result.uid == tokens.userId && result.opId == op.opId)
+    check(result.uid == tokens.userId && result.opId == op.opId)
+    if (result.access == "INVALID" && result.serverSeq == null && result.deleted == null) {
+        val reason = PushRejection.entries.firstOrNull { it.name == result.reason }
+        if (reason != null && (reason == PushRejection.OP_ID_CONFLICT || op.action == SyncAction.UPSERT)) {
+            throw PushRejectedException(reason)
+        }
+    }
+    check(result.access == "ACTIVE" && result.reason == null)
     val seq = checkNotNull(result.serverSeq)
     val deleted = checkNotNull(result.deleted)
     check(seq > 0 && (op.action != SyncAction.DELETE || deleted))
