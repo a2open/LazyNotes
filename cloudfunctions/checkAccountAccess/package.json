@@ -4,6 +4,7 @@
   "main": "index.js",
   "dependencies": {
     "@cloudbase/node-sdk": "4.2.3",
-    "tencentcloud-sdk-nodejs-tcb": "4.1.370"
+    "tencentcloud-sdk-nodejs-tcb": "4.1.370",
+    "unicode-segmenter": "0.17.3"
   }
 }

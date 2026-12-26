@@ -2,6 +2,7 @@ package com.lazynotes.shared.notes
 
 import androidx.sqlite.SQLiteException
 import androidx.sqlite.execSQL
+import com.lazynotes.shared.sync.RoomSyncRepository
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -9,11 +10,41 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private val a = Note("a", "Bike %", 10)
 private val b = Note("b", "BIKE _", 10)
 private val c = Note("c", "其他", 11)
+
+// 04.6a：直接调用仓储也必须校验实际写入值。失败后核对原文、关联、修订号和待发快照。
+internal suspend fun NoteRepositoryContract.invalidInputDoesNotQueue() = openDatabase { db ->
+    val space = NoteSpace.Account("a")
+    val repo = RoomNoteRepository(db, space)
+    val sync = RoomSyncRepository(db, space)
+    val nine = (1..9).map { "T$it" }
+    repo.insert(a, nine + "t1")
+    val before = repo.observeTimeline().first()
+    val tag = before.single().tags.first()
+    val operations = sync.listOperations()
+    assertEquals(10, operations.size)
+    val original = db.noteDao().findNote(space.spaceId, a.id)
+    for (body in listOf(" \uFEFF\n", "\u001F", "字".repeat(1001))) {
+        assertFailsWith<IllegalArgumentException> { repo.insert(b.copy(body = body)) }
+        assertFailsWith<IllegalArgumentException> { repo.edit(a.id, body, 99) }
+    }
+    val bad = "wo\uFEFFrk"
+    assertFailsWith<IllegalArgumentException> { repo.renameTag(tag.id, bad) }
+    assertFailsWith<IllegalArgumentException> { repo.insert(b, listOf(" work")) }
+    for (names in listOf(listOf("合法", bad), nine + "十")) {
+        assertFailsWith<IllegalArgumentException> { repo.insert(b, names) }
+        assertFailsWith<IllegalArgumentException> { repo.replaceTags(a.id, names.map { TagChoice.New(it) }) }
+    }
+    assertEquals(before, repo.observeTimeline().first())
+    assertEquals(original, db.noteDao().findNote(space.spaceId, a.id))
+    assertEquals(operations, sync.listOperations())
+    assertNull(db.noteDao().findTag(space.spaceId, "十"))
+}
 
 // DB02：名称与已有 ID 混选时保留第一次出现的位置。
 internal suspend fun NoteRepositoryContract.attach() {

@@ -156,17 +156,20 @@ internal data class ComposerFeedback(
 /** 同步复用提交校验规则，保留纯标签输入的不可提交提示。 */
 internal fun composerFeedback(text: String, isEditing: Boolean): ComposerFeedback {
     val status = TagInputRules.validate(text, isEditing)
-    val hasContent = text.isNotBlank()
+    val hasContent = status.hasBody || status.tagCount > 0 || status.hasInvisibleBody
     return ComposerFeedback(
         showSubmit = isEditing || hasContent,
         canSubmit = status.canSubmit,
-        tagsOnly = !isEditing && hasContent && !status.hasBody,
+        tagsOnly = !isEditing && status.tagCount > 0 && !status.hasBody &&
+            !status.hasInvisibleBody && !status.hasInvalidTag,
         counter = status.counterText(),
-        warning = status.excess > 0 || status.tooManyTags,
+        warning = status.excess > 0 || status.tooManyTags || status.hasInvalidTag || status.hasInvisibleBody,
     )
 }
 
 private fun NoteInputStatus.counterText(): String? {
+    if (hasInvalidTag) return "标签含不可见字符，请重新输入标签"
+    if (hasInvisibleBody) return "正文只有空白或不可见字符，请补充正文"
     if (excess == 0 && tagCount == 0) return null
     return buildString {
         if (excess > 0) {
@@ -216,7 +219,7 @@ private fun TimelineComposerOverLimitPreview() {
 private fun TimelineComposerHeightPreview() {
     LazyNotesTheme {
         Column {
-            for (sample in listOf("", "字", "#仅标签", "第一行\n第二行")) {
+            for (sample in listOf("", "字", "#仅标签", "第一行\n第二行", "正文 #wo\uFEFFrk", " \uFEFF")) {
                 TimelineComposer(
                     isEditing = false, writing = false, confirming = false, canWrite = true,
                     input = rememberTextFieldState(sample),

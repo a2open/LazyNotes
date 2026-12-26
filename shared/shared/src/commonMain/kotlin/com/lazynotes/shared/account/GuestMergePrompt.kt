@@ -20,7 +20,8 @@ import kotlinx.coroutines.withContext
  * @property email 即将迁入的目标账号邮箱。
  * @property noteCount 打开弹窗时的游客笔记数，实际迁入范围以确认事务读取的全部游客笔记为准。
  * @property merging 是否正在写入目标空间并登记同步队列。
- * @property failed 本次合并写入失败，可重试或暂不合并。
+ * @property failed 本次合并失败，游客记录仍保留。
+ * @property needsCorrection 游客正文或标签不合规，需要回到游客空间修正。
  */
 @ConsistentCopyVisibility
 data class GuestMergeDialogState internal constructor(
@@ -28,7 +29,10 @@ data class GuestMergeDialogState internal constructor(
     val noteCount: Int,
     val merging: Boolean = false,
     val failed: Boolean = false,
+    val needsCorrection: Boolean = false,
 ) {
+    /** 未改动的非法内容不能通过反复确认恢复。 */
+    val canConfirm: Boolean get() = !merging && !needsCorrection
     /** 正在提交事务期间禁止关闭，避免用户误以为操作已取消。 */
     val canDismiss: Boolean get() = !merging
 }
@@ -96,7 +100,7 @@ internal class GuestMergeController(
         val opener = openMerge ?: return
         val preview = activePreview ?: return
         val current = _dialog.value ?: return
-        if (current.merging) return
+        if (!current.canConfirm) return
         val accountNow = session.state.value
         if (accountNow?.scope === preview.scope && accountNow.access == AccountAccess.Pending) {
             _dialog.value = current.copy(merging = false, failed = true)
@@ -115,6 +119,9 @@ internal class GuestMergeController(
                         GuestMergeResult.Accepted -> {
                             clear()
                             onMerged()
+                        }
+                        GuestMergeResult.InvalidInput -> {
+                            _dialog.value = current.copy(merging = false, failed = true, needsCorrection = true)
                         }
                         GuestMergeResult.SessionChanged -> {
                             val account = session.state.value

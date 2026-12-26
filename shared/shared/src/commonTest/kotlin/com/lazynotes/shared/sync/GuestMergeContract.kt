@@ -124,6 +124,41 @@ internal suspend fun NoteRepositoryContract.guestMergeChanges() = openDatabase {
     assertNull(merge.preview())
 }
 
+/** 04.6a：预览后发现第二条游客笔记不合规，前一条的迁入也必须撤销。 */
+internal suspend fun NoteRepositoryContract.guestMergeInvalidInput() = openDatabase { db ->
+    val guest = RoomNoteRepository(db)
+    guest.insert(Note("one", "第一条", 1), listOf("正常"))
+    guest.insert(Note("two", "第二条", 2), listOf("work"))
+    val merge = GuestMergeCoordinator(db, AccountSession().apply { login("a") })
+    val preview = assertNotNull(merge.preview())
+    val space = NoteSpace.Account("a")
+    val account = RoomNoteRepository(db, space)
+    val sync = RoomSyncRepository(db, space)
+    val dao = db.noteDao()
+    val id = assertNotNull(guest.noteTags("two")).single().id
+    // 直接注入历史脏数据，正常输入入口已无法保存这样的标签。
+    dao.updateTag(GUEST_SPACE_ID, id, "wo\uFEFFrk", "WO\uFEFFRK")
+    val source = guest.observeTimeline().first()
+    assertEquals("wo\uFEFFrk", source.last().tags.single().name)
+    assertEquals(GuestMergeResult.InvalidInput, merge.confirm(preview))
+    assertEquals(source, guest.observeTimeline().first())
+    assertTrue(account.observeTimeline().first().isEmpty())
+    assertTrue(account.observeTags().first().isEmpty())
+    assertTrue(sync.listOperations().isEmpty())
+
+    guest.renameTag(id, "work")
+    dao.edit(GUEST_SPACE_ID, "two", " \uFEFF\n", 3)
+    assertEquals(GuestMergeResult.InvalidInput, merge.confirm(preview))
+    assertEquals(listOf("第一条", " \uFEFF\n"), guest.observeTimeline().first().map { it.body })
+    assertTrue(account.observeTimeline().first().isEmpty())
+    assertTrue(sync.listOperations().isEmpty())
+    guest.edit("two", "已修正", 4)
+    assertEquals(GuestMergeResult.Accepted, merge.confirm(preview))
+    assertEquals(listOf("第一条", "已修正"), account.observeTimeline().first().map { it.body })
+    assertEquals(4, sync.listOperations().size)
+    assertTrue(guest.observeTimeline().first().isEmpty())
+}
+
 /** 在第二条目标入队时中断，验证已写入的首条、待发操作及游客空间清理全部回滚。 */
 internal suspend fun NoteRepositoryContract.guestMergeRollback() {
     open {
@@ -211,10 +246,19 @@ internal suspend fun NoteRepositoryContract.guestMergePromptLifecycle() = openDa
             assertEquals(1, syncedCount)
             assertEquals(3, RoomNoteRepository(db, NoteSpace.Account("a")).observeTimeline().first().size)
 
-            // 退出时自动清理未关闭弹窗。
+            // 内容异常时保留游客源，不允许反复确认。退出时自动清理未关闭弹窗。
             guest.insert(Note("g4", "退出测试", 400))
             controller.checkAfterLogin(firstScope)
             assertNotNull(awaitDialog { it != null })
+            db.noteDao().edit(GUEST_SPACE_ID, "g4", "\uFEFF", 401)
+            controller.confirm()
+            val invalid = assertNotNull(awaitDialog { it?.needsCorrection == true })
+            assertTrue(invalid.failed)
+            assertTrue(invalid.canDismiss)
+            assertFalse(invalid.canConfirm)
+            controller.confirm()
+            assertEquals(invalid, controller.dialog.value)
+            assertEquals(1, syncedCount)
             session.signOut(firstScope)
             assertNull(awaitDialog { it == null })
         } finally {

@@ -11,6 +11,27 @@ import kotlin.test.*
 
 /** 时间线发送、草稿提交、读取失败重试与临时标签处理测试。 */
 class TimelineStoreSubmitTest {
+    // 粘贴异常标签时整条草稿留下，修正后只提交一次。编辑时井号仍是字面正文。
+    @Test fun invalidPasteKeepsDraftAndDoesNotWrite() = runTest {
+        with(Fixture(this)) {
+            show(a)
+            val text = "原文 #正常 #wo\uFEFFrk"
+            send(text)
+            assertEquals(text, draft)
+            assertTrue(repo.inserts.isEmpty())
+            assertTrue(replacements.isEmpty())
+            assertEquals(listOf(a.id), state.rows.map { it.id })
+            send("原文 #正常 #work")
+            assertEquals("原文", repo.inserts.single().body)
+            edit(a.id)
+            send(" \uFEFF\n")
+            assertEquals(" \uFEFF\n", draft)
+            assertTrue(repo.edits.isEmpty())
+            send(text)
+            assertEquals(1, repo.edits.size)
+        }
+    }
+
     // 云端失败不改变本地保存语义，未受影响的行保持身份，恢复后清除标记。
     @Test fun cloudFailureKeepsLocalNoteEditable() = runTest {
         val fixture = Fixture(this)

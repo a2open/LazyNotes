@@ -2,7 +2,8 @@ package com.lazynotes.shared.timeline
 
 import com.lazynotes.shared.notes.Note
 import com.lazynotes.shared.notes.NoteRepository
-import com.lazynotes.shared.tags.TagInputRules
+import com.lazynotes.shared.tags.isValidNoteBody
+import com.lazynotes.shared.tags.parseNewNote
 import kotlinx.coroutines.delay
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
@@ -171,12 +172,13 @@ class TimelineStore internal constructor(
         val old = snapshot
         if (!lifetime.isActive || !old.canWrite) return
         val editing = old.editingId
-        val parsed = TagInputRules.prepare(text, editing != null)
-        if (!parsed.status.canSubmit) return
-        val timestamp = now()
         if (editing == null) {
-            submitNewNote(PendingNote(Note(newId(), parsed.body, timestamp), parsed.tagNames))
+            val parsed = parseNewNote(text) ?: return
+            submitNewNote(PendingNote(Note(newId(), parsed.body, now()), parsed.tagNames))
         } else {
+            // 编辑只修改字面正文，已有标签由标签面板单独管理。
+            if (!text.isValidNoteBody()) return
+            val timestamp = now()
             write(editing, Write.Edit) { edit(editing, text, timestamp) }
         }
     }

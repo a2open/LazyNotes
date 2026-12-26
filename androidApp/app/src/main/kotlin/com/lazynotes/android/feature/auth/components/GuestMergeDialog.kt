@@ -29,12 +29,12 @@ internal fun GuestMergeDialogCard(
         title = "合并游客笔记？",
         confirmText = when {
             dialog.merging -> "合并中…"
-            dialog.failed -> "重试合并"
+            dialog.failed && !dialog.needsCorrection -> "重试合并"
             else -> "合并"
         },
         dismissText = "暂不合并",
         canDismiss = dialog.canDismiss,
-        canConfirm = !dialog.merging,
+        canConfirm = dialog.canConfirm,
         onDismiss = onDismiss,
         onConfirm = onConfirm,
     ) {
@@ -47,7 +47,11 @@ internal fun GuestMergeDialogCard(
             )
             if (dialog.failed) {
                 Text(
-                    text = "合并写入失败，请重试。游客笔记仍保留在本机。",
+                    text = if (dialog.needsCorrection) {
+                        "游客笔记已保留。请选择「暂不合并」，退出账号检查正文和标签，修正后重新登录。"
+                    } else {
+                        "合并写入失败，请重试。游客笔记仍保留在本机。"
+                    },
                     color = colors.danger,
                     fontSize = 13.sp,
                     lineHeight = 18.sp,
@@ -67,6 +71,15 @@ private fun GuestMergeConfirmPreview() {
             onDismiss = {},
             onConfirm = {},
         )
+    }
+}
+
+@Preview(name = "游客笔记待修正 · 浅色", showBackground = true, widthDp = 390)
+@Preview(name = "游客笔记待修正 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun GuestMergeInvalidInputPreview() {
+    AppDialogPreviewHost {
+        GuestMergeDialogCard(AuthPreviewFixtures.guestMergeInvalidInput(), onDismiss = {}, onConfirm = {})
     }
 }
 

@@ -6,14 +6,21 @@ import com.lazynotes.shared.sync.SyncEntityType
 import com.lazynotes.shared.sync.SyncOperationEntity
 import com.lazynotes.shared.sync.SyncPayloadCodec
 import com.lazynotes.shared.sync.SyncTombstoneEntity
+import com.lazynotes.shared.tags.MAX_NOTE_TAGS
+import com.lazynotes.shared.tags.isValidNoteBody
+import com.lazynotes.shared.tags.isValidTagName
 import com.lazynotes.shared.tags.tagNameError
 import com.lazynotes.shared.tags.tagNameKey
+import com.lazynotes.shared.tags.trimTagName
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
+
+/** 新建或合并时内容不合规，让写事务回滚并通知调用方先修正输入。 */
+internal class InvalidNoteInput : IllegalArgumentException()
 
 /**
  * 按 [space] 绑定的单库仓储实现，读取与写入均严格限定在所属空间内。
@@ -47,10 +54,7 @@ internal class RoomNoteRepository(
     )
 
     override suspend fun insert(note: Note, tagNames: List<String>) {
-        // 入口拦截纯空白正文，避免绕过 Store 直接写库；新建时更新时间对齐创建时间。
-        require(note.body.isNotBlank())
         require(note.tags.isEmpty()) { "新建笔记请通过 tagNames 传入标签名" }
-        require(tagNames.all { tagNameError(it) == null })
         database.withWriteTransaction {
             insertSnapshot(NoteEntity(spaceId, note.id, note.body, note.createdAtMs, note.createdAtMs), tagNames)
         }
@@ -59,6 +63,10 @@ internal class RoomNoteRepository(
     /** 调用方持有写事务。合并保留原始编辑时间，普通新建使用创建时间。 */
     internal suspend fun insertSnapshot(entity: NoteEntity, tagNames: List<String>) {
         require(entity.spaceId == spaceId)
+        // 游客合并也经过这里，任一条不合规都要回滚整次迁入和已登记的操作。
+        if (!entity.body.isValidNoteBody() || tagNames.any { !it.isValidTagName() }) {
+            throw InvalidNoteInput()
+        }
         if (space.syncEnabled) {
             check(!syncDao.isTombstoned(spaceId, SyncEntityType.NOTE, entity.id)) {
                 "已删除的笔记不能通过本地新增恢复"
@@ -66,6 +74,7 @@ internal class RoomNoteRepository(
         }
         dao.insert(entity)
         val attached = dao.attach(spaceId, entity.id, tagNames.map { TagChoice.New(it) })
+        if (attached.orderedTagIds.size > MAX_NOTE_TAGS) throw InvalidNoteInput()
         if (space.syncEnabled) {
             val ts = now()
             enqueueCreatedTags(attached.createdTags, ts)
@@ -75,13 +84,14 @@ internal class RoomNoteRepository(
 
     // 只有目标不存在或已删除才返回 false。数据库异常和协程取消均交给调用方处理。
     override suspend fun edit(id: String, body: String, updatedAtMs: Long): Boolean {
-        require(body.isNotBlank())
+        require(body.isValidNoteBody())
         return database.withWriteTransaction {
             // 删除已物理移除笔记，UPDATE 命中数即可判断存在性。只有新增能重建同 ID，需查删除标记。
             if (dao.edit(spaceId, id, body, updatedAtMs) != 1) return@withWriteTransaction false
             if (space.syncEnabled) {
                 val updated = checkNotNull(dao.findNote(spaceId, id))
                 val tagIds = dao.tagIdsForNote(spaceId, id)
+                require(tagIds.size <= MAX_NOTE_TAGS)
                 enqueueNoteUpsert(updated, tagIds, now())
             }
             true
@@ -111,12 +121,15 @@ internal class RoomNoteRepository(
             val previous = dao.tagsForNotes(spaceId, listOf(noteId))
             dao.unlink(spaceId, noteId)
             val attached = dao.attach(spaceId, noteId, choices, previous)
+            // 旧 ID 和新名称可能指向同一标签，以实际关联的去重结果为准。
+            require(attached.orderedTagIds.size <= MAX_NOTE_TAGS)
             // 更换标签后递增本地修订号，但不改变正文编辑时间。
             dao.bumpNoteRevision(spaceId, noteId)
             if (space.syncEnabled) {
                 val ts = now()
                 enqueueCreatedTags(attached.createdTags, ts)
                 val updated = checkNotNull(dao.findNote(spaceId, noteId))
+                require(updated.body.isValidNoteBody())
                 enqueueNoteUpsert(updated, attached.orderedTagIds, ts)
             } else {
                 cleanGuestTags(previous.map { it.sourceId })
@@ -127,7 +140,7 @@ internal class RoomNoteRepository(
 
     override suspend fun renameTag(id: String, name: String): TagResult {
         require(tagNameError(name) == null)
-        val trimmed = name.trim()
+        val trimmed = name.trimTagName()
         return database.withWriteTransaction {
             if (dao.countNotes(spaceId, id) == 0) return@withWriteTransaction TagResult.MissingTag
             val current = checkNotNull(dao.findTagEntity(spaceId, id))

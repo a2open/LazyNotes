@@ -1,13 +1,27 @@
 'use strict'
 
 const { createHash } = require('node:crypto')
+const { splitGraphemes } = require('unicode-segmenter/grapheme')
 const { withActiveAccount } = require('./access')
 const { isFrozen } = require('./freeze')
 
 // 账号和对象共同决定文档键，禁止客户端指定集合、路径或归属。
 const key = (uid, id) => createHash('sha256').update(JSON.stringify([uid, id])).digest('hex')
 const validId = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(value)
-const segments = new Intl.Segmenter('zh', { granularity: 'grapheme' })
+
+// 与 KMP 一致：Unicode White_Space 加 U+001C–U+001F。U+FEFF 不能充当正文或出现在标签中。
+const invalidTag = /[\p{White_Space}\u001C-\u001F\uFEFF#，。！？、,!?]/u
+const hasContent = /[^\p{White_Space}\u001C-\u001F\uFEFF]/u
+const bodyLimit = 1000
+
+function validBody(body) {
+  if (typeof body !== 'string' || !hasContent.test(body)) return false
+  if (body.length <= bodyLimit) return true
+  // 固定 Unicode 17，避免运行时 ICU 升级改变千字边界。超限后不再扫描剩余内容。
+  let count = 0
+  for (const _ of splitGraphemes(body)) if (++count > bodyLimit) return false
+  return true
+}
 
 function parseOperation(event) {
   const { opId, entityId, entityType, action, payload } = event || {}
@@ -17,15 +31,13 @@ function parseOperation(event) {
   if (action !== 'UPSERT' || !payload) return null
   if (entityType === 'TAG') {
     const { name } = payload
-    if (typeof name !== 'string' || !name || /[\s#，。！？、,!?]/u.test(name)) return null
+    if (typeof name !== 'string' || !name || invalidTag.test(name)) return null
     return { ...op, payload: { name, nameKey: name.toLowerCase().toUpperCase() } }
   }
   const { body, createdAtMs, updatedAtMs, tagIds } = payload
-  if (typeof body !== 'string' || !body.trim() || !Number.isSafeInteger(createdAtMs) ||
+  if (!validBody(body) || !Number.isSafeInteger(createdAtMs) ||
       !Number.isSafeInteger(updatedAtMs) || !Array.isArray(tagIds) || tagIds.length > 9 ||
       new Set(tagIds).size !== tagIds.length || !tagIds.every(validId)) return null
-  let count = 0
-  for (const _ of segments.segment(body)) if (++count > 1000) return null
   return { ...op, payload: { body, createdAtMs, updatedAtMs, tagIds } }
 }
 

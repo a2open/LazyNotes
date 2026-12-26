@@ -153,7 +153,7 @@ class NoteTagEditorStore internal constructor(
             return true
         }
         val match = byName[key]
-        val tag = NoteTag(match?.id, match?.name ?: name.trim())
+        val tag = NoteTag(match?.id, match?.name ?: name.trimTagName())
         mutable.value = current.copy(selectedTags = current.selectedTags + tag, error = null)
         return true
     }

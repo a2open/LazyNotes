@@ -92,7 +92,7 @@ internal fun TagRenameDialogCard(
             )
             val errorText = when (state.error) {
                 TagError.NameConflict -> "已存在同名标签，请换一个名称"
-                TagError.InvalidName -> "标签不能为空，且不能包含空格、# 或标点符号"
+                TagError.InvalidName -> "标签不能为空，也不能含空白、不可见字符或「#，。！？、,!?」"
                 TagError.WriteFailed -> "保存失败，请重试"
                 else -> null
             }

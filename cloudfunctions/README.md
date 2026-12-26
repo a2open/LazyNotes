@@ -19,6 +19,7 @@
 `syncPush` 使用 [checkAccountAccess](checkAccountAccess/index.js) 同一部署目录的独立事件入口 `index.push`。会话检查仍使用 `index.main`。上线前需创建并限制 `notes`、`tags`、`sync_operations`、`sync_counters`、`account_freezes` 仅管理端读写，验证普通用户不能直接访问。注销流程也依赖 `sync_counters`，必须先建集合。
 
 - 请求仅包含 `opId`、`entityType`（NOTE 或 TAG）、`entityId`、`action`（UPSERT 或 DELETE）及 `payload`。删除载荷为空。UID 取自运行时，文档键由 UID 和对象或操作 ID 共同生成。
+- 按 [04.6 输入规则](../docs/specs/v0.3/04-sync/spec.md#同步失败隔离)校验正文与标签。部署目录锁定 `unicode-segmenter` 以匹配 KMP 的 Unicode 17 字素计数。更新依赖时用目标 Node.js 版本复验千字边界。
 - [上传事务](checkAccountAccess/syncPush.js) 再查冻结记录，按账号和操作 ID 去重。账号计数器、对象和无正文回执一起提交。冻结事务覆盖同一计数器，保留冻结标志，阻止并发写入。已删除对象收到新编辑时沿用删除序号。
 - 成功响应包含 `access=ACTIVE`、`uid`、`opId`、`serverSeq`、`deleted`。只有匹配的回执才允许出队。`INVALID` 表示无效请求，`UNAVAILABLE` 表示暂时不可用，`REAUTHENTICATE` 要求重新登录。
 - 上海开发环境已通过[真实上传联调](../docs/specs/v0.3/04-sync/tasks.md)。PG Document 并发读后覆盖可能产生重复序号。上传与冻结必须先写 `sync_counters` 的 `gate-<uid>` 文档，再读取账号状态及计数器。该文档不参与序号计算。
@@ -66,7 +67,8 @@
 在仓库根目录运行以下命令。部署前先确认 CLI 所选环境，部署后用临时外部账号检查正常、冻结、恢复、删除四种状态，并清理测试账号。
 
 ```powershell
-node --test cloudfunctions/test/*.test.js
+npm ci --prefix cloudfunctions/checkAccountAccess
+node --test (Get-ChildItem cloudfunctions/test/*.test.js).FullName
 $envId = (Get-Content .cloudbase/project.json | ConvertFrom-Json).envId
 tcb.cmd fn deploy checkAccountAccess --dir ./cloudfunctions/checkAccountAccess --runtime Nodejs20.19 --install-dependency true -e $envId
 tcb.cmd fn deploy userProfile --dir ./cloudfunctions/checkAccountAccess --runtime Nodejs20.19 --install-dependency true -e $envId

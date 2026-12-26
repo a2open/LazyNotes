@@ -15,7 +15,7 @@ internal class GuestMergePreview(
     val count: Int,
 )
 
-internal enum class GuestMergeResult { Accepted, SessionChanged }
+internal enum class GuestMergeResult { Accepted, SessionChanged, InvalidInput }
 
 /**
  * 游客笔记确认合并协调器。
@@ -54,6 +54,9 @@ internal class GuestMergeCoordinator(
         }
     } catch (_: SessionChanged) {
         GuestMergeResult.SessionChanged
+    } catch (_: InvalidNoteInput) {
+        // 只在写事务回滚后返回校验结果，防止前面已迁入的笔记被部分提交。
+        GuestMergeResult.InvalidInput
     }
 
     private fun GuestMergePreview.isCurrent(): Boolean {

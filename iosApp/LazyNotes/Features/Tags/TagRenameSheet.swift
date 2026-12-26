@@ -101,7 +101,7 @@ private struct TagRenameSheet: View {
     private var errorMessage: String? {
         switch error {
         case .NameConflict: "已存在同名标签，请换一个名称"
-        case .InvalidName: "标签不能为空，且不能包含空白字符或以下符号：#，。！？、,!?"
+        case .InvalidName: "标签不能为空，也不能含空白、不可见字符或「#，。！？、,!?」"
         case .WriteFailed: "保存失败，请重试"
         default: nil
         }

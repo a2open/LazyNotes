@@ -9,6 +9,7 @@ import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import androidx.room3.Transaction
 import com.lazynotes.shared.tags.tagNameKey
+import com.lazynotes.shared.tags.trimTagName
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.flow.Flow
 
@@ -216,7 +217,7 @@ internal abstract class NoteDao {
                 is TagChoice.New -> {
                     val key = tagNameKey(choice.name)
                     findTag(spaceId, key) ?: Uuid.random().toString().also { id ->
-                        val entity = TagEntity(spaceId, id, choice.name.trim(), key)
+                        val entity = TagEntity(spaceId, id, choice.name.trimTagName(), key)
                         insertTag(entity)
                         created += entity
                     }

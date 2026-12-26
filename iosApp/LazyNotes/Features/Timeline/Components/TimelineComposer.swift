@@ -51,8 +51,8 @@ struct TimelineComposer: View {
     @State private var validation = ComposerValidationCache()
 
     var body: some View {
-        let hasContent = text.contains { !$0.isWhitespace }
         let status = validation.status(for: text, editing: state.isEditing)
+        let hasContent = status.hasBody || status.tagCount > 0 || status.hasInvisibleBody
         let canSubmit = state.canWrite && status.canSubmit
         VStack(spacing: 0) {
             Rectangle()
@@ -73,7 +73,7 @@ struct TimelineComposer: View {
                 .padding(.horizontal, 14)
                 .padding(.top, 8)
                 .padding(.bottom, 2)
-            } else if hasContent && !status.hasBody {
+            } else if status.tagCount > 0 && !status.hasBody && !status.hasInvisibleBody && !status.hasInvalidTag {
                 Text("仅标签无法发送，请补充正文")
                     .font(.system(size: 12))
                     .foregroundStyle(palette.muted)
@@ -82,7 +82,7 @@ struct TimelineComposer: View {
                     .padding(.top, 6)
             }
 
-            if status.excess > 0 || status.tagCount > 0 {
+            if status.excess > 0 || status.tagCount > 0 || status.hasInvisibleBody {
                 inputCounter(status)
             }
             HStack(alignment: .bottom, spacing: 10) {
@@ -109,7 +109,9 @@ struct TimelineComposer: View {
         .background(palette.bar.ignoresSafeArea(edges: .bottom))
     }
 
-    private func inputCounter(_ status: tags.NoteInputStatus) -> some View {
+    private func counterText(_ status: tags.NoteInputStatus) -> String {
+        if status.hasInvalidTag { return "标签含不可见字符，请重新输入标签" }
+        if status.hasInvisibleBody { return "正文只有空白或不可见字符，请补充正文" }
         var summary = ""
         if status.excess > 0 {
             summary = "\(status.bodyCount)/\(status.bodyLimit) 字，超出 \(status.excess) 字"
@@ -119,9 +121,14 @@ struct TimelineComposer: View {
             summary += "标签 \(status.tagCount)/\(status.tagLimit)"
         }
         if status.tooManyTags { summary += "，请移除多余标签" }
-        return Text(summary)
+        return summary
+    }
+
+    private func inputCounter(_ status: tags.NoteInputStatus) -> some View {
+        let warning = status.excess > 0 || status.tooManyTags || status.hasInvalidTag || status.hasInvisibleBody
+        return Text(counterText(status))
             .font(.system(size: 12))
-            .foregroundStyle(status.excess > 0 || status.tooManyTags ? palette.danger : palette.muted)
+            .foregroundStyle(warning ? palette.danger : palette.muted)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 14)
             .padding(.top, 5)
@@ -190,10 +197,20 @@ private struct ComposerPreview: View {
         .preferredColorScheme(.dark)
 }
 
+#Preview("不可见字符 · 深色") {
+    VStack {
+        ComposerPreview(initialText: "正文 #wo\u{FEFF}rk")
+        ComposerPreview(initialText: " \u{FEFF}")
+    }
+    .preferredColorScheme(.dark)
+}
+
 #Preview("输入栏高度对比 · 浅色") {
     VStack {
         ComposerPreview()
         ComposerPreview(initialText: "字")
+        ComposerPreview(initialText: "正文 #wo\u{FEFF}rk")
+        ComposerPreview(initialText: " \u{FEFF}")
         ComposerPreview(initialText: "第一行\n第二行")
         ComposerPreview(initialText: "一\n二\n三\n四\n五\n六")
     }

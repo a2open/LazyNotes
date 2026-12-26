@@ -58,6 +58,17 @@ internal suspend fun NoteRepositoryContract.pullConflicts() = openDatabase { db 
     assertFailsWith<IllegalArgumentException> {
         repo.receivePage(null, PullPage(listOf(noteRow(2, "n"), noteRow(1, "other"))))
     }
+    // 整页复核正文与标签。异常项前的合法记录也要回滚，游标不得前进。
+    for (invalid in listOf(
+        noteRow(2, "other").copy(body = "\uFEFF"),
+        noteRow(2, "other").copy(body = "文".repeat(1001)),
+        noteRow(2, "other", "t", "t"),
+        tagRow(2, "t", "wo\uFEFFrk"),
+    )) {
+        assertFailsWith<IllegalArgumentException> {
+            repo.receivePage(null, PullPage(listOf(noteRow(1, "n"), invalid)))
+        }
+    }
     assertNull(repo.loadCursor())
     assertTrue(notes.observeTimeline().first().isEmpty())
     repo.receivePage(null, PullPage(listOf(noteRow(1, "n"))))

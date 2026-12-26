@@ -99,6 +99,9 @@ class TagStoreTest {
         runCurrent()
         assertFalse(editor.addTag("a b"))
         assertEquals(TagError.InvalidName, editor.state.value.error)
+        assertFalse(editor.addTag("wo\uFEFFrk"))
+        assertEquals(TagError.InvalidName, editor.state.value.error)
+        assertTrue(editor.state.value.selectedTags.isEmpty())
         assertTrue(editor.addTag("bike"))
         assertNull(editor.state.value.error)
         assertNull(editor.state.value.selectedTags.single().id)
@@ -190,6 +193,10 @@ class TagStoreTest {
         val store = TagManagementStore(backgroundScope) { tags }
         runCurrent()
         store.requestRename("b")
+        store.updateName("wo\uFEFFrk")
+        store.confirmRename()
+        assertEquals(TagError.InvalidName, store.state.value.error)
+        assertEquals("wo\uFEFFrk", store.state.value.dialog?.renameInput)
         store.updateName("WORK")
         tags.result = TagResult.NameConflict
         store.confirmRename()

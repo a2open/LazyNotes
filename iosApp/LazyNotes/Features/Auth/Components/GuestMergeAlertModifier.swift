@@ -48,7 +48,9 @@ private struct GuestMergeSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                 if dialog.failed {
-                    Text("合并写入失败，请重试。游客笔记仍保留在本机。")
+                    Text(dialog.needsCorrection
+                         ? "游客笔记已保留。请选择「暂不合并」，退出账号检查正文和标签，修正后重新登录。"
+                         : "合并写入失败，请重试。游客笔记仍保留在本机。")
                         .font(.system(size: 13))
                         .foregroundStyle(palette.danger)
                         .fixedSize(horizontal: false, vertical: true)
@@ -71,11 +73,11 @@ private struct GuestMergeSheet: View {
                         .frame(maxWidth: .infinity)
                         .frame(height: 46)
                         .background(
-                            dialog.merging ? palette.muted : palette.primary,
+                            dialog.canConfirm ? palette.primary : palette.muted,
                             in: RoundedRectangle(cornerRadius: 8)
                         )
                     }
-                    .disabled(dialog.merging)
+                    .disabled(!dialog.canConfirm)
 
                     Button("暂不合并", role: .cancel, action: onDismiss)
                         .font(.system(size: 15))
@@ -98,7 +100,7 @@ private struct GuestMergeSheet: View {
 
     private var confirmTitle: String {
         if dialog.merging { return "合并中…" }
-        if dialog.failed { return "重试合并" }
+        if dialog.failed && !dialog.needsCorrection { return "重试合并" }
         return "合并"
     }
 }
@@ -106,6 +108,15 @@ private struct GuestMergeSheet: View {
 #Preview("游客合并确认 · 浅色") {
     GuestMergeSheet(
         dialog: account.AuthPreviewFixtures.shared.guestMergeConfirm(),
+        onDismiss: {},
+        onConfirm: {}
+    )
+    .preferredColorScheme(.light)
+}
+
+#Preview("游客笔记待修正 · 浅色") {
+    GuestMergeSheet(
+        dialog: account.AuthPreviewFixtures.shared.guestMergeInvalidInput(),
         onDismiss: {},
         onConfirm: {}
     )

@@ -21,6 +21,46 @@ function fixture() {
   return { db, send, rows }
 }
 
+// 04.6a：与共享层 NoteInputTest 对照。拒绝内容时不能写入对象、回执或占用序号。
+test('拒绝空白正文与包含非法字符的标签，正文里的非空白内容原样保存', async () => {
+  const { send, rows } = fixture()
+  const tag = name => send({ entityType: 'TAG', action: 'UPSERT', opId: 'tag', entityId: 't', payload: { name } })
+  const spaces = '\t\n\u000B\u000C\r\u001C\u001D\u001E\u001F \u0085\u00A0\u1680\u2000\u200A\u2028\u2029\u202F\u205F\u3000'
+  for (const space of spaces) {
+    assert.equal((await send(note('n', space))).access, 'INVALID', String(space.codePointAt(0)))
+    assert.equal((await send(note('n', space + '\uFEFF' + space))).access, 'INVALID')
+    assert.equal((await tag('wo' + space + 'rk')).access, 'INVALID')
+  }
+  for (const name of ['', '\uFEFFwork', 'wo\uFEFFrk', 'work\uFEFF', ' work', 'a，b', 'a#b']) {
+    assert.equal((await tag(name)).access, 'INVALID')
+  }
+  assert.equal(rows('sync_operations').length, 0)
+  assert.equal(rows('tags').length, 0)
+  assert.equal(rows('notes').length, 0)
+  assert.equal((await tag('Straße')).serverSeq, 1)
+  assert.equal(rows('tags')[0].nameKey, 'STRASSE')
+  const body = '正文 #wo\uFEFFrk'
+  assert.equal((await send(note('n', body))).serverSeq, 2)
+  assert.equal(rows('notes')[0].body, body)
+})
+
+test('按 Unicode 17 字素限制正文，标签引用最多九个且不可重复', async () => {
+  for (const unit of ['e\u0301', '👨‍👩‍👧‍👦', 'a\u1ACF']) {
+    const { send } = fixture()
+    const op = note('n', '文'.repeat(999) + unit)
+    const ids = Array.from({ length: 9 }, (_, i) => 't' + i)
+    for (const extra of ['t0', 't9']) {
+      op.payload.tagIds = [...ids, extra]
+      assert.equal((await send(op)).access, 'INVALID')
+    }
+    op.payload.tagIds = ['t0', 't0']
+    assert.equal((await send(op)).access, 'INVALID')
+    op.payload.tagIds = ids
+    assert.equal((await send(note('bad', op.payload.body + '文'))).access, 'INVALID')
+    assert.equal((await send(op)).serverSeq, 1, unit)
+  }
+})
+
 test('首个回执丢失，后续编辑成功后重放只返回原序号，账号间操作 ID 隔离', async () => {
   const { send, rows } = fixture()
   const first = note('one', '初稿')

@@ -3,6 +3,7 @@
 package com.lazynotes.shared.notes
 
 import com.lazynotes.shared.sync.guestMergeChanges
+import com.lazynotes.shared.sync.guestMergeInvalidInput
 import com.lazynotes.shared.sync.guestMergePromptLifecycle
 import com.lazynotes.shared.sync.guestMergeRecovery
 import com.lazynotes.shared.sync.guestMergeRollback
@@ -76,6 +77,8 @@ class IosNotesTest {
     @Test fun v03GuestMergeRecovery() = verify { guestMergeRecovery() }
     @Test fun v03GuestMergeChanges() = verify { guestMergeChanges() }
     @Test fun v03GuestMergeRollback() = verify { guestMergeRollback() }
+    @Test fun v03GuestMergeInvalidInput() = verify { guestMergeInvalidInput() }
+    @Test fun v03InvalidInputDoesNotQueue() = verify { invalidInputDoesNotQueue() }
     @Test fun v03GuestMergePromptLifecycle() = verify { guestMergePromptLifecycle() }
     @Test fun v03SyncProfileRequests() = verify { syncProfileRequests() }
     @Test fun v03PullPages() = verify { pullPages() }

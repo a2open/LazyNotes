@@ -3,7 +3,8 @@ package com.lazynotes.shared.sync
 import com.lazynotes.shared.notes.*
 
 import com.lazynotes.shared.tags.MAX_NOTE_TAGS
-import com.lazynotes.shared.tags.tagNameError
+import com.lazynotes.shared.tags.isValidNoteBody
+import com.lazynotes.shared.tags.isValidTagName
 import com.lazynotes.shared.tags.tagNameKey
 
 /** 仅在外层写事务内使用，按删除、标签、笔记的依赖顺序直接写 DAO，绝不生成上传操作。 */
@@ -35,8 +36,8 @@ internal class RemotePageWriter(
         sync.isTombstoned(spaceId, row.entityType, row.entityId)
 
     private suspend fun writeTag(row: RemoteChange) {
-        val name = requireNotNull(row.name).trim()
-        require(tagNameError(name) == null)
+        val name = requireNotNull(row.name)
+        require(name.isValidTagName())
         val key = tagNameKey(name)
         // 增量页只包含最终版本，旧名称可能要到下一页才释放。始终按 ID 写入，同名只在读取时合并。
         if (notes.applyRemoteTagUpdate(spaceId, row.entityId, name, key) == 0) {
@@ -49,7 +50,8 @@ internal class RemotePageWriter(
         val created = requireNotNull(row.createdAtMs)
         val updated = requireNotNull(row.updatedAtMs)
         val ids = requireNotNull(row.tagIds)
-        require(body.isNotBlank() && ids.size <= MAX_NOTE_TAGS && ids.all { it.isNotBlank() })
+        require(body.isValidNoteBody() && ids.size <= MAX_NOTE_TAGS && ids.all { it.isNotBlank() })
+        require(ids.distinct().size == ids.size)
         val resolved = linkedSetOf<String>()
         for (id in ids) {
             if (sync.isTombstoned(spaceId, SyncEntityType.TAG, id)) continue

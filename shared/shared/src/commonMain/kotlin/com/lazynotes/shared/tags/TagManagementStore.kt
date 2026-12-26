@@ -130,7 +130,7 @@ class TagManagementStore internal constructor(
             mutable.value = old.copy(error = TagError.InvalidName)
             return
         }
-        runDialogWrite(old, operation = { repository().renameTag(dialog.tag.id, dialog.renameInput.trim()) })
+        runDialogWrite(old, operation = { repository().renameTag(dialog.tag.id, dialog.renameInput.trimTagName()) })
     }
 
     /** 提交删除；关联数量变化时保留弹窗并更新最新数量供再次确认。 */

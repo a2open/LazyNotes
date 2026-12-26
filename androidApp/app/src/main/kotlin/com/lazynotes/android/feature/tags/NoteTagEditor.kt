@@ -221,7 +221,7 @@ private fun EditorHeader(
 }
 
 private fun TagError.toEditorMessage(): String = when (this) {
-    TagError.InvalidName -> "标签不能为空，且不能包含空格、# 或标点符号"
+    TagError.InvalidName -> "标签不能为空，也不能含空白、不可见字符或「#，。！？、,!?」"
     TagError.NameConflict -> "已存在同名标签，请重新保存"
     TagError.CountChanged -> "标签状态已变化，请重新保存"
     TagError.MissingTag -> "部分标签已不存在，已自动移除"

@@ -25,6 +25,7 @@
 
 ## v0.3 阶段 04 增量（未发布）
 
+- `account.GuestMergeDialogState.needsCorrection` 表示游客笔记需要修正。此时 `failed` 为真、`canConfirm` 为假，提示暂不合并，退出账号修正后重新登录。临时写入失败仍可重试。`AuthPreviewFixtures.guestMergeInvalidInput()` 提供相应预览。
 - `AccountState.sessionKey` 标识本次会话。登录、退出或同账号重新登录时重新创建导航及页面作用域。更新资料和令牌续期保留页面。
 - 创建时间线、检索和标签 Store 时传入当前 `AccountState?`，空值选择游客空间。Android 的 `createTimelineStore` 在 `replaceDraft` 前新增默认值为 null 的 `account`，其余三个工厂在末尾新增该参数。Swift 使用 `IosTimeline.shared.create(account:replaceDraft:)`、`IosSearch.shared.create(initialTagId:account:)`、`IosTags.shared.createEditor(noteId:account:)` 和 `IosTags.shared.createManagement(account:)`。
 - `NoteRow.syncFailed` 仅表示已保存笔记的上传失败。红色感叹号调用 `AccountStore.requestNoteSync()`，本地保存失败仍由 `TimelineStore.retrySave(id)` 处理。上传队首失败时显示 1 条，尚未发送的后续项不计入失败数。拉取失败不标记具体笔记。
@@ -46,7 +47,7 @@
 ## v0.3 阶段 01 增量（未发布）
 
 - `search.SearchResult` 与 `timeline.NoteTag` 按值比较。结果包含笔记 ID、正文、创建时间及有序标签，标签包含可空 ID 与名称。构造器和 `copy` 仅共享层内部可用。
-- `tags.TagInputRules.validate(input: String, editing: Boolean): NoteInputStatus` 返回 `bodyCount`、`bodyLimit`、`excess`、`tagCount`、`tagLimit`、`hasBody`、`tooManyTags` 和 `canSubmit`。编辑只校验字面正文，标签数量由独立面板校验。原 `hasNoteBody` 仍只判断是否有正文。
+- `tags.TagInputRules.validate(input: String, editing: Boolean): NoteInputStatus` 返回 `bodyCount`、`bodyLimit`、`excess`、`tagCount`、`tagLimit`、`hasBody`、`tooManyTags` 和 `canSubmit`。04.6a 新增 `hasInvalidTag`（异常标签）和 `hasInvisibleBody`（正文只含空白和 U+FEFF，且含 U+FEFF），均阻止提交并保留输入。编辑只校验字面正文，标签数量由独立面板校验。`hasNoteBody` 仍只判断是否有有效正文。新增字段待 Xcode 补验。
 - `tags.NoteTagEditorState` 增加 `tagLimit` 和 `tooManyTags`。超限时可以移除标签，保存不触发写入。`tags.TagPreviewFixtures.editorOverLimit()` 提供虚构超限选择。
 - Swift 调用 `tags.TagInputRules.shared.validate(input:editing:)`，已通过 Xcode 模拟器构建验证。以下为 v0.2.0 归档基线。
 

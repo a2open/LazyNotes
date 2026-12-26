@@ -22,7 +22,7 @@ internal interface NoteRepository {
     /**
      * 一次提交正文和有序标签名，默认不添加标签。仓储不解析正文中的井号。
      * 新建时 note.tags 必须为空，已提交的标签 ID 不能作为新建输入。
-     * 解析出的名称通过 [tagNames] 传入。空白正文、非法名称或重复笔记 ID 均抛出异常。
+     * 解析出的名称通过 [tagNames] 传入。无有效正文、非法名称、正文或去重标签超限及重复笔记 ID 均抛出异常。
      */
     suspend fun insert(note: Note, tagNames: List<String> = emptyList())
 

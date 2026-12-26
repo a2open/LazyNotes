@@ -122,7 +122,7 @@ struct NoteTagEditor: View {
 
     private func errorMessage(_ error: tags.TagError?) -> String? {
         switch error {
-        case .InvalidName: "标签不能为空，且不能包含空白字符或以下符号：#，。！？、,!?"
+        case .InvalidName: "标签不能为空，也不能含空白、不可见字符或「#，。！？、,!?」"
         case .NameConflict: "已存在同名标签，请重新保存"
         case .CountChanged: "标签状态已变化，请重新保存"
         case .MissingTag: "部分标签已不存在，已自动移除"
