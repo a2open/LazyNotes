@@ -13,7 +13,7 @@
 
 ### 六表 v1 基线
 
-Windows、Android 11（API 30）模拟器。移除破坏性重建前，开发版 v2、v5 两项保留测试均失败。移除后，[共享契约](../../../../shared/shared/src/commonTest/kotlin/com/lazynotes/shared/notes/NoteRepositoryContract.kt) 验证了单表 v1 的笔记与结构标识、v2 的笔记与标签关联、v5 的游客笔记与账号待发快照在打开失败后均可读，三个库的版本号均未改变。共享层设备测试 176/176 通过。iOS 已接入相同用例，待在 macOS 验证。
+Windows、Android 11（API 30）模拟器。移除破坏性重建前，开发版 v2、v5 两项保留测试均失败。移除后，[共享契约](../../../../shared/shared/src/commonTest/kotlin/com/lazynotes/shared/notes/NoteRepositoryContract.kt) 验证了单表 v1 的笔记与结构标识、v2 的笔记与标签关联、v5 的游客笔记与账号待发快照在打开失败后均可读，三个库的版本号均未改变。共享层设备测试 176/176 通过。2026-12-26 在 macOS 上使用 Android API 36 与 iOS 27 模拟器复验，三项保留测试均通过。详见 [05.3 双端回归](../05-release/tasks.md#053-双端回归)。
 
 ### 历史开发版记录
 
