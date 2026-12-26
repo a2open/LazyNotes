@@ -45,6 +45,8 @@ class IosNotesTest {
         }
     }
 
+    @Test fun resetDevelopmentV2() = verify { resetDevelopmentV2() }
+    @Test fun resetDevelopmentV5() = verify { resetDevelopmentV5() }
     @Test fun s01Empty() = verify { empty() }
     @Test fun s02Offline() = verify { offline() }
     @Test fun s03Text() = verify { text() }

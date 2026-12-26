@@ -19,7 +19,7 @@
 ### 2026-12-21 v0.2.0 归档与最终验证
 
 - **三工程版本与 Room Schema**：
-  - `shared`：`0.2.0`（[build.gradle.kts](../../../../shared/shared/build.gradle.kts)），Room schema 已从 [1.json](../../../../shared/shared/schemas/com.lazynotes.shared.notes.NotesDatabase/1.json) 升级至 [2.json](../../../../shared/shared/schemas/com.lazynotes.shared.notes.NotesDatabase/2.json)（新增 `tags`、`note_tags` 表及索引，自动迁移，无降级迁移）。
+  - `shared`：`0.2.0`（[build.gradle.kts](../../../../shared/shared/build.gradle.kts)），Room schema 已从 [1.json](https://github.com/a2open/LazyNotes/blob/eaf243ce01805cfc2afe15135e19ea57391c262c/shared/shared/schemas/com.lazynotes.shared.notes.NotesDatabase/1.json) 升级至 [2.json](https://github.com/a2open/LazyNotes/blob/eaf243ce01805cfc2afe15135e19ea57391c262c/shared/shared/schemas/com.lazynotes.shared.notes.NotesDatabase/2.json)（新增 `tags`、`note_tags` 表及索引，自动迁移，无降级迁移）。
   - `androidApp`：`versionName = "0.2.0"`、`versionCode = 2`（[build.gradle.kts](../../../../androidApp/app/build.gradle.kts)），基于 AndroidX Navigation 3 1.2.2 模块化路由（`AppNavigator` + 各 Feature `*Navigation.kt` + `ViewModelStoreNavEntryDecorator` + `LocalResultEventBus`）。
   - `iosApp`：`MARKETING_VERSION = 0.2.0`、`CURRENT_PROJECT_VERSION = 2`（[LazyNotes.xcconfig](../../../../iosApp/LazyNotes.xcconfig)），基于 SwiftUI `NavigationStack` 与统一订阅生命周期。
   - 已同步更新 [shared/API.md](../../../../shared/API.md)、[shared/CHANGELOG.md](../../../../shared/CHANGELOG.md)、[v0.2 架构设计](../../../architecture/v0.2.md) 及根目录与各子工程 `README.md`。

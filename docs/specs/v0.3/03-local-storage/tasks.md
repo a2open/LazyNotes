@@ -13,7 +13,7 @@
 
 2026-12-24，macOS、JBR 25、Xcode 27（方案 B：单库多空间 + 开发期 `fallbackToDestructiveMigration` 重置建库）：
 
-- **03.1 Schema 与重置重建**：导出 Room v3 schema [3.json](../../../../shared/shared/schemas/com.lazynotes.shared.notes.NotesDatabase/3.json)（8 张表：`notes`、`tags`、`note_tags`、`sync_operations`、`sync_tombstones`、`merge_batches`、`merge_items`、`sync_cursors`）。验证手工旧 v1 库及历史样本 `notes-v1-3cfc9ef.db` 打开后均干净重建为 v3，全部 8 张表就绪且重开库持久化正常。
+- **03.1 Schema 与重置重建**：导出 Room v3 schema [3.json](https://github.com/a2open/LazyNotes/blob/eaf243ce01805cfc2afe15135e19ea57391c262c/shared/shared/schemas/com.lazynotes.shared.notes.NotesDatabase/3.json)（8 张表：`notes`、`tags`、`note_tags`、`sync_operations`、`sync_tombstones`、`merge_batches`、`merge_items`、`sync_cursors`）。验证手工旧 v1 库及历史样本 `notes-v1-3cfc9ef.db` 打开后均干净重建为 v3，全部 8 张表就绪且重开库持久化正常。
 - **03.2 空间隔离**：新增 `NoteSpace`（`guest` / `account:<uid>`），`notes`/`tags`/`note_tags` 全部加 `space_id` 复合索引与复合外键。`SpaceIsolationContract` 验证游客、账号 A、账号 B 在同库中共存同名标签、相同笔记 ID 与相同关键词时，时间线、标签管理、空间统计、检索、跨空间改删拒绝、调用生产清理事务后仅目标空间的笔记、标签、队列、删除标记、合并批次及游标被移除，显式取消的订阅不再接收更新。
 - **03.3 事务边界与入队**：`RoomNoteRepository` 按空间绑定，账号新增/编辑/改标签/删除/改名标签/删标签均在 `withWriteTransaction` 中同步登记 `sync_operations` 并递增 `local_rev`；游客换标签递增源修订号并保留展示时间，游客写入零同步表记录。`SyncQueueContract.transactionalSyncQueue` 验证写入后入队前触发器故障整笔回滚、删除写入 `sync_tombstones` 并清除队列旧正文 `UPSERT`、已删记录不可复活。
 - **03.4 同步持久化与恢复**：新增 `RoomSyncRepository`，`SyncQueueContract.syncPersistenceAndRecovery` 验证重启后 `IN_FLIGHT` 复位 `PENDING` 沿用原 `op_id`、旧回执不清除同对象更高修订的后续修改、确认删除回写 `server_seq`、游客合并批次持久化、跨账号源锁定、拒绝跨账号读取和确认批次、未全部确认时保留恢复入口、整页拉取与游标推进同事务（中途异常全量回滚，远端写入不重新入队）。

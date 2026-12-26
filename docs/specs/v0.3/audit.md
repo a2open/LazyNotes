@@ -26,7 +26,7 @@
 
 ## 升级风险
 
-[NotesDatabase.kt](../../../shared/shared/src/commonMain/kotlin/com/lazynotes/shared/notes/NotesDatabase.kt) 当前为 Room v5，仍开启破坏性重建。缺少迁移路径时升级会清空旧库，包括游客笔记和未上传操作。符合[开发期约定](03-local-storage/spec.md)，正式上架前须锁定 schema、关闭破坏性重建并明确支持的升级路径。历史迁移结果不能作为当前保留数据的证明。
+[NotesDatabase.kt](../../../shared/shared/src/commonMain/kotlin/com/lazynotes/shared/notes/NotesDatabase.kt) 当前为 Room v1，仍开启破坏性重建。缺少迁移路径时升级会清空旧库，包括游客笔记和未上传操作。符合[开发期约定](03-local-storage/spec.md)，正式上架前须锁定 schema、关闭破坏性重建并明确支持的升级路径。历史迁移结果不能作为当前保留数据的证明。
 
 ## 本次复测
 

@@ -83,5 +83,5 @@ python3 docs/architecture/test_schema.py
 | Android 设备、API、测试任务与日期（初次实施） | 2026-12-19 曾检测到 API 37 设备，设备任务未能枚举，未运行 |
 | iOS 模拟器、运行时与日期 | 2026-12-19 Xcode 27.0，CoreSimulatorService 连接失败 |
 | iOS 真机目标编译及真机运行情况 | Gradle 启动失败，未完成编译，未运行 |
-| schema v1 路径、三目标一致性 | 已核对 [1.json](../../../../shared/shared/schemas/com.lazynotes.shared.notes.NotesDatabase/1.json) 的字段、主键和索引，三目标一致性待验证 |
+| schema v1 路径、三目标一致性 | 已核对 [1.json](https://github.com/a2open/LazyNotes/blob/eaf243ce01805cfc2afe15135e19ea57391c262c/shared/shared/schemas/com.lazynotes.shared.notes.NotesDatabase/1.json) 的字段、主键和索引，三目标一致性待验证 |
 | 独立构建、预览契约及最低系统覆盖缺口 | JBR 25.0.4.1，Android SDK 37.0/37.1。Android 构建与 Xcode 共享脚本受 Gradle 限制，API 26 和 iOS 18.x 未验证 |

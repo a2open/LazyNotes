@@ -52,6 +52,52 @@ internal class NoteRepositoryContract(
         assertEquals(notes.toList(), observeTimeline().first())
     }
 
+    // 仅在独立临时库复现开发版 v2 回退到新基线，明确记录破坏性重建及重开后的写入契约。
+    suspend fun resetDevelopmentV2() {
+        val db = BundledSQLiteDriver().open(path)
+        try {
+            for (sql in listOf(
+                "CREATE TABLE notes(id TEXT, body TEXT, created_at_ms INTEGER, updated_at_ms INTEGER, local_seq INTEGER PRIMARY KEY)",
+                "CREATE TABLE tags(id TEXT PRIMARY KEY, name TEXT, name_key TEXT)",
+                "CREATE TABLE note_tags(note_id TEXT, tag_id TEXT, position INTEGER)",
+                "INSERT INTO notes VALUES ('old', '旧笔记', 1, 1, 1)",
+                "INSERT INTO tags VALUES ('t', '旧标签', '旧标签')",
+                "INSERT INTO note_tags VALUES ('old', 't', 0)",
+                "PRAGMA user_version = 2",
+            )) {
+                val statement = db.prepare(sql)
+                try { statement.step() } finally { statement.close() }
+            }
+        } finally {
+            db.close()
+        }
+        open {
+            expectRows()
+            insert(a)
+        }
+        open { expectRows(a) }
+    }
+
+    // 旧开发版 v5 与新 v1 表结构相同，仍须按版本重建。仅操作本测试的临时文件。
+    suspend fun resetDevelopmentV5() {
+        open { insert(a) }
+        val driver = BundledSQLiteDriver()
+        driver.open(path).use { db ->
+            db.prepare("PRAGMA user_version = 5").use { it.step() }
+        }
+        open {
+            expectRows()
+            insert(b)
+        }
+        driver.open(path).use { db ->
+            db.prepare("PRAGMA user_version").use {
+                assertTrue(it.step())
+                assertEquals(1L, it.getLong(0))
+            }
+        }
+        open { expectRows(b) }
+    }
+
     // S01：空库首次读取返回空列表。
     suspend fun empty() = open { expectRows() }
 

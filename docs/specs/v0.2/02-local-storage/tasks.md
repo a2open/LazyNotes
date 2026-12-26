@@ -19,7 +19,7 @@
 
 - shared/ 执行 `./gradlew :shared:assembleAndroidDeviceTest :shared:check :shared:compileKotlinIosArm64 --offline` 成功。主机 34 项通过，iOS 真机与模拟器 Kotlin 主代码、模拟器测试代码编译通过。Windows 跳过模拟器链接和运行。macOS 尚需执行 `./gradlew :shared:iosSimulatorArm64Test`。
 - 离线缺少 UTP gradle-work-action 32.5.3，connectedAndroidDeviceTest 未能启动。使用 adb 安装 Gradle 构建的 shared-androidTest.apk，执行 `adb shell am instrument -w com.lazynotes.shared.test/androidx.test.runner.AndroidJUnitRunner`，50 项通过，包含 S01–S08、DB01–DB08 与规模测试。androidApp/ 执行 `./gradlew :app:assembleDebug --offline` 成功。
-- [v1](../../../../shared/shared/schemas/com.lazynotes.shared.notes.NotesDatabase/1.json) 与 [v2](../../../../shared/shared/schemas/com.lazynotes.shared.notes.NotesDatabase/2.json) 的 notes 定义相同，生成迁移仅增加两表两索引。旧库为按 v1 导出结构构造的真实 SQLite 文件，使用虚构数据，未使用历史用户文件。
+- [v1](https://github.com/a2open/LazyNotes/blob/eaf243ce01805cfc2afe15135e19ea57391c262c/shared/shared/schemas/com.lazynotes.shared.notes.NotesDatabase/1.json) 与 [v2](https://github.com/a2open/LazyNotes/blob/eaf243ce01805cfc2afe15135e19ea57391c262c/shared/shared/schemas/com.lazynotes.shared.notes.NotesDatabase/2.json) 的 notes 定义相同，生成迁移仅增加两表两索引。旧库为按 v1 导出结构构造的真实 SQLite 文件，使用虚构数据，未使用历史用户文件。
 
 ### 仓储接口整理与旧版本文件复测
 

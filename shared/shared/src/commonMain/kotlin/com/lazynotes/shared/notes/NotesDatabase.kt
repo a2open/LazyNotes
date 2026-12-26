@@ -21,7 +21,7 @@ import kotlinx.coroutines.sync.withLock
 internal const val DATABASE_NAME = "lazynotes.db"
 
 /**
- * v5 单库多空间与同步持久化表结构（6 张表：业务 3 张 + 同步队列/墓碑/游标 3 张）。
+ * v1 单库多空间与同步持久化表结构（6 张表：业务 3 张 + 同步队列/墓碑/游标 3 张）。
  * 应用尚未上架，开发阶段不做迁移，采用破坏性重建（[openNotesDatabase] 中开启）。
  */
 @Database(
@@ -33,7 +33,7 @@ internal const val DATABASE_NAME = "lazynotes.db"
         SyncTombstoneEntity::class,
         SyncCursorEntity::class,
     ],
-    version = 5,
+    version = 1,
     exportSchema = true,
 )
 @ConstructedBy(NotesDatabaseConstructor::class)
