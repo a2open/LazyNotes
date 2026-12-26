@@ -13,13 +13,17 @@
 
 ## 构建与检查
 
-先按[共享库说明](../shared/README.md)生成仓库。默认目录为 `../shared/build/repository`。独立检出可复制整份仓库并传入 `-PsharedRepo=/绝对路径`。源码联调时给下列命令增加 `-PuseSharedSource=true`，只使用 Composite Build，无需先发布。Android Studio 可以在用户级 gradle.properties 配置同名属性。
-
-在 `androidApp/` 目录运行：
+**日常修改 KMP** 时，在 `androidApp/` 显式选择源码联调，省去每轮本地发布。Android Studio 可以在用户级 `gradle.properties` 配置同名属性。只改原生页面时可沿用默认 Maven 模式。
 
 ```sh
-./gradlew :app:dependencyInsight --configuration debugRuntimeClasspath --dependency com.lazynotes:shared
-./gradlew :app:assembleDebug
+./gradlew -PuseSharedSource=true :app:assembleDebug :app:testDebugUnitTest
+```
+
+**候选版或公共 API、依赖、导出、打包配置变更** 时，按[共享库说明](../shared/README.md)从同一份源码生成本地仓库（默认 `../shared/build/repository`）。将应用单独检出到没有共享源码的目录，在该副本中运行下列命令，将仓库路径换成实际绝对路径。随后回到原工程，将两个属性替换为 `-PuseSharedSource=true` 重跑，核对依赖分别只使用 Maven 的 Android 变体或 `project :shared:shared`。
+
+```sh
+./gradlew -PuseSharedSource=false -PsharedRepo=/绝对路径 :app:dependencyInsight --configuration debugRuntimeClasspath --dependency com.lazynotes:shared
+./gradlew -PuseSharedSource=false -PsharedRepo=/绝对路径 :app:assembleDebug :app:testDebugUnitTest
 ```
 
 输出包位于 `app/build/outputs/apk/debug/app-debug.apk`。在线环境可另执行 `./gradlew :app:lintDebug` 与 Android Compose Preview 渲染检查。
