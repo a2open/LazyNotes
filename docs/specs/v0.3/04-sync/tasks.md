@@ -2,7 +2,7 @@
 
 [规格与验收条件](spec.md) · [实施顺序](plan.md)
 
-- [x] 04.1　实现合并批次与源记录映射（共享层）
+- [x] 04.1　确认时单事务迁入全部游客笔记、登记待发操作并清空游客源，重启后由目标账号队列续传
 - [x] 04.2　实现 syncPush 事件入口和共享层按账号串行上传，覆盖断网、重连、进程重启、超时丢回执及连续点击（本地验证）
 - [x] 04.2 云端联调　在开发环境以两个独立临时账号验证并发上传、冻结与上传交错、回执重放和账号隔离
 - [x] 04.2 双端补验　Android 和 iOS 实机切换会话，验证原生后台调度与网络恢复
@@ -11,7 +11,23 @@
 - [x] 04.5　接入气泡与个人主页，区分本地保存失败和云端失败
 - [x] 04.5 双端补验　开放登录入口后，从原生界面断网写入、重试、切号，确认无旧账号草稿和同步标记
 
+## 04.6 同步失败隔离
+
+**v0.3 发布前必过 · P0 · 待实施**　[规格与验收](spec.md#同步失败隔离) · [实施计划](plan.md#046-同步失败隔离) · [发布清单](../05-release/tasks.md)
+
+- [ ] 04.6a　统一 KMP 和云端输入规则，验证异常标签不入队、原文保留、游客合并失败不丢数据。
+- [ ] 04.6b　区分内容拒绝、操作 ID 冲突、临时失败和认证失败，验证不误确认、不重复提交。
+- [ ] 04.6c　在真实 Room 临时库验证拒绝隔离、无关上传与拉取、重启、新增唤醒、修正恢复、删除优先和切号隔离。
+- [ ] 04.6d　用 Android 和 iOS 互换发送方，验证气泡与个人主页提示、另一端可见内容和标签关联。记录候选版本、运行环境及脱敏结果。
+
 ## 验证记录
+
+### 六表 v1 游客合并与资料刷新
+
+2026-12-26，Windows，Android 11（API 30）模拟器。共享层设备测试 178/178 通过，主机测试 134 项通过，跳过 3 项真实云端测试。iOS 已注册同组契约，待在 Mac 验证。
+
+- [游客合并契约](../../../../shared/shared/src/commonTest/kotlin/com/lazynotes/shared/sync/GuestMergeContract.kt)核对预览后新增、等量替换及编辑的实际正文和标签。重复确认后账号仍为 70 条，21 条操作不变。确认 8 条后重启，原账号保留同一组 13 条待发操作。第二条入队失败时两条游客笔记均保留。
+- [资料请求契约](../../../../shared/shared/src/commonTest/kotlin/com/lazynotes/shared/sync/SyncProfileContract.kt)使用临时 Room、模拟上传 503 与假资料服务。在活跃会话中排除登录回读，对比改动前后的额外读取次数。普通新增 0 → 0，间隔重试 10 次为 10 → 0，连续点击 10 次为 1 → 0，合并一次为 1 → 0。间隔重试逐次等待上传请求，连续点击在同一轮执行。个人主页手动同步仍读取一次，[待核验会话](../../../../shared/shared/src/commonTest/kotlin/com/lazynotes/shared/account/AccountStoreTest.kt)恢复后也读取一次。
 
 ### 04.2 / 04.5 双端原生界面实机补验通过
 
@@ -22,6 +38,8 @@
 - **切号隔离与草稿清理（04.2 / 04.5）**：账号 A 保留未发送草稿退出返回游客态、切换账号 B 并行同步后，确认无旧账号草稿、笔记、标签或同步标记残留；体验版免费套餐锁定单用户「最大会话数 = 1」的同账号互踢约束已归档至 [02 账号验证记录](../02-account/tasks.md) 与 `README.md`。
 
 ### 04.1 / 04.5 补记：接入游客合并确认弹窗与前台/网络恢复唤醒
+
+下文记录当时的弹窗实现。六表 v1 已移除源变化二次确认，按确认事务读取的内容迁入。
 
 2026-12-25，macOS。新增 `GuestMergeController` 与 `GuestMergeDialogState` 挂入 `AccountStore`，双端根视图监听 `guestMergeDialog`（置于 `sessionKey` 重建边界之外），覆盖确认合并并立即唤醒同步、拒绝保留、源变化复核（`reviewRequired`）与写入失败重试。双端接入回到前台与断网恢复时调用 `accountStore.requestSync()`（Android `AccountSyncEffect`、iOS `NetworkSyncMonitor`）。`v03GuestMergePromptLifecycle` 在 Android 16 模拟器通过（150/150），`AuthScreenTest` 中弹窗交互通过（36/36）。双端真实账号端到端补验待联调。
 
@@ -55,7 +73,7 @@
 2026-12-25，macOS，基于 `c40203e`。云函数本地测试 23/23，Android 模拟器 140/140，iPhone 17 模拟器（iOS 27.0）137/137。Android 主机测试 99 项通过，跳过 3 项真实网关测试。
 
 - [上传测试](../../../../cloudfunctions/test/syncPush.test.js) 用内存事务交换两端时钟、上传顺序和删除顺序，共 8 种组合。校验后成功的编辑覆盖前一版，重放原操作返回旧回执，删除后仅保留一条无正文和标签引用的删除记录。
-- [拉取测试](../../../../shared/shared/src/commonTest/kotlin/com/lazynotes/shared/notes/SyncPullContract.kt) 用独立 Room 空间模拟两个副本。编辑回执序号为 3 和 4，两个空间均显示慢钟的版本 4。删除序号 5 后重置游标、重放旧页，笔记、关联和待发操作均为空。
+- [拉取测试](../../../../shared/shared/src/commonTest/kotlin/com/lazynotes/shared/sync/SyncPullContract.kt) 用独立 Room 空间模拟两个副本。编辑回执序号为 3 和 4，两个空间均显示慢钟的版本 4。删除序号 5 后重置游标、重放旧页，笔记、关联和待发操作均为空。
 - iOS 使用[已启动模拟器](../../../../shared/README.md#构建与测试)运行，包含钥匙串读写、轮换及清除。首次尝试时小米设备拒绝安装测试包，iPhone 11 Pro 离线。
 - 同日真机复测。小米 M2102K1C（Android 14）通过 AndroidJUnitRunner 运行 140/140，iPhone 11 Pro（iOS 18.1.1）运行签名的 iosArm64 测试程序 137/137。重新安装当前 Debug 应用后，启动参数 `-checkTimelineStore` 验证 TS13、ST08 均通过，随后正常启动应用。两台设备分别使用独立测试数据，未修改系统时间，同账号联调见上方真机验收。
 
@@ -63,15 +81,15 @@
 
 2026-12-25 标签一致性回归。云函数本地测试 22/22 通过，Android 主机测试 99 项通过、跳过 3 项真实云端测试，Android 11 x86 模拟器 139/139 通过。iOS 已注册相同用例，Windows 未运行。
 
-- [标签契约](../../../../shared/shared/src/commonTest/kotlin/com/lazynotes/shared/notes/PullTagContract.kt) 覆盖分页期间删除和解绑、同名标签重开库后分别改名与删除、名称释放顺序、标签管理与查询去重。远端应用不产生上传操作。
-- [迁移契约](../../../../shared/shared/src/commonTest/kotlin/com/lazynotes/shared/notes/MigrationContract.kt) 验证 Room v3 升级到 v4 仅调整索引，保留笔记、标签关联、原待发操作及拉取游标。
+- [标签契约](../../../../shared/shared/src/commonTest/kotlin/com/lazynotes/shared/sync/PullTagContract.kt) 覆盖分页期间删除和解绑、同名标签重开库后分别改名与删除、名称释放顺序、标签管理与查询去重。远端应用不产生上传操作。
+- [迁移契约](https://github.com/a2open/LazyNotes/blob/19fe5d55f5b1986d5875646eb155e5c7a10b3310/shared/shared/src/commonTest/kotlin/com/lazynotes/shared/notes/MigrationContract.kt) 验证 Room v3 升级到 v4 仅调整索引，保留笔记、标签关联、原待发操作及拉取游标。
 
 2026-12-25，Windows，基于 `e116b35`。上海开发环境新增 `syncPull`（Nodejs20.19，`index.pull`，20 秒）。`notes`、`tags` 均已回查 `uid_seq_entity` 索引。
 
 - 云函数测试 21/21 通过。[分页测试](../../../../cloudfunctions/test/syncPull.test.js) 覆盖同序号跨集合与同集合边界、账号隔离、读取期间的新写入、删除字段裁剪和失效游标。
 - 开发环境首次从空游标每页拉两条时遗漏序号 2。修正多列排序被覆盖的问题后，按每页 1、2、3、20 条分别读取，均与管理端结果 `2, 3, 7, 8, 12, 13, 20` 一致。另一账号伪造 UID 仍只得到空列表，未登录请求返回 HTTP 401。
-- 共享层 `:shared:testAndroidHostTest` 102/102 通过，无跳过。登录、上传和[拉取](../../../../shared/shared/src/androidHostTest/kotlin/com/lazynotes/shared/notes/CloudBasePullLiveTest.kt) 均使用真实网关。序号 2 的笔记提前取得序号 3 的标签，下一页仍按主列表游标读取改名记录。验证删除、空页和超前游标重置。
-- Android 11 x86 临时模拟器通过 AndroidJUnitRunner 执行 133/133。[共享契约](../../../../shared/shared/src/commonTest/kotlin/com/lazynotes/shared/notes/SyncPullContract.kt) 验证重开库、请求中断重试、页间本地写入、旧页重放、缺失引用回滚、标签顺序及删除、旧编辑清理和远端落库不回传。iOS 已注册相同用例，Windows 未运行。
+- 共享层 `:shared:testAndroidHostTest` 102/102 通过，无跳过。登录、上传和[拉取](../../../../shared/shared/src/androidHostTest/kotlin/com/lazynotes/shared/sync/CloudBasePullLiveTest.kt) 均使用真实网关。序号 2 的笔记提前取得序号 3 的标签，下一页仍按主列表游标读取改名记录。验证删除、空页和超前游标重置。
+- Android 11 x86 临时模拟器通过 AndroidJUnitRunner 执行 133/133。[共享契约](../../../../shared/shared/src/commonTest/kotlin/com/lazynotes/shared/sync/SyncPullContract.kt) 验证重开库、请求中断重试、页间本地写入、旧页重放、缺失引用回滚、标签顺序及删除、旧编辑清理和远端落库不回传。iOS 已注册相同用例，Windows 未运行。
 - 两个临时账号和 52 条测试记录已删除，五个集合回查为空。双端实机冲突验收另见 04.4。
 
 ### 04.2 上海开发环境联调
@@ -80,7 +98,7 @@
 
 - 首轮不同操作取得相同序号 3，管理端回查确认三条独立回执同序号。改为事务开始先写同账号的 `gate-<uid>` 文档，再读冻结状态、回执和计数器。更新函数时显式指定入口，复查状态为 Active。
 - 修复后三轮各发出 8 个请求，其中一个操作重复提交 3 次。每轮 6 个不同操作均获得独立序号，重复请求返回同一回执。两账号复用相同操作和笔记 ID，各自从 1 开始。伪造请求体 UID 未改变归属。标签和笔记共用序号，重放序号 1 后笔记仍为序号 18 的最新版本。
-- `:shared:testAndroidHostTest --tests "*CloudBase*LiveTest" --rerun` 两项均通过，无跳过。覆盖登录续期、Ktor [并发上传与删除重放](../../../../shared/shared/src/androidHostTest/kotlin/com/lazynotes/shared/notes/CloudBasePushLiveTest.kt)。管理端确认删除后无正文与标签引用。
+- `:shared:testAndroidHostTest --tests "*CloudBase*LiveTest" --rerun` 两项均通过，无跳过。覆盖登录续期、Ktor [并发上传与删除重放](../../../../shared/shared/src/androidHostTest/kotlin/com/lazynotes/shared/sync/CloudBasePushLiveTest.kt)。管理端确认删除后无正文与标签引用。
 - 限定临时账号的探测函数使用与注销相同的写入顺序模拟冻结。另一个账号调用被拒。冻结期间 5 次上传和冻结后 1 次上传均返回 REAUTHENTICATE，最高序号保持 13。未执行正式注销流程。
 - 未登录调用返回 HTTP 401。五个集合均为 ADMINONLY，普通账号逐个直读直写均返回 HTTP 403。探测函数、两个临时身份和 43 条测试记录已清理，五个集合回查均为空。
 
@@ -90,20 +108,22 @@
 
 - 云函数 Node 测试 19/19 通过。[上传测试](../../../../cloudfunctions/test/syncPush.test.js) 使用内存事务，覆盖同账号并发重放、后续成功编辑不回退、跨账号同 ID、删除优先、冻结与首个回执写入失败回滚。
 - 共享层 `:shared:testAndroidHostTest` 99 项通过，未提供测试账号，跳过 1 项 `CloudBaseLiveTest`。Ktor 模拟网关验证路径、令牌、错误 UID、操作 ID、序号与拒绝响应。虚拟时间验证回执丢失超时。
-- `:shared:packageAndroidDeviceTest` 构建后在 Android 11 x86 临时模拟器运行 AndroidJUnitRunner，128/128 通过。[上传恢复](../../../../shared/shared/src/commonTest/kotlin/com/lazynotes/shared/notes/SyncPushContract.kt) 和[会话切换](../../../../shared/shared/src/commonTest/kotlin/com/lazynotes/shared/notes/PushSessionContract.kt) 使用真实临时 Room 库和可控响应，覆盖断网后手动唤醒、连续点击、关库重开、在途删除、远端删除、旧令牌迟到拒绝和切号。
+- `:shared:packageAndroidDeviceTest` 构建后在 Android 11 x86 临时模拟器运行 AndroidJUnitRunner，128/128 通过。[上传恢复](../../../../shared/shared/src/commonTest/kotlin/com/lazynotes/shared/sync/SyncPushContract.kt) 和[会话切换](../../../../shared/shared/src/commonTest/kotlin/com/lazynotes/shared/sync/PushSessionContract.kt) 使用真实临时 Room 库和可控响应，覆盖断网后手动唤醒、连续点击、关库重开、在途删除、远端删除、旧令牌迟到拒绝和切号。
 - 以上为部署前本地验证。iOS 已注册同组测试，Windows 未运行。当前后台上传限应用作用域，平台调度与重试界面待接入。
 
 ### 04.2 续期与切号回归
 
 2026-12-25，Windows，Android 主机测试 99 项通过，跳过 2 项真实云端测试。Android 11 x86 临时模拟器全量 130/130 通过。iOS 已注册同组测试，Windows 未运行。
 
-- [上传认证](../../../../shared/shared/src/commonTest/kotlin/com/lazynotes/shared/notes/PushAuthenticationContract.kt) 用模拟网关分别验证 HTTP 401 触发续期、在途续期遇到 401。新令牌沿用原操作 ID，明确拒绝账号后清理凭据并保留待发操作。
-- [在途切号](../../../../shared/shared/src/commonTest/kotlin/com/lazynotes/shared/notes/PushSessionContract.kt) 在 A 请求挂起时切到 B，验证 A 取消后 B 才发送，再次登录 A 时恢复原操作。
+- [上传认证](../../../../shared/shared/src/commonTest/kotlin/com/lazynotes/shared/sync/PushAuthenticationContract.kt) 用模拟网关分别验证 HTTP 401 触发续期、在途续期遇到 401。新令牌沿用原操作 ID，明确拒绝账号后清理凭据并保留待发操作。
+- [在途切号](../../../../shared/shared/src/commonTest/kotlin/com/lazynotes/shared/sync/PushSessionContract.kt) 在 A 请求挂起时切到 B，验证 A 取消后 B 才发送，再次登录 A 时恢复原操作。
 
-### 04.1 共享层合并与恢复
+### 04.1 共享层合并与恢复（历史批次方案）
+
+以下验证针对原批次表和源记录映射。当前六表 v1 已改用[单事务合并与账号队列恢复](../../../architecture/v0.3.md#游客确认合并)。
 
 2026-12-24，Windows，基于 `d407b23` 的工作区。共享层 `:shared:testAndroidHostTest` 97 项通过，1 项 `CloudBaseLiveTest` 跳过。使用 `:shared:packageAndroidDeviceTest` 构建测试包，在 Android 11 x86 临时模拟器上通过 AndroidJUnitRunner 全量运行，123/123 通过。
 
-- [GuestMergeContract](../../../../shared/shared/src/commonTest/kotlin/com/lazynotes/shared/notes/GuestMergeContract.kt) 覆盖拒绝后账号 50 条、游客 20 条，重复确认后账号 70 条，同名标签复用。接收 7 条笔记回执后重开库，另一账号无法迁入剩余源。原账号复用余下 13 条操作和映射，逆序回执后批次完成。
+- [GuestMergeContract](https://github.com/a2open/LazyNotes/blob/19fe5d55f5b1986d5875646eb155e5c7a10b3310/shared/shared/src/commonTest/kotlin/com/lazynotes/shared/notes/GuestMergeContract.kt) 覆盖拒绝后账号 50 条、游客 20 条，重复确认后账号 70 条，同名标签复用。接收 7 条笔记回执后重开库，另一账号无法迁入剩余源。原账号复用余下 13 条操作和映射，逆序回执后批次完成。
 - 验证同 UID 重新登录、标签改名和数量变化使旧预览失效，冻结后编辑或删标签保留游客源。第二条入队故障时整批回滚。
 - 回执由测试模拟。已注册 iOS 同组测试，Windows 未运行。待接入双端确认与复核界面、真实云端推拉及会话自动切换后补验端到端流程。
