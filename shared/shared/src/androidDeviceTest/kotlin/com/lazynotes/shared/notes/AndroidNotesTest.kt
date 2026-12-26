@@ -44,8 +44,9 @@ class AndroidNotesTest {
         }
     }
 
-    @Test fun resetDevelopmentV2() = verify { resetDevelopmentV2() }
-    @Test fun resetDevelopmentV5() = verify { resetDevelopmentV5() }
+    @Test fun preserveDevelopmentV1() = verify { preserveDevelopmentV1() }
+    @Test fun preserveDevelopmentV2() = verify { preserveDevelopmentV2() }
+    @Test fun preserveDevelopmentV5() = verify { preserveDevelopmentV5() }
     @Test fun s01Empty() = verify { empty() }
     @Test fun s02Offline() = verify { offline() }
     @Test fun s03Text() = verify { text() }

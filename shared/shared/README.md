@@ -69,7 +69,10 @@ flowchart TD
 
 ## 空间隔离与同步队列数据流向
 
-Room v1 沿用单库分空间和事务发件箱（Transactional Outbox），共 6 张表（业务 3 张 + 同步队列/墓碑/游标 3 张）。开发阶段未上架，不维护迁移路径，版本变化直接清空重建。
+Room 采用单库分空间和事务发件箱（Transactional Outbox）。[六表 v1](schemas/com.lazynotes.shared.notes.NotesDatabase/1.json) 是迁移起点，包含三张业务表和同步队列、删除标记、游标三张同步表。
+
+- 早期单表 v1 与当前库同号但结构不同。它和开发版 v2、v5 等旧库均不自动迁移。首次访问失败时保留原库，避免丢失游客笔记和未上传操作。开发调试时先备份，确认数据可丢弃后才能手动重置测试库。
+- 后续变更表结构时递增数据库版本，保留旧 schema，导出新 schema，在 [openNotesDatabase](src/commonMain/kotlin/com/lazynotes/shared/notes/NotesDatabase.kt) 注册迁移，并用带数据的旧库验证升级与重开。
 
 - **本地业务入口 [RoomNoteRepository](src/commonMain/kotlin/com/lazynotes/shared/notes/RoomNoteRepository.kt)**：绑定单个 [NoteSpace](src/commonMain/kotlin/com/lazynotes/shared/notes/NoteSpace.kt)（游客 `"guest"` 或账号 `"account:<uid>"`）。页面增删改只调它；当绑定的是账号空间时，它会在**同一个 SQLite 写事务**内同时更新业务表并把操作登记进待发队列。
 - **同步持久化入口 [RoomSyncRepository](src/commonMain/kotlin/com/lazynotes/shared/sync/RoomSyncRepository.kt)**：仅接受 `NoteSpace.Account`，专供云端同步协调器（v0.3 阶段 04 接入，阶段 03 由 [SyncQueueContract](src/commonTest/kotlin/com/lazynotes/shared/sync/SyncQueueContract.kt) 模拟驱动）读取待发队列、确认云端回执及落库远端增量页。

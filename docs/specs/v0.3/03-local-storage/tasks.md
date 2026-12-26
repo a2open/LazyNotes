@@ -2,14 +2,20 @@
 
 [规格与验收条件](spec.md) · [实施顺序](plan.md)
 
-- [x] 03.1　导出 Room v3 schema（单库多空间与同步表），验证开发期重置建库与重开持久化
+- [x] 03.1　冻结六表 Room v1，验证兼容库重开和不兼容开发库打开失败后保留原数据
 - [x] 03.2　按空间约束笔记、标签唯一键、关联、统计、搜索和定位
 - [x] 03.3　扩展 RoomNoteRepository 的事务边界，账号写入同时登记操作与本地修订号
-- [x] 03.4　持久化删除标记、操作状态、合并批次和拉取游标
+- [x] 03.4　持久化删除标记、操作状态和拉取游标
 
 - [x] 会话接入后补验 03.4 的自动切换行为，包括撤销旧订阅、清空缓存及忽略旧结果。当前存储层仅验证显式取消订阅。
 
 ## 验证记录
+
+### 六表 v1 基线
+
+Windows、Android 11（API 30）模拟器。移除破坏性重建前，开发版 v2、v5 两项保留测试均失败。移除后，[共享契约](../../../../shared/shared/src/commonTest/kotlin/com/lazynotes/shared/notes/NoteRepositoryContract.kt) 验证了单表 v1 的笔记与结构标识、v2 的笔记与标签关联、v5 的游客笔记与账号待发快照在打开失败后均可读，三个库的版本号均未改变。共享层设备测试 176/176 通过。iOS 已接入相同用例，待在 macOS 验证。
+
+### 历史开发版记录
 
 2026-12-24，macOS、JBR 25、Xcode 27（方案 B：单库多空间 + 开发期 `fallbackToDestructiveMigration` 重置建库）：
 
@@ -20,5 +26,4 @@
 - **双端执行结果**：
   - 共享层 `:shared:testAndroidHostTest` 全量通过；`:shared:connectedAndroidDeviceTest` 在 `medium_phone`（Android 16 AVD）120/120 通过（含 `AndroidNotesTest` 23 项）；`:shared:iosSimulatorArm64Test --tests "com.lazynotes.shared.notes.IosNotesTest"` 22/22 通过（含 10,000 条检索规模测试）。
   - Android `:app:assembleDebug` 与 `:app:testDebugUnitTest` 通过；iOS `xcodebuild` 模拟器 Debug 构建通过。
-- **上线前备忘**：正式发布 v1.0 上架前锁定最终 schema 并关闭 `fallbackToDestructiveMigration`。
 - **03.4 双端实机自动切换补验（2026-12-25）**：在小米 `M2102K1C`（Android 14）与 `iPhone 11 Pro`（iOS 18.1.1）通过真实会话退出、切换账号 A/B 及注销临时账号 B 复核：切号与退出时 `sessionKey` 变更立即重建导航与页面作用域，输入框未发草稿、列表与标签订阅干净释放，A/B 双账号及游客空间数据互不串号；注销账号 B 后白盒核对 iOS `lazynotes.db` 确认仅清空账号 B 空间，账号 A 数据完好无损。

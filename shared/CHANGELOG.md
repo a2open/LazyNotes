@@ -4,14 +4,14 @@
 
 - 支持账号登录、游客数据合并、文字与标签同步、冲突处理及手动重试。单条正文最多 1,000 字，标签最多 9 个。
 - Android 默认使用固定版本 Maven 库，可显式切换到共享源码。iOS 保留源码构建并提供本地 SwiftPM 实验包。
-- 将现有六张表统一作为 Room v1 初始基线。开发期不迁移旧库，旧版本本地数据不保留。
+- 冻结六表 Room v1 迁移基线，关闭破坏性重建。旧开发库不自动迁移，缺少迁移路径或结构校验失败时保留原库。
 
 ## 未发布
 
 - **注册、登录与游客笔记确认合并**：扩展 CloudBase 认证协议（邮箱验证码发送/校验与无用户名注册），新增页面级 `AuthStore` / `AuthState` / `AuthMode` / `AuthFailureReason` / `AuthInputRules` / `AuthPreviewFixtures`；`AccountStore` 新增 `isConfigured`、`guestMergeDialog`、`confirmGuestMerge()`、`dismissGuestMerge()`，并在应用级作用域内完成注册后初始昵称/头像发布与游客笔记合并确认检查。`AndroidProfile` 与 `IosProfile` 接通 `clearAccountNotes` 清理本地账号空间。
 - 时间线、标签与检索工厂支持按账号空间创建。新增 `AccountState.sessionKey` 和 `NoteRow.syncFailed`，同步进度绑定会话代次。个人主页支持查看上传或拉取失败并手动重试。
 
-- **Room v3 单库多空间与同步持久化**：为 `notes`、`tags`、`note_tags` 增加 `space_id` 复合约束与外键（按游客/账号 UID 严格隔离），新增 `local_rev` 修订号与 `sync_operations`、`sync_tombstones`、`merge_batches`、`merge_items`、`sync_cursors` 五张同步表。账号写入在同一 SQLite 写事务内登记待同步操作与删除标记，游客仅写本地；开发期未上架采用破坏性重建（`fallbackToDestructiveMigration`）。
+- 为 `notes`、`tags`、`note_tags` 增加 `space_id` 复合约束与外键，按游客和账号 UID 隔离数据。增加 `local_rev` 修订号与 `sync_operations`、`sync_tombstones`、`sync_cursors` 三张同步表。账号写入在同一 SQLite 写事务内登记待同步操作与删除标记，游客仅写本地。
 - 区分退出登录与注销账号流程：退出登录明示保留云端与本机未同步数据，支持安全存储锁定重试；注销账号支持独立影响说明、邮箱二次验证（覆盖错误/过期与取消）、服务端清理中断断点续跑（先冻结再清业务与头像最后删身份）及本机清理中断后的同进程重试。应用级协调器在页面关闭后继续执行已确认的操作，重试仅处理未完成的本机步骤。重启后会话核验可清理失效凭据。
 - 移除 `TimelineState.title`，首页标题由账号状态与共享默认标题提供。
 - 个人主页的身份字段和空间统计分别归入 `ProfileState.identity` 和 `ProfileState.stats`，编辑昵称草稿时复用两份快照。

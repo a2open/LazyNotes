@@ -22,7 +22,7 @@ internal const val DATABASE_NAME = "lazynotes.db"
 
 /**
  * v1 单库多空间与同步持久化表结构（6 张表：业务 3 张 + 同步队列/墓碑/游标 3 张）。
- * 应用尚未上架，开发阶段不做迁移，采用破坏性重建（[openNotesDatabase] 中开启）。
+ * 六表结构是迁移基线。后续变更表结构时递增版本，在 [openNotesDatabase] 注册迁移。
  */
 @Database(
     entities = [
@@ -48,15 +48,13 @@ internal expect object NotesDatabaseConstructor : RoomDatabaseConstructor<NotesD
     override fun initialize(): NotesDatabase
 }
 
-/** 统一使用 BundledSQLiteDriver，并将查询上下文固定到 `Dispatchers.IO`。 */
+/** 双端共用建库配置。缺少迁移路径时让打开失败，保留游客笔记和账号待发操作。 */
 internal fun openNotesDatabase(
     builder: RoomDatabase.Builder<NotesDatabase>,
     driver: SQLiteDriver = BundledSQLiteDriver(),
 ): NotesDatabase = builder
     .setDriver(driver)
     .setQueryCoroutineContext(Dispatchers.IO)
-    // 开发阶段未上架，不做数据迁移，版本变化时直接清空重建。
-    .fallbackToDestructiveMigration(dropAllTables = true)
     .build()
 
 /** 两类仓储共用进程库，任一入口都可先初始化。测试独立建库，不占用进程实例。 */

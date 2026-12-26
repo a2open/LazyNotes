@@ -30,7 +30,7 @@
 
 ### 05.3 Room 重新定版
 
-应用尚未上线，保留当前六张表，数据库版本从 1 重新起算。Android、iOS 模拟器和真机目标生成的 [1.json](../../../../shared/shared/schemas/com.lazynotes.shared.notes.NotesDatabase/1.json) 与重置前 v5 只差版本号。保留开发期破坏性重建，不再要求旧开发库无损升级。最早期同版本 v1 的表结构不同，需先备份并清除旧数据。
+保留六张表，数据库版本从 1 重新起算。Android、iOS 模拟器和真机目标生成的 [1.json](../../../../shared/shared/schemas/com.lazynotes.shared.notes.NotesDatabase/1.json) 与重置前 v5 只差版本号。以下记录使用当时的开发期重建配置。现已关闭破坏性重建，详见[六表 v1 验证记录](../03-local-storage/tasks.md#六表-v1-基线)。
 
 2026-12-26，Android API 36 模拟器 175/175、iOS 27 模拟器 173/173 通过。覆盖独立临时库 v2、v5 重建及重开后的读写。已重新发布本地 Maven 产物，未覆盖真机安装。
 

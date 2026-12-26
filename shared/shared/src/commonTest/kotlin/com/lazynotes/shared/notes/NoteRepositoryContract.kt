@@ -5,6 +5,7 @@ import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import androidx.sqlite.execSQL
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
@@ -12,6 +13,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -52,50 +54,85 @@ internal class NoteRepositoryContract(
         assertEquals(notes.toList(), observeTimeline().first())
     }
 
-    // 仅在独立临时库复现开发版 v2 回退到新基线，明确记录破坏性重建及重开后的写入契约。
-    suspend fun resetDevelopmentV2() {
-        val db = BundledSQLiteDriver().open(path)
-        try {
-            for (sql in listOf(
-                "CREATE TABLE notes(id TEXT, body TEXT, created_at_ms INTEGER, updated_at_ms INTEGER, local_seq INTEGER PRIMARY KEY)",
-                "CREATE TABLE tags(id TEXT PRIMARY KEY, name TEXT, name_key TEXT)",
-                "CREATE TABLE note_tags(note_id TEXT, tag_id TEXT, position INTEGER)",
-                "INSERT INTO notes VALUES ('old', '旧笔记', 1, 1, 1)",
-                "INSERT INTO tags VALUES ('t', '旧标签', '旧标签')",
-                "INSERT INTO note_tags VALUES ('old', 't', 0)",
-                "PRAGMA user_version = 2",
-            )) {
-                val statement = db.prepare(sql)
-                try { statement.step() } finally { statement.close() }
-            }
-        } finally {
-            db.close()
+    // Room 在首次访问时才打开文件。失败后用独立连接确认版本号未被回写。
+    private suspend fun expectOpenFailure(version: Long, reason: String) {
+        val error = assertFailsWith<IllegalStateException> {
+            openDatabase { it.noteDao().guestNoteCount() }
         }
-        open {
-            expectRows()
-            insert(a)
-        }
-        open { expectRows(a) }
+        assertContains(error.message.orEmpty(), reason)
+        raw { assertEquals(version, scalar("PRAGMA user_version")) }
     }
 
-    // 旧开发版 v5 与新 v1 表结构相同，仍须按版本重建。仅操作本测试的临时文件。
-    suspend fun resetDevelopmentV5() {
+    private fun SQLiteConnection.createLegacyNote() {
+        execSQL(
+            "CREATE TABLE notes(id TEXT NOT NULL, body TEXT NOT NULL, created_at_ms INTEGER NOT NULL, " +
+                "updated_at_ms INTEGER NOT NULL, local_seq INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL)",
+        )
+        execSQL("CREATE UNIQUE INDEX index_notes_id ON notes(id)")
+        execSQL("CREATE INDEX index_notes_created_at_ms_local_seq ON notes(created_at_ms, local_seq)")
+        execSQL("INSERT INTO notes VALUES ('old', '旧笔记', 1, 1, 1)")
+    }
+
+    // 早期单表 v1（3cfc9ef）与六表基线版本号相同，Room 会校验结构标识而非执行迁移。
+    suspend fun preserveDevelopmentV1() {
+        val legacyHash = "33cb52f22052c82dde80956f4dbd37bd"
+        raw {
+            createLegacyNote()
+            execSQL("CREATE TABLE room_master_table(id INTEGER PRIMARY KEY, identity_hash TEXT)")
+            execSQL("INSERT INTO room_master_table VALUES (42, '$legacyHash')")
+            execSQL("PRAGMA user_version = 1")
+        }
+        expectOpenFailure(1, "cannot verify the data integrity")
+        raw {
+            assertEquals(1L, scalar("SELECT COUNT(*) FROM notes WHERE id = 'old' AND body = '旧笔记'"))
+            val identity = scalar("SELECT COUNT(*) FROM room_master_table WHERE id = 42 AND identity_hash = '$legacyHash'")
+            assertEquals(1L, identity)
+        }
+    }
+
+    // 开发版 v2 尚未分空间，拒绝打开后仍能按原表结构读到笔记及其标签。
+    suspend fun preserveDevelopmentV2() {
+        raw {
+            createLegacyNote()
+            execSQL("CREATE TABLE tags(id TEXT PRIMARY KEY, name TEXT, name_key TEXT)")
+            execSQL("CREATE TABLE note_tags(note_id TEXT, tag_id TEXT, position INTEGER)")
+            execSQL("INSERT INTO tags VALUES ('t', '旧标签', '旧标签')")
+            execSQL("INSERT INTO note_tags VALUES ('old', 't', 0)")
+            execSQL("PRAGMA user_version = 2")
+        }
+        expectOpenFailure(2, "migration from 2 to 1")
+        raw {
+            val linked = scalar(
+                "SELECT COUNT(*) FROM notes n JOIN note_tags nt ON nt.note_id = n.id " +
+                    "JOIN tags t ON t.id = nt.tag_id WHERE n.body = '旧笔记' AND t.name = '旧标签'",
+            )
+            assertEquals(1L, linked)
+        }
+    }
+
+    // 开发版 v5 与当前 v1 结构相同。仅在临时库模拟版本差异，保护游客笔记和账号待发快照。
+    suspend fun preserveDevelopmentV5() {
+        val account = NoteSpace.Account("offline")
         open { insert(a) }
-        val driver = BundledSQLiteDriver()
-        driver.open(path).use { db ->
-            db.prepare("PRAGMA user_version = 5").use { it.step() }
+        open(space = account) { insert(b) }
+        raw {
+            assertEquals(1L, scalar("PRAGMA user_version"))
+            execSQL("PRAGMA user_version = 5")
         }
-        open {
-            expectRows()
-            insert(b)
+        expectOpenFailure(5, "migration from 5 to 1")
+        raw {
+            val guest = scalar(
+                "SELECT COUNT(*) FROM notes WHERE space_id = '${NoteSpace.Guest.spaceId}' AND body = '${a.body}'",
+            )
+            assertEquals(1L, guest)
+            val pending = scalar(
+                "SELECT COUNT(*) FROM sync_operations op JOIN notes n " +
+                    "ON op.space_id = n.space_id AND op.entity_id = n.id " +
+                    "WHERE n.space_id = '${account.spaceId}' AND n.body = '${b.body}' " +
+                    "AND op.status = 'PENDING' AND instr(op.payload_json, n.body) > 0",
+            )
+            assertEquals(1L, pending)
         }
-        driver.open(path).use { db ->
-            db.prepare("PRAGMA user_version").use {
-                assertTrue(it.step())
-                assertEquals(1L, it.getLong(0))
-            }
-        }
-        open { expectRows(b) }
     }
 
     // S01：空库首次读取返回空列表。
