@@ -50,6 +50,12 @@ flowchart TD
 
 后三个 Store 各自持有一个 [TagSession](src/commonMain/kotlin/com/lazynotes/shared/tags/TagSession.kt)，关闭页面时取消本页任务。可从[真实临时库联测](src/commonTest/kotlin/com/lazynotes/shared/notes/OrganizationContract.kt)跟读四个 Store 的协作过程。
 
+### 何时调整检索
+
+保留 Room 子串查询和现有防抖。[规模测试](src/commonTest/kotlin/com/lazynotes/shared/notes/SearchScale.kt)的短英文样本用于回归结果与顺序。出现可复现的慢查询或容量目标上调时，在低端目标机用 1,000 和 10,000 条接近实际长度的虚构中文笔记，测无命中、少量命中、多标签和无筛选。每组预热后至少执行 30 次，分别记录防抖、SQL、标签装配和首屏绘制耗时。
+
+只有关键词扫描占慢请求的主要耗时才验证全文索引。建议同机慢场景 P95 至少下降 20%，中文任意子串、英文大小写、日期、标签交集、未分类、排序与定位结果全部一致，再权衡写入耗时和库体积。
+
 ### 修改功能时先看哪个接口
 
 | 要改的行为 | 入口 | 可对照的测试 |
