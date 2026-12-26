@@ -2,9 +2,9 @@
 
 [公开接口与复核步骤](API.md) · [版本变更](CHANGELOG.md) · [v0.2 验收归档](../docs/specs/v0.2/04-native-ui/tasks.md)
 
-> [v0.3 发布前计划](../docs/architecture/v0.3-toolchain.md)已切换至 Kotlin 2.4.21。Android 与 shared 共同导入[仓库版本目录](../gradle/lazynotes.versions.toml)。已启用 SKIE 0.10.17，最低系统仍是 iOS 18.0。
+> [v0.3 发布前计划](../docs/architecture/v0.3-toolchain.md)已切换至 Kotlin 2.4.21。Android 与 shared 共同导入[仓库版本目录](../gradle/lazynotes.versions.toml)。已启用 SKIE 0.10.17，最低系统为 iOS 16.0。
 
-当前目录是独立 Gradle 构建，版本 `0.3.0`。子目录 `shared/` 对应 `:shared` 库，Android 通过 `com.lazynotes:shared` 引用（最低 API 26），iOS 18.0 起通过 SKIE 导出 `LazyNotesShared` 模块。
+当前目录是独立 Gradle 构建，版本 `0.3.0`。子目录 `shared/` 对应 `:shared` 库，Android 通过 `com.lazynotes:shared` 引用（最低 API 26），iOS 16.0 起通过 SKIE 导出 `LazyNotesShared` 模块。
 
 ## 本地分发
 

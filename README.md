@@ -38,7 +38,7 @@ Windows PowerShell 下将最后一行换成 `.\gradlew.bat -PuseSharedSource=tru
 
 ### iOS
 
-在 Mac 上准备完整 Xcode、JDK 25 和 Android SDK。用 Xcode 打开 `iosApp/LazyNotes.xcodeproj`，选择 `LazyNotes` scheme 和 iOS 18 或更高版本的 arm64 模拟器运行。Xcode 会自动构建共享模块。真机签名、命令行构建与本地 SwiftPM 实验包见 [iOS 说明](iosApp/README.md)。
+在 Mac 上准备完整 Xcode、JDK 25 和 Android SDK。用 Xcode 打开 `iosApp/LazyNotes.xcodeproj`，选择 `LazyNotes` scheme 和 iOS 16 或更高版本的 arm64 模拟器运行。Xcode 会自动构建共享模块。真机签名、命令行构建与本地 SwiftPM 实验包见 [iOS 说明](iosApp/README.md)。
 
 ### CloudBase 开发环境（可选）
 
@@ -64,8 +64,8 @@ Git 会忽略本地的 `.cloudbase/project.json`。请保留示例文件中的�
 | 工程 | 职责 | 版本与平台 | 开发入口 |
 | --- | --- | --- | --- |
 | [androidApp](androidApp/README.md) | Kotlin、Compose、Navigation 3 | `0.3.0`（API 26+） | Android Studio 打开 `androidApp/` |
-| [iosApp](iosApp/README.md) | Swift 6、SwiftUI、NavigationStack | `0.3.0`（iOS 18.0+） | Xcode 打开 `iosApp/LazyNotes.xcodeproj` |
-| [shared](shared/README.md) | KMP 共享状态、认证与同步、标签解析、Room KMP（v1） | `0.3.0`（API 26+ / iOS 18.0+） | Android Studio 打开 `shared/` |
+| [iosApp](iosApp/README.md) | Swift 6、SwiftUI、NavigationStack | `0.3.0`（iOS 16.0+） | Xcode 打开 `iosApp/LazyNotes.xcodeproj` |
+| [shared](shared/README.md) | KMP 共享状态、认证与同步、标签解析、Room KMP（v1） | `0.3.0`（API 26+ / iOS 16.0+） | Android Studio 打开 `shared/` |
 
 ## 当前候选版 · v0.3.0（账号、跨端同步与输入限制）
 
@@ -78,7 +78,7 @@ Git 会忽略本地的 `.cloudbase/project.json`。请保留示例文件中的�
 - **账号体系与个人主页**：配置 CloudBase 后支持邮箱验证码注册、邮箱密码登录、本地安全存储（Android Keystore / iOS Keychain）与冷启动自动会话恢复；点击首页气泡头像或顶栏「更多」进入个人主页，统一承载资料卡与统计、查看聊天记录、标签管理、个人信息（云端昵称与私有头像本地缓存）、设置、修改密码、退出登录（保留云端与本机未同步数据）及账号注销（邮箱二次验证、云端冻结与断点续跑清理）。
 - **游客合并与跨端同步**：登录后若存在游客笔记，展示目标账号与数量确认，同意后按单事务迁入并按比较键复用同名标签（拒绝则保留在本机）；底层采用单库多空间（Room v1）与持久化操作队列，支持离线写入、增量分页拉取、并发冲突收敛（编辑按云端成功顺序覆盖、删除优先）、同步失败气泡红叹号提示与个人主页手动重试。
 
-**v0.3 发布前计划**　Android 与共享层已共用[版本目录](gradle/lazynotes.versions.toml)。iOS 已切换到 SKIE，下一步按[工具链计划](docs/architecture/v0.3-toolchain.md)将最低版本降到 16.0。下方构建说明对应当前可运行的候选工程，迁移进度见[验收清单](docs/specs/v0.3/05-release/tasks.md)。
+**v0.3 发布前计划**　Android 与共享层已共用[版本目录](gradle/lazynotes.versions.toml)。iOS 已切换到 SKIE，已按[工具链计划](docs/architecture/v0.3-toolchain.md)将最低版本降到 16.0。下方构建说明对应当前可运行的候选工程，迁移进度见[验收清单](docs/specs/v0.3/05-release/tasks.md)。
 
 按[版本规划](docs/roadmap.md)，[v0.4 计划验证鸿蒙原生 ArkUI 调用 KMP 读写本地笔记](docs/architecture/v0.4.md)，v0.5 在鸿蒙端对齐 v0.3 功能。图片与图文顺延至 v0.6，[批量整理](docs/specs/note-selection-and-merge.md)顺延至 v0.7，v1.0 公开演示。
 
