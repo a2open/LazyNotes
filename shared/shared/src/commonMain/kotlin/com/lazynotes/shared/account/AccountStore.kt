@@ -117,7 +117,7 @@ class AccountStore internal constructor(
         session = session,
         openMerge = openMerge,
         ioDispatcher = ioDispatcher,
-        onMerged = ::requestSync,
+        onMerged = ::requestNoteSync,
     )
 
     /** 是否已配置有效的云端认证环境；未配置时隐藏注册与登录入口并保持纯游客体验。 */
@@ -126,21 +126,29 @@ class AccountStore internal constructor(
     /** 登录后检测到本机游客笔记时发布的合并确认弹窗状态，空值表示无弹窗。 */
     val guestMergeDialog: StateFlow<GuestMergeDialogState?> = mergeController.dialog
 
-    /** 确认合并当前预览的游客笔记至已登录账号并唤醒同步。 */
+    /** 将确认事务读取的全部游客笔记迁入当前账号，提交后唤醒笔记同步。 */
     fun confirmGuestMerge() = mergeController.confirm()
 
     /** 暂不合并游客笔记，保持其留在本地游客空间。 */
     fun dismissGuestMerge() = mergeController.dismiss()
 
-    /** 主线程调用。重连、回前台和手动重试共用此入口；待核验或冷启动存储锁定后先恢复认证，已激活时唤醒推拉任务。 */
+    /** 主线程调用。网络恢复、回到前台或个人主页手动同步时，唤醒笔记同步并刷新账号资料。 */
     fun requestSync() {
-        if (state.value?.access == AccountAccess.Pending ||
-            (state.value == null && operation.value == AccountOperation.StorageError)
+        val account = state.value
+        requestNoteSync()
+        // 恢复认证成功时由 activateSession 回读资料，避免在这里重复请求。
+        if (account?.access == AccountAccess.Active) fetchRemoteProfile(account.scope)
+    }
+
+    /** 主线程调用。时间线重试和游客合并后唤醒笔记与标签推拉。待核验或存储解锁后先恢复认证。 */
+    fun requestNoteSync() {
+        val account = state.value
+        if (account?.access == AccountAccess.Pending ||
+            (account == null && operation.value == AccountOperation.StorageError)
         ) {
             refresh()
-        } else {
+        } else if (account?.access == AccountAccess.Active) {
             accountSync?.requestSync()
-            state.value?.takeIf { it.access == AccountAccess.Active }?.let { fetchRemoteProfile(it.scope) }
         }
     }
 

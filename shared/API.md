@@ -27,15 +27,15 @@
 
 - `AccountState.sessionKey` 标识本次会话。登录、退出或同账号重新登录时重新创建导航及页面作用域。更新资料和令牌续期保留页面。
 - 创建时间线、检索和标签 Store 时传入当前 `AccountState?`，空值选择游客空间。Android 的 `createTimelineStore` 在 `replaceDraft` 前新增默认值为 null 的 `account`，其余三个工厂在末尾新增该参数。Swift 使用 `IosTimeline.shared.create(account:replaceDraft:)`、`IosSearch.shared.create(initialTagId:account:)`、`IosTags.shared.createEditor(noteId:account:)` 和 `IosTags.shared.createManagement(account:)`。
-- `NoteRow.syncFailed` 仅表示已保存笔记的上传失败。红色感叹号调用 `AccountStore.requestSync()`，本地保存失败仍由 `TimelineStore.retrySave(id)` 处理。个人主页通过 `ProfileStore.requestManualSync()` 唤醒同一队列。上传队首失败时显示 1 条，尚未发送的后续项不计入失败数。拉取失败不标记具体笔记。
-
-- 网络恢复、回到前台和手动重试时，在主线程调用 `AccountStore.requestSync()`。已激活的账号唤醒同一推拉任务，连续调用会合并。登录和唤醒时先发送本地操作，再逐页拉取，空队列也会拉取。待核验的账号先调用 `refresh()` 恢复认证。游客和需要重新登录的账号不会启动同步。
+- `NoteRow.syncFailed` 仅表示已保存笔记的上传失败。红色感叹号调用 `AccountStore.requestNoteSync()`，本地保存失败仍由 `TimelineStore.retrySave(id)` 处理。上传队首失败时显示 1 条，尚未发送的后续项不计入失败数。拉取失败不标记具体笔记。
+- 主线程调用 `AccountStore.requestNoteSync()` 唤醒笔记和标签推拉，活跃会话不额外读取资料。游客合并成功后自动调用。弹窗的 `noteCount` 为预览值，确认时迁入事务读取的全部游客笔记。
+- 网络恢复、回到前台和个人主页手动同步（`ProfileStore.requestManualSync()`）通过主线程的 `AccountStore.requestSync()` 同时刷新账号资料。两个入口共用推拉任务，连续唤醒会合并。先发送本地操作，再逐页拉取，空队列也会拉取。待核验或冷启动存储锁定后先恢复认证，激活时回读资料。游客和需要重新登录的账号不会启动同步。
 
 ## v0.3 阶段 02 增量（未发布）
 
 - 移除 `timeline.TimelineState.title`。双端首页使用 `AccountState.timelineTitle`，游客和无账号预览使用 `profile.DEFAULT_TIMELINE_TITLE`。
 - Android 用 `createAccountStore(context, parent, environment)`，iOS 用 `account.IosAccount.shared.create(environment:)`。Android 省略环境参数、iOS 调用 `createDevelopmentStore()` 时使用构建时的本地开发配置。空环境保持游客模式。
-- 每个应用进程在主线程创建一个 `account.AccountStore`，构造时异步恢复。对外仅暴露 `isConfigured`、`state`、`guestMergeDialog`、`confirmGuestMerge()`、`dismissGuestMerge()`、`requestSync()` 与 `close()`；交互式登录/注册由 `AuthStore` 驱动，已激活登录态须先退出回到游客后再登录其他账号。`refresh()`、`signOut()`、`operation` 与 `AccountOperation` 收窄为共享层内部使用，单独关闭 `AccountStore` 不会退出账号。
+- 每个应用进程在主线程创建一个 `account.AccountStore`，构造时异步恢复。通过 `isConfigured`、`state` 和 `guestMergeDialog` 观察账号配置、会话和合并提示。同步入口见阶段 04。交互式登录/注册由 `AuthStore` 驱动，已激活登录态须先退出回到游客后再登录其他账号。`refresh()`、`signOut()`、`operation` 与 `AccountOperation` 限共享层内部使用，单独调用 `AccountStore.close()` 不会退出账号。
 - `state` 发布可空的 `AccountState`，包含 `userId`、`nickname`、`email`、`avatarUrl`、`access` 及派生名称 `timelineTitle`、`displayName`。空值表示无当前账号，`Pending` 表示等待验证，只有 `Active` 可进入同步，`ReauthenticationRequired` 必须重新登录。访问令牌和刷新令牌不经 Swift Export 传递。冷启动核验通过后从 `checkAccountAccess` 恢复展示邮箱，旧版响应未提供邮箱时保持空值。邮箱不写入恢复凭据。
 - 本地凭据损坏或解密失效会自动清理并回退为游客态；恢复联网或设备解锁后由 `requestSync()` 触发认证恢复。
 - 当前 UID 经续期或同步核验明确拒绝时，停止续期、要求重新登录并清理凭据；登录态下拒绝直接发起新账号交互式登录。

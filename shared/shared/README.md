@@ -114,7 +114,9 @@ sequenceDiagram
     SyncRepo->>QueueDB: 8. 按 op_id 精确删除 op-2（期间产生的新修改 op-3 保留待发）
 ```
 
-[AccountSync](src/commonMain/kotlin/com/lazynotes/shared/account/AccountSync.kt) 在有效会话内启动单个 [SyncWorker](src/commonMain/kotlin/com/lazynotes/shared/sync/SyncWorker.kt)。队首变化自动唤醒，`AccountStore.requestSync()` 合并手动请求。单次发送上限 30 秒，失败后按 1 至 60 秒指数退避。队首未确认时同账号后续操作等待，持续无效的请求会阻塞该账号队列。进程退出后依靠下次登录恢复。
+[AccountSync](src/commonMain/kotlin/com/lazynotes/shared/account/AccountSync.kt) 在有效会话内启动单个 [SyncWorker](src/commonMain/kotlin/com/lazynotes/shared/sync/SyncWorker.kt)。队首变化自动唤醒，连续唤醒会合并。时间线重试和游客合并成功调用 `AccountStore.requestNoteSync()`。个人主页手动同步、回到前台和网络恢复调用 `requestSync()`，同时回读资料。两个入口都能恢复待核验会话。见[请求计数测试](src/commonTest/kotlin/com/lazynotes/shared/sync/SyncProfileContract.kt)。
+
+单次发送上限 30 秒，失败后按 1 至 60 秒指数退避。队首未确认时同账号后续操作等待，持续无效的请求会阻塞该账号队列。进程退出后依靠下次登录恢复。
 
 - **在途连续编辑与中断恢复**：若 `op-2`（`rev=1`）还在 `IN_FLIGHT` 时用户把正文改成 `"开会改期"`，`edit()` 会把 `local_rev` 升为 `2` 并新插入一条 `op-3`；`op-2` 的回执到达只删除 `op-2`，不会误清 `op-3`。若进程中断重启，启动时调用 `recoverInterruptedOperations()` 将残留的 `IN_FLIGHT` 复位回 `PENDING`，沿用原 `op_id` 供云端幂等去重。
 - **永久删除防复活**：调用 `delete("n1")` 时，同事务内删除 `notes` 行、在 `sync_tombstones` 写入删除墓碑、调用 `purgeUpserts` 擦除队列里尚未发完的旧正文快照，并入队一条 `payloadJson = null` 的 `DELETE` 操作。已立墓碑的 `id` 后续禁止通过本地 `insert` 复活。

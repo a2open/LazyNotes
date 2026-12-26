@@ -55,7 +55,7 @@ class TimelineViewModel(application: Application) : AndroidViewModel(application
     val editingTagNoteId: StateFlow<String?> = _editingTagNoteId.asStateFlow()
 
     /** 唤醒当前账号队列，不走本地保存分支。 */
-    fun retrySync() { account?.requestSync() }
+    fun retrySync() { account?.requestNoteSync() }
 
     /** 重试本地保存，保留原生草稿及光标。 */
     fun retrySave(id: String) = store.retrySave(id)

@@ -74,7 +74,7 @@ final class TimelineViewModel {
     }
 
     /// 重试云端同步，不重复写入本地。
-    func retrySync() { accountStore?.requestSync() }
+    func retrySync() { accountStore?.requestNoteSync() }
     /// 重试本地保存，不读取或覆盖输入区。
     func retrySave(id: String) { store.retrySave(id: id) }
     func submitNote() { store.submit(text: draft.text) }

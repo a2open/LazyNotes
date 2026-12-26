@@ -20,6 +20,7 @@ import com.lazynotes.shared.sync.pushRecovery
 import com.lazynotes.shared.sync.pushSession
 import com.lazynotes.shared.sync.pushSwitchInFlight
 import com.lazynotes.shared.sync.syncPersistenceAndRecovery
+import com.lazynotes.shared.sync.syncProfileRequests
 import com.lazynotes.shared.sync.transactionalSyncQueue
 import java.io.File
 import java.util.UUID
@@ -72,6 +73,7 @@ class AndroidNotesTest {
     @Test fun v03GuestMergeChanges() = verify { guestMergeChanges() }
     @Test fun v03GuestMergeRollback() = verify { guestMergeRollback() }
     @Test fun v03GuestMergePromptLifecycle() = verify { guestMergePromptLifecycle() }
+    @Test fun v03SyncProfileRequests() = verify { syncProfileRequests() }
     @Test fun v03PullPages() = verify { pullPages() }
     @Test fun v03PullTagBetweenPages() = verify { pullTagBetweenPages() }
     @Test fun v03PullSameNameRename() = verify { pullSameNameRename() }

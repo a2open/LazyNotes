@@ -1,5 +1,6 @@
 package com.lazynotes.shared.account
 
+import com.lazynotes.shared.profile.CountingProfileService
 import kotlin.test.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.toList
@@ -105,6 +106,27 @@ class AccountStoreTest {
         restored.close()
         advanceTimeBy(120_000)
         assertEquals(2, refreshRequests.size)
+    }
+
+    @Test
+    fun noteRetryRestoresPendingSessionAndFetchesProfileOnceOnActivation() = runTest {
+        vault.saveSession(initialTokens)
+        onVerifyAccess = { throw AuthUnavailableException() }
+        val profiles = CountingProfileService()
+        val store = AccountStore(
+            backgroundScope, authApi, vault, StandardTestDispatcher(testScheduler), profileService = profiles,
+        )
+        runCurrent()
+        assertEquals(AccountAccess.Pending, store.state.value?.access)
+        assertEquals(0, profiles.reads)
+        onVerifyAccess = {}
+        store.requestNoteSync()
+        store.requestNoteSync()
+        runCurrent()
+        assertEquals(AccountAccess.Active, store.state.value?.access)
+        assertEquals(listOf(initialTokens.refreshToken, refreshedTokens.refreshToken), refreshRequests)
+        assertEquals(1, profiles.reads)
+        store.close()
     }
 
     @Test
