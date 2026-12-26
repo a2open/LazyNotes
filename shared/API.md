@@ -6,7 +6,7 @@
 
 基于 `eaf243c` 的业务接口与 Room v1。下列 v0.3 增量叠加在 v0.2 归档上。阶段 05 改变构建和分发，未新增公开业务接口。Android 坐标为 `com.lazynotes:shared:0.3.0`。Swift 包产品 `LazyNotesSharedLibrary` 导出的模块仍为 `LazyNotesShared`。详见[验证记录](../docs/specs/v0.3/05-release/tasks.md)。
 
-05.A 基于 `c5f3a83` 迁移构建工具链，公开业务接口及六表 v1 未变。独立 Android 工程使用 Maven 仓库中的 `catalog/lazynotes.versions.toml` 快照，通过 `-PversionCatalog` 指定绝对路径。05.B 使用 SKIE 0.10.17 生成静态框架，保留模块名。
+05.A 基于 `c5f3a83` 迁移构建工具链，公开业务接口及六表 v1 未变。独立 Android 工程使用 Maven 仓库中的 `catalog/<sharedSdk>/lazynotes.versions.toml` 快照，通过 `-PversionCatalog` 指定绝对路径。05.B 使用 SKIE 0.10.17 生成静态框架，保留模块名。
 
 ## v0.3 冷启动导航增量（未发布）
 
@@ -43,7 +43,7 @@
 - `state` 发布可空的 `AccountState`，包含 `userId`、`nickname`、`email`、`avatarUrl`、`access` 及派生名称 `timelineTitle`、`displayName`。空值表示无当前账号，`Pending` 表示等待验证，只有 `Active` 可进入同步，`ReauthenticationRequired` 必须重新登录。Swift 层不接收访问令牌或刷新令牌。冷启动核验通过后从 `checkAccountAccess` 恢复展示邮箱，旧版响应未提供邮箱时保持空值。邮箱不写入恢复凭据。
 - 本地凭据损坏或解密失效会自动清理并回退为游客态；恢复联网或设备解锁后由 `requestSync()` 触发认证恢复。
 - 当前 UID 经续期或同步核验明确拒绝时，停止续期、要求重新登录并清理凭据；登录态下拒绝直接发起新账号交互式登录。
-- 新增 `profile` 子包：Android 用 `createProfileStore(context, parent, accountStore, onRequestSync)`，iOS 用 `IosProfile.shared.create(accountStore:onRequestSync:)`。`ProfileStore` 订阅当前空间笔记与标签统计并同步会话资料，提供 `openNicknameEditor()`、`updateNicknameDraft(input)`、`dismissNicknameEditor()`、`saveNickname()`、`replaceAvatar(sourcePath)`、`requestManualSync()`、`retryStats()`、`dismissError()`、`requestSignOut()`、`dismissSignOutDialog()`、`confirmSignOut()`、`requestDeleteAccount()`、`dismissDeleteAccountDialog()`、`sendDeleteCode()`、`updateDeleteCode(input)`、`confirmDeleteAccount()`、`close()`。`SignOutDialogState`、`DeleteAccountDialogState`、`DeleteAccountStep`、`DeleteAccountError` 区分退出登录与注销账号二次确认和断点重试，`ProfileInputRules` 统一昵称规范化与首页/个人主页标题规则，`ProfilePreviewFixtures` 提供游客、已登录默认昵称、自定义昵称、失败态及退出/注销虚构状态。
+- 新增 `profile` 子包：Android 用 `createProfileStore(context, parent, accountStore, onRequestSync)`，iOS 用 `IosProfile.shared.create(accountStore:observeStats:observeExitDialogs:onRequestSync:)`。`ProfileStore` 订阅当前空间笔记与标签统计并同步会话资料，提供 `openNicknameEditor()`、`updateNicknameDraft(input)`、`dismissNicknameEditor()`、`saveNickname()`、`replaceAvatar(sourcePath)`、`requestManualSync()`、`retryStats()`、`dismissError()`、`requestSignOut()`、`dismissSignOutDialog()`、`confirmSignOut()`、`requestDeleteAccount()`、`dismissDeleteAccountDialog()`、`sendDeleteCode()`、`updateDeleteCode(input)`、`confirmDeleteAccount()`、`close()`。`SignOutDialogState`、`DeleteAccountDialogState`、`DeleteAccountStep`、`DeleteAccountError` 区分退出登录与注销账号二次确认和断点重试，`ProfileInputRules` 统一昵称规范化与首页/个人主页标题规则，`ProfilePreviewFixtures` 提供游客、已登录默认昵称、自定义昵称、失败态及退出/注销虚构状态。
 - `AccountStore` 持有已确认的退出与注销操作，关闭个人主页不会取消清理。`DeleteAccountDialogState.cleanupStarted` 表示已进入不可撤销阶段，此时关闭弹层会设置 `ProfileState.deletionPostponed`。同进程内再次调用 `requestDeleteAccount()` 恢复原清理阶段，无需重新发码。
 - `ProfileState.identity`（`ProfileIdentity`）提供登录状态、邮箱、已保存的自定义昵称和头像路径，派生 `displayName`、`subtitle`、`nicknameSummary` 与 `timelineTitle`。`ProfileState.stats`（`ProfileStats`）提供 `noteCount`、`tagCount`、`loading` 和 `readFailed`。双端顶卡直接接收这两份快照和重试回调，编辑草稿及提交进度留在页面状态。
 
@@ -52,7 +52,7 @@
 - `search.SearchResult` 与 `timeline.NoteTag` 按值比较。结果包含笔记 ID、正文、创建时间及有序标签，标签包含可空 ID 与名称。构造器和 `copy` 仅共享层内部可用。
 - `tags.TagInputRules.validate(input: String, editing: Boolean): NoteInputStatus` 返回 `bodyCount`、`bodyLimit`、`excess`、`tagCount`、`tagLimit`、`hasBody`、`tooManyTags` 和 `canSubmit`。04.6a 新增 `hasInvalidTag`（异常标签）和 `hasInvisibleBody`（正文只含空白和 U+FEFF，且含 U+FEFF），均阻止提交并保留输入。编辑只校验字面正文，标签数量由独立面板校验。`hasNoteBody` 仍只判断是否有有效正文。新增字段待 Xcode 补验。
 - `tags.NoteTagEditorState` 增加 `tagLimit` 和 `tooManyTags`。超限时可以移除标签，保存不触发写入。`tags.TagPreviewFixtures.editorOverLimit()` 提供虚构超限选择。
-- Swift 调用 `tags.TagInputRules.shared.validate(input:editing:)`，已通过 Xcode 模拟器构建验证。以下为 v0.2.0 归档基线。
+- Swift 调用 `TagInputRules.shared.validate(input:editing:)`。以下为 v0.2.0 归档基线。
 
 ## Kotlin
 

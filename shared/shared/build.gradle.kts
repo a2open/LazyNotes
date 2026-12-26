@@ -1,5 +1,7 @@
 import groovy.json.JsonSlurper
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 plugins {
     `maven-publish`
@@ -30,14 +32,18 @@ publishing.repositories.maven {
     url = sdkRepository
 }
 
-// 独立 Android 工程与发布方使用同一份目录，避免依赖版本漂移。
-val publishVersionCatalog = tasks.register<Copy>("publishVersionCatalog") {
-    from(rootProject.file(providers.gradleProperty("versionCatalog").getOrElse("../gradle/lazynotes.versions.toml")))
-    into(file(sdkRepository).resolve("catalog"))
-    rename { "lazynotes.versions.toml" }
-}
+// 根元数据和 Android AAR 都发布成功后才交付快照，旧客户端继续使用已锁定的版本。
 tasks.withType<PublishToMavenRepository>().configureEach {
-    if (repository.name == "localSdk") dependsOn(publishVersionCatalog)
+    if (name == "publishAndroidPublicationToLocalSdkRepository") {
+        dependsOn("publishKotlinMultiplatformPublicationToLocalSdkRepository")
+        val catalog = providers.gradleProperty("versionCatalog").getOrElse("../gradle/lazynotes.versions.toml")
+        val source = rootProject.file(catalog).toPath()
+        val snapshot = file(sdkRepository).toPath().resolve("catalog/${project.version}/lazynotes.versions.toml")
+        doLast {
+            Files.createDirectories(snapshot.parent)
+            Files.copy(source, snapshot, StandardCopyOption.REPLACE_EXISTING)
+        }
+    }
 }
 
 // 独立构建和未配置的工作区均可运行。仅提取国内站开发环境 ID，原文件不会打包。

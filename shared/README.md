@@ -14,7 +14,9 @@
 ./gradlew :shared:publishKotlinMultiplatformPublicationToLocalSdkRepository :shared:publishAndroidPublicationToLocalSdkRepository
 ```
 
-发布任务同时写入 `catalog/lazynotes.versions.toml`。独立消费需保留整个 Maven 目录及 Gradle 模块元数据，并按 [Android 构建说明](../androidApp/README.md#构建与检查)指定该快照的绝对路径。iOS 实验包见 [SwiftPM 验证步骤](../iosApp/README.md#本地-swiftpm-实验)。产物包含构建时的环境 ID，勿将开发环境包作为公共发行物。
+Android 发布任务先发布根元数据，AAR 发布成功后才写入 `catalog/<sharedSdk>/lazynotes.versions.toml`，当前版本为 `catalog/0.3.0/lazynotes.versions.toml`。只发布根元数据不会生成快照。旧客户端首次迁移时请将 `-PversionCatalog` 改为带版本的路径。独立消费需保留整个 Maven 目录及 Gradle 模块元数据，并按 [Android 构建说明](../androidApp/README.md#构建与检查)指定该快照的绝对路径。iOS 实验包见 [SwiftPM 验证步骤](../iosApp/README.md#本地-swiftpm-实验)。产物包含构建时的环境 ID，勿将开发环境包作为公共发行物。
+
+可在本目录运行 `python3 tools/test_sdk_catalog.py`，验证同一临时仓库中多版本共存、单独发布根元数据和 AAR 发布失败时的快照行为。
 
 ## 构建与测试
 

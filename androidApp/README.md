@@ -19,11 +19,11 @@
 ./gradlew -PuseSharedSource=true :app:assembleDebug :app:testDebugUnitTest
 ```
 
-**候选版或公共 API、依赖、导出、打包配置变更** 时，按[共享库说明](../shared/README.md)从同一份源码生成本地仓库（默认 `../shared/build/repository`）。将应用单独检出到没有共享源码的目录，在该副本中运行下列命令，将仓库路径换成实际绝对路径。随后回到原工程，将三个属性替换为 `-PuseSharedSource=true` 重跑，核对依赖分别只使用 Maven 的 Android 变体或 `project :shared:shared`。
+**候选版或公共 API、依赖、导出、打包配置变更** 时，按[共享库说明](../shared/README.md)从同一份源码生成本地仓库（默认 `../shared/build/repository`）。将应用单独检出到没有共享源码的目录，在该副本中运行下列命令，将仓库路径换成实际绝对路径，目录快照路径中的 `0.3.0` 对应要锁定的 SDK 版本。升级或回退时显式选择另一版本的快照。随后回到原工程，将三个属性替换为 `-PuseSharedSource=true` 重跑，核对依赖分别只使用 Maven 的 Android 变体或 `project :shared:shared`。
 
 ```sh
-./gradlew -PuseSharedSource=false -PsharedRepo=/绝对路径 -PversionCatalog=/绝对路径/catalog/lazynotes.versions.toml :app:dependencyInsight --configuration debugRuntimeClasspath --dependency com.lazynotes:shared
-./gradlew -PuseSharedSource=false -PsharedRepo=/绝对路径 -PversionCatalog=/绝对路径/catalog/lazynotes.versions.toml :app:assembleDebug :app:testDebugUnitTest
+./gradlew -PuseSharedSource=false -PsharedRepo=/绝对路径 -PversionCatalog=/绝对路径/catalog/0.3.0/lazynotes.versions.toml :app:dependencyInsight --configuration debugRuntimeClasspath --dependency com.lazynotes:shared
+./gradlew -PuseSharedSource=false -PsharedRepo=/绝对路径 -PversionCatalog=/绝对路径/catalog/0.3.0/lazynotes.versions.toml :app:assembleDebug :app:testDebugUnitTest
 ```
 
 输出包位于 `app/build/outputs/apk/debug/app-debug.apk`。在线环境可另执行 `./gradlew :app:lintDebug` 与 Android Compose Preview 渲染检查。
