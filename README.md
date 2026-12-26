@@ -18,7 +18,7 @@
 
 只想预览交互？下载 [HTML 原型](docs/LazyNotes.html) 后用浏览器打开。原型也展示了规划中的图片与批量整理功能，实际进度见[版本计划](docs/roadmap.md)。
 
-从源码运行时请保留三个子工程的相对路径。先克隆整个仓库，再任选一个平台。
+从源码运行时请保留各子工程的相对路径。先克隆整个仓库，再任选一个平台。
 
 ```sh
 git clone https://github.com/a2open/LazyNotes.git
@@ -40,6 +40,10 @@ Windows PowerShell 下将最后一行换成 `.\gradlew.bat -PuseSharedSource=tru
 
 在 Mac 上准备完整 Xcode、JDK 25 和 Android SDK。用 Xcode 打开 `iosApp/LazyNotes.xcodeproj`，选择 `LazyNotes` scheme 和 iOS 16 或更高版本的 arm64 模拟器运行。Xcode 会自动构建共享模块。真机签名、命令行构建与本地 SwiftPM 实验包见 [iOS 说明](iosApp/README.md)。
 
+### 鸿蒙（v0.4 技术验证）
+
+用 DevEco Studio 打开 `harmonyApp/`，安装依赖并配置签名后运行 `entry`。构建 Debug HAP 时，Hvigor 自动调用相邻 `shared/` 的 Gradle Wrapper 同步共享库，无需手动设置 `ohos=true`。SDK 路径、签名和测试见[鸿蒙工程说明](harmonyApp/README.md)。验证页仅使用本地游客空间。
+
 ### CloudBase 开发环境（可选）
 
 本地游客模式无需配置 CloudBase。如需体验或联调登录注册、个人资料与跨端云同步，每位开发者都需要绑定自己的 CloudBase 开发环境。
@@ -59,12 +63,13 @@ Git 会忽略本地的 `.cloudbase/project.json`。请保留示例文件中的�
 
 ## 工程布局
 
-一个仓库承载三个独立客户端/共享工程，模拟 Android 与 iOS 团队从各自原生工程逐步引入 KMP；云端配套函数位于 [cloudfunctions/](cloudfunctions/README.md)。根目录负责文档与协作，各工程保留自己的构建入口。
+Android、iOS 和鸿蒙客户端各自构建，复用同一个 KMP 共享工程。参见[Gradle 工程结构与鸿蒙接入流程](docs/architecture/gradle-ohos.md)，了解三端如何构建和调用共享库。云端配套函数位于 [cloudfunctions/](cloudfunctions/README.md)。
 
 | 工程 | 职责 | 版本与平台 | 开发入口 |
 | --- | --- | --- | --- |
 | [androidApp](androidApp/README.md) | Kotlin、Compose、Navigation 3 | `0.3.0`（API 26+） | Android Studio 打开 `androidApp/` |
 | [iosApp](iosApp/README.md) | Swift 6、SwiftUI、NavigationStack | `0.3.0`（iOS 16.0+） | Xcode 打开 `iosApp/LazyNotes.xcodeproj` |
+| [harmonyApp](harmonyApp/README.md) | ArkTS、ArkUI、游客本地读写验证 | `0.4.0`（设备待验收） | DevEco Studio 打开 `harmonyApp/` |
 | [shared](shared/README.md) | KMP 共享状态、认证与同步、标签解析、Room KMP（v1） | `0.3.0`（API 26+ / iOS 16.0+） | Android Studio 打开 `shared/` |
 
 ## 当前候选版 · v0.3.0（账号、跨端同步与输入限制）
@@ -78,15 +83,16 @@ Git 会忽略本地的 `.cloudbase/project.json`。请保留示例文件中的�
 - **账号体系与个人主页**：配置 CloudBase 后支持邮箱验证码注册、邮箱密码登录、本地安全存储（Android Keystore / iOS Keychain）与冷启动自动会话恢复；点击首页气泡头像或顶栏「更多」进入个人主页，统一承载资料卡与统计、查看聊天记录、标签管理、个人信息（云端昵称与私有头像本地缓存）、设置、修改密码、退出登录（保留云端与本机未同步数据）及账号注销（邮箱二次验证、云端冻结与断点续跑清理）。
 - **游客合并与跨端同步**：登录后若存在游客笔记，展示目标账号与数量确认，同意后按单事务迁入并按比较键复用同名标签（拒绝则保留在本机）；底层采用单库多空间（Room v1）与持久化操作队列，支持离线写入、增量分页拉取、并发冲突收敛（编辑按云端成功顺序覆盖、删除优先）、同步失败气泡红叹号提示与个人主页手动重试。
 
-**v0.3 发布前计划**　Android 与共享层已共用[版本目录](gradle/lazynotes.versions.toml)。iOS 已切换到 SKIE，已按[工具链计划](docs/architecture/v0.3-toolchain.md)将最低版本降到 16.0。下方构建说明对应当前可运行的候选工程，迁移进度见[验收清单](docs/specs/v0.3/05-release/tasks.md)。
+**v0.3 发布前计划**　Android 与共享层共用 [SDK 坐标和版本](gradle/sdk.versions.toml)。iOS 已切换到 SKIE，已按[工具链计划](docs/architecture/v0.3-toolchain.md)将最低版本降到 16.0。下方构建说明对应当前可运行的候选工程，迁移进度见[验收清单](docs/specs/v0.3/05-release/tasks.md)。
 
-按[版本规划](docs/roadmap.md)，[v0.4 计划验证鸿蒙原生 ArkUI 调用 KMP 读写本地笔记](docs/architecture/v0.4.md)，v0.5 在鸿蒙端对齐 v0.3 功能。图片与图文顺延至 v0.6，[批量整理](docs/specs/note-selection-and-merge.md)顺延至 v0.7，v1.0 公开演示。
+按[版本规划](docs/roadmap.md)，[v0.4 正在验证鸿蒙 ArkUI 调用 KMP 读写本地笔记](docs/specs/v0.4/tasks.md)，v0.5 在鸿蒙端对齐 v0.3 功能。图片与图文顺延至 v0.6，[批量整理](docs/specs/note-selection-and-merge.md)顺延至 v0.7，v1.0 公开演示。
 
 ## 环境与构建
 
-根目录没有 Gradle Wrapper，请分别进入三个子工程按对应 README 构建：
+根目录没有 Gradle Wrapper，各子工程的 README 列出了对应的构建步骤。
 
 - **工具链**：Android Studio 自带 JBR 25（Java 编译目标 17）、Gradle 9.7.0、AGP 9.3.1、Kotlin 2.4.21、Android SDK Platform 37.1（应用）与 37.0（共享库）、完整 Xcode（Swift 6）。
+- **依赖管理**　[Android 应用](androidApp/gradle/libs.versions.toml)、[标准 KMP](shared/gradle/kmp.versions.toml) 和 [OHOS](shared/gradle/ohos.versions.toml) 各自管理依赖及插件。Android SDK 发布时仅附带 SDK 坐标和版本快照。
 - **跨端集成**：Android 默认使用共享源码，独立消费[本地 Maven 制品](androidApp/README.md)时传入 `-PuseSharedSource=false`。iOS 通过 SKIE 0.10.17 生成 `LazyNotesShared` 模块（由 Xcode 构建脚本自动触发），并附带[本地 SwiftPM 实验包](iosApp/README.md#本地-swiftpm-实验)。详见 [shared/API.md](shared/API.md) 与 [shared/CHANGELOG.md](shared/CHANGELOG.md)。
 
 ## 原型与存储设计

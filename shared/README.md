@@ -2,9 +2,15 @@
 
 [公开接口与复核步骤](API.md) · [版本变更](CHANGELOG.md) · [v0.2 验收归档](../docs/specs/v0.2/04-native-ui/tasks.md)
 
-> [v0.3 发布前计划](../docs/architecture/v0.3-toolchain.md)已切换至 Kotlin 2.4.21。Android 与 shared 共同导入[仓库版本目录](../gradle/lazynotes.versions.toml)。已启用 SKIE 0.10.17，最低系统为 iOS 16.0。
+> [v0.3 发布前计划](../docs/architecture/v0.3-toolchain.md)已切换至 Kotlin 2.4.21。Android 和 iOS 的共享层使用[标准 KMP 目录](gradle/kmp.versions.toml)，发布版本取自 [SDK 契约](../gradle/sdk.versions.toml)的 `sharedSdk`。已启用 SKIE 0.10.17，最低系统为 iOS 16.0。
 
 当前目录是独立 Gradle 构建，版本 `0.3.0`。子目录 `shared/` 对应 `:shared` 库，Android 通过 `com.lazynotes:shared` 引用（最低 API 26），iOS 16.0 起通过 SKIE 导出 `LazyNotesShared` 模块。
+
+## 鸿蒙验证构建
+
+两套构建脚本如何复用同一个 `:shared` 模块，以及 ArkTS 如何调用 Kotlin，见[Gradle 工程结构与鸿蒙接入流程](../docs/architecture/gradle-ohos.md)。
+
+日常开发直接构建[鸿蒙工程](../harmonyApp/README.md)，Hvigor 会自动向 Gradle 传入 `-Pohos=true`。仅需单独排查共享库时，设置 `DEVECO_SDK_HOME` 后在本目录执行 `./gradlew -Pohos=true :shared:syncOhosDebug`。该模式只读取 [OHOS 版本目录](gradle/ohos.versions.toml)，切换到 [CPF 构建脚本](shared/build.ohos.gradle.kts)，复用 `commonMain` 和现有 Room v1。双架构产物与测试程序位于 `shared/build/ohos/`。
 
 ## 本地分发
 
@@ -14,9 +20,11 @@
 ./gradlew :shared:publishKotlinMultiplatformPublicationToLocalSdkRepository :shared:publishAndroidPublicationToLocalSdkRepository
 ```
 
-Android 发布任务先发布根元数据，AAR 发布成功后才写入 `catalog/<sharedSdk>/lazynotes.versions.toml`，当前版本为 `catalog/0.3.0/lazynotes.versions.toml`。只发布根元数据不会生成快照。旧客户端首次迁移时请将 `-PversionCatalog` 改为带版本的路径。独立消费需保留整个 Maven 目录及 Gradle 模块元数据，并按 [Android 构建说明](../androidApp/README.md#构建与检查)指定该快照的绝对路径。iOS 实验包见 [SwiftPM 验证步骤](../iosApp/README.md#本地-swiftpm-实验)。产物包含构建时的环境 ID，勿将开发环境包作为公共发行物。
+Android 发布任务先发布根元数据，AAR 发布成功后才将 SDK 契约原样复制到 `catalog/<sharedSdk>/sdk.versions.toml`。只发布根元数据不会生成快照。发布候选版本时，可用 `-PversionCatalog=/绝对路径/候选.toml` 指向仅包含 `sharedSdk` 和 `shared` 的契约。含有应用或工具链别名的完整目录不能用来发布新快照。
 
-可在本目录运行 `python3 tools/test_sdk_catalog.py`，验证同一临时仓库中多版本共存、单独发布根元数据和 AAR 发布失败时的快照行为。
+独立消费需保留整个 Maven 仓库及 Gradle 模块元数据，并按 [Android 构建说明](../androidApp/README.md#构建与检查)指定快照的绝对路径。新版 Android 工程也能读取旧的 `catalog/0.3.0/lazynotes.versions.toml`，重新发布时保留该文件。iOS 实验包见 [SwiftPM 验证步骤](../iosApp/README.md#本地-swiftpm-实验)。产物包含构建时的环境 ID，勿将开发环境包作为公共发行物。
+
+可在本目录运行 `python3 tools/test_sdk_catalog.py`，验证拒绝夹带私有依赖、新旧快照及多个版本共存、单独发布根元数据和 AAR 发布失败时的快照行为。
 
 ## 构建与测试
 

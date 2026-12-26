@@ -1,5 +1,10 @@
 # LazyNotes 更新日志
 
+## v0.4 开发中
+
+- 构建[鸿蒙 Debug HAP](harmonyApp/README.md#构建) 时，Hvigor 自动同步 Kotlin 动态库与 ArkTS 类型声明。同步失败会中止构建。
+- Android、标准 KMP 和 OHOS 分别管理依赖。Android 使用 Maven 制品时可指定精简的 SDK 快照，也可继续使用旧版 0.3.0 快照，见[构建说明](androidApp/README.md#构建与检查)。
+
 ## v0.3.0 候选版（未发布）
 
 - 支持账号登录、游客数据合并、文字与标签同步、冲突处理及手动重试。单条正文最多 1,000 字，标签最多 9 个。

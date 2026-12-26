@@ -1,5 +1,9 @@
 # LazyNotesShared 变更记录
 
+## v0.4 开发中
+
+- 标准 KMP 和 OHOS 分开加载版本目录。Android SDK 快照改为 `catalog/<sharedSdk>/sdk.versions.toml`，仅交付共享库坐标与版本。现有 0.3.0 旧快照保留，见[本地分发说明](README.md#本地分发)。
+
 ## v0.3.0 候选版（未发布）
 
 - 对齐正文、标签与云函数输入校验，拒绝含 U+FEFF 的标签和无有效正文的提交。游客合并校验失败时整笔回滚，双端提示修正。Room 六表 v1 保持不变。

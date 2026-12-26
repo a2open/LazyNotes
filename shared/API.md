@@ -1,12 +1,22 @@
 # LazyNotesShared 公开 API 基线
 
-基准为 `3cfc9ef`（0.1.0）。下文已定稿至 **0.2.0** 归档版本。[库模块](shared/build.gradle.kts)与 Android 消费端均从[版本目录](../gradle/lazynotes.versions.toml)读取 `sharedSdk`。以下手工清单覆盖公开业务接口，排除内部构造器、Room 类型与编译器合成成员。
+基准为 `3cfc9ef`（0.1.0）。下文已定稿至 **0.2.0** 归档版本。[库模块](shared/build.gradle.kts)与 Android 消费端均从[SDK 契约](../gradle/sdk.versions.toml)读取 `sharedSdk`。以下手工清单覆盖公开业务接口，排除内部构造器、Room 类型与编译器合成成员。
+
+## v0.4 SDK 分发与鸿蒙验证接口
+
+Android 的新快照路径是 `catalog/<sharedSdk>/sdk.versions.toml`，仅包含 `sharedSdk` 与 `shared`。`-PversionCatalog` 仍可指向下述 0.3.0 旧快照。应用、标准 KMP 和 OHOS 的插件与实现依赖分别由各自的工程目录管理。
+
+仅在 `-Pohos=true` 构建中，[OhosGuestBridge](shared/src/ohosMain/kotlin/com/lazynotes/shared/OhosGuestBridge.kt) 通过 AKInterop 向 `libkn.so` 导出三条函数。Android 与 iOS 的接口及制品版本不变。
+
+- `previewTitle(): string` 同步返回共享预览标题。
+- `saveGuestNote(filesDir: string, input: string): Promise<string>` 接受应用持久目录和未裁剪的原文。校验不通过返回空串，游客事务提交后返回 ID。
+- `readGuestNotes(filesDir: string): Promise<string>` 读取一次游客时间线，按创建顺序返回只含 `id` 和 `body` 的 JSON 数组字符串。空库返回 `[]`。两条异步接口在 IO 线程访问数据库，调用方分别处理写失败和读失败。
 
 ## 0.3.0 候选基线
 
 基于 `eaf243c` 的业务接口与 Room v1。下列 v0.3 增量叠加在 v0.2 归档上。阶段 05 改变构建和分发，未新增公开业务接口。Android 坐标为 `com.lazynotes:shared:0.3.0`。Swift 包产品 `LazyNotesSharedLibrary` 导出的模块仍为 `LazyNotesShared`。详见[验证记录](../docs/specs/v0.3/05-release/tasks.md)。
 
-05.A 基于 `c5f3a83` 迁移构建工具链，公开业务接口及六表 v1 未变。独立 Android 工程使用 Maven 仓库中的 `catalog/<sharedSdk>/lazynotes.versions.toml` 快照，通过 `-PversionCatalog` 指定绝对路径。05.B 使用 SKIE 0.10.17 生成静态框架，保留模块名。
+05.A 基于 `c5f3a83` 迁移构建工具链，公开业务接口及六表 v1 未变。拆分前的独立 Android 工程使用 Maven 仓库中的 `catalog/<sharedSdk>/lazynotes.versions.toml` 快照，通过 `-PversionCatalog` 指定绝对路径。05.B 使用 SKIE 0.10.17 生成静态框架，保留模块名。
 
 ## v0.3 冷启动导航增量（未发布）
 
