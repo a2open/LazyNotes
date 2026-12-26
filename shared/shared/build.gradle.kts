@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.swiftexport.ExperimentalSwiftExportDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
+    `maven-publish`
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.android.kmp.library)
@@ -11,7 +12,13 @@ plugins {
 }
 
 group = "com.lazynotes"
-version = "0.2.0"
+version = "0.3.0"
+
+// 只写入独立本地仓库，便于客户端在没有共享源码时消费。
+publishing.repositories.maven {
+    name = "localSdk"
+    url = uri(providers.gradleProperty("sharedRepo").getOrElse(rootProject.file("build/repository").path))
+}
 
 // 独立构建和未配置的工作区均可运行。仅提取国内站开发环境 ID，原文件不会打包。
 val localBinding = providers.fileContents(rootProject.layout.projectDirectory.file("../.cloudbase/project.json"))

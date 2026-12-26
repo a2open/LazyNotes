@@ -2,7 +2,17 @@
 
 [公开接口与复核步骤](API.md) · [版本变更](CHANGELOG.md) · [v0.2 验收归档](../docs/specs/v0.2/04-native-ui/tasks.md)
 
-当前目录是独立 Gradle 构建，版本 `0.2.0`。子目录 `shared/` 对应 `:shared` 库，Android 通过 `com.lazynotes:shared` 引用（最低 API 26），iOS 18.0 起通过 Swift Export 导出 `LazyNotesShared` 模块。
+当前目录是独立 Gradle 构建，版本 `0.3.0`。子目录 `shared/` 对应 `:shared` 库，Android 通过 `com.lazynotes:shared` 引用（最低 API 26），iOS 18.0 起通过 Swift Export 导出 `LazyNotesShared` 模块。
+
+## 本地分发
+
+在本目录执行以下命令，将 KMP 根元数据和 Android AAR 一并发布到 `build/repository`。可用 `-PsharedRepo=/绝对路径` 指定其他本地目录。
+
+```sh
+./gradlew :shared:publishKotlinMultiplatformPublicationToLocalSdkRepository :shared:publishAndroidPublicationToLocalSdkRepository
+```
+
+独立消费需保留整个 Maven 目录及 Gradle 模块元数据。iOS 实验包见 [SwiftPM 验证步骤](../iosApp/README.md#本地-swiftpm-实验)。产物包含构建时的环境 ID，勿将开发环境包作为公共发行物。
 
 ## 构建与测试
 
@@ -15,7 +25,7 @@
 
 iOS 钥匙串测试需要正在运行的模拟器。默认独立运行模式可能返回 `-25291`。先用 `xcrun simctl list devices booted` 确认已启动的 iPhone 模拟器，再执行 `./gradlew :shared:iosSimulatorArm64Test -PiosTestDevice=<UDID>`，将 `<UDID>` 换成设备标识。测试专用钥匙串权限只链接到模拟器测试程序。
 
-上述任务验证共享层规则、状态机与本地存储测试及 iOS 目标编译；Swift Export 由 [Xcode 构建](../iosApp/README.md) 触发。当前 v0.2.0 已在双端接入完整的时间线、标签编辑、标签管理与组合检索能力，详见 [v0.2 架构设计](../docs/architecture/v0.2.md)。
+上述任务验证共享层规则、状态机与本地存储测试及 iOS 目标编译；Swift Export 由 [Xcode 构建](../iosApp/README.md) 触发。此前 v0.2.0 已在双端接入完整的时间线、标签编辑、标签管理与组合检索能力，详见 [v0.2 架构设计](../docs/architecture/v0.2.md)。
 
 [从一条笔记读懂共享层](shared/README.md#从一条笔记读懂代码) · [空间隔离与同步队列数据流向](shared/README.md#空间隔离与同步队列数据流向) · [v0.1 架构设计](../docs/architecture/v0.1.md)
 

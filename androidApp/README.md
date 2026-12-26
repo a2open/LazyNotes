@@ -1,15 +1,17 @@
 # Android 客户端
 
-独立 Gradle 构建，版本 `0.2.0`（`versionCode = 2`），最低 API 26。使用 Android Studio 打开 `androidApp/`，Android Gradle 使用 Android Studio 自带的 JBR 25，Java 编译目标为 17。需安装 Android SDK Platform 37.1（应用）和 37.0（共享库），可通过 `ANDROID_HOME` 共享同一套 SDK。
+独立 Gradle 构建，版本 `0.3.0`（`versionCode = 3`），最低 API 26。使用 Android Studio 打开 `androidApp/`，Android Gradle 使用 Android Studio 自带的 JBR 25，Java 编译目标为 17。需安装 Android SDK Platform 37.1（应用）和 37.0（共享库），可通过 `ANDROID_HOME` 共享同一套 SDK。
 
 ## 架构与模块
 
 - [MainActivity](app/src/main/kotlin/com/lazynotes/android/MainActivity.kt) 仅启用边到边显示并挂载 `LazyNotesTheme { LazyNotesApp() }`，不持有业务 `ViewModel`。
 - [AppNavigation](app/src/main/kotlin/com/lazynotes/android/navigation/AppNavigation.kt) 基于 **AndroidX Navigation 3（1.2.2）** 组装返回栈与 `NavDisplay`：`AppNavigator` 仅封装 `navigate`、`popBack`、`popToRoot` 通用栈原语，各 Feature（`timeline`、`profile`、`settings`、`auth`、`tags`、`search`）自行维护路由键与 `entryProvider` 扩展。
 - 每个页面通过 `ViewModelStoreNavEntryDecorator` 按导航条目作用域获取专属 `AndroidViewModel`（出栈自动调用 `onCleared()` 关闭 KMP Store）；检索结果点击通过 `LocalResultEventBus` 回传 `SelectedNoteResult` 给首页定位并高亮。
-- [settings.gradle.kts](settings.gradle.kts) 通过 Composite Build 把 `com.lazynotes:shared` 解析到 `../shared` 工程内的 `:shared` 模块，无需私有 Maven 仓库。
+- [settings.gradle.kts](settings.gradle.kts) 默认从本地 Maven 仓库解析 `com.lazynotes:shared:0.3.0`，版本在 `gradle/libs.versions.toml` 固定。
 
 ## 构建与检查
+
+先按[共享库说明](../shared/README.md)生成仓库。默认目录为 `../shared/build/repository`。独立检出可复制整份仓库并传入 `-PsharedRepo=/绝对路径`。源码联调时给下列命令增加 `-PuseSharedSource=true`，只使用 Composite Build，无需先发布。Android Studio 可以在用户级 gradle.properties 配置同名属性。
 
 在 `androidApp/` 目录运行：
 
