@@ -4,9 +4,9 @@
 
 [版本发布](https://github.com/a2open/LazyNotes/releases) · [快速开始](#快速开始) · [更新日志](CHANGELOG.md) · [反馈问题](https://github.com/a2open/LazyNotes/issues/new/choose) · [参与贡献](CONTRIBUTING.md) · [Apache-2.0](LICENSE)
 
-| 记录灵感 | 组合搜索 | 管理标签 |
-| :---: | :---: | :---: |
-| ![时间线中的文字笔记和标签](docs/screenshots/timeline.jpg) | ![按关键词、日期和标签筛选笔记](docs/screenshots/search.jpg) | ![查看关联笔记数、重命名或删除标签](docs/screenshots/tags.jpg) |
+| 记录灵感 | 组合搜索 | 个人主页 | 设置 |
+| :---: | :---: | :---: | :---: |
+| ![时间线中的文字笔记和标签](docs/screenshots/timeline.jpg) | ![按关键词、日期和标签筛选笔记](docs/screenshots/search.jpg) | ![个人主页的笔记统计、同步与标签管理](docs/screenshots/profile.jpg) | ![账号安全与应用设置](docs/screenshots/settings.jpg) |
 
 试着发送 `周六去看展 #周末 #清单`，再点气泡下方的标签，或在搜索中同时选中两个标签，点结果回到原笔记。
 
@@ -14,7 +14,7 @@
 
 ## 快速开始
 
-**Android 安装包**（Android 8.0 及以上）可在 [GitHub Releases](https://github.com/a2open/LazyNotes/releases) 的版本附件中查找（未内置云环境配置，默认以游客模式运行）。如需自行构建或接入自己的 CloudBase 环境，请按下方步骤从源码运行。
+**Android 8.0 及以上**可在 [v0.4.0 Release](https://github.com/a2open/LazyNotes/releases/tag/v0.4.0) 下载 Android 安装包。v0.4.0 是仓库发布标签，配套 APK 的应用内版本为 0.3.0。如需自行构建或接入自己的 CloudBase 环境，请按下方步骤从源码运行。
 
 只想预览交互？下载 [HTML 原型](docs/LazyNotes.html) 后用浏览器打开。原型也展示了规划中的图片与批量整理功能，实际进度见[版本计划](docs/roadmap.md)。
 
