@@ -2,6 +2,8 @@
 
 版本 `0.3.0`（Build `3`），最低 iOS 18.0，Swift 6。使用 Kotlin 2.5.0 Swift Export（Beta）直接集成 Xcode。打开 `LazyNotes.xcodeproj`，选择 `LazyNotes` scheme 与 arm64 模拟器；真机运行另需选择自己的开发团队。
 
+> [v0.3 迁移计划](../docs/architecture/v0.3-toolchain.md)将导出方式改为 SKIE，最低系统降至 16.0。本文命令对应迁移前的工程。新框架的链接与设备结果见[验收清单](../docs/specs/v0.3/05-release/tasks.md)。
+
 ## 架构与源码联调
 
 - Xcode 在编译 Swift 前执行 [build-shared.sh](build-shared.sh)。脚本从 `../shared` 调用 `:shared:embedSwiftExportForXcode`，由 Kotlin Gradle 插件生成 `LazyNotesShared` Swift 模块与静态库并自动链接。请通过 Xcode 或 `xcodebuild` 构建，普通终端中单独调用 Gradle 时可能没有该任务。

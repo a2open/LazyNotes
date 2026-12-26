@@ -2,6 +2,8 @@
 
 [公开接口与复核步骤](API.md) · [版本变更](CHANGELOG.md) · [v0.2 验收归档](../docs/specs/v0.2/04-native-ui/tasks.md)
 
+> [v0.3 发布前计划](../docs/architecture/v0.3-toolchain.md)将 Android 与 shared 的版本目录合并，切换 Kotlin 2.4.21 和 SKIE，适配 iOS 16.0。以下配置与命令对应迁移前的工程。
+
 当前目录是独立 Gradle 构建，版本 `0.3.0`。子目录 `shared/` 对应 `:shared` 库，Android 通过 `com.lazynotes:shared` 引用（最低 API 26），iOS 18.0 起通过 Swift Export 导出 `LazyNotesShared` 模块。
 
 ## 本地分发

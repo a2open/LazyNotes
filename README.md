@@ -67,7 +67,7 @@ Git 会忽略本地的 `.cloudbase/project.json`。请保留示例文件中的�
 | [iosApp](iosApp/README.md) | Swift 6、SwiftUI、NavigationStack | `0.3.0`（iOS 18.0+） | Xcode 打开 `iosApp/LazyNotes.xcodeproj` |
 | [shared](shared/README.md) | KMP 共享状态、认证与同步、标签解析、Room KMP（v1） | `0.3.0`（API 26+ / iOS 18.0+） | Android Studio 打开 `shared/` |
 
-## 当前交付 · v0.3.0（账号、跨端同步与输入限制）
+## 当前候选版 · v0.3.0（账号、跨端同步与输入限制）
 
 已完成 [v0.1 本地文字](docs/specs/v0.1/04-native-timeline/tasks.md)、[v0.2 整理与检索](docs/specs/v0.2/04-native-ui/tasks.md) 与 [v0.3 账号与同步](docs/architecture/v0.3.md) 的双端核心能力开发：
 
@@ -78,7 +78,9 @@ Git 会忽略本地的 `.cloudbase/project.json`。请保留示例文件中的�
 - **账号体系与个人主页**：配置 CloudBase 后支持邮箱验证码注册、邮箱密码登录、本地安全存储（Android Keystore / iOS Keychain）与冷启动自动会话恢复；点击首页气泡头像或顶栏「更多」进入个人主页，统一承载资料卡与统计、查看聊天记录、标签管理、个人信息（云端昵称与私有头像本地缓存）、设置、修改密码、退出登录（保留云端与本机未同步数据）及账号注销（邮箱二次验证、云端冻结与断点续跑清理）。
 - **游客合并与跨端同步**：登录后若存在游客笔记，展示目标账号与数量确认，同意后按单事务迁入并按比较键复用同名标签（拒绝则保留在本机）；底层采用单库多空间（Room v1）与持久化操作队列，支持离线写入、增量分页拉取、并发冲突收敛（编辑按云端成功顺序覆盖、删除优先）、同步失败气泡红叹号提示与个人主页手动重试。
 
-后续版本按 [版本规划](docs/roadmap.md) 推进：v0.4 图片与图文、[v0.5 批量整理](docs/specs/note-selection-and-merge.md)、v1.0 公开演示。
+**v0.3 发布前计划**　[统一 Android 与 iOS 的 SDK、依赖和插件版本管理](docs/architecture/v0.3-toolchain.md)，将 iOS 从 Swift Export 迁到 SKIE，最低版本降到 16.0。下方构建说明对应当前可运行的候选工程，迁移进度见[验收清单](docs/specs/v0.3/05-release/tasks.md)。
+
+按[版本规划](docs/roadmap.md)，[v0.4 计划验证鸿蒙原生 ArkUI 调用 KMP 读写本地笔记](docs/architecture/v0.4.md)，v0.5 在鸿蒙端对齐 v0.3 功能。图片与图文顺延至 v0.6，[批量整理](docs/specs/note-selection-and-merge.md)顺延至 v0.7，v1.0 公开演示。
 
 ## 环境与构建
 

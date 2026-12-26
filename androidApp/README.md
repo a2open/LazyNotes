@@ -1,5 +1,7 @@
 # Android 客户端
 
+> [v0.3 发布前计划](../docs/architecture/v0.3-toolchain.md)将 Android 与 shared 的版本目录合并，调整 Kotlin、AGP 和 Gradle。最低 API 26 及应用 compileSdk 37.1 保持不变。
+
 独立 Gradle 构建，版本 `0.3.0`（`versionCode = 3`），最低 API 26。使用 Android Studio 打开 `androidApp/`，Android Gradle 使用 Android Studio 自带的 JBR 25，Java 编译目标为 17。需安装 Android SDK Platform 37.1（应用）和 37.0（共享库），可通过 `ANDROID_HOME` 共享同一套 SDK。
 
 ## 架构与模块
