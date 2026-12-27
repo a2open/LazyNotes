@@ -56,7 +56,7 @@
 3. 业务数据、私有头像及认证身份分别由 `clearBusinessData`、`clearAvatars` 和 `deleteIdentity` 清理。外部操作放在事务外，可能因并发或写入回执丢失而重放，适配器必须支持重复执行。只有明确确认目标认证身份已不存在时才映射为 `IDENTITY_NOT_FOUND`，其余失败保留断点。
 4. 仅服务端调度任务调用 `retryPendingDeletions(deps, afterUid)`，每次最多处理 20 个未完成账号。将返回的 `nextCursor` 传给下一批，空页返回 `null`，下一轮从头扫描以重试之前失败的账号。单账号恢复入口 `resumeDeletion` 只接受已提交的断点。两者均不得直接暴露给客户端。
 
-部署两个 Node.js 20 事件函数，源码均取自 deleteAccountData，云端安装依赖。用户入口 deleteAccountData 指向 index.main，定时补偿 retryAccountDeletions 指向 index.retry，每十分钟执行，禁止给客户端配置补偿入口。执行角色需具备 DescribeUserList、DeleteUsers 及对应数据库、存储操作权限。环境 ID 与密钥不接受外部传入。
+部署两个 Node.js 20 事件函数，源码均取自 deleteAccountData，云端安装依赖。用户入口 `deleteAccountData` 指向 `index.main`。注销补偿函数 `retryAccountDeletions` 指向 `index.retry`，仅配置一个定时触发器 `retryAccountDeletionsDaily`，每天北京时间 00:00 执行一次（Cron `0 0 0 * * * *`）。禁止给客户端配置补偿入口。执行角色需具备 DescribeUserList、DeleteUsers 及对应数据库、存储操作权限。环境 ID 与密钥不接受外部传入。
 
 - 部署前创建 account_deletions、deletion_challenges 和 profiles，均设 ADMINONLY，并确认原有同步集合与 account_freezes 同样受限。deletion_challenges 按 UID 记录绑定邮箱、服务端挑战 ID 与时间，五分钟后失效，成功清理时移除。不要记录验证码、令牌或完整请求。
 - 冻结后按 uid 分页清理 notes、tags、sync_operations、sync_counters 和注销挑战。profiles 以 UID 为文档 ID，私有头像字段约定为 avatarFileID，路径为 avatars/UID/文件名（由 `userProfile` 写入并保持路径归属校验一致），遇到无法验证的头像引用时中止，不能删除任意路径。冻结和完成断点保留用于阻止旧令牌和幂等重试。
