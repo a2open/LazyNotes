@@ -40,9 +40,9 @@ Windows PowerShell 下将最后一行换成 `.\gradlew.bat -PuseSharedSource=tru
 
 在 Mac 上准备完整 Xcode、JDK 25 和 Android SDK。用 Xcode 打开 `iosApp/LazyNotes.xcodeproj`，选择 `LazyNotes` scheme 和 iOS 16 或更高版本的 arm64 模拟器运行。Xcode 会自动构建共享模块。真机签名、命令行构建与本地 SwiftPM 实验包见 [iOS 说明](iosApp/README.md)。
 
-### 鸿蒙（v0.4 技术验证）
+### 鸿蒙（v0.5 开发中）
 
-用 DevEco Studio 打开 `harmonyApp/`，安装依赖并配置签名后运行 `entry`。构建 Debug HAP 时，Hvigor 自动调用相邻 `shared/` 的 Gradle Wrapper 同步共享库，无需手动设置 `ohos=true`。SDK 路径、签名和测试见[鸿蒙工程说明](harmonyApp/README.md)。验证页仅使用本地游客空间。
+v0.5 最低安装版本为 HarmonyOS 6.0.0（API 20），目标 SDK 为 26.0.1。用 DevEco Studio 打开 `harmonyApp/`，安装依赖并配置签名后运行 `entry`。构建 Debug HAP 时，Hvigor 自动调用相邻 `shared/` 的 Gradle Wrapper 同步共享库，无需手动设置 `ohos=true`。SDK 路径、签名和测试见[鸿蒙工程说明](harmonyApp/README.md)。[游客时间线](docs/specs/v0.5/tasks.md)支持本地发送、复制、编辑和删除，暂未接入账号与同步。
 
 ### CloudBase 开发环境（可选）
 
@@ -69,7 +69,7 @@ Android、iOS 和鸿蒙客户端各自构建，复用同一个 KMP 共享工程�
 | --- | --- | --- | --- |
 | [androidApp](androidApp/README.md) | Kotlin、Compose、Navigation 3 | `0.3.0`（API 26+） | Android Studio 打开 `androidApp/` |
 | [iosApp](iosApp/README.md) | Swift 6、SwiftUI、NavigationStack | `0.3.0`（iOS 16.0+） | Xcode 打开 `iosApp/LazyNotes.xcodeproj` |
-| [harmonyApp](harmonyApp/README.md) | ArkTS、ArkUI、游客本地读写验证 | `0.4.0`（鸿蒙模拟器验收通过） | DevEco Studio 打开 `harmonyApp/` |
+| [harmonyApp](harmonyApp/README.md) | ArkTS、ArkUI、游客时间线 | `0.4.0`（鸿蒙模拟器验收通过） | DevEco Studio 打开 `harmonyApp/` |
 | [shared](shared/README.md) | KMP 共享状态、认证与同步、标签解析、Room KMP（v1） | `0.3.0`（API 26+ / iOS 16.0+） | Android Studio 打开 `shared/` |
 
 ## 当前候选版 · v0.3.0（账号、跨端同步与输入限制）
@@ -87,7 +87,7 @@ Android、iOS 和鸿蒙客户端各自构建，复用同一个 KMP 共享工程�
 
 [v0.4 全部验收通过](docs/specs/v0.4/tasks.md)，包括鸿蒙游客笔记本地持久化、异常恢复和 iOS 16 兼容性复验。
 
-按[版本规划](docs/roadmap.md)，v0.5 将在鸿蒙端对齐 v0.3 功能。图片与图文顺延至 v0.6，[批量整理](docs/specs/note-selection-and-merge.md)顺延至 v0.7，v1.0 公开演示。
+按[版本规划](docs/roadmap.md)，v0.5 正在鸿蒙端对齐 v0.3 功能。图片与图文顺延至 v0.6，[批量整理](docs/specs/note-selection-and-merge.md)顺延至 v0.7，v1.0 公开演示。
 
 ## 环境与构建
 

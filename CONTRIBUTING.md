@@ -10,9 +10,9 @@
 
 ## 修改代码
 
-1. Fork 仓库，从 `main` 创建分支。涉及新功能、数据迁移或双端交互变化时，建议先对照[路线图](docs/roadmap.md)开 Issue 讨论。
-2. 阅读[仓库约定](AGENTS.md)和涉及的子工程约定。共享业务规则与存储放在 [shared](shared/AGENTS.md)，原生界面分别放在 [androidApp](androidApp/AGENTS.md)、[iosApp](iosApp/AGENTS.md) 和 [harmonyApp](harmonyApp/README.md)。
-3. 一次 PR 聚焦一个问题。修改行为时补充对应测试，修改界面时更新预览，涉及共享 API 时检查两端调用点和 [API 文档](shared/API.md)。
+1. Fork 仓库，从 `main` 创建分支。涉及新功能、数据迁移或跨平台交互变化时，建议先对照[路线图](docs/roadmap.md)开 Issue 讨论。
+2. 阅读[仓库约定](AGENTS.md)和涉及的子工程约定。共享业务规则与存储放在 [shared](shared/AGENTS.md)，原生界面分别放在 [androidApp](androidApp/AGENTS.md)、[iosApp](iosApp/AGENTS.md) 和 [harmonyApp](harmonyApp/AGENTS.md)。
+3. 一次 PR 聚焦一个问题。修改行为时补充对应测试，修改界面时更新预览，涉及共享 API 时检查 Android、iOS 和鸿蒙的调用点及 [API 文档](shared/API.md)。
 
 ## 验证改动
 

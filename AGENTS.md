@@ -6,6 +6,7 @@
 
 - Android 应用遵循 [androidApp/AGENTS.md](androidApp/AGENTS.md)。
 - iOS 应用遵循 [iosApp/AGENTS.md](iosApp/AGENTS.md)。
+- 鸿蒙应用遵循 [harmonyApp/AGENTS.md](harmonyApp/AGENTS.md)。
 - KMP 共享层遵循 [shared/AGENTS.md](shared/AGENTS.md)。
 
 涉及多个子工程时，分别读取对应规则。子工程规则补充本文件的通用规则，发生冲突时在对应目录内优先遵循作用范围更具体的规则。
@@ -15,7 +16,8 @@
 - 遵循单一职责原则，优先考虑代码的可读性、可维护性和可测试性。
 - 新增功能前检查已有实现，优先复用现有组件，避免重复实现。
 - 增量开发时评估现有组件的职责，避免持续向同一个文件或函数追加逻辑。
-- Android 与 iOS 保持相近的功能边界和组件职责，遵循各自平台的原生开发习惯。
+- Android、iOS 和鸿蒙保持相近的功能边界和组件职责，遵循各自平台的原生开发习惯。
+- 修改业务行为或共享 API 前，检查三端的相关实现和调用点，按影响范围更新和验证。各平台尚未接入的功能按版本计划推进。
 
 ## 业务状态管理
 
@@ -25,7 +27,7 @@
 
 ## 跨平台命名
 
-- 新增或重命名功能、页面、组件和事件前，先检查另一端的对应实现。职责相同的类型、Compose 函数和文件主名使用相同名称，例如两端都用 `TimelineScreen`、`TimelineComposer` 和 `NoteRowItem`。
+- 新增或重命名功能、页面、组件和事件前，先检查其他平台的对应实现。职责相同的类型和组件使用相同名称，文件主名也保持一致。例如 Compose、SwiftUI 和 ArkUI 都用 `TimelineScreen`、`TimelineComposer` 和 `NoteRowItem`。
 - 同一业务动作使用相同动词和对象，例如 `onRetrySave`。遵循语言的大小写习惯，例如 Compose 的 `TimelineTopBar` 对应 SwiftUI 的 `timelineTopBar`。
 - 按职责确定对应关系。平台专属实现保留原生术语，例如 Android 的 `TimelineConfirmationDialog` 对应 SwiftUI 的 `TimelineConfirmationDialogModifier`。无需为对齐名称额外创建组件。
 - 重命名时同步更新调用点、工程引用、预览、测试和相关文档。
@@ -34,8 +36,8 @@
 
 注释统一使用中文，以方便代码审核快速理解意图为准：
 
-- 公开 API（尤其是跨平台接口）、关键状态字段及生命周期和线程契约需写简短的文档注释。Kotlin 用 KDoc，Swift 用 `///`。
-- 公共 UI 组件（Android `ui/`、iOS `Core/UI/`）对外公开的字段与参数需写简短文档注释，说明用途、默认值效果、空值行为和无障碍语义。Kotlin 参数用 `@param`。
+- 公开 API（尤其是跨平台接口）、关键状态字段及生命周期和线程契约需写简短的文档注释。Kotlin 用 KDoc，Swift 用 `///`，ArkTS 和 TypeScript 用 `/** ... */`。
+- 公共 UI 组件（Android `ui/`、iOS `Core/UI/` 及鸿蒙跨页面复用的 ArkUI 组件）对外公开的字段与参数需写简短文档注释，说明用途、默认值效果、空值行为和无障碍语义。Kotlin 参数用 `@param`。
 - 状态流转、并发时序、复杂条件分支和隐含前置条件，需就地说明意图；编号或复杂测试补一句场景说明。
 - 不复述字面逻辑；修改行为时同步更新注释。
 
