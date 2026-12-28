@@ -26,11 +26,9 @@ dependencyResolutionManagement {
     }
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
-        if (buildOhos) {
-            maven("https://maven.eazytec-cloud.com/nexus/repository/maven-public/")
-        }
         google()
         mavenCentral()
+        maven("https://maven.eazytec-cloud.com/nexus/repository/maven-public/")
     }
 }
 

@@ -74,7 +74,9 @@ listOf(ohosArm64(), ohosX64()).forEach { target ->
 }
 ```
 
-AKInterop 1.3.0 使用 `compact` 模式导出 `commonMain` 的数据类和枚举。Android 和 iOS 构建只引入[可选注解声明](../../shared/shared/src/standardMain/kotlin/org/cpf/kotlin/akinterop/annotation/KNExportClass.kt)，不依赖 AKInterop。每个架构先单独运行 Room 的 KSP 任务，主编译再处理 AKInterop 并编译两者生成的源码。这样可以避免 Room 触发新一轮符号处理，导致 AKInterop 在生成元数据时访问失效的类型信息。
+AKInterop 1.3.0 使用 `compact` 模式导出 `commonMain` 的数据类和枚举。标准构建通过 [KMP 版本目录](../../shared/gradle/kmp.versions.toml) 引入同版本的官方 `akinterop-annotation`，不加载 AKInterop 插件或运行时。`commonMain` 使用 `implementation`，Android 应用在源码联调和消费已发布 SDK 时都会解析该注解库。升级时同步更新两个版本目录。
+
+每个架构先单独运行 Room 的 KSP 任务，主编译再处理 AKInterop 并编译两者生成的源码。这样可以避免 Room 触发新一轮符号处理，导致 AKInterop 在生成元数据时访问失效的类型信息。
 
 同步任务依赖 `linkDebugSharedOhosArm64`、`linkDebugSharedOhosX64` 和 `copyFfiDts`。生成物先写入 `shared/shared/build/ohos/`。两个架构的 Room 表结构都要与 [v1 基线](../../shared/shared/schemas/com.lazynotes.shared.notes.NotesDatabase/1.json)一致，导出声明也要一致，任务才会复制文件。
 

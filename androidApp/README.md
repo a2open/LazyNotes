@@ -19,6 +19,8 @@
 ./gradlew -PuseSharedSource=true :app:assembleDebug :app:testDebugUnitTest
 ```
 
+共享 SDK 会传递 `org.cpf.kotlin:akinterop-annotation`。应用的 [仓库配置](settings.gradle.kts) 已包含 CPF 仓库，无需安装鸿蒙 SDK。
+
 **候选版或公共 API、依赖、导出、打包配置变更** 时，按[共享库说明](../shared/README.md)从同一份源码生成本地仓库（默认 `../shared/build/repository`）。将应用单独检出到没有共享源码的目录，在该副本中运行下列命令，将仓库路径换成实际绝对路径，目录快照路径中的 `0.3.0` 对应要锁定的 SDK 版本。升级或回退时显式选择另一版本的快照。随后回到原工程，将三个属性替换为 `-PuseSharedSource=true` 重跑，核对依赖分别只使用 Maven 的 Android 变体或 `project :shared:shared`。
 
 ```sh

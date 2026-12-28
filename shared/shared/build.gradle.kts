@@ -112,10 +112,9 @@ kotlin {
     }
 
     sourceSets {
-        // 仅标准 Kotlin 构建需要鸿蒙导出注解的可选声明。
-        commonMain.get().kotlin.srcDir("src/standardMain/kotlin")
         commonMain.get().kotlin.srcDir(generateAccountEnvironment)
         commonMain.dependencies {
+            implementation(libs.akinterop.annotation)
             implementation(libs.ktor.core)
             implementation(libs.serialization.json)
             implementation(libs.room3.runtime)
