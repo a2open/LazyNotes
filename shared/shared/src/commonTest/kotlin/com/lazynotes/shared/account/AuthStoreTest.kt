@@ -17,13 +17,6 @@ import kotlinx.coroutines.test.runTest
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AuthStoreTest {
-    private class MemoryVault : SessionVault {
-        var value: String? = null
-        override fun read(): String? = value
-        override fun write(value: String) { this.value = value }
-        override fun clear() { value = null }
-    }
-
     private class FakeAuthApi : AuthApi {
         var loginError: Throwable? = null
         var verifyAccessError: Throwable? = null
@@ -116,6 +109,14 @@ class AuthStoreTest {
         }
     }
 
+    private fun TestScope.prepareRegistration(auth: AuthStore, email: String) {
+        auth.switchMode()
+        auth.updateEmail(email)
+        auth.sendVerificationCode()
+        runCurrent()
+        auth.updateVerificationCode("123456")
+    }
+
     // 登录成功切换会话；密码错误保持原状态并映射为 InvalidCredentials。
     @Test
     fun loginSuccessAndWrongPasswordFeedback() = runTest {
@@ -173,11 +174,7 @@ class AuthStoreTest {
         val api = FakeAuthApi()
         val (account, profiles, openAuth) = createEnv(api = api)
         val auth = openAuth()
-        auth.switchMode()
-        auth.updateEmail("new@example.com")
-        auth.sendVerificationCode()
-        runCurrent()
-        auth.updateVerificationCode("123456")
+        prepareRegistration(auth, "new@example.com")
         auth.updatePassword("12345")
         auth.submit()
         runCurrent()
@@ -234,11 +231,7 @@ class AuthStoreTest {
     fun literalDefaultNicknameIsSavedAndOverridesTimelineTitle() = runTest {
         val (account, profiles, openAuth) = createEnv()
         val auth = openAuth()
-        auth.switchMode()
-        auth.updateEmail("new@example.com")
-        auth.sendVerificationCode()
-        runCurrent()
-        auth.updateVerificationCode("123456")
+        prepareRegistration(auth, "new@example.com")
         auth.updatePassword("Pass1234")
         auth.updateNickname("懒人")
         auth.submit()
@@ -277,11 +270,7 @@ class AuthStoreTest {
         val api = FakeAuthApi()
         val (account, _, openAuth) = createEnv(api = api)
         val auth = openAuth()
-        auth.switchMode()
-        auth.updateEmail("delay@example.com")
-        auth.sendVerificationCode()
-        runCurrent()
-        auth.updateVerificationCode("123456")
+        prepareRegistration(auth, "delay@example.com")
         auth.updatePassword("Pass1234")
 
         api.verifyAccessSequence = mutableListOf(
@@ -376,30 +365,29 @@ class AuthStoreTest {
         auth.close()
     }
 
-    // 提交期间晚到的缩略图文件应立即被丢弃，避免产生孤儿文件。
+    // 提交中和页面关闭后到达的缩略图都应被回收，不得写入注册表单。
     @Test
     fun replaceAvatarWhileSubmittingDiscardsOrphanFile() = runTest {
         val discarded = mutableListOf<String>()
         val api = FakeAuthApi()
         val (account, _, openAuth) = createEnv(api = api, discarded = discarded)
         val auth = openAuth()
-        auth.switchMode()
-        auth.updateEmail("a@example.com")
-        auth.sendVerificationCode()
-        runCurrent()
-        auth.updateVerificationCode("123456")
+        prepareRegistration(auth, "a@example.com")
         auth.updatePassword("Pass1234")
         api.signUpError = AuthUnavailableException("offline")
+        auth.submit()
+        assertTrue(auth.state.value.submitting)
+        auth.replaceAvatar("/cache/avatars/submitting.jpg")
+        assertNull(auth.state.value.avatarPath)
+        runCurrent()
+        assertEquals(listOf("/cache/avatars/submitting.jpg"), discarded)
+
+        // 先确认提交已结束，确保下一次回收只由关闭页面触发。
+        assertFalse(auth.state.value.submitting)
         auth.close()
         auth.replaceAvatar("/cache/avatars/late.jpg")
         runCurrent()
-        // discardAvatarDetached 在默认调度器异步执行，给测试留出微秒窗口等待完成。
-        var waited = 0
-        while (discarded.isEmpty() && waited < 50) {
-            kotlinx.coroutines.delay(10)
-            waited++
-        }
-        assertTrue(discarded.contains("/cache/avatars/late.jpg"))
+        assertEquals(listOf("/cache/avatars/submitting.jpg", "/cache/avatars/late.jpg"), discarded)
         account.close()
     }
 
@@ -415,11 +403,7 @@ class AuthStoreTest {
                 if (state != null) auth.close()
             }
         }
-        auth.switchMode()
-        auth.updateEmail("race@example.com")
-        auth.sendVerificationCode()
-        runCurrent()
-        auth.updateVerificationCode("123456")
+        prepareRegistration(auth, "race@example.com")
         auth.updatePassword("Pass1234")
         auth.replaceAvatar("/cache/avatars/transferred.jpg")
         auth.submit()

@@ -8,26 +8,6 @@ import kotlinx.coroutines.test.*
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AccountStoreTest {
-    private class MemoryVault : SessionVault {
-        var value: String? = null
-        var locked = false
-        var writeFails = false
-        var beforeWrite: () -> Unit = {}
-        override fun read(): String? {
-            check(!locked)
-            return value
-        }
-        override fun write(value: String) {
-            beforeWrite()
-            check(!writeFails)
-            this.value = value
-        }
-        override fun clear() {
-            check(!locked)
-            value = null
-        }
-    }
-
     private val vault = MemoryVault()
     private val initialTokens = AuthTokens("a", "first-access", "first-refresh", 120)
     private var refreshedTokens = AuthTokens("a", "next-access", "next-refresh", 120)

@@ -5,7 +5,7 @@ import com.lazynotes.shared.account.AccountStore
 import com.lazynotes.shared.account.AuthApi
 import com.lazynotes.shared.account.AuthRejectedException
 import com.lazynotes.shared.account.AuthTokens
-import com.lazynotes.shared.account.SessionVault
+import com.lazynotes.shared.account.MemoryVault
 import com.lazynotes.shared.cloudbase.CloudBaseClient
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -15,6 +15,7 @@ import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -166,40 +167,39 @@ class CloudBaseProfileServiceTest {
         }
     }
 
-    @Test
-    fun accountStoreHydratesProfileByFieldAndPreservesAvatarWhenUnavailable() = runTest {
-        val firstFetchGate = CompletableDeferred<RemoteProfile>()
-        val secondFetchGate = CompletableDeferred<RemoteProfile>()
-        var fetchCalls = 0
-        val profileService = object : ProfileService {
-            override suspend fun fetchProfile(userId: String): RemoteProfile = when (++fetchCalls) {
-                1 -> firstFetchGate.await()
-                else -> secondFetchGate.await()
-            }
-            override suspend fun saveNickname(userId: String, nickname: String?): String? = nickname
-            override suspend fun replaceAvatar(userId: String, sourcePath: String, previousAvatarUrl: String?): String = sourcePath
-        }
+    private suspend fun TestScope.signedInStore(
+        discardAvatar: (String) -> Unit = {},
+        fetch: suspend () -> RemoteProfile,
+    ): AccountStore {
         val authApi = object : AuthApi {
             override suspend fun login(email: String, password: String) = AuthTokens("u-1", "a-1", "r-1", 7200)
             override suspend fun refresh(refreshToken: String) = AuthTokens("u-1", "a-1", "r-1", 7200)
             override suspend fun verifyAccess(tokens: AuthTokens) = "u1@example.com"
         }
-        val vault = object : SessionVault {
-            var value: String? = null
-            override fun read(): String? = value
-            override fun write(value: String) { this.value = value }
-            override fun clear() { value = null }
-        }
         val store = AccountStore(
             parent = backgroundScope,
             authApi = authApi,
-            vault = vault,
+            vault = MemoryVault(),
             ioDispatcher = StandardTestDispatcher(testScheduler),
-            profileService = profileService,
+            profileService = object : ProfileService by SimulatedProfileService {
+                override suspend fun fetchProfile(userId: String) = fetch()
+            },
+            discardCachedAvatar = discardAvatar,
         )
         runCurrent()
         assertNull(store.signInInteractive("u1@example.com", "Pass1234"))
         runCurrent()
+        return store
+    }
+
+    @Test
+    fun accountStoreHydratesProfileByFieldAndPreservesAvatarWhenUnavailable() = runTest {
+        val firstFetchGate = CompletableDeferred<RemoteProfile>()
+        val secondFetchGate = CompletableDeferred<RemoteProfile>()
+        var fetchCalls = 0
+        val store = signedInStore {
+            if (++fetchCalls == 1) firstFetchGate.await() else secondFetchGate.await()
+        }
         assertEquals(AccountAccess.Active, store.state.value?.access)
         val scope = checkNotNull(store.state.value?.scope)
 
@@ -231,33 +231,7 @@ class CloudBaseProfileServiceTest {
             avatar = RemoteAvatar.Ready("https://cos.example/a.jpg?sign=1"),
         )
         val discarded = mutableListOf<String>()
-        val profileService = object : ProfileService {
-            override suspend fun fetchProfile(userId: String): RemoteProfile = remote
-            override suspend fun saveNickname(userId: String, nickname: String?): String? = nickname
-            override suspend fun replaceAvatar(userId: String, sourcePath: String, previousAvatarUrl: String?): String = sourcePath
-        }
-        val authApi = object : AuthApi {
-            override suspend fun login(email: String, password: String) = AuthTokens("u-1", "a-1", "r-1", 7200)
-            override suspend fun refresh(refreshToken: String) = AuthTokens("u-1", "a-1", "r-1", 7200)
-            override suspend fun verifyAccess(tokens: AuthTokens) = "u1@example.com"
-        }
-        val vault = object : SessionVault {
-            var value: String? = null
-            override fun read(): String? = value
-            override fun write(value: String) { this.value = value }
-            override fun clear() { value = null }
-        }
-        val store = AccountStore(
-            parent = backgroundScope,
-            authApi = authApi,
-            vault = vault,
-            ioDispatcher = StandardTestDispatcher(testScheduler),
-            profileService = profileService,
-            discardCachedAvatar = { discarded += it },
-        )
-        runCurrent()
-        assertNull(store.signInInteractive("u1@example.com", "Pass1234"))
-        runCurrent()
+        val store = signedInStore(discardAvatar = { discarded += it }) { remote }
         assertEquals("小满", store.state.value?.nickname)
         assertEquals("https://cos.example/a.jpg?sign=1", store.state.value?.avatarUrl)
 

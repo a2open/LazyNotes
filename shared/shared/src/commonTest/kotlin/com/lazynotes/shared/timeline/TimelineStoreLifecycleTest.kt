@@ -134,30 +134,34 @@ class TimelineStoreLifecycleTest {
         }
     }
 
-    // ts13：订阅立即收到当前快照；重复取消安全；close() 后停止发布并回收仓储订阅。
+    // ts13：重复取消一个订阅不影响另一个，重订阅立即收到当前快照，关闭后停止发布。
     @Test fun ts13Subscription() = runTest {
         with(Fixture(this)) {
             show(a)
-            val seen = mutableListOf<String>()
-            val one = scope.backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            fun subscribe(seen: MutableList<String>) = scope.backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) {
                 store.state.collect { seen += it.confirmation?.id.orEmpty() }
             }
-            assertEquals(listOf(""), seen)
+            val first = mutableListOf<String>()
+            val second = mutableListOf<String>()
+            val one = subscribe(first)
+            val two = subscribe(second)
+            assertEquals(listOf(""), first)
             one.cancel()
             one.cancel()
             store.requestEdit(a.id, hasDraft = true)
             flush()
-            assertEquals(1, seen.size)
-            val two = scope.backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) {
-                store.state.collect { seen += it.confirmation?.id.orEmpty() }
-            }
-            assertEquals(a.id, seen.last())
+            assertEquals(listOf(""), first)
+            assertEquals(listOf("", a.id), second)
+            two.cancel()
+            val resumed = subscribe(first)
+            assertEquals(listOf("", a.id), first)
             store.close()
             store.dismiss()
             flush()
-            assertEquals(2, seen.size)
+            assertEquals(listOf("", a.id), first)
+            assertEquals(a.id, store.state.value.confirmation?.id)
             assertEquals(0, repo.active)
-            two.cancel()
+            resumed.cancel()
         }
     }
 

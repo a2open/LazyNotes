@@ -6,7 +6,7 @@ import com.lazynotes.shared.account.AccountAccess
 import com.lazynotes.shared.account.AccountOperation
 import com.lazynotes.shared.account.AccountStore
 import com.lazynotes.shared.account.CloudBaseAuth
-import com.lazynotes.shared.account.SessionVault
+import com.lazynotes.shared.account.MemoryVault
 import com.lazynotes.shared.cloudbase.CloudBaseClient
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.*
@@ -27,12 +27,7 @@ internal suspend fun NoteRepositoryContract.pushAuthentication() = openDatabase 
         val repo = RoomSyncRepository(db, space)
         val opId = repo.listOperations().single().opId
         val gateway = PushGateway(space.userId, opId, rejectAccount = !refreshFirst)
-        val vault = object : SessionVault {
-            var stored: String? = null
-            override fun read() = stored
-            override fun write(value: String) { stored = value }
-            override fun clear() { stored = null }
-        }
+        val vault = MemoryVault()
         // 使用串行调度器模拟账号主线程，等队首失败落库后再放行续期响应。
         withContext(Dispatchers.Default.limitedParallelism(1)) {
             val store = AccountStore(this, CloudBaseAuth(gateway.client), vault, onClose = gateway.client::close)

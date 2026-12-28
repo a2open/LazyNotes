@@ -6,8 +6,8 @@ import com.lazynotes.shared.account.AccountStore
 import com.lazynotes.shared.account.AuthApi
 import com.lazynotes.shared.account.AuthRejectedException
 import com.lazynotes.shared.account.AuthTokens
+import com.lazynotes.shared.account.MemoryVault
 import com.lazynotes.shared.account.SessionScope
-import com.lazynotes.shared.account.SessionVault
 import com.lazynotes.shared.notes.ProfileStatsRepository
 import com.lazynotes.shared.notes.SpaceCounts
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -26,18 +26,6 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AccountExitTest {
-    private class MemoryVault : SessionVault {
-        var value: String? = null
-        var clearFails = false
-
-        override fun read(): String? = value
-        override fun write(value: String) { this.value = value }
-        override fun clear() {
-            check(!clearFails) { "vault locked" }
-            value = null
-        }
-    }
-
     private class FakeAuthApi : AuthApi {
         var accountDeleted = false
         override suspend fun login(email: String, password: String) =

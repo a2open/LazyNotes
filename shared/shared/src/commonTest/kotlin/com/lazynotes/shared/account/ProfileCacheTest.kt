@@ -3,9 +3,11 @@ package com.lazynotes.shared.account
 import com.lazynotes.shared.profile.ProfileService
 import com.lazynotes.shared.profile.RemoteAvatar
 import com.lazynotes.shared.profile.RemoteProfile
+import com.lazynotes.shared.profile.SimulatedProfileService
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -17,16 +19,6 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProfileCacheTest {
-    private class MemoryVault(var failClear: Boolean = false) : SessionVault {
-        var value: String? = null
-        override fun read(): String? = value
-        override fun write(value: String) { this.value = value }
-        override fun clear() {
-            if (failClear) error("vault locked")
-            value = null
-        }
-    }
-
     private class MemoryProfileStorage : ProfileSnapshotStorage {
         var raw: String? = null
         var writeCount = 0
@@ -42,6 +34,21 @@ class ProfileCacheTest {
             raw = null
         }
     }
+
+    // 仅重建 Store，保留上次运行写入的凭据和资料快照。
+    private fun TestScope.openStore(
+        api: AuthApi,
+        vault: SessionVault,
+        storage: ProfileSnapshotStorage,
+        profiles: ProfileService,
+    ) = AccountStore(
+        parent = backgroundScope,
+        authApi = api,
+        vault = vault,
+        ioDispatcher = StandardTestDispatcher(testScheduler),
+        profileService = profiles,
+        profileStorage = storage,
+    ).also { runCurrent() }
 
     // 仅持久化远端 HTTPS 头像链接；忽略本地临时路径、跨账号与损坏快照。
     @Test
@@ -98,10 +105,8 @@ class ProfileCacheTest {
         val avatarUrlB = "https://cos.example/b.jpg?sign=2"
         val storage = MemoryProfileStorage()
         var remoteProfile = RemoteProfile(nickname = "小满", avatar = RemoteAvatar.Ready(avatarUrlA))
-        val profileService = object : ProfileService {
+        val profileService = object : ProfileService by SimulatedProfileService {
             override suspend fun fetchProfile(userId: String): RemoteProfile = remoteProfile
-            override suspend fun saveNickname(userId: String, nickname: String?): String? = nickname
-            override suspend fun replaceAvatar(userId: String, sourcePath: String, previousAvatarUrl: String?): String = sourcePath
         }
         val baseAuth = object : AuthApi {
             override suspend fun login(email: String, password: String) = AuthTokens("u-1", "a-1", "r-1", 7200)
@@ -110,15 +115,7 @@ class ProfileCacheTest {
         }
 
         // 首次登录并修改昵称，验证活跃资料同步写入本地快照。
-        val firstStore = AccountStore(
-            parent = backgroundScope,
-            authApi = baseAuth,
-            vault = vault,
-            ioDispatcher = StandardTestDispatcher(testScheduler),
-            profileService = profileService,
-            profileStorage = storage,
-        )
-        runCurrent()
+        val firstStore = openStore(baseAuth, vault, storage, profileService)
         assertNull(firstStore.signInInteractive("xiaoman@example.com", "Pass1234"))
         runCurrent()
         assertEquals("小满", firstStore.state.value?.nickname)
@@ -136,15 +133,7 @@ class ProfileCacheTest {
         }
         remoteProfile = RemoteProfile(nickname = "立夏", avatar = RemoteAvatar.Ready(avatarUrlB))
         val writesBeforeRestart = storage.writeCount
-        val restored = AccountStore(
-            parent = backgroundScope,
-            authApi = slowAuth,
-            vault = vault,
-            ioDispatcher = StandardTestDispatcher(testScheduler),
-            profileService = profileService,
-            profileStorage = storage,
-        )
-        runCurrent()
+        val restored = openStore(slowAuth, vault, storage, profileService)
         assertTrue(restored.isSessionReady)
         assertEquals(AccountAccess.Pending, restored.state.value?.access)
         assertEquals("xiaoman@example.com", restored.state.value?.email)
@@ -169,15 +158,7 @@ class ProfileCacheTest {
             override suspend fun refresh(refreshToken: String): AuthTokens =
                 throw AuthUnavailableException("offline")
         }
-        val offlineStore = AccountStore(
-            parent = backgroundScope,
-            authApi = offlineAuth,
-            vault = vault,
-            ioDispatcher = StandardTestDispatcher(testScheduler),
-            profileService = profileService,
-            profileStorage = storage,
-        )
-        runCurrent()
+        val offlineStore = openStore(offlineAuth, vault, storage, profileService)
         assertEquals(AccountAccess.Pending, offlineStore.state.value?.access)
         assertEquals("立夏", offlineStore.state.value?.nickname)
         assertEquals(avatarUrlB, offlineStore.state.value?.avatarUrl)
@@ -189,13 +170,11 @@ class ProfileCacheTest {
     fun signOutRejectionAndOrphanColdStartClearSnapshot() = runTest {
         val vault = MemoryVault()
         val storage = MemoryProfileStorage()
-        val profileService = object : ProfileService {
+        val profileService = object : ProfileService by SimulatedProfileService {
             override suspend fun fetchProfile(userId: String) = RemoteProfile(
                 nickname = "小满",
                 avatar = RemoteAvatar.Ready("https://cos.example/a.jpg?sign=1"),
             )
-            override suspend fun saveNickname(userId: String, nickname: String?): String? = nickname
-            override suspend fun replaceAvatar(userId: String, sourcePath: String, previousAvatarUrl: String?): String = sourcePath
         }
         var rejectRefresh = false
         val authApi = object : AuthApi {
@@ -208,15 +187,7 @@ class ProfileCacheTest {
         }
 
         // 场景 1：退出登录清空资料快照。
-        val store = AccountStore(
-            parent = backgroundScope,
-            authApi = authApi,
-            vault = vault,
-            ioDispatcher = StandardTestDispatcher(testScheduler),
-            profileService = profileService,
-            profileStorage = storage,
-        )
-        runCurrent()
+        val store = openStore(authApi, vault, storage, profileService)
         assertNull(store.signInInteractive("xiaoman@example.com", "Pass1234"))
         runCurrent()
         assertNotNull(storage.raw)
@@ -232,22 +203,14 @@ class ProfileCacheTest {
         store.close()
 
         rejectRefresh = true
-        vault.failClear = true
-        val rejectedStore = AccountStore(
-            parent = backgroundScope,
-            authApi = authApi,
-            vault = vault,
-            ioDispatcher = StandardTestDispatcher(testScheduler),
-            profileService = profileService,
-            profileStorage = storage,
-        )
-        runCurrent()
+        vault.clearFails = true
+        val rejectedStore = openStore(authApi, vault, storage, profileService)
         assertEquals(AccountAccess.ReauthenticationRequired, rejectedStore.state.value?.access)
         assertNull(storage.raw)
         rejectedStore.close()
 
         // 场景 3：无凭据冷启动发现孤儿资料快照时顺带清理。
-        vault.failClear = false
+        vault.clearFails = false
         vault.clear()
         storage.raw = encodeProfileCache(
             CachedProfile(
@@ -257,15 +220,7 @@ class ProfileCacheTest {
                 avatarUrl = "https://cos.example/o.jpg?sign=1",
             ),
         )
-        val guestStore = AccountStore(
-            parent = backgroundScope,
-            authApi = authApi,
-            vault = vault,
-            ioDispatcher = StandardTestDispatcher(testScheduler),
-            profileService = profileService,
-            profileStorage = storage,
-        )
-        runCurrent()
+        val guestStore = openStore(authApi, vault, storage, profileService)
         assertNull(guestStore.state.value)
         assertNull(storage.raw)
         guestStore.close()

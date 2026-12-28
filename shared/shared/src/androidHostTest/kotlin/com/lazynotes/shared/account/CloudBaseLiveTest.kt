@@ -15,12 +15,7 @@ class CloudBaseLiveTest {
         val password = System.getenv("LAZYNOTES_TEST_PASSWORD")
         assumeTrue(!env.isNullOrBlank() && !email.isNullOrBlank() && !password.isNullOrBlank())
         runBlocking {
-            val vault = object : SessionVault {
-                private var saved: String? = null
-                override fun read() = saved
-                override fun write(value: String) { saved = value }
-                override fun clear() { saved = null }
-            }
+            val vault = MemoryVault()
             suspend fun AccountStore.awaitIdle() {
                 val result = withTimeout(35_000) { operation.first { it != AccountOperation.Working } }
                 assertEquals(AccountOperation.Idle, result)

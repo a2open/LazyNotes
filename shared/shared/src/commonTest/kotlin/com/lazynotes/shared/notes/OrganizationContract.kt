@@ -8,7 +8,6 @@ import com.lazynotes.shared.timeline.LocalStamp
 import com.lazynotes.shared.timeline.TimelineCalendar
 import com.lazynotes.shared.timeline.TimelineStore
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.first
@@ -18,7 +17,7 @@ import kotlin.test.assertFalse
 
 // ST08：同一真实临时库中串联提交、补标签、检索、改名和定位，避免假仓储掩盖通知缺失。
 internal suspend fun NoteRepositoryContract.organization(
-    dispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
+    dispatcher: CoroutineDispatcher,
 ) = open {
     val repo = this
     val calendar = SearchCalendar({
