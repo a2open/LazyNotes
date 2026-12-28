@@ -31,11 +31,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lazynotes.android.ui.theme.LazyNotesTheme
 import com.lazynotes.android.ui.theme.LocalTimelineColors
-import com.lazynotes.shared.tags.NoteInputStatus
-import com.lazynotes.shared.tags.TagInputRules
 import com.lazynotes.shared.timeline.TimelinePreviewFixtures
+import com.lazynotes.shared.timeline.composerFeedback
 
-/** 使用页面持有的原生输入状态，普通输入不触发共享层更新。 */
+/** 使用页面持有的原生输入状态，普通输入只计算反馈，不更新 Store。 */
 @Composable
 internal fun TimelineComposer(
     isEditing: Boolean,
@@ -141,45 +140,6 @@ private fun ComposerSubmitButton(isEditing: Boolean, enabled: Boolean, onSubmit:
             fontSize = 15.sp,
             fontWeight = FontWeight.Medium,
         )
-    }
-}
-
-/** 比较可见反馈，避免正文逐字变化时重组整个输入栏。 */
-internal data class ComposerFeedback(
-    val showSubmit: Boolean,
-    val canSubmit: Boolean,
-    val tagsOnly: Boolean,
-    val counter: String?,
-    val warning: Boolean,
-)
-
-/** 同步复用提交校验规则，保留纯标签输入的不可提交提示。 */
-internal fun composerFeedback(text: String, isEditing: Boolean): ComposerFeedback {
-    val status = TagInputRules.validate(text, isEditing)
-    val hasContent = status.hasBody || status.tagCount > 0 || status.hasInvisibleBody
-    return ComposerFeedback(
-        showSubmit = isEditing || hasContent,
-        canSubmit = status.canSubmit,
-        tagsOnly = !isEditing && status.tagCount > 0 && !status.hasBody &&
-            !status.hasInvisibleBody && !status.hasInvalidTag,
-        counter = status.counterText(),
-        warning = status.excess > 0 || status.tooManyTags || status.hasInvalidTag || status.hasInvisibleBody,
-    )
-}
-
-private fun NoteInputStatus.counterText(): String? {
-    if (hasInvalidTag) return "标签含不可见字符，请重新输入标签"
-    if (hasInvisibleBody) return "正文只有空白或不可见字符，请补充正文"
-    if (excess == 0 && tagCount == 0) return null
-    return buildString {
-        if (excess > 0) {
-            append("${bodyCount}/${bodyLimit} 字，超出 ${excess} 字")
-        }
-        if (tagCount > 0) {
-            if (isNotEmpty()) append(" · ")
-            append("标签 ${tagCount}/${tagLimit}")
-        }
-        if (tooManyTags) append("，请移除多余标签")
     }
 }
 

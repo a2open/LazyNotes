@@ -1,7 +1,7 @@
-package com.lazynotes.android.feature.timeline.components
+package com.lazynotes.shared.timeline
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import kotlin.test.Test
+import kotlin.test.assertEquals
 
 class ComposerFeedbackTest {
     @Test
@@ -42,5 +42,24 @@ class ComposerFeedbackTest {
     fun tagsAreLiteralOnlyWhenEditing() {
         assertEquals(ComposerFeedback(true, false, true, "标签 1/9", false), composerFeedback("#猫", false))
         assertEquals(ComposerFeedback(true, true, false, null, false), composerFeedback("#猫", true))
+    }
+
+    @Test
+    fun validTagsShowCountWithoutBlockingSubmit() {
+        assertEquals(
+            ComposerFeedback(true, true, false, "标签 2/9", false),
+            composerFeedback("正文 #Work #work #阅读", false),
+        )
+    }
+
+    @Test
+    fun bodyAndTagLimitsAreReportedTogether() {
+        val tags = (1..9).joinToString("") { " #标签$it" }
+        val text = "字".repeat(1000)
+        assertEquals(ComposerFeedback(true, true, false, "标签 9/9", false), composerFeedback(text + tags, false))
+        assertEquals(
+            ComposerFeedback(true, false, false, "1001/1000 字，超出 1 字 · 标签 10/9，请移除多余标签", true),
+            composerFeedback(text + "字" + tags + " #标签10", false),
+        )
     }
 }
