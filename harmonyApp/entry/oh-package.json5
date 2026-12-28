@@ -2,6 +2,8 @@
   "name": "entry",
   "version": "0.4.0",
   "dependencies": {
+    "@ohos/imageknifepro": "1.0.19",
+    "libimagecache.so": "file:./src/main/cpp/types/libimagecache",
     "libkn.so": "file:./src/main/cpp/types/libkn"
   }
 }

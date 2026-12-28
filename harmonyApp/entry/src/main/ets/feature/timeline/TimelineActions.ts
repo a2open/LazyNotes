@@ -1,0 +1,25 @@
+/** 页面入口绑定时间线事件，预览使用无副作用的默认操作。 */
+export class TimelineActions {
+  /** 原样上报输入框文本。 */
+  onUpdateDraft: (text: string) => void = () => {};
+  /** 发送或保存当前草稿。 */
+  onSubmitNote: () => void = () => {};
+  /** 请求编辑指定笔记，是否需要确认由共享层决定。 */
+  onRequestEdit: (id: string) => void = () => {};
+  /** 退出当前编辑。 */
+  onCancelEdit: () => void = () => {};
+  /** 删除指定笔记。 */
+  onDeleteNote: (id: string) => void = () => {};
+  /** 确认用目标笔记替换草稿。 */
+  onConfirmDiscardDraft: () => void = () => {};
+  /** 关闭确认框并保留草稿。 */
+  onDismissDiscardConfirmation: () => void = () => {};
+  /** 首屏或保留列表时重新读取。 */
+  onRetryRead: () => void = () => {};
+  /** 只重试指定失败项。 */
+  onRetrySave: (id: string) => void = () => {};
+  /** 列表完成定位后消费滚动请求。 */
+  onAcknowledgeScroll: (id: string) => void = () => {};
+  /** 输入栏消费编辑回填聚焦请求后清除标记。 */
+  onAcknowledgeEditFocus: () => void = () => {};
+}

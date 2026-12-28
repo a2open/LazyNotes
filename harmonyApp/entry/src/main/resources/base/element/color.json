@@ -3,9 +3,17 @@
     { "name": "background", "value": "#EDEDED" },
     { "name": "surface", "value": "#F7F7F7" },
     { "name": "ink", "value": "#181818" },
-    { "name": "muted", "value": "#616161" },
+    { "name": "muted", "value": "#777777" },
     { "name": "bubble", "value": "#95EC69" },
-    { "name": "link", "value": "#166B45" },
-    { "name": "error", "value": "#B82F32" }
+    { "name": "link", "value": "#168054" },
+    { "name": "field", "value": "#FFFFFF" },
+    { "name": "divider", "value": "#1A000000" },
+    { "name": "bubble_tag", "value": "#175A44" },
+    { "name": "bubble_tag_background", "value": "#14000000" },
+    { "name": "primary", "value": "#07B660" },
+    { "name": "highlight", "value": "#08B368" },
+    { "name": "error", "value": "#E84444" },
+    { "name": "menu", "value": "#414141" },
+    { "name": "avatar", "value": "#F7CD77" }
   ]
 }

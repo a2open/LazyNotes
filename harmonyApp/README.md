@@ -1,8 +1,39 @@
-# LazyNotes 鸿蒙验证工程
+# LazyNotes 鸿蒙工程
 
-v0.4 用一个 ArkUI 页面验证 ArkTS 调用 KMP、游客笔记离线写入和进程重启后重读。应用包名为 `com.lazynotes.ohos`，没有网络权限。只使用虚构数据。设备验收进度见[任务清单](../docs/specs/v0.4/tasks.md)。
+[v0.5 游客时间线](../docs/specs/v0.5/tasks.md)复用 KMP TimelineStore，支持本地发送、复制、编辑和删除。应用包名为 `com.lazynotes.ohos`。游客使用内置头像，不请求网络图片。测试只使用虚构数据。历史验收见[v0.4 任务清单](../docs/specs/v0.4/tasks.md)。
+
+## 游客时间线
+
+[pages/Index.ets](entry/src/main/ets/pages/Index.ets) 是时间线入口，负责配置键盘避让并持有唯一的 [TimelineViewModel](entry/src/main/ets/feature/timeline/TimelineViewModel.ts)。v0.4 的验证页和专用读写接口已移除，已有游客笔记沿用原数据库。
+
+| 范围 | 状态归属和释放时机 |
+| --- | --- |
+| 应用进程 | [EntryAbility](entry/src/main/ets/entryability/EntryAbility.ets) 初始化图片缓存。共享层的 `ProcessNotes` 在首次使用时打开数据库，页面关闭后继续复用。 |
+| 数据空间 | [Kotlin 会话入口](../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/timeline/OhosTimeline.kt) 创建时固定游客空间。后续接入账号时由共享层 `AccountStore` 提供身份，切换空间需新建页面会话。 |
+| 页面 | 首次显示时通过 `new OhosTimelineSession(dir, replaceDraft)` 创建会话。隐藏后保留未提交的草稿、编辑目标和阅读位置。销毁时关闭会话。 |
+| 状态订阅 | 页面模型保存 `session.observe(observer)` 返回的 `FlowSubscription`，隐藏或销毁时调用 `cancel()`。会话关闭时取消剩余订阅。 |
+| 时间标签 | 新建 Store 时初始化日历。页面恢复时先调用 `refreshTime()` 再订阅。页面可见时由 [TimeZoneObserver](entry/src/main/ets/core/time/TimeZoneObserver.ets) 监听系统时区变化并通知模型刷新，跨午夜由 Store 自动刷新。 |
+| 组件 | 输入栏独立观察页面草稿，消费聚焦请求并回执清除。列表自行管理滚动位置和定位定时器，气泡管理长按菜单。 |
+
+- [TimelineBridge](entry/src/main/ets/feature/timeline/TimelineBridge.ts) 将 AKInterop 的页面字段和输入反馈各读一次，转为本地值。模型通过 `state` 发布只读的 [TimelineUiState](entry/src/main/ets/feature/timeline/TimelineModels.ts)，字段相同时复用原对象。列表和草稿独立更新。`Index` 将展示所需的字段和 [TimelineActions](entry/src/main/ets/feature/timeline/TimelineActions.ts) 直接传给 `TimelineScreen`。
+- [时间线会话](../shared/API.md#v05-鸿蒙游客时间线)通过 `onStateChanged(state)` 直接交付 `TimelineState`。模型保存上一次快照，先调用 `sharesRowsWith` 判断是否能复用本地数组。首帧和列表引用改变时才读取 `state.rows`，空数组清空列表。[TimelineList](entry/src/main/ets/feature/timeline/components/TimelineList.ets) 用本地行的 ID 和展示内容生成 `ForEach` 键，同一笔记的正文、时间、标签或保存状态改变时刷新气泡。
+- [TimelineScreen](entry/src/main/ets/feature/timeline/TimelineScreen.ets) 组合顶栏、错误提示、列表、输入栏和原生确认框。[components](entry/src/main/ets/feature/timeline/components) 下的组件按需接收字段和回调。笔记行负责展示，只有气泡响应长按，菜单关闭后执行所选动作。
+- [TimelineDraft](entry/src/main/ets/feature/timeline/TimelineDraft.ets) 持有正文、校验反馈与编辑聚焦标记（`editFocusRequested`）。[TimelineComposer](entry/src/main/ets/feature/timeline/components/TimelineComposer.ets) 独立观察草稿。会话构造时传入的 `TimelineDraftCallback.onReplaceDraft(text)` 同步回填或清空输入，并在回填非空白编辑正文时置位聚焦标记，由输入栏在可聚焦时消费并调用 `onAcknowledgeEditFocus()` 清除，行为与 iOS 对齐。
+- 动作调用（发送、编辑、删除、重试等）直接透传给 `OhosTimelineSession`，状态约束由共享层 `TimelineStore` 统一保证。页面隐藏期间编辑保存成功会立即清空草稿，恢复订阅后同步更新校验反馈。
+- [TimelinePreviewFixtures](entry/src/main/ets/feature/timeline/TimelinePreviewFixtures.ts) 提供跨日、标签、保存中及失败示例。屏幕预览覆盖放弃草稿确认，笔记行预览覆盖编辑高亮和长按交互。
+
+## 图片与头像
+
+- [UserAvatar](entry/src/main/ets/ui/component/UserAvatar.ets) 默认边长 39 vp、圆角 6 vp。传入 `avatarPath` 可显示本地头像或云端签名头像。空地址、加载中和加载失败均显示默认人像。账号资料接入留到 v0.5 阶段 03。
+- [AppImage](entry/src/main/ets/ui/component/AppImage.ets) 接收本地绝对路径、file URI 或 HTTP(S) 地址。由调用方指定显示宽高，组件按显示区域降采样。普通图标继续使用 ArkUI 的 `Image`。两个组件均提供浅色和深色预览。
+- [AppImageSource](entry/src/main/ets/core/image/AppImageSource.ts) 解析加载地址和签名。[AppImageCache](entry/src/main/ets/core/image/AppImageCache.ets) 统一配置 ImageKnifePro，内存上限为 64 MiB，磁盘上限为 50 MiB。沙箱文件只缓存解码结果。待上传的笔记图片应保存在持久目录。
+- 云端头像路径为 `avatars/{uid}/{文件名}`，更换头像会生成新文件名。下载保留完整签名，缓存按域名和路径复用。其他图片保留查询参数。[原生缓存键生成器](entry/src/main/cpp/AppImageCache.cpp) 由 CMake 随 HAP 编译，内存缓存额外区分降采样和变换参数。
+- ImageKnifePro 在 HAP 中合并声明 `ohos.permission.INTERNET` 和 `ohos.permission.GET_NETWORK_INFO`。更新依赖时运行 `ohpm install`，再按下文构建。
+- 头像使用 JPEG 或 PNG。[entry 打包配置](entry/build-profile.json5) 从 Arm64 和 x64 中排除 `libavif.so.16` 和 `libyuv.so`，ImageKnifePro 不再支持 AVIF。升级图片库时复查 HAP 内的库名和过滤规则。
 
 ## 构建
+
+v0.5 的[工程配置](build-profile.json5)将最低安装版本从 API 17 提升至 HarmonyOS 6.0.0（API 20），目标 SDK 保持 26.0.1。API 17～19 设备无法安装新版。时间线使用 `Flex` 和 `LayoutPolicy.wrapContent` 排列标签。已在 API 26 模拟器验证，API 20 运行验证[待完成](../docs/specs/v0.5/tasks.md)。
 
 [Gradle 工程结构与鸿蒙接入流程](../docs/architecture/gradle-ohos.md)用三张图说明共享库如何编译、文件同步到哪里，以及 ArkTS 如何调用 Kotlin。
 
@@ -10,7 +41,7 @@ v0.4 用一个 ArkUI 页面验证 ArkTS 调用 KMP、游客笔记离线写入和
 
 [entry 构建脚本](entry/hvigorfile.ts)让 ArkTS 编译和动态库处理共同等待 `:entry:syncOhosDebug`。[同步脚本](hvigor/syncOhosDebug.ts)调用 Gradle Wrapper，自动传入 `-Pohos=true` 和当前 SDK 路径。若 `JAVA_HOME` 缺失或指向无效目录，脚本会尝试为 Gradle 子进程选用 SDK 旁的 `jbr/`。每次 Debug 打包都由 Gradle 检查变更，未变化的编译、链接任务可显示 `UP-TO-DATE`。同步失败会中止构建，请先检查日志中的 Gradle 错误。
 
-**命令行构建**　以下示例在 Windows、DevEco Studio 26.0.1 及其自带的 JBR 25 上验证。工程声明兼容 API 17，最低运行版本待实测。在仓库根目录打开 PowerShell，将 `$studio` 换成实际安装目录。命令行启动 Hvigor 时要提供 `DEVECO_SDK_HOME`。
+**命令行构建**　在 `harmonyApp/` 下运行 `devecocli build --modules entry --build-mode debug`。也可以直接调用 Hvigor。以下示例在 Windows、DevEco Studio 26.0.1 及其自带的 JBR 25 上验证。在仓库根目录打开 PowerShell，将 `$studio` 换成实际安装目录。命令行启动 Hvigor 时要提供 `DEVECO_SDK_HOME`。
 
 ```powershell
 $studio = 'D:\devecostudio\DevEco Studio'
@@ -30,7 +61,7 @@ hvigorw.bat --mode module -p product=default -p module=entry@default -p buildMod
 
 ## 测试
 
-在本目录用 DevEco Studio 自带的 Node.js 24 运行 `node --test tests/*.test.mjs`。构建测试使用临时 Wrapper 验证参数、环境变量和失败处理。页面模型测试覆盖重复提交、重试、草稿保留、快照异常和退出页面。打开 `GuestNotesScreen.ets` 可预览浅色列表和深色读取失败状态，预览不打开数据库。
+在本目录用 DevEco Studio 自带的 Node.js 24 运行 `node --test tests/*.test.mjs`。构建测试使用临时 Wrapper 验证参数、环境变量和失败处理。页面模型测试覆盖重复提交、编辑校验切换、保存重试、草稿保留、整表替换、数组复用、读取失败恢复和退出页面。打开 `TimelineScreen.ets` 可预览浅色列表、深色编辑和错误恢复，`NoteBubbleTags.ets` 可预览短标签和窄屏折行。预览不打开数据库。
 
 在 `shared/` 下使用 JDK 25 构建独立的 Room 测试程序。
 
@@ -38,4 +69,4 @@ hvigorw.bat --mode module -p product=default -p module=entry@default -p buildMod
 .\gradlew.bat -Pohos=true :shared:linkDebugTestOhosArm64 :shared:linkDebugTestOhosX64
 ```
 
-测试程序位于 `shared/build/ohos/bin/ohosArm64/debugTest/test.kexe` 和 `shared/build/ohos/bin/ohosX64/debugTest/test.kexe`（相对 `shared/`）。在允许执行测试程序的鸿蒙调试设备上，使用匹配架构的程序与 `libc++_shared.so`，将 `TMPDIR` 指向可写临时目录。每个用例独立建库并清理。实际应用的签名安装、冷启动与故障恢复仍按 [H01、H02](../docs/PRD.md#06v04--鸿蒙本地读写技术验证) 验收。
+测试程序位于 `shared/build/ohos/bin/ohosArm64/debugTest/test.kexe` 和 `shared/build/ohos/bin/ohosX64/debugTest/test.kexe`（相对 `shared/`）。在允许执行测试程序的鸿蒙调试设备上，使用匹配架构的程序与 `libc++_shared.so`，将 `TMPDIR` 指向可写临时目录。每个用例独立建库并清理。若在 Mac 上链接时缺少 AKInterop 或 SQLite 符号，可先运行 `./gradlew -Pohos=true :shared:compileTestKotlinOhosArm64 :shared:compileTestKotlinOhosX64` 检查两个架构的编译结果。编译结果与设备执行结果分别记录在 [v0.5 任务清单](../docs/specs/v0.5/tasks.md)。

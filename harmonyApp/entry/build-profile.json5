@@ -1,5 +1,21 @@
 {
   "apiType": "stageMode",
+  "buildOption": {
+    "externalNativeOptions": {
+      "path": "./src/main/cpp/CMakeLists.txt",
+      "abiFilters": ["arm64-v8a", "x86_64"]
+    },
+    "nativeLib": {
+      "filter": {
+        "excludes": [
+          "arm64-v8a/libavif.so.16",
+          "arm64-v8a/libyuv.so",
+          "x86_64/libavif.so.16",
+          "x86_64/libyuv.so"
+        ]
+      }
+    }
+  },
   "targets": [
     { "name": "default" }
   ]

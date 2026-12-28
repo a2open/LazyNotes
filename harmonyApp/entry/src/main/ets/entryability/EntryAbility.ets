@@ -1,10 +1,12 @@
 import { ConfigurationConstant, UIAbility } from '@kit.AbilityKit';
 import { window } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
+import { AppImageCache } from '../core/image/AppImageCache';
 
-/** 验证页跟随系统深浅色，数据库由共享层在首次读写时打开。 */
+/** 初始化图片缓存，让时间线跟随系统深浅色。 */
 export default class EntryAbility extends UIAbility {
   onCreate(): void {
+    AppImageCache.initialize(this.context);
     try {
       this.context.getApplicationContext().setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET);
     } catch {
