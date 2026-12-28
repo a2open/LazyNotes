@@ -2,11 +2,35 @@
 
 基准为 `3cfc9ef`（0.1.0）。下文已定稿至 **0.2.0** 归档版本。[库模块](shared/build.gradle.kts)与 Android 消费端均从[SDK 契约](../gradle/sdk.versions.toml)读取 `sharedSdk`。以下手工清单覆盖公开业务接口，排除内部构造器、Room 类型与编译器合成成员。
 
+## v0.5 时间线输入反馈
+
+[composerFeedback](shared/src/commonMain/kotlin/com/lazynotes/shared/timeline/TimelineFeedback.kt) 接收正文 `text` 和编辑标志 `editing`，调用 `TagInputRules.validate`，返回 `ComposerFeedback`。Android 直接调用，Swift 使用 `TimelineFeedbackKt.composerFeedback(text:editing:)`，鸿蒙沿用下方的类型化接口。
+
+- `showSubmit` 决定是否显示发送或保存按钮。`canSubmit` 只判断内容，页面还要检查写入权限。
+- `tagsOnly` 提示补充正文。`counter` 为可空的计数或纠错文案，`warning` 决定是否突出提示。编辑时井号按正文处理。
+
+## v0.5 鸿蒙游客时间线
+
+仅在 `-Pohos=true` 下，[OhosTimeline](shared/src/ohosMain/kotlin/com/lazynotes/shared/timeline/OhosTimeline.kt) 通过 `libkn.so` 导出以下接口。每个页面在 ArkUI 主线程创建和使用一个会话。AKInterop 以 `compact` 模式生成 ArkTS 声明，宿主和共享库需一起更新。
+
+- `new OhosTimelineSession(dir, replaceDraft)` 用应用持久目录和 `TimelineDraftCallback` 创建会话，数据空间固定为游客。每个会话独占一个 `TimelineStore`，共用进程数据库。
+  - `replaceDraft.onReplaceDraft(text: string): void` 在主线程同步替换输入，空串表示清空。Store 先替换草稿再发布状态，重选同一条笔记时可能只收到草稿回调。
+  - 草稿回调持续到会话关闭。页面隐藏期间保存成功会立即清空对应的编辑草稿，恢复订阅时不重放。只有前台回填非空白的编辑正文时才请求焦点。
+- `refreshTime()` 按当前时区重算时间标签并重新安排午夜刷新。新会话已初始化日历，恢复已有会话时在订阅前调用，前台时区变化时直接调用。单独调用 `observe` 不会刷新时间。
+- `observe(observer: TimelineObserver): FlowSubscription` 每次创建独立的状态订阅。同一会话可同时订阅多次。主线程可能在 `observe` 或同步操作返回前收到状态。
+  - 调用方持有返回的[订阅句柄](shared/src/ohosMain/kotlin/com/lazynotes/shared/platform/FlowSubscription.kt)。`cancel(): void` 只取消本次订阅，可重复调用。页面隐藏时取消，恢复时重新订阅。若首帧回调期间已退出或重新订阅，收到旧句柄后立即取消它。
+  - `onStateChanged(state: TimelineState): void` 直接交付 [Store 的只读快照](shared/src/commonMain/kotlin/com/lazynotes/shared/timeline/TimelineState.kt)。`state.rows` 始终是完整的 `NoteRow[]`，标签为 `NoteTag[]`，保存状态和错误分别用 `saveStatus.name` 和 `error?.name` 读取。
+  - 每次订阅首次读取完整列表。后续先调用 `state.sharesRowsWith(previous)`，返回 `true` 时跳过 `state.rows` 的跨语言读取。空数组清空列表。
+  - 桥接失败时保留原列表和草稿，重试时先取消原订阅，再重新订阅获取完整列表，不重放写入。
+- 会话操作包括 `submit(text)`、`requestEdit(id, hasDraft)`、`cancelEdit()`、`requestDelete(id)`、`confirm()`、`dismiss()`、`retrySave(id)`、`retryRead()` 和 `acknowledgeScroll(id)`。
+- 页面销毁时调用 `close()`，停止所有订阅和草稿回调，可重复关闭。关闭后调用 `observe` 返回可安全取消的空句柄。
+- `timelineInputFeedback(text, editing): TimelineFeedback` 返回上述五个输入反馈字段，缺省的 `counter` 在 ArkTS 中使用空串。
+
 ## v0.4 SDK 分发与鸿蒙验证接口
 
 Android 的新快照路径是 `catalog/<sharedSdk>/sdk.versions.toml`，仅包含 `sharedSdk` 与 `shared`。`-PversionCatalog` 仍可指向下述 0.3.0 旧快照。应用、标准 KMP 和 OHOS 的插件与实现依赖分别由各自的工程目录管理。
 
-仅在 `-Pohos=true` 构建中，[OhosGuestBridge](shared/src/ohosMain/kotlin/com/lazynotes/shared/OhosGuestBridge.kt) 通过 AKInterop 向 `libkn.so` 导出三条函数。Android 与 iOS 的接口及制品版本不变。
+以下三条鸿蒙专用函数仅用于 v0.4 技术验证，v0.5 已随验证页移除。正式时间线使用上方的会话接口，沿用原游客数据库。Android 与 iOS 的接口及制品版本不变。
 
 - `previewTitle(): string` 同步返回共享预览标题。
 - `saveGuestNote(filesDir: string, input: string): Promise<string>` 接受应用持久目录和未裁剪的原文。校验不通过返回空串，游客事务提交后返回 ID。
