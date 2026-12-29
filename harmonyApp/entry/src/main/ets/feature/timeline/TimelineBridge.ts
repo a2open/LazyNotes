@@ -1,16 +1,17 @@
 import type {
-  FlowSubscription, NoteRow as SharedNoteRow, NoteTag, OhosTimelineSession, timelineInputFeedback,
-  TimelineObserver, TimelineState
+  FlowSubscription, NoteRow as SharedNoteRow, NoteTag, TimelineStore, createTimelineStore, observeTimeline, composerFeedback,
+  TimelineState
 } from 'libkn.so';
 import { EMPTY_FEEDBACK } from './TimelineModels';
 import type { ComposerFeedback, NoteRow, TimelineUiState } from './TimelineModels';
 
-export type { FlowSubscription, OhosTimelineSession, TimelineObserver, TimelineState };
+export type { FlowSubscription, TimelineStore, TimelineState };
 
-/** 直接复用 AKInterop 生成的会话构造器和无状态校验函数，测试可注入替身。 */
+/** 直接复用 AKInterop 生成的Store 工厂、订阅函数和无状态校验函数，测试可注入替身。 */
 export interface TimelineBridge {
-  readonly OhosTimelineSession: typeof OhosTimelineSession;
-  readonly timelineInputFeedback: typeof timelineInputFeedback;
+  readonly createTimelineStore: typeof createTimelineStore;
+  readonly observeTimeline: typeof observeTimeline;
+  readonly composerFeedback: typeof composerFeedback;
 }
 
 /** 先在 Kotlin 侧比较列表引用。返回 undefined 时页面复用原数组，避免重复读取原生行。 */
@@ -49,11 +50,11 @@ export function readTimelineState(state: TimelineState, current: TimelineUiState
 /** 输入栏只持有本地值，首次渲染和清空新建草稿时跳过原生校验。 */
 export function readInputFeedback(bridge: TimelineBridge, text: string, editing: boolean): ComposerFeedback {
   if (!text && !editing) return EMPTY_FEEDBACK;
-  const result = bridge.timelineInputFeedback(text, editing);
+  const result = bridge.composerFeedback(text, editing);
   return {
     canSubmit: result.canSubmit,
     showSubmit: result.showSubmit,
-    counter: result.counter,
+    counter: result.counter ?? '',
     warning: result.warning,
     tagsOnly: result.tagsOnly
   };

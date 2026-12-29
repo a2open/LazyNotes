@@ -2,7 +2,6 @@ package com.lazynotes.shared.timeline
 
 import com.lazynotes.shared.notes.Note
 import com.lazynotes.shared.notes.Tag
-import com.lazynotes.shared.platform.observe
 import com.lazynotes.shared.platform.ohosCalendar
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -17,28 +16,6 @@ import kotlin.test.assertTrue
 
 /** 验证鸿蒙回调、导出模型及列表引用复用，不打开数据库。 */
 class OhosTimelineTest {
-    // 文案与输入边界由 ComposerFeedbackTest 验证，这里只检查导出字段及空串约定。
-    @Test
-    fun inputFeedbackExportsSharedFields() {
-        fun checkExport(text: String, editing: Boolean) {
-            val expected = composerFeedback(text, editing)
-            val actual = timelineInputFeedback(text, editing)
-            val case = "输入长度 ${text.length}，编辑模式 $editing"
-            assertEquals(expected.canSubmit, actual.canSubmit, case)
-            assertEquals(expected.showSubmit, actual.showSubmit, case)
-            assertEquals(expected.counter.orEmpty(), actual.counter, case)
-            assertEquals(expected.warning, actual.warning, case)
-            assertEquals(expected.tagsOnly, actual.tagsOnly, case)
-        }
-
-        checkExport("  ", false)
-        checkExport("", true)
-        checkExport("#阅读", false)
-        checkExport("#阅读", true)
-        checkExport("正文 #Work #work #阅读", false)
-        checkExport("字".repeat(1001) + (1..10).joinToString("") { " #标签$it" }, false)
-    }
-
     @Test
     fun firstStateAndResubscriptionDeliverAllRowsInOrder() = withTimeline {
         store.requestEdit("a", hasDraft = false)
@@ -179,6 +156,17 @@ class OhosTimelineTest {
         assertTrue(empty.sharesRowsWith(empty.copy(loading = true)))
     }
 
+    @Test
+    fun closedStoreDoesNotReplayStateToNewObservers() = withTimeline {
+        val first = observe()
+        assertTrue(states.isNotEmpty())
+        store.close()
+        states.clear()
+        observe().cancel()
+        first.cancel()
+        assertTrue(states.isEmpty())
+    }
+
     private fun withTimeline(test: TimelineFixture.() -> Unit) {
         val scope = CoroutineScope(Dispatchers.Unconfined)
         try {
@@ -189,22 +177,20 @@ class OhosTimelineTest {
     }
 
     // 同步收集真实 Store，用 gate 控制保存完成时页面是否仍在观察。
-    private class TimelineFixture(private val scope: CoroutineScope) {
+    private class TimelineFixture(scope: CoroutineScope) {
         val gate = CompletableDeferred<Unit>()
         val drafts = mutableListOf<String>()
         val states = mutableListOf<TimelineState>()
-        private val replaceDraft = TimelineDraftCallback { drafts += it }
         private val repo = FakeNotes().also {
             it.gate = gate
             val tags = listOf(Tag("1", "户外"), Tag("2", "灵感"))
             check(it.changes.tryEmit(listOf(Note("a", "原文", 0, tags = tags), Note("b", "第二条", 1))))
         }
-        val store = TimelineStore(scope, { repo }, ::ohosCalendar, replaceDraft::onReplaceDraft)
-        private val observer = TimelineObserver { state ->
+        val store = TimelineStore(scope, { repo }, ::ohosCalendar, { drafts += it })
+
+        fun observe() = observeTimeline(store) { state ->
             assertSame(store.state.value, state)
             states += state
         }
-
-        fun observe() = store.state.observe(scope, observer::onStateChanged)
     }
 }

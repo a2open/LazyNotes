@@ -1,11 +1,11 @@
 import { readInputFeedback, readTimelineRows, readTimelineState } from './TimelineBridge';
-import type { FlowSubscription, OhosTimelineSession, TimelineBridge, TimelineState } from './TimelineBridge';
+import type { FlowSubscription, TimelineStore, TimelineBridge, TimelineState } from './TimelineBridge';
 import { INITIAL_TIMELINE_STATE } from './TimelineModels';
 import type { NoteRow, TimelineInput, TimelineUiState } from './TimelineModels';
 
 /**
- * 首页时间线视图模型：管理原生会话与状态订阅，输入草稿仅驻留页面。
- * 页面隐藏时暂停状态订阅但保留会话与草稿，销毁时显式关闭会话。
+ * 首页时间线视图模型：管理原生 Store 与状态订阅，输入草稿仅驻留页面。
+ * 页面隐藏时暂停状态订阅但保留 Store 与草稿，销毁时显式关闭 Store。
  */
 export class TimelineViewModel {
   /** 页面字段整体替换，ArkUI 只需观察模型的第一层。 */
@@ -15,7 +15,7 @@ export class TimelineViewModel {
   /** 引用固定，正文、校验反馈与编辑聚焦请求由输入区独立观察。 */
   readonly draft: TimelineInput;
   private readonly bridge: TimelineBridge;
-  private session?: OhosTimelineSession;
+  private store?: TimelineStore;
   private subscription?: FlowSubscription;
   private lastSnapshot?: TimelineState;
 
@@ -24,35 +24,32 @@ export class TimelineViewModel {
     this.draft = draft;
   }
 
-  /** 首次显示创建会话并订阅，重新显示时复用会话、刷新时间标签并恢复订阅。 */
+  /** 首次显示创建 Store 并订阅，重新显示时复用 Store、刷新时间标签并恢复订阅。 */
   open(dir: string): void {
     if (this.subscription) {
       return;
     }
-    if (!this.session) {
+    if (!this.store) {
       // Store 在主线程同步载入或清空正文，页面隐藏期间也能收到异步写入的清空结果。
-      this.session = new this.bridge.OhosTimelineSession(dir, {
-        onReplaceDraft: (text: string): void => this.replaceDraft(text)
-      });
+      this.store = this.bridge.createTimelineStore(dir, (text: string): void => this.replaceDraft(text));
     } else {
-      this.session.refreshTime();
+      this.store.refreshTime();
     }
-    this.subscription = this.session.observe({
-      onStateChanged: (next: TimelineState): void => this.applyState(next)
-    });
+    this.subscription = this.bridge.observeTimeline(this.store,
+      (next: TimelineState): void => this.applyState(next));
   }
 
-  /** 页面隐藏时暂停状态订阅，保留会话和未提交的草稿。 */
+  /** 页面隐藏时暂停状态订阅，保留 Store 和未提交的草稿。 */
   hide(): void {
     this.subscription?.cancel();
     this.subscription = undefined;
   }
 
-  /** 页面销毁时取消订阅并关闭会话，可重复调用。 */
+  /** 页面销毁时取消订阅并关闭 Store，可重复调用。 */
   close(): void {
     this.hide();
-    this.session?.close();
-    this.session = undefined;
+    this.store?.close();
+    this.store = undefined;
     this.lastSnapshot = undefined;
   }
 
@@ -69,52 +66,52 @@ export class TimelineViewModel {
 
   /** 页面恢复或前台时区变化时刷新时间标签。 */
   refreshTime(): void {
-    this.session?.refreshTime();
+    this.store?.refreshTime();
   }
 
   /** 提交当前草稿以新建笔记或保存编辑。 */
   submitNote(): void {
-    this.session?.submit(this.draft.text);
+    this.store?.submit(this.draft.text);
   }
 
   /** 请求编辑目标笔记，由共享层决定是否需要确认放弃当前草稿。 */
   requestEdit(id: string): void {
-    this.session?.requestEdit(id, this.draft.text.length > 0);
+    this.store?.requestEdit(id, this.draft.text.length > 0);
   }
 
   /** 放弃本次编辑并切回新建模式。 */
   cancelEdit(): void {
-    this.session?.cancelEdit();
+    this.store?.cancelEdit();
   }
 
   /** 删除指定笔记或移除未写入的失败项。 */
   deleteNote(id: string): void {
-    this.session?.requestDelete(id);
+    this.store?.requestDelete(id);
   }
 
   /** 确认放弃草稿并回填目标笔记。 */
   confirmDiscardDraft(): void {
-    this.session?.confirm();
+    this.store?.confirm();
   }
 
   /** 关闭确认框并保留草稿。 */
   dismissDiscardConfirmation(): void {
-    this.session?.dismiss();
+    this.store?.dismiss();
   }
 
   /** 按 ID 重试本地写入，不覆盖当前草稿。 */
   retrySave(id: string): void {
-    this.session?.retrySave(id);
+    this.store?.retrySave(id);
   }
 
   /** 读取失败后重新订阅时间线。 */
   retryRead(): void {
-    this.session?.retryRead();
+    this.store?.retryRead();
   }
 
   /** 列表完成定位后消费对应滚动请求。 */
   acknowledgeScroll(id: string): void {
-    this.session?.acknowledgeScroll(id);
+    this.store?.acknowledgeScroll(id);
   }
 
   private replaceDraft(text: string): void {

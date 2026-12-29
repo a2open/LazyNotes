@@ -4,13 +4,11 @@ import com.lazynotes.shared.notes.Note
 import com.lazynotes.shared.notes.NoteRepository
 import com.lazynotes.shared.tags.isValidNoteBody
 import com.lazynotes.shared.tags.parseNewNote
-import kotlinx.coroutines.delay
-import kotlin.time.Clock
-import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -22,7 +20,11 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import org.cpf.kotlin.akinterop.annotation.KNExportClass
+import org.cpf.kotlin.akinterop.annotation.KNHide
+import kotlin.time.Clock
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.uuid.Uuid
 
 /**
  * 时间线页面状态机，每个页面独占一个 Store。
@@ -30,23 +32,28 @@ import kotlin.time.Duration.Companion.milliseconds
  * 页面销毁时必须调用 [close]，关闭后 Store 进入终态，后续写入和发布均为空操作。
  * [state] 本身不会随 [close] 结束，订阅方需自行取消收集任务（如 Swift `Task` 或 Android 生命周期协程）。
  */
+@KNExportClass(exportAll = true)
 class TimelineStore internal constructor(
     parent: CoroutineScope,
     private val repository: suspend () -> NoteRepository,
     calendarAt: (Long) -> TimelineCalendar,
     /** 主线程同步替换原生草稿，普通输入无需回传。 */
-    private val replaceDraft: (String) -> Unit,
+    replaceDraft: (String) -> Unit,
     private val now: () -> Long = { Clock.System.now().toEpochMilliseconds() },
     private val newId: () -> String = { Uuid.random().toString() },
 ) {
     // 使用 SupervisorJob 隔离单次订阅/写入异常，同时在 parent 取消时联动回收。
     private val lifetime = SupervisorJob(parent.coroutineContext[Job])
-    private val scope = CoroutineScope(parent.coroutineContext + lifetime)
+    /** 鸿蒙状态订阅随 Store 一起取消。 */
+    internal val scope = CoroutineScope(parent.coroutineContext + lifetime)
+    /** 关闭时解除对原生页面的引用。 */
+    private var draftCallback: ((String) -> Unit)? = replaceDraft
     private val mutable = MutableStateFlow(TimelineState())
     /**
      * 只读时间线状态流。Android 直接按生命周期收集；iOS 通过 SKIE 读取 `.value` 并用 `for await` 订阅。
      * 注意：[close] 仅停止后续状态发布，不会结束该流，订阅方离开页面时仍需取消收集任务。
      */
+    @KNHide
     val state: StateFlow<TimelineState> = mutable.asStateFlow()
     /** 当前最新的不可变状态快照。 */
     val snapshot: TimelineState get() = mutable.value
@@ -65,12 +72,15 @@ class TimelineStore internal constructor(
     }
 
     /** 终止所有监听、写入与午夜定时任务；关闭后不可复用。不会结束 [state]，外部订阅需自行取消。 */
-    fun close() = lifetime.cancel()
+    fun close() {
+        draftCallback = null
+        lifetime.cancel()
+    }
 
     private fun publish(next: TimelineState, newDraft: String? = null) {
         if (!lifetime.isActive) return
         // 重选同一条笔记时快照可能相等，直接通知输入框，避免依赖 StateFlow 再次发射。
-        if (newDraft != null) replaceDraft(newDraft)
+        if (newDraft != null) draftCallback?.invoke(newDraft)
         mutable.value = next
     }
 

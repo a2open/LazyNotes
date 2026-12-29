@@ -20,7 +20,7 @@ const { EMPTY_FEEDBACK, INITIAL_TIMELINE_STATE } = await import('../entry/src/ma
 const { TimelineViewModel } = await import('../entry/src/main/ets/feature/timeline/TimelineViewModel');
 
 function feedback(text, editing) {
-  const counter = text === '超限' ? '1001/1000 字，超出 1 字' : '';
+  const counter = text === '超限' ? '1001/1000 字，超出 1 字' : null;
   const tagsOnly = !editing && text.startsWith('#');
   return {
     canSubmit: !!text.trim() && !counter && !tagsOnly,
@@ -63,7 +63,7 @@ function createFixture(validate = feedback, autoOpen = true) {
   const calls = [];
   const instances = [];
 
-  class FakeSession {
+  class FakeStore {
     constructor(dir, replaceDraft) {
       this.replaceDraft = replaceDraft;
       this.observer = undefined;
@@ -88,12 +88,12 @@ function createFixture(validate = feedback, autoOpen = true) {
 
     push(next = {}) {
       if (typeof next === 'function') {
-        this.observer?.onStateChanged(next());
+        this.observer?.(next());
         return;
       }
       if ('rows' in next) this.rows = next.rows;
       if ('editingId' in next) this.editingId = next.editingId;
-      this.observer?.onStateChanged(sharedState(next, this.rows, this.editingId));
+      this.observer?.(sharedState(next, this.rows, this.editingId));
     }
 
     refreshTime() { calls.push(['refreshTime']); }
@@ -113,7 +113,11 @@ function createFixture(validate = feedback, autoOpen = true) {
   }
 
   const draft = { text: '', feedback: EMPTY_FEEDBACK, editFocusRequested: false };
-  const model = new TimelineViewModel({ OhosTimelineSession: FakeSession, timelineInputFeedback: validate }, draft);
+  const model = new TimelineViewModel({
+    createTimelineStore: (dir, callback) => new FakeStore(dir, callback),
+    observeTimeline: (store, observer) => store.observe(observer),
+    composerFeedback: validate
+  }, draft);
   if (autoOpen) model.open('/sandbox');
   return {
     model,
@@ -121,9 +125,8 @@ function createFixture(validate = feedback, autoOpen = true) {
     opened,
     calls,
     instances,
-    session: () => instances.at(-1),
     push: next => instances.at(-1).push(next),
-    replace: text => instances.at(-1).replaceDraft.onReplaceDraft(text)
+    replace: text => instances.at(-1).replaceDraft(text)
   };
 }
 
