@@ -13,12 +13,12 @@ flowchart TD
     K --> A["commonMain<br/>+ androidMain"]
     K --> I["commonMain<br/>+ iosMain"]
     O --> H["commonMain<br/>+ ohosMain"]
-    A -->|"源码联调或 Maven AAR"| Android["androidApp/ · Gradle"]
+    A -->|"源码联调"| Android["androidApp/ · Gradle"]
     I -->|"LazyNotesShared.framework"| Apple["iosApp/ · Xcode"]
     H -->|"libkn.so 和类型声明"| Harmony["harmonyApp/ · Hvigor"]
 ```
 
-- **Android** 在 [应用模块](../../androidApp/app/build.gradle.kts) 中声明 `implementation(sdk.shared)`。[仓库默认值](../../androidApp/gradle.properties)为 `useSharedSource=true`，[应用设置](../../androidApp/settings.gradle.kts)通过 `includeBuild("../shared")` 将依赖替换为源码模块。传 `-PuseSharedSource=false` 则使用已发布到本地 Maven 仓库的 AAR。
+- **Android** 在 [应用模块](../../androidApp/app/build.gradle.kts) 中声明 `implementation("com.lazynotes:shared")`，由 [组合构建](../../androidApp/settings.gradle.kts) 自动解析为相邻的共享源码模块。
 - **iOS** 由 Xcode 在编译 Swift 前运行 [build-shared.sh](../../iosApp/build-shared.sh)，调用 `:shared:embedAndSignAppleFrameworkForXcode`，为当前设备或模拟器生成框架。
 - **鸿蒙** 由 [entry 的 Hvigor 插件](../../harmonyApp/entry/hvigorfile.ts)注册同步任务。它调用 Gradle 生成动态库和类型声明，Hvigor 再编译 ArkTS 并打包。
 
@@ -30,7 +30,7 @@ SKIE 0.10.17 不接受 CPF Kotlin 的版本后缀，标准 Kotlin 插件也不�
 | --- | --- | --- |
 | 工程入口 | [shared](../../shared/settings.gradle.kts) | [ohosShared](../../ohosShared/settings.gradle.kts) |
 | 模块脚本 | [标准 KMP](../../shared/shared/build.gradle.kts) | [CPF](../../ohosShared/shared/build.gradle.kts) |
-| 版本目录 | [标准依赖](../../shared/gradle/libs.versions.toml) 和 [SDK 契约](../../gradle/sdk.versions.toml) | [鸿蒙依赖](../../ohosShared/gradle/libs.versions.toml) |
+| 版本目录 | [标准依赖](../../shared/gradle/libs.versions.toml) | [鸿蒙依赖](../../ohosShared/gradle/libs.versions.toml) |
 
 两个工程的 `:shared` 都指向 `shared/shared/`。鸿蒙工程固定指定自己的模块脚本，Android Studio 因而能在真实模块目录下展示源码树。鸿蒙生成文件写到独立工程的构建目录。详见[独立构建决策](../adr/0006-independent-builds.md)。
 
@@ -63,7 +63,7 @@ listOf(ohosArm64(), ohosX64()).forEach { target ->
 }
 ```
 
-AKInterop 1.3.0 使用 `compact` 模式导出 `commonMain` 的数据类和枚举。标准构建通过 [KMP 版本目录](../../shared/gradle/libs.versions.toml) 引入同版本的官方 `akinterop-annotation`，不加载 AKInterop 插件或运行时。`commonMain` 使用 `implementation`，Android 应用在源码联调和消费已发布 SDK 时都会解析该注解库。升级时同步更新两个版本目录。
+AKInterop 1.3.0 使用 `compact` 模式导出 `commonMain` 的数据类和枚举。标准构建通过 [KMP 版本目录](../../shared/gradle/libs.versions.toml) 引入同版本的官方 `akinterop-annotation`，不加载 AKInterop 插件或运行时。`commonMain` 使用 `implementation`，Android 应用通过共享源码解析该注解库。升级时同步更新两个版本目录。
 
 每个架构先单独运行 Room 的 KSP 任务，主编译再处理 AKInterop 并编译两者生成的源码。这样可以避免 Room 触发新一轮符号处理，导致 AKInterop 在生成元数据时访问失效的类型信息。
 
@@ -87,16 +87,16 @@ AKInterop 1.3.0 使用 `compact` 模式导出 `commonMain` 的数据类和枚举
 [页面入口](../../harmonyApp/entry/src/main/ets/pages/Index.ets)导入 `libkn.so` 并持有唯一的 [TimelineViewModel](../../harmonyApp/entry/src/main/ets/feature/timeline/TimelineViewModel.ts)。首次显示用应用的 `filesDir` 打开会话，隐藏时暂停订阅，返回前台时复用会话并接收最新状态，销毁时关闭会话。`Index` 将展示所需的字段和 `TimelineActions` 直接传给 [TimelineScreen](../../harmonyApp/entry/src/main/ets/feature/timeline/TimelineScreen.ets)。预览只传入虚构数据。
 
 - **编译时**，[entry/oh-package.json5](../../harmonyApp/entry/oh-package.json5) 将 `libkn.so` 映射到本地类型包，[包内配置](../../harmonyApp/entry/src/main/cpp/types/libkn/oh-package.json5)再指向 `ffi_export.d.ts`。
-- **加载时**，AKInterop 根据 `ffi` 中的 `registerOnLoad=true` 和 `moduleName="entry"` 自动注册时间线会话、`timelineInputFeedback` 和类型化模型。输入反馈复用[三端共享的计算逻辑](../../shared/shared/src/commonMain/kotlin/com/lazynotes/shared/timeline/TimelineFeedback.kt)。
+- **加载时**，AKInterop 根据 `ffi` 中的 `registerOnLoad=true` 和 `moduleName="entry"` 自动注册时间线会话、`composerFeedback` 和类型化模型。输入反馈复用[三端共享的计算逻辑](../../shared/shared/src/commonMain/kotlin/com/lazynotes/shared/timeline/TimelineFeedback.kt)。
 
 鸿蒙共享层用 [`StateFlow<T>.observe(scope, receive)`](../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/platform/FlowSubscription.kt) 将当前值和后续状态交给主线程回调。每次调用都在传入的作用域中启动独立的收集任务，返回 `FlowSubscription`。同一条流可同时订阅多次。`cancel()` 只取消对应的任务，可重复调用。
 
-[OhosTimelineSession](../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/timeline/OhosTimeline.kt) 创建 `TimelineStore` 时传入草稿回调，用 `store.state.observe(scope, observer::onStateChanged)` 订阅状态。会话关闭时取消父作用域，结束所有剩余订阅。
+[createTimelineStore](../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/timeline/OhosTimeline.kt) 创建 `TimelineStore` 时传入草稿回调。`observeTimeline` 在 Store 的作用域内收集状态，关闭 Store 时结束所有剩余订阅。
 
-页面模型在创建会话时传入 `TimelineDraftCallback`，显示时保存 `session.observe(observer)` 返回的句柄，隐藏时调用 `cancel()` 暂停订阅但保留会话和草稿。页面恢复时先调用 `refreshTime()` 按[本地日历](../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/platform/OhosCalendar.kt)刷新时间标签，再重新订阅。
+页面模型在创建会话时传入 `replaceDraft: (text: string) => void`，显示时保存 `observeTimeline(store, observer)` 返回的句柄，隐藏时调用 `cancel()` 暂停订阅但保留会话和草稿。页面恢复时先调用 `refreshTime()` 按[本地日历](../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/platform/OhosCalendar.kt)刷新时间标签，再重新订阅。
 
-- `observer.onStateChanged(state)` 直接推送页面状态。[鸿蒙页面模型](../../harmonyApp/entry/src/main/ets/feature/timeline/TimelineViewModel.ts)与 [iOS 页面模型](../../iosApp/LazyNotes/Features/Timeline/TimelineViewModel.swift)共用 `TimelineState.sharesRowsWith`。ArkTS 仅在首次收到状态或列表引用变化时读取整组 `NoteRow`，空数组清空列表，页面关闭时释放快照引用。
-- `replaceDraft.onReplaceDraft(text)` 独立替换输入并在非空白回填时置位 `editFocusRequested`；输入栏在进入编辑且未锁定时消费聚焦并调用 `acknowledgeEditFocus()` 清除，重选同一条笔记无新状态时也能再次聚焦。编辑模式切换时，模型按新模式刷新输入校验反馈。隐藏期间编辑保存或删除成功会立即清空草稿，恢复后同步刷新反馈。
+- `observer(state)` 直接推送页面状态。[鸿蒙页面模型](../../harmonyApp/entry/src/main/ets/feature/timeline/TimelineViewModel.ts)与 [iOS 页面模型](../../iosApp/LazyNotes/Features/Timeline/TimelineViewModel.swift)共用 `TimelineState.sharesRowsWith`。ArkTS 仅在首次收到状态或列表引用变化时读取整组 `NoteRow`，空数组清空列表，页面关闭时释放快照引用。
+- `replaceDraft(text)` 独立替换输入并在非空白回填时置位 `editFocusRequested`；输入栏在进入编辑且未锁定时消费聚焦并调用 `acknowledgeEditFocus()` 清除，重选同一条笔记无新状态时也能再次聚焦。编辑模式切换时，模型按新模式刷新输入校验反馈。隐藏期间编辑保存或删除成功会立即清空草稿，恢复后同步刷新反馈。
 
 [TimelineBridge](../../harmonyApp/entry/src/main/ets/feature/timeline/TimelineBridge.ts) 将原生行、页面属性和输入反馈转为本地值，每个原生属性只读一次。仅列表变化时复用 `state`，仅页面字段变化时复用 `rows`。
 
@@ -106,25 +106,23 @@ AKInterop 1.3.0 使用 `compact` 模式导出 `commonMain` 的数据类和枚举
 sequenceDiagram
     participant UI as ArkUI 时间线
     participant M as TimelineViewModel
-    participant K as OhosTimelineSession
+    participant K as OhosTimeline.kt
     participant S as TimelineStore
     participant R as 共享仓储与 Room
     UI->>M: updateDraft(text)
-    M->>K: timelineInputFeedback(text, false)
+    M->>K: composerFeedback(text, false)
     K-->>M: 校验结果、计数和提示
     UI->>M: onSubmitNote → submitNote()
-    M->>K: session.submit(text)
-    K->>S: submit(text)
+    M->>S: store.submit(text)
     S->>S: 校验、解析标签
-    S-->>K: replaceDraft("")
-    K-->>M: replaceDraft.onReplaceDraft("")
+    S-->>M: replaceDraft("")
     S-->>K: 发布待保存笔记
-    K-->>M: observer.onStateChanged(state)
+    K-->>M: observer(state)
     M-->>UI: 清空输入并显示新气泡
     S-)R: 发起异步写入
     R-->>S: 写入结果
     S-->>K: 发布最新状态
-    K-->>M: observer.onStateChanged(state)
+    K-->>M: observer(state)
     M-->>UI: 更新气泡，保留下一条草稿
 ```
 

@@ -3,16 +3,16 @@
 ## v0.5 开发中
 
 - 三端共用 [composerFeedback](API.md#v05-时间线输入反馈) 计算输入栏按钮状态、计数与校验提示。
-- 鸿蒙 `OhosTimelineSession` 管理 Store 和会话作用域。会话创建时固定游客空间，仓储在 `Dispatchers.IO` 上取得进程数据库。Room 结构保持不变。
-- 鸿蒙会话单独提供 `refreshTime()`，供页面恢复和前台时区变化时调用。重试订阅时不再重算时间标签。
-- 鸿蒙 `OhosTimelineSession(dir, replaceDraft)` 构造时接收 `TimelineDraftCallback`，页面隐藏期间仍同步交付草稿替换事件。移除 `awaitChange()`、`read()` 和 `TimelineUpdate.draft`。
-- `observe(observer: TimelineObserver): FlowSubscription` 通过 `onStateChanged(state: TimelineState)` 直接推送共享快照。每次调用独立收集，ArkTS 宿主需保存句柄并调用 `cancel()` 退订。会话关闭时取消所有剩余订阅。
+- 鸿蒙直接导出 `TimelineStore`，移除会话代理。会话创建时固定游客空间，仓储在 `Dispatchers.IO` 上取得进程数据库。Room 结构保持不变。
+- 鸿蒙直接调用 `refreshTime()`，供页面恢复和前台时区变化时调用。重试订阅时不再重算时间标签。
+- 鸿蒙 `createTimelineStore(dir, replaceDraft)` 构造时接收 `replaceDraft: (text: string) => void`，页面隐藏期间仍同步交付草稿替换事件。移除 `awaitChange()`、`read()` 和 `TimelineUpdate.draft`。
+- `observeTimeline(store: TimelineStore, observer: (state: TimelineState) => void): FlowSubscription` 通过 `observer(state: TimelineState)` 直接推送共享快照。每次调用独立收集，ArkTS 宿主需保存句柄并调用 `cancel()` 退订。会话关闭时取消所有剩余订阅。
 - 移除鸿蒙的 `TimelineUpdate` 和 `TimelineRow`。ArkTS 与 iOS 共用 `sharesRowsWith`，只在订阅首帧和列表引用变化时读取完整数组。
 - 鸿蒙游客时间线改用 [TimelineStore 会话接口](API.md#v05-鸿蒙游客时间线)。移除 v0.4 验证页专用的标题和单次读写导出。游客数据库路径和 Room 六表 v1 保持不变。
 
 ## v0.4 开发中
 
-- 标准 KMP 和 OHOS 分开加载版本目录。Android SDK 快照改为 `catalog/<sharedSdk>/sdk.versions.toml`，仅交付共享库坐标与版本。现有 0.3.0 旧快照保留，见[本地分发说明](README.md#本地分发)。
+- 标准 KMP 和 OHOS 分开加载版本目录。Android SDK 快照改为 `catalog/<sharedSdk>/sdk.versions.toml`，仅交付共享库坐标与版本。该发布机制后续已移除。
 
 ## v0.3.0 候选版（未发布）
 

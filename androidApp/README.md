@@ -9,26 +9,17 @@
 - [MainActivity](app/src/main/kotlin/com/lazynotes/android/MainActivity.kt) 仅启用边到边显示并挂载 `LazyNotesTheme { LazyNotesApp() }`，不持有业务 `ViewModel`。
 - [AppNavigation](app/src/main/kotlin/com/lazynotes/android/navigation/AppNavigation.kt) 基于 **AndroidX Navigation 3（1.2.2）** 组装返回栈与 `NavDisplay`：`AppNavigator` 仅封装 `navigate`、`popBack`、`popToRoot` 通用栈原语，各 Feature（`timeline`、`profile`、`settings`、`auth`、`tags`、`search`）自行维护路由键与 `entryProvider` 扩展。
 - 每个页面通过 `ViewModelStoreNavEntryDecorator` 按导航条目作用域获取专属 `AndroidViewModel`（出栈自动调用 `onCleared()` 关闭 KMP Store）；检索结果点击通过 `LocalResultEventBus` 回传 `SelectedNoteResult` 给首页定位并高亮。
-- [settings.gradle.kts](settings.gradle.kts) 默认使用共享源码替换 `com.lazynotes:shared`。应用通过 `sdk.shared` 引用[共享库坐标与版本](../gradle/sdk.versions.toml)。`-PversionCatalog` 只替换 `sdk`，应用自己的 `libs` 始终从本工程读取。
+- [Gradle 设置](settings.gradle.kts) 通过 `includeBuild("../shared")` 引入共享源码。Gradle 按组名和模块名将 `com.lazynotes:shared` 解析为本地项目。
 
 ## 构建与检查
 
-**日常修改 KMP** 时，在 `androidApp/` 可显式选择源码联调，省去每轮本地发布。Android Studio 可以在用户级 `gradle.properties` 配置同名属性。独立消费时显式关闭源码联调。
+保留相邻的 `shared/` 目录，在 `androidApp/` 执行：
 
 ```sh
-./gradlew -PuseSharedSource=true :app:assembleDebug :app:testDebugUnitTest
+./gradlew :app:assembleDebug :app:testDebugUnitTest
 ```
 
-共享 SDK 会传递 `org.cpf.kotlin:akinterop-annotation`。应用的 [仓库配置](settings.gradle.kts) 已包含 CPF 仓库，无需安装鸿蒙 SDK。
-
-**候选版或公共 API、依赖、导出、打包配置变更** 时，按[共享库说明](../shared/README.md)从同一份源码生成本地仓库（默认 `../shared/build/repository`）。将应用单独检出到没有共享源码的目录，在该副本中运行下列命令，将仓库路径换成实际绝对路径，目录快照路径中的 `0.3.0` 对应要锁定的 SDK 版本。升级或回退时显式选择另一版本的快照。随后回到原工程，将三个属性替换为 `-PuseSharedSource=true` 重跑，核对依赖分别只使用 Maven 的 Android 变体或 `project :shared:shared`。
-
-```sh
-./gradlew -PuseSharedSource=false -PsharedRepo=/绝对路径 -PversionCatalog=/绝对路径/catalog/0.3.0/sdk.versions.toml :app:dependencyInsight --configuration debugRuntimeClasspath --dependency com.lazynotes:shared
-./gradlew -PuseSharedSource=false -PsharedRepo=/绝对路径 -PversionCatalog=/绝对路径/catalog/0.3.0/sdk.versions.toml :app:assembleDebug :app:testDebugUnitTest
-```
-
-**兼容旧快照**　使用拆分前的仓库时，将 `-PversionCatalog` 指向原有的 `catalog/0.3.0/lazynotes.versions.toml`。旧目录中的应用插件和 UI 依赖不会覆盖当前工程的配置。
+共享层依赖 `org.cpf.kotlin:akinterop-annotation`。仓库已配置，无需安装鸿蒙 SDK。
 
 输出包位于 `app/build/outputs/apk/debug/app-debug.apk`。在线环境可另执行 `./gradlew :app:lintDebug` 与 Android Compose Preview 渲染检查。
 

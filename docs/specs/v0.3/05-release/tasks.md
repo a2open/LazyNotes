@@ -37,7 +37,7 @@
 
 - **共享层**　在 `shared/` 通过 `:shared:testAndroidHostTest`、`:shared:connectedAndroidDeviceTest`、`:shared:compileKotlinIosArm64`、`:shared:compileKotlinIosSimulatorArm64` 和指定已启动模拟器的 `:shared:iosSimulatorArm64Test`。主机 137 项通过，3 项真实云端用例按默认配置跳过。Android 16 模拟器 185/185，iOS 27 模拟器 183/183。设备测试在同版隔离副本中运行。
 - **旧库**　在 Android 模拟器用迁移前 Room 3.1.0-rc01 写入游客和账号笔记各一条、各自标签及账号队列两条。用 Room 3.0.2 打开原文件，核对隔离、正文、标签、待发操作 ID 和顺序。两个空间分别编辑，重开后新正文仍在，账号队列为三条。单表 v1、开发版 v2 和 v5 拒绝打开并保留数据。空目录重新生成 Android 和两个 Apple 目标的六表 v1，三份 JSON 与迁移前逐字节一致，身份哈希为 `35cd7899b3ac78b099616a9e10710819`。
-- **Android 分发**　用[本地发布命令](../../../../shared/README.md#本地分发)写入临时仓库，核对快照与源目录文件一致。无共享源码的副本指定仓库和快照路径，原工程显式使用源码。分别用 Android Wrapper 离线通过 `:app:assembleDebug`、重复类检查和 `:app:testDebugUnitTest`（各 12/12）。`debugRuntimeClasspath` 分别只有 `shared-android:0.3.0` 或 `project :shared:shared`。
+- **Android 分发**　用当时的本地发布命令写入临时仓库，核对快照与源目录文件一致。无共享源码的副本指定仓库和快照路径，原工程显式使用源码。分别用 Android Wrapper 离线通过 `:app:assembleDebug`、重复类检查和 `:app:testDebugUnitTest`（各 12/12）。`debugRuntimeClasspath` 分别只有 `shared-android:0.3.0` 或 `project :shared:shared`。
 - **Coil 降级前的依赖解析**　两个消费模式均解析到 Room 3.0.2、SQLite bundled 2.7.0、Ktor 3.5.1、序列化与协程 1.11.0。共享层独立运行时 Kotlin 标准库为 2.4.21。应用的 `:app:dependencyInsight --configuration debugRuntimeClasspath --dependency org.jetbrains.kotlin:kotlin-stdlib` 显示 Coil 3.7.0 请求 2.5.0，两个模式均选中 2.5.0。保留原生 UI 依赖，未强制降低运行库版本。
 - **Swift Export 过渡验证**　新 DerivedData 的 Debug 模拟器构建通过。`-checkTimelineStore` 输出 TS13、ST08、AT01 三条成功记录。导出期间 Kotlin 工具后台线程报 `IntellijCoroutines` 类缺失，任务仍成功。05.B 切换 SKIE 后仍须重跑完整验收。
 
@@ -58,7 +58,7 @@
 
 - 使用同一源码分别构建两种 arm64 Debug 目标，提取 Swift 桥接源码与头文件，并将 Kotlin 原生静态库封装为 XCFramework。生成包约 149 MiB。第一次构建因协程桥使用 Mutex 失败，明确声明最低 iOS 18 后通过。
 - 在无 shared 工程的副本移除脚本阶段，只导入本地包产品。iPhone 17 模拟器（iOS 27.0，全新安装）及 iPhone 11 Pro（iOS 18.1.1，原应用数据库已为 v5）均成功编译、链接并运行。切回源码构建再执行，两种模式均输出 TS13、ST08、AT01 成功标记。覆盖 Room 打开、重复取消与恢复订阅、检索与认证桥。真机自检模式持续等待，取得标记后控制台按 18 秒超时结束，已恢复正常启动。
-- 采用决定为保留源码模式作为默认入口。[本地包](../../../../iosApp/README.md#本地-swiftpm-实验)可供独立联调，依赖 Kotlin 中间产物布局，未验证 Release、跨工具链分发或远程签名。Nuke 和应用资源仍由客户端管理。
+- 采用决定为保留源码模式作为默认入口。当时的本地包（现已移除）用于独立联调，依赖 Kotlin 中间产物布局，未验证 Release、跨工具链分发或远程签名。Nuke 和应用资源仍由客户端管理。
 
 ### 05.3 双端回归
 

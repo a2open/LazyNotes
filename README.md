@@ -27,18 +27,18 @@ cd LazyNotes
 
 ### Android
 
-安装 JDK 25 和 Android SDK Platform 37.1、37.0，设置 `ANDROID_HOME`。用 Android Studio 打开 `androidApp/`，选择 API 26 或更高版本的设备运行。也可以在仓库根目录执行以下命令通过共享源码生成调试包（独立 Maven 消费方式见[共享层说明](shared/README.md)）：
+安装 JDK 25 和 Android SDK Platform 37.1、37.0，设置 `ANDROID_HOME`。用 Android Studio 打开 `androidApp/`，选择 API 26 或更高版本的设备运行。也可以在仓库根目录执行以下命令通过共享源码生成调试包：
 
 ```sh
 cd androidApp
-./gradlew -PuseSharedSource=true :app:assembleDebug
+./gradlew :app:assembleDebug
 ```
 
-Windows PowerShell 下将最后一行换成 `.\gradlew.bat -PuseSharedSource=true :app:assembleDebug`。生成的 APK 位于 `androidApp/app/build/outputs/apk/debug/app-debug.apk`（相对仓库根目录）。
+Windows PowerShell 下将最后一行换成 `.\gradlew.bat :app:assembleDebug`。生成的 APK 位于 `androidApp/app/build/outputs/apk/debug/app-debug.apk`（相对仓库根目录）。
 
 ### iOS
 
-在 Mac 上准备完整 Xcode、JDK 25 和 Android SDK。用 Xcode 打开 `iosApp/LazyNotes.xcodeproj`，选择 `LazyNotes` scheme 和 iOS 16 或更高版本的 arm64 模拟器运行。Xcode 会自动构建共享模块。真机签名、命令行构建与本地 SwiftPM 实验包见 [iOS 说明](iosApp/README.md)。
+在 Mac 上准备完整 Xcode、JDK 25 和 Android SDK。用 Xcode 打开 `iosApp/LazyNotes.xcodeproj`，选择 `LazyNotes` scheme 和 iOS 16 或更高版本的 arm64 模拟器运行。Xcode 会自动构建共享模块。真机签名和命令行构建见 [iOS 说明](iosApp/README.md)。
 
 ### 鸿蒙（v0.5 开发中）
 
@@ -83,7 +83,7 @@ Android、iOS 和鸿蒙客户端各自构建，复用同一个 KMP 共享工程�
 - **账号体系与个人主页**：配置 CloudBase 后支持邮箱验证码注册、邮箱密码登录、本地安全存储（Android Keystore / iOS Keychain）与冷启动自动会话恢复；点击首页气泡头像或顶栏「更多」进入个人主页，统一承载资料卡与统计、查看聊天记录、标签管理、个人信息（云端昵称与私有头像本地缓存）、设置、修改密码、退出登录（保留云端与本机未同步数据）及账号注销（邮箱二次验证、云端冻结与断点续跑清理）。
 - **游客合并与跨端同步**：登录后若存在游客笔记，展示目标账号与数量确认，同意后按单事务迁入并按比较键复用同名标签（拒绝则保留在本机）；底层采用单库多空间（Room v1）与持久化操作队列，支持离线写入、增量分页拉取、并发冲突收敛（编辑按云端成功顺序覆盖、删除优先）、同步失败气泡红叹号提示与个人主页手动重试。
 
-**v0.3 发布前计划**　Android 与共享层共用 [SDK 坐标和版本](gradle/sdk.versions.toml)。iOS 已切换到 SKIE，已按[工具链计划](docs/architecture/v0.3-toolchain.md)将最低版本降到 16.0。下方构建说明对应当前可运行的候选工程，迁移进度见[验收清单](docs/specs/v0.3/05-release/tasks.md)。
+**v0.3 发布前计划**　iOS 已切换到 SKIE，已按[工具链计划](docs/architecture/v0.3-toolchain.md)将最低版本降到 16.0。下方构建说明对应当前可运行的候选工程，迁移进度见[验收清单](docs/specs/v0.3/05-release/tasks.md)。
 
 [v0.4 全部验收通过](docs/specs/v0.4/tasks.md)，包括鸿蒙游客笔记本地持久化、异常恢复和 iOS 16 兼容性复验。
 
@@ -94,8 +94,8 @@ Android、iOS 和鸿蒙客户端各自构建，复用同一个 KMP 共享工程�
 根目录没有 Gradle Wrapper，各子工程的 README 列出了对应的构建步骤。
 
 - **工具链**：Android Studio 自带 JBR 25（Java 编译目标 17）、Gradle 9.7.0、AGP 9.3.1、Kotlin 2.4.21、Android SDK Platform 37.1（应用）与 37.0（共享库）、完整 Xcode（Swift 6）。
-- **依赖管理**　[Android 应用](androidApp/gradle/libs.versions.toml)、[标准 KMP](shared/gradle/libs.versions.toml) 和 [OHOS](ohosShared/gradle/libs.versions.toml) 各自管理依赖及插件。Android SDK 发布时仅附带 SDK 坐标和版本快照。
-- **跨端集成**：Android 默认使用共享源码，独立消费[本地 Maven 制品](androidApp/README.md)时传入 `-PuseSharedSource=false`。iOS 通过 SKIE 0.10.17 生成 `LazyNotesShared` 模块（由 Xcode 构建脚本自动触发），并附带[本地 SwiftPM 实验包](iosApp/README.md#本地-swiftpm-实验)。详见 [shared/API.md](shared/API.md) 与 [shared/CHANGELOG.md](shared/CHANGELOG.md)。
+- **依赖管理**　[Android 应用](androidApp/gradle/libs.versions.toml)、[标准 KMP](shared/gradle/libs.versions.toml) 和 [OHOS](ohosShared/gradle/libs.versions.toml) 各自管理依赖及插件。
+- **跨端集成**：Android 通过[组合构建](androidApp/README.md)直接使用共享源码。iOS 通过 SKIE 0.10.17 生成 `LazyNotesShared` 模块（由 Xcode 构建脚本自动触发）。详见 [shared/API.md](shared/API.md) 与 [shared/CHANGELOG.md](shared/CHANGELOG.md)。
 
 ## 原型与存储设计
 

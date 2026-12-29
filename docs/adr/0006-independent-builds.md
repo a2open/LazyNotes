@@ -8,11 +8,9 @@
 
 ```mermaid
 flowchart TD
-    A[androidApp / Android 应用] -->|Maven 或源码| S[shared / KMP 构建]
+    A[androidApp / Android 应用] -->|源码| S[shared / KMP 构建]
     I[iosApp / Xcode 工程] -->|SKIE framework| S
     H[harmonyApp / ArkUI] -->|动态库与类型声明| P[ohosShared / CPF 构建]
-    V[SDK 坐标与版本] --> A
-    V -->|标准构建| S
     L[应用依赖] --> A
     K[标准 KMP 依赖] --> S
     P --> C
@@ -23,26 +21,25 @@ flowchart TD
     P --> O[ohosMain]
 ```
 
-- Android 和 shared 保留各自的 Wrapper。组合构建由发起方选择 Gradle 运行版本，两套 Wrapper 都要验证。Android 源码联调和 Maven 消费都引用 `sdk.shared`，切换方式见 [Android 构建说明](../../androidApp/README.md#构建与检查)。
+- Android 和 shared 保留各自的 Wrapper。Android 固定通过组合构建引用相邻的共享源码，见 [Android 构建说明](../../androidApp/README.md)。
 - Xcode 从 shared 构建 `LazyNotesShared` framework，只在生成 Apple 框架时启用 SKIE。SwiftPM 继续管理 Nuke 等原生包。共享工程不依赖应用私有配置。
 - 鸿蒙通过独立的 ohosShared 工程复用 `commonMain`。在解析插件前选择编译器，鸿蒙构建只启用 OHOS 目标及对应插件。
 
-## v0.4 版本目录边界
+## 版本目录边界
 
-v0.3 用一个目录协调工具链升级，发布时会把 Compose 等应用依赖也复制到 Maven 仓库。接入 CPF 后，标准 KMP 和鸿蒙需要选择不同的编译器。因此 v0.4 按构建划分依赖，只交付客户端需要的 SDK 坐标和版本。
+各工程按工具链管理依赖。Android 和共享库一起检出，不再发布本地 Maven 制品或交付版本快照。
 
 | 目录 | 加载范围 | 管理内容 |
 | --- | --- | --- |
 | [Android 应用](../../androidApp/gradle/libs.versions.toml) | Android 的 `libs` | 应用插件、UI、导航、图片和测试依赖 |
 | [标准 KMP](../../shared/gradle/libs.versions.toml) | 默认 shared 的 `libs` | Android 与 iOS 目标、KSP、Room、SKIE、网络与测试依赖 |
 | [OHOS](../../ohosShared/gradle/libs.versions.toml) | ohosShared 的 `libs` | CPF、AKInterop、上游 Room 处理器 |
-| [SDK 契约](../../gradle/sdk.versions.toml) | Android 与标准 shared 的 `sdk` | `sharedSdk` 版本和 `shared` 坐标，随 AAR 发布版本快照 |
 
-三个 Gradle 工程分别自动加载各自的 `gradle/libs.versions.toml`。独立消费时通过 `-PversionCatalog` 指向随 SDK 交付的快照，应用自己的插件和依赖仍由本地目录决定。旧快照只作为客户端输入保留。
+三个 Gradle 工程分别自动加载各自的 `gradle/libs.versions.toml`。
 
 ## 演进和取舍
 
-Android 和标准 KMP 分别锁定 Kotlin、AGP 和序列化版本。升级时在各自目录内对齐编译器插件，并核对 Maven 与源码模式的实际解析结果。升级 Room 时分别核对两套运行库、处理器和各端 schema。原生 SDK、签名及系统最低版本由各端工程管理。
+Android 和标准 KMP 分别锁定 Kotlin、AGP 和序列化版本。升级时在各自目录内对齐编译器插件，并检查组合构建的依赖解析结果。升级 Room 时分别核对两套运行库、处理器和各端 schema。原生 SDK、签名及系统最低版本由各端工程管理。
 
 | 阶段 | 工程目标 |
 |---|---|
