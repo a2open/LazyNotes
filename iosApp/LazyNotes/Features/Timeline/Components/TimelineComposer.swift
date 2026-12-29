@@ -22,36 +22,18 @@ struct TimelineComposerState: Equatable {
     }
 }
 
-/// 随输入栏释放，只在主线程复用最近一次展示校验，提交时仍由 Store 独立复核。
-@MainActor
-private final class ComposerValidationCache {
-    private var last: (text: String, editing: Bool, feedback: ComposerFeedback)?
-
-    /// 仅文本和模式均未变化时复用结果。同一段「正文 #工作」在新建时提取标签，编辑时全部计入正文。
-    func feedback(for text: String, editing: Bool) -> ComposerFeedback {
-        // Swift 字符串相等允许规范等价，标签去重依赖原始拼写，需区分组合与预组字符。
-        if let last, last.editing == editing, last.text.utf8.elementsEqual(text.utf8) {
-            return last.feedback
-        }
-        let feedback = TimelineFeedbackKt.composerFeedback(text: text, editing: editing)
-        last = (text, editing, feedback)
-        return feedback
-    }
-}
-
 /// 底部输入栏：支持多行换行、编辑态提示条与「发送/保存」按钮；不持久化任何输入草稿。
 struct TimelineComposer: View {
     let state: TimelineComposerState
     @Binding var text: String
+    let feedback: ComposerFeedback
     let isFocused: FocusState<Bool>.Binding
     let onSubmit: () -> Void
     let onCancelEdit: () -> Void
 
     @Environment(\.timelineColors) private var palette
-    @State private var validation = ComposerValidationCache()
 
     var body: some View {
-        let feedback = validation.feedback(for: text, editing: state.isEditing)
         let canSubmit = state.canWrite && feedback.canSubmit
         VStack(spacing: 0) {
             Rectangle()
@@ -151,18 +133,19 @@ struct TimelineComposer: View {
 /// 预览独立持有文本与焦点状态，避免重绘时重置输入。
 private struct ComposerPreview: View {
     let state: TimelineComposerState
-    @State private var text: String
+    @StateObject private var draft: TimelineDraft
     @FocusState private var focused: Bool
 
     init(state: TimelineComposerState = TimelineComposerState(), initialText: String = "") {
         self.state = state
-        _text = State(initialValue: initialText)
+        _draft = StateObject(wrappedValue: TimelineDraft(initialText))
     }
 
     var body: some View {
         TimelineComposer(
             state: state,
-            text: $text,
+            text: $draft.text,
+            feedback: draft.feedback(editing: state.isEditing),
             isFocused: $focused,
             onSubmit: {},
             onCancelEdit: {}

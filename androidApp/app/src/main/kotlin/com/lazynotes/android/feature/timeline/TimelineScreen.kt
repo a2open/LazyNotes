@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -49,7 +48,7 @@ import com.lazynotes.shared.timeline.TimelineState
  */
 @Composable
 internal fun TimelineScreen(
-    input: TextFieldState,
+    draft: TimelineDraft,
     state: TimelineState,
     actions: TimelineActions,
     inputFocus: FocusRequester,
@@ -77,7 +76,7 @@ internal fun TimelineScreen(
                 writing = state.writing,
                 confirming = state.confirmation != null,
                 canWrite = state.canWrite,
-                input = input,
+                draft = draft,
                 inputFocus = inputFocus,
                 onSubmit = actions.onSubmitNote,
                 onCancelEdit = actions.onCancelEdit,
@@ -150,7 +149,7 @@ private fun TimelineScreenPreviewHost(state: TimelineState, darkTheme: Boolean) 
     LazyNotesTheme(darkTheme = darkTheme) {
         val initial = state.rows.firstOrNull { it.id == state.editingId }?.body.orEmpty()
         TimelineScreen(
-            input = rememberTextFieldState(initial),
+            draft = remember(initial) { TimelineDraft(TextFieldState(initial)) },
             state = state,
             actions = TimelineActions(),
             inputFocus = remember { FocusRequester() },

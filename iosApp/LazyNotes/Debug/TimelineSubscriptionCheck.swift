@@ -80,9 +80,20 @@ final class TimelineSubscriptionCheck {
         let draft = model.draft.objectWillChange.sink { draftChanges += 1 }
         let page = model.objectWillChange.sink { preconditionFailure("键入导致整页刷新") }
         withExtendedLifetime((draft, page)) {
+            precondition(!model.draft.feedback(editing: false).showSubmit)
             model.draft.text = "草"
+            precondition(model.draft.feedback(editing: false).canSubmit)
             model.draft.text = "草稿"
             precondition(draftChanges == 2 && !model.draft.editFocusRequested)
+
+            // 同一正文切换模式时必须更新反馈，读取反馈不应额外发布草稿。
+            model.draft.text = "#工作"
+            precondition(model.draft.feedback(editing: false).tagsOnly)
+            precondition(model.draft.feedback(editing: true).canSubmit)
+            precondition(model.draft.feedback(editing: false).tagsOnly)
+            model.draft.text = ""
+            precondition(!model.draft.feedback(editing: false).showSubmit)
+            precondition(draftChanges == 4)
         }
     }
 

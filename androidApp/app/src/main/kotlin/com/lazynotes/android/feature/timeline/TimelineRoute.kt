@@ -104,7 +104,7 @@ internal fun TimelineRoute(
 
     TimelineScreen(
         state = state,
-        input = viewModel.input,
+        draft = viewModel.draft,
         actions = actions,
         inputFocus = inputFocus,
         title = accountState?.timelineTitle,

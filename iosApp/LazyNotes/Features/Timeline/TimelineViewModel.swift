@@ -2,12 +2,27 @@ import Foundation
 import Combine
 import LazyNotesShared
 
-/// 仅输入栏观察正文，打字时无需刷新列表或跨语言传递字符串。
+/// 仅输入栏观察草稿，键入不发布页面变更。
 @MainActor
 final class TimelineDraft: ObservableObject {
-    @Published var text: String
+    @Published var text: String {
+        // 每次写入都失效，避免 Swift 将原始拼写不同的规范等价字符串视为相同标签。
+        didSet { cachedFeedback = nil }
+    }
     /// 仅由共享层回填正文触发，普通输入不会重新唤起键盘；视图只能读取并通过回调回执清除。
     @Published fileprivate(set) var editFocusRequested = false
+    
+    private var cachedFeedback: (editing: Bool, value: ComposerFeedback)?
+
+    /// 回填和模式切换可能分开发生，输入栏按当前模式读取时才跨语言校验。
+    func feedback(editing: Bool) -> ComposerFeedback {
+        if let cachedFeedback, cachedFeedback.editing == editing {
+            return cachedFeedback.value
+        }
+        let value = TimelineFeedbackKt.composerFeedback(text: text, editing: editing)
+        cachedFeedback = (editing, value)
+        return value
+    }
 
     init(_ text: String = "") {
         self.text = text

@@ -247,6 +247,7 @@ private struct TimelineDraftComposer: View {
         TimelineComposer(
             state: state,
             text: $draft.text,
+            feedback: draft.feedback(editing: state.isEditing),
             isFocused: isFocused,
             onSubmit: onSubmit,
             onCancelEdit: onCancelEdit

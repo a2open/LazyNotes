@@ -1,8 +1,6 @@
 package com.lazynotes.android.feature.timeline
 
 import android.app.Application
-import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.lazynotes.android.findAccountStore
@@ -28,7 +26,7 @@ internal sealed interface TimelineUiEvent {
  */
 class TimelineViewModel(application: Application) : AndroidViewModel(application) {
     /** 仅在页面生命周期内保留，配置变化时沿用光标与正文。 */
-    val input = TextFieldState()
+    internal val draft = TimelineDraft()
 
     private val eventChannel = Channel<TimelineUiEvent>(Channel.BUFFERED)
 
@@ -37,9 +35,7 @@ class TimelineViewModel(application: Application) : AndroidViewModel(application
 
     private val account = application.findAccountStore()
     private val store: TimelineStore = createTimelineStore(application, viewModelScope, account?.state?.value) { text ->
-        input.setTextAndPlaceCursorAtEnd(text)
-        // 不允许通过撤销把上一条笔记的内容带入当前草稿。
-        input.undoState.clearHistory()
+        draft.replace(text)
         // 重选同一笔记时 editingId 不变，仍需再次唤起键盘。
         if (text.isNotBlank()) eventChannel.trySend(TimelineUiEvent.RequestInputFocus)
     }
@@ -59,8 +55,8 @@ class TimelineViewModel(application: Application) : AndroidViewModel(application
 
     /** 重试本地保存，保留原生草稿及光标。 */
     fun retrySave(id: String) = store.retrySave(id)
-    fun submitNote() = store.submit(input.text.toString())
-    fun requestEdit(id: String) = store.requestEdit(id, hasDraft = input.text.isNotEmpty())
+    fun submitNote() = store.submit(draft.input.text.toString())
+    fun requestEdit(id: String) = store.requestEdit(id, hasDraft = draft.input.text.isNotEmpty())
     fun cancelEdit() = store.cancelEdit()
     fun deleteNote(id: String) = store.requestDelete(id)
     fun confirmDiscardDraft() = store.confirm()

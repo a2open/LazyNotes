@@ -2,7 +2,6 @@ package com.lazynotes.android.feature.timeline
 
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.delete
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.focus.FocusRequester
@@ -31,13 +30,26 @@ class TimelineScreenTest {
         compose.setContent {
             LazyNotesTheme {
                 TimelineScreen(
-                    input ?: rememberTextFieldState(),
+                    remember(input) { TimelineDraft(input ?: TextFieldState()) },
                     state,
                     actions,
                     remember { FocusRequester() },
                 )
             }
         }
+    }
+
+    // 复用同一草稿切换模式，回填与清空也应立即更新派生反馈。
+    @Test
+    fun draftFeedbackFollowsModeAndReplacement() {
+        val draft = TimelineDraft()
+        draft.replace("#工作")
+        assertEquals(true, draft.feedback(isEditing = false).tagsOnly)
+        assertEquals(true, draft.feedback(isEditing = true).canSubmit)
+        assertEquals(true, draft.feedback(isEditing = false).tagsOnly)
+        draft.replace("")
+        assertEquals(false, draft.feedback(isEditing = false).showSubmit)
+        assertEquals(false, draft.feedback(isEditing = true).canSubmit)
     }
 
     // 同一份时间线快照下，账号标题变化和退出都只更新顶栏。
@@ -48,7 +60,7 @@ class TimelineScreenTest {
         compose.setContent {
             LazyNotesTheme {
                 TimelineScreen(
-                    rememberTextFieldState(),
+                    remember { TimelineDraft() },
                     state,
                     TimelineActions(),
                     remember { FocusRequester() },

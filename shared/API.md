@@ -6,6 +6,8 @@
 
 [composerFeedback](shared/src/commonMain/kotlin/com/lazynotes/shared/timeline/TimelineFeedback.kt) 接收正文 `text` 和编辑标志 `editing`，调用 `TagInputRules.validate`，返回 `ComposerFeedback`。Android 直接调用，Swift 使用 `TimelineFeedbackKt.composerFeedback(text:editing:)`，鸿蒙通过 `libkn.so` 直接调用导出的 `composerFeedback(text, editing)`。
 
+Android 和 iOS 的 `TimelineViewModel` 持有独立的 `TimelineDraft`，仅输入区按当前编辑模式读取反馈。Android 使用派生状态，iOS 在正文写入时清除缓存。普通键入不更新页面状态，提交时仍由 Store 校验。
+
 - `showSubmit` 决定是否显示发送或保存按钮。`canSubmit` 只判断内容，页面还要检查写入权限。
 - `tagsOnly` 提示补充正文。`counter` 为可空的计数或纠错文案，`warning` 决定是否突出提示。编辑时井号按正文处理。
 

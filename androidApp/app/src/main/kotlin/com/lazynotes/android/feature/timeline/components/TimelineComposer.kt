@@ -13,11 +13,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,10 +27,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lazynotes.android.feature.timeline.TimelineDraft
 import com.lazynotes.android.ui.theme.LazyNotesTheme
 import com.lazynotes.android.ui.theme.LocalTimelineColors
 import com.lazynotes.shared.timeline.TimelinePreviewFixtures
-import com.lazynotes.shared.timeline.composerFeedback
 
 /** 使用页面持有的原生输入状态，普通输入只计算反馈，不更新 Store。 */
 @Composable
@@ -41,15 +39,13 @@ internal fun TimelineComposer(
     writing: Boolean,
     confirming: Boolean,
     canWrite: Boolean,
-    input: TextFieldState,
+    draft: TimelineDraft,
     onSubmit: () -> Unit,
     onCancelEdit: () -> Unit,
     inputFocus: FocusRequester = remember { FocusRequester() },
 ) {
     val colors = LocalTimelineColors.current
-    val feedback = remember(input, isEditing) {
-        derivedStateOf { composerFeedback(input.text.toString(), isEditing) }
-    }.value
+    val feedback = draft.feedback(isEditing)
 
     Column(
         modifier = Modifier
@@ -80,7 +76,7 @@ internal fun TimelineComposer(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             ComposerInputField(
-                input = input,
+                input = draft.input,
                 inputFocus = inputFocus,
                 isFrozen = writing,
                 enabled = !confirming,
@@ -161,7 +157,9 @@ private fun TimelineComposerOverLimitPreview() {
     LazyNotesTheme {
         TimelineComposer(
             isEditing = false, writing = false, confirming = false, canWrite = true,
-            input = rememberTextFieldState("字".repeat(1001) + (1..10).joinToString("") { " #标签$it" }),
+            draft = remember {
+                TimelineDraft(TextFieldState("字".repeat(1001) + (1..10).joinToString("") { " #标签$it" }))
+            },
             onSubmit = {},
             onCancelEdit = {},
         )
@@ -175,7 +173,9 @@ private fun TimelineComposerTagLimitReachedPreview() {
     LazyNotesTheme {
         TimelineComposer(
             isEditing = false, writing = false, confirming = false, canWrite = true,
-            input = rememberTextFieldState("正文" + (1..9).joinToString("") { " #标签$it" }),
+            draft = remember {
+                TimelineDraft(TextFieldState("正文" + (1..9).joinToString("") { " #标签$it" }))
+            },
             onSubmit = {},
             onCancelEdit = {},
         )
@@ -196,7 +196,7 @@ private fun TimelineComposerHeightPreview() {
             for (sample in listOf("", "字", "#仅标签", "第一行\n第二行", "正文 #wo\uFEFFrk", " \uFEFF")) {
                 TimelineComposer(
                     isEditing = false, writing = false, confirming = false, canWrite = true,
-                    input = rememberTextFieldState(sample),
+                    draft = remember(sample) { TimelineDraft(TextFieldState(sample)) },
                     onSubmit = {},
                     onCancelEdit = {},
                 )
@@ -218,7 +218,7 @@ private fun TimelineComposerEditingPreview() {
         val state = TimelinePreviewFixtures.editing()
         TimelineComposer(
             isEditing = true, writing = false, confirming = false, canWrite = true,
-            input = rememberTextFieldState(state.rows.first().body),
+            draft = remember(state) { TimelineDraft(TextFieldState(state.rows.first().body)) },
             onSubmit = {},
             onCancelEdit = {},
         )
