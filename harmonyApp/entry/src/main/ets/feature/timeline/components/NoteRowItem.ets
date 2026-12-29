@@ -5,17 +5,17 @@ import { NoteRowInteraction } from './NoteRowInteraction';
 import { NoteBubbleTags } from './NoteBubbleTags';
 
 /** 展示时间、正文、标签、保存状态和头像。 */
-@Component
+@ComponentV2
 export struct NoteRowItem {
-  @Prop note: NoteRow;
-  @Prop editing: boolean = false;
-  @Prop canWrite: boolean = false;
+  @Require @Param note: NoteRow;
+  @Param editing: boolean = false;
+  @Param canWrite: boolean = false;
   /** 菜单关闭后请求编辑当前笔记。 */
-  onRequestEdit: (id: string) => void = () => {};
+  @Event onRequestEdit: (id: string) => void = () => {};
   /** 菜单关闭后请求删除当前笔记。 */
-  onDeleteNote: (id: string) => void = () => {};
+  @Event onDeleteNote: (id: string) => void = () => {};
   /** 菜单和错误图标共用当前笔记的重试入口。 */
-  onRetrySave: (id: string) => void = () => {};
+  @Event onRetrySave: (id: string) => void = () => {};
 
   @Builder
   bubble() {
@@ -72,7 +72,7 @@ export struct NoteRowItem {
 }
 
 @Preview({ title: '编辑高亮与长按菜单', colorMode: 'light' })
-@Component
+@ComponentV2
 struct NoteRowLightPreview {
   build() {
     Column() {
@@ -83,7 +83,7 @@ struct NoteRowLightPreview {
 }
 
 @Preview({ title: '失败重试与保存中', colorMode: 'dark' })
-@Component
+@ComponentV2
 struct NoteRowDarkPreview {
   build() {
     Column() {

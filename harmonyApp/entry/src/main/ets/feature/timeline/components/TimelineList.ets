@@ -3,29 +3,34 @@ import { sampleRows, savingRows } from '../TimelinePreviewFixtures';
 import { NoteRowItem } from './NoteRowItem';
 
 /** 首屏和发送时靠底对齐。编辑和后台刷新保留滚动位置。 */
-@Component
+@ComponentV2
 export struct TimelineList {
-  @Prop rows: NoteRow[] = [];
-  @Prop editingId: string = '';
-  @Prop loading: boolean = false;
-  @Prop readFailed: boolean = false;
-  @Prop canWrite: boolean = false;
-  @Prop @Watch('scrollToNote') scroll: string = '';
+  @Param rows: NoteRow[] = [];
+  @Param editingId: string = '';
+  @Param loading: boolean = false;
+  @Param readFailed: boolean = false;
+  @Param canWrite: boolean = false;
+  @Param scroll: string = '';
   /** 请求编辑对应的笔记。 */
-  onRequestEdit: (id: string) => void = () => {};
+  @Event onRequestEdit: (id: string) => void = () => {};
   /** 请求删除对应的笔记。 */
-  onDeleteNote: (id: string) => void = () => {};
+  @Event onDeleteNote: (id: string) => void = () => {};
   /** 只重试指定失败项。 */
-  onRetrySave: (id: string) => void = () => {};
+  @Event onRetrySave: (id: string) => void = () => {};
   /** 空列表读取失败时重试。 */
-  onRetryRead: () => void = () => {};
+  @Event onRetryRead: () => void = () => {};
   /** 定位到目标行后通知页面。 */
-  onAcknowledgeScroll: (id: string) => void = () => {};
+  @Event onAcknowledgeScroll: (id: string) => void = () => {};
   private scroller: Scroller = new Scroller();
   private timer: number = -1;
   private atEnd: boolean = true;
 
   aboutToDisappear(): void { clearTimeout(this.timer); }
+
+  @Monitor('scroll')
+  onScrollChange(): void {
+    this.scrollToNote();
+  }
 
   private scrollToNote(): void {
     clearTimeout(this.timer);
@@ -53,16 +58,19 @@ export struct TimelineList {
     Stack() {
       if (this.rows.length) {
         List({ scroller: this.scroller }) {
-          // ForEach 会复用同键节点。用本地行的 ID 和展示内容生成键，确保同一笔记修改后刷新。
-          ForEach(this.rows, (note: NoteRow) => {
-            ListItem() {
-              NoteRowItem({
-                note: note, editing: note.id === this.editingId,
-                canWrite: this.canWrite, onRequestEdit: this.onRequestEdit,
-                onDeleteNote: this.onDeleteNote, onRetrySave: this.onRetrySave
-              })
-            }
-          }, (note: NoteRow): string => JSON.stringify(note))
+          // 懒加载模式下 Repeat 追踪数组项引用变化，按笔记 ID 稳定复用节点并在内容变更时同步更新。
+          Repeat<NoteRow>(this.rows)
+            .each((ri: RepeatItem<NoteRow>) => {
+              ListItem() {
+                NoteRowItem({
+                  note: ri.item, editing: ri.item.id === this.editingId,
+                  canWrite: this.canWrite, onRequestEdit: this.onRequestEdit,
+                  onDeleteNote: this.onDeleteNote, onRetrySave: this.onRetrySave
+                })
+              }
+            })
+            .key((note: NoteRow): string => note.id)
+            .virtualScroll({ totalCount: this.rows.length })
         }.width('100%').height('100%').contentStartOffset(10).contentEndOffset(10).onAppear(() => this.scrollToNote())
           .onDidScroll((offset: number) => {
             if (offset !== 0) this.atEnd = this.scroller.isAtEnd();
@@ -91,7 +99,7 @@ export struct TimelineList {
 }
 
 @Preview({ title: '时间分组与只读菜单', colorMode: 'light' })
-@Component
+@ComponentV2
 struct TimelineListLightPreview {
   build() {
     TimelineList({ rows: sampleRows })
@@ -99,7 +107,7 @@ struct TimelineListLightPreview {
 }
 
 @Preview({ title: '保存进度与失败重试', colorMode: 'dark' })
-@Component
+@ComponentV2
 struct TimelineListDarkPreview {
   build() {
     TimelineList({ rows: savingRows, canWrite: true })

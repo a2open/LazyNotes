@@ -1,12 +1,13 @@
-import { ComposerFeedback, EMPTY_FEEDBACK, TimelineInput } from './TimelineModels';
+import { EMPTY_FEEDBACK } from './TimelineModels';
+import type { ComposerFeedback } from './TimelineModels';
 
 /** 页面内共享同一份草稿。逐字输入只更新输入栏，避免重新向列表传递全部笔记。 */
-@Observed
-export class TimelineDraft implements TimelineInput {
+@ObservedV2
+export class TimelineDraft {
   /** 用户原始输入或共享层回填的编辑正文。 */
-  text: string;
+  @Trace text: string;
   /** 与当前正文和编辑模式相符的提交资格与提示。 */
-  feedback: ComposerFeedback;
+  @Trace feedback: ComposerFeedback;
 
   constructor(text: string = '', feedback: ComposerFeedback = EMPTY_FEEDBACK) {
     this.text = text;

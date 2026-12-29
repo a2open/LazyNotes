@@ -1,26 +1,32 @@
 import { readInputFeedback, readTimelineRows, readTimelineState } from './TimelineBridge';
 import type { FlowSubscription, TimelineStore, TimelineBridge, TimelineState } from './TimelineBridge';
+import { TimelineDraft } from './TimelineDraft';
 import { INITIAL_TIMELINE_STATE } from './TimelineModels';
-import type { NoteRow, TimelineInput, TimelineUiState } from './TimelineModels';
+import type { NoteRow, TimelineUiState } from './TimelineModels';
 
 /**
  * 首页时间线视图模型：管理原生 Store 与状态订阅，输入草稿仅驻留页面。
  * 页面隐藏时暂停状态订阅但保留 Store 与草稿，销毁时显式关闭 Store。
  */
+@ObservedV2
 export class TimelineViewModel {
-  /** 页面字段整体替换，ArkUI 只需观察模型的第一层。 */
-  state: TimelineUiState = INITIAL_TIMELINE_STATE;
+  /** 页面字段整体替换，变更时通知订阅页面状态的组件。 */
+  @Trace state: TimelineUiState = INITIAL_TIMELINE_STATE;
   /** 复用最近一次转换的列表数组，随状态快照更新。 */
-  rows: NoteRow[] = [];
+  @Trace rows: NoteRow[] = [];
   /** 引用固定，正文和校验反馈由输入区独立观察。 */
-  readonly draft: TimelineInput;
+  readonly draft: TimelineDraft;
   private readonly bridge: TimelineBridge;
   private readonly onRequestInputFocus?: () => void;
   private store?: TimelineStore;
   private subscription?: FlowSubscription;
   private lastSnapshot?: TimelineState;
 
-  constructor(bridge: TimelineBridge, draft: TimelineInput, onRequestInputFocus?: () => void) {
+  constructor(
+    bridge: TimelineBridge,
+    draft: TimelineDraft = new TimelineDraft(),
+    onRequestInputFocus?: () => void
+  ) {
     this.bridge = bridge;
     this.draft = draft;
     this.onRequestInputFocus = onRequestInputFocus;

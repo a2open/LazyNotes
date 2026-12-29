@@ -2,17 +2,17 @@ import { pasteboard } from '@kit.BasicServicesKit';
 import { NoteBubbleMenu } from './NoteBubbleMenu';
 
 /** 仅包裹气泡内容，时间、头像和独立重试按钮不响应长按。 */
-@Component
+@ComponentV2
 export struct NoteRowInteraction {
-  @Prop body: string;
-  @Prop status: string;
-  @Prop editing: boolean = false;
-  @Prop canWrite: boolean = false;
-  onRequestEdit: () => void = () => {};
-  onDeleteNote: () => void = () => {};
-  onRetrySave: () => void = () => {};
-  @BuilderParam content: () => void;
-  @State private menuVisible: boolean = false;
+  @Require @Param body: string;
+  @Require @Param status: string;
+  @Param editing: boolean = false;
+  @Param canWrite: boolean = false;
+  @Event onRequestEdit: () => void = () => {};
+  @Event onDeleteNote: () => void = () => {};
+  @Event onRetrySave: () => void = () => {};
+  @Require @BuilderParam content: () => void;
+  @Local private menuVisible: boolean = false;
   /** 本轮菜单选中的回调，只在浮层关闭后消费一次。 */
   private pendingAction?: () => void;
 

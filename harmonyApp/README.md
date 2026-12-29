@@ -4,7 +4,7 @@
 
 ## 游客时间线
 
-[pages/Index.ets](entry/src/main/ets/pages/Index.ets) 是时间线入口，负责配置键盘避让并持有唯一的 [TimelineViewModel](entry/src/main/ets/feature/timeline/TimelineViewModel.ts)。v0.4 的验证页和专用读写接口已移除，已有游客笔记沿用原数据库。
+[pages/Index.ets](entry/src/main/ets/pages/Index.ets) 是时间线入口，负责配置键盘避让并持有唯一的 [TimelineViewModel](entry/src/main/ets/feature/timeline/TimelineViewModel.ets)。v0.4 的验证页和专用读写接口已移除，已有游客笔记沿用原数据库。
 
 | 范围 | 状态归属和释放时机 |
 | --- | --- |
@@ -15,17 +15,17 @@
 | 时间标签 | 新建 Store 时初始化日历。页面恢复时先调用 `refreshTime()` 再订阅。页面可见时由 [TimeZoneObserver](entry/src/main/ets/core/time/TimeZoneObserver.ets) 监听系统时区变化并通知模型刷新，跨午夜由 Store 自动刷新。 |
 | 组件 | 输入栏独立观察页面草稿，通过页面持有的 `ComposerFocusController` 聚焦并将光标移至文末。列表自行管理滚动位置和定位定时器，气泡管理长按菜单。 |
 
-- [TimelineBridge](entry/src/main/ets/feature/timeline/TimelineBridge.ts) 将 AKInterop 的页面字段和输入反馈各读一次，转为本地值。模型通过 `state` 发布只读的 [TimelineUiState](entry/src/main/ets/feature/timeline/TimelineModels.ts)，字段相同时复用原对象。列表和草稿独立更新。`Index` 将展示所需的字段和 [TimelineActions](entry/src/main/ets/feature/timeline/TimelineActions.ts) 直接传给 `TimelineScreen`。
-- [时间线会话](../shared/API.md#v05-鸿蒙游客时间线)通过 `observer(state)` 直接交付 `TimelineState`。模型保存上一次快照，先调用 `sharesRowsWith` 判断是否能复用本地数组。首帧和列表引用改变时才读取 `state.rows`，空数组清空列表。[TimelineList](entry/src/main/ets/feature/timeline/components/TimelineList.ets) 用本地行的 ID 和展示内容生成 `ForEach` 键，同一笔记的正文、时间、标签或保存状态改变时刷新气泡。
-- [TimelineScreen](entry/src/main/ets/feature/timeline/TimelineScreen.ets) 组合顶栏、错误提示、列表、输入栏和原生确认框。[components](entry/src/main/ets/feature/timeline/components) 下的组件按需接收字段和回调。笔记行负责展示，只有气泡响应长按，菜单关闭后执行所选动作。
-- [TimelineDraft](entry/src/main/ets/feature/timeline/TimelineDraft.ets) 持有正文与校验反馈。[TimelineComposer](entry/src/main/ets/feature/timeline/components/TimelineComposer.ets) 独立观察草稿并绑定页面传入的 `ComposerFocusController`。会话构造时传入的 `replaceDraft(text)` 同步回填或清空输入，回填非空白编辑正文时通过 `onRequestInputFocus` 回调通知页面入口，由页面在下一帧聚焦输入框并将光标移至文末，行为与 Android 对齐。
+- [TimelineBridge](entry/src/main/ets/feature/timeline/TimelineBridge.ts) 将 AKInterop 的页面字段和输入反馈各读一次，转为本地值。页面采用 ArkUI 状态管理 V2（`@ComponentV2`、`@ObservedV2`/`@Trace`、`@Param`/`@Event`/`@Local`/`@Monitor`/`@Computed`）：[TimelineViewModel](entry/src/main/ets/feature/timeline/TimelineViewModel.ets) 自身为 `@ObservedV2`，通过 `@Trace` 发布只读 [TimelineUiState](entry/src/main/ets/feature/timeline/TimelineModels.ts) 与 `rows`，字段相同时复用原对象。列表和草稿独立更新。`Index` 将展示所需的字段和 [TimelineActions](entry/src/main/ets/feature/timeline/TimelineActions.ts) 直接传给 `TimelineScreen`。
+- [时间线会话](../shared/API.md#v05-鸿蒙游客时间线)通过 `observer(state)` 直接交付 `TimelineState`。模型保存上一次快照，先调用 `sharesRowsWith` 判断是否能复用本地数组。首帧和列表引用改变时才读取 `state.rows`，空数组清空列表。[TimelineList](entry/src/main/ets/feature/timeline/components/TimelineList.ets) 使用 `Repeat` 懒加载模式，以笔记 `id` 为稳定键复用节点并在数据项变化时同步刷新气泡。
+- [TimelineScreen](entry/src/main/ets/feature/timeline/TimelineScreen.ets) 组合顶栏、错误提示、列表、输入栏和原生确认框。[components](entry/src/main/ets/feature/timeline/components) 下的组件通过 `@Param` 接收数据、通过 `@Event` 上报事件。笔记行负责展示，只有气泡响应长按，菜单关闭后执行所选动作。
+- [TimelineDraft](entry/src/main/ets/feature/timeline/TimelineDraft.ets) 使用 `@ObservedV2` 与 `@Trace` 持有正文与校验反馈。[TimelineComposer](entry/src/main/ets/feature/timeline/components/TimelineComposer.ets) 通过 `@Param` 接收同一实例并独立观察其字段，同时绑定页面传入的 `ComposerFocusController`。会话构造时传入的 `replaceDraft(text)` 同步回填或清空输入，回填非空白编辑正文时通过 `onRequestInputFocus` 回调通知页面入口，由页面在下一帧聚焦输入框并将光标移至文末，行为与 Android 对齐。
 - 动作调用（发送、编辑、删除、重试等）直接调用共享层 `TimelineStore` 的方法。页面隐藏期间编辑保存成功会立即清空草稿，恢复订阅后同步更新校验反馈。
 - [TimelinePreviewFixtures](entry/src/main/ets/feature/timeline/TimelinePreviewFixtures.ts) 提供跨日、标签、保存中及失败示例。屏幕预览覆盖放弃草稿确认，笔记行预览覆盖编辑高亮和长按交互。
 
 ## 图片与头像
 
 - [UserAvatar](entry/src/main/ets/ui/component/UserAvatar.ets) 默认边长 39 vp、圆角 6 vp。传入 `avatarPath` 可显示本地头像或云端签名头像。空地址、加载中和加载失败均显示默认人像。账号资料接入留到 v0.5 阶段 03。
-- [AppImage](entry/src/main/ets/ui/component/AppImage.ets) 接收本地绝对路径、file URI 或 HTTP(S) 地址。由调用方指定显示宽高，组件按显示区域降采样。普通图标继续使用 ArkUI 的 `Image`。两个组件均提供浅色和深色预览。
+- [AppImage](entry/src/main/ets/ui/component/AppImage.ets) 接收本地绝对路径、file URI 或 HTTP(S) 地址，底层使用 `ImageKnifeComponentV2` 与 `ImageKnifeOptionV2`，通过 `@Computed` 在来源或展示参数变化时派生加载配置。由调用方指定显示宽高，组件按显示区域降采样。普通图标继续使用 ArkUI 的 `Image`。两个组件均提供浅色和深色预览。
 - [AppImageSource](entry/src/main/ets/core/image/AppImageSource.ts) 解析加载地址和签名。[AppImageCache](entry/src/main/ets/core/image/AppImageCache.ets) 统一配置 ImageKnifePro，内存上限为 64 MiB，磁盘上限为 50 MiB。沙箱文件只缓存解码结果。待上传的笔记图片应保存在持久目录。
 - 云端头像路径为 `avatars/{uid}/{文件名}`，更换头像会生成新文件名。下载保留完整签名，缓存按域名和路径复用。其他图片保留查询参数。[原生缓存键生成器](entry/src/main/cpp/AppImageCache.cpp) 由 CMake 随 HAP 编译，内存缓存额外区分降采样和变换参数。
 - ImageKnifePro 在 HAP 中合并声明 `ohos.permission.INTERNET` 和 `ohos.permission.GET_NETWORK_INFO`。更新依赖时运行 `ohpm install`，再按下文构建。

@@ -37,9 +37,3 @@ export interface ComposerFeedback {
 export const EMPTY_FEEDBACK: ComposerFeedback = {
   canSubmit: false, showSubmit: false, counter: '', warning: false, tagsOnly: false
 };
-
-/** 草稿由页面模型更新，输入栏单独观察正文与校验结果。 */
-export interface TimelineInput {
-  text: string;
-  feedback: ComposerFeedback;
-}

@@ -1,14 +1,17 @@
 /** 气泡操作只包含本阶段已接入的动作。读取失败时仅保留复制。 */
-@Component
+@ComponentV2
 export struct NoteBubbleMenu {
-  @Prop failed: boolean = false;
-  @Prop canWrite: boolean = false;
+  @Param failed: boolean = false;
+  @Param canWrite: boolean = false;
   /** 复制当前笔记的正文。 */
-  onCopy: () => void = () => {};
+  @Event onCopy: () => void = () => {
+  };
   /** 已保存时编辑，失败时重试保存。 */
-  onEditOrRetry: () => void = () => {};
+  @Event onEditOrRetry: () => void = () => {
+  };
   /** 删除当前笔记。 */
-  onDelete: () => void = () => {};
+  @Event onDelete: () => void = () => {
+  };
 
   @Builder
   menuAction(label: string, icon: Resource, action: () => void) {
@@ -18,8 +21,12 @@ export struct NoteBubbleMenu {
         Text(label).fontSize(12).fontColor(Color.White)
       }
     }
-    .width(60).height(54).borderRadius(6).backgroundColor(Color.Transparent)
-    .accessibilityText(label).onClick(action)
+    .width(60)
+    .height(54)
+    .borderRadius(6)
+    .backgroundColor(Color.Transparent)
+    .accessibilityText(label)
+    .onClick(action)
   }
 
   build() {
@@ -33,12 +40,20 @@ export struct NoteBubbleMenu {
         }
         this.menuAction('删除', $r('app.media.note_delete'), this.onDelete)
       }
-    }.padding({ left: 6, right: 6, top: 4, bottom: 4 }).borderRadius(8).backgroundColor($r('app.color.menu'))
+    }
+    .padding({
+      left: 6,
+      right: 6,
+      top: 4,
+      bottom: 4
+    })
+    .borderRadius(8)
+    .backgroundColor($r('app.color.menu'))
   }
 }
 
 @Preview({ title: '普通菜单', colorMode: 'light' })
-@Component
+@ComponentV2
 struct SavedMenuPreview {
   build() {
     NoteBubbleMenu({ canWrite: true })
@@ -46,7 +61,7 @@ struct SavedMenuPreview {
 }
 
 @Preview({ title: '失败与只读', colorMode: 'dark' })
-@Component
+@ComponentV2
 struct FailedMenuPreview {
   build() {
     Column({ space: 12 }) {

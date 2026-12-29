@@ -1,21 +1,8 @@
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
 import { test } from 'node:test';
+import './arktsLoader.mjs';
 
-// 生产代码遵循 ArkTS 无后缀导入，测试运行在 Node ESM 下时自动补全 .ts 后缀。
-registerHooks({
-  resolve(specifier, context, nextResolve) {
-    try {
-      return nextResolve(specifier, context);
-    } catch (error) {
-      if ((specifier.startsWith('./') || specifier.startsWith('../')) && !specifier.endsWith('.ts')) {
-        return nextResolve(`${specifier}.ts`, context);
-      }
-      throw error;
-    }
-  }
-});
-
+const { TimelineDraft } = await import('../entry/src/main/ets/feature/timeline/TimelineDraft');
 const { EMPTY_FEEDBACK, INITIAL_TIMELINE_STATE } = await import('../entry/src/main/ets/feature/timeline/TimelineModels');
 const { TimelineViewModel } = await import('../entry/src/main/ets/feature/timeline/TimelineViewModel');
 
@@ -112,7 +99,7 @@ function createFixture(validate = feedback, autoOpen = true) {
     }
   }
 
-  const draft = { text: '', feedback: EMPTY_FEEDBACK };
+  const draft = new TimelineDraft();
   let focusRequests = 0;
   const model = new TimelineViewModel({
     createTimelineStore: (dir, callback) => new FakeStore(dir, callback),

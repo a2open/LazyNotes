@@ -1,29 +1,35 @@
 import { TimelineActions } from './TimelineActions';
 import { showTimelineConfirmationDialog } from './components/TimelineDialogs';
 import { TimelineDraft } from './TimelineDraft';
-import { NoteRow, TimelineInput } from './TimelineModels';
+import { NoteRow } from './TimelineModels';
 import { sampleRows, savingRows } from './TimelinePreviewFixtures';
 import { TimelineList } from './components/TimelineList';
 import { ComposerFocusController, TimelineComposer } from './components/TimelineComposer';
 
 /** 游客时间线。预览只传静态数据，不初始化原生会话。 */
-@Component
+@ComponentV2
 export struct TimelineScreen {
-  @Prop rows: NoteRow[] = [];
-  @Prop loading: boolean = false;
-  @Prop error: string = '';
-  @Prop editingId: string = '';
-  @Prop @Watch('showConfirmation') confirming: boolean = false;
-  @Prop scroll: string = '';
-  @ObjectLink draft: TimelineInput;
-  @Prop canWrite: boolean = false;
-  @Prop writing: boolean = false;
+  @Param rows: NoteRow[] = [];
+  @Param loading: boolean = false;
+  @Param error: string = '';
+  @Param editingId: string = '';
+  @Param confirming: boolean = false;
+  @Param scroll: string = '';
+  @Require @Param draft: TimelineDraft;
+  @Param canWrite: boolean = false;
+  @Param writing: boolean = false;
   /** 可选输入栏聚焦控制器，预览场景可省略。 */
-  inputFocus?: ComposerFocusController;
-  actions: TimelineActions = new TimelineActions();
+  @Param inputFocus: ComposerFocusController | undefined = undefined;
+  @Param actions: TimelineActions = new TimelineActions();
 
-  private hasReadError(): boolean {
+  @Computed
+  get hasReadError(): boolean {
     return this.error === 'ReadFailed';
+  }
+
+  @Monitor('confirming')
+  onConfirmingChange(): void {
+    this.showConfirmation();
   }
 
   private showConfirmation(): void {
@@ -48,7 +54,7 @@ export struct TimelineScreen {
 
   @Builder
   timelineError() {
-    if (this.hasReadError() && this.rows.length > 0) {
+    if (this.hasReadError && this.rows.length > 0) {
       Button('加载失败，点击重试', { type: ButtonType.Normal })
         .width('100%')
         .fontSize(14)
@@ -56,7 +62,7 @@ export struct TimelineScreen {
         .backgroundColor($r('app.color.field'))
         .enabled(!this.loading)
         .onClick(this.actions.onRetryRead)
-    } else if (this.error && !this.hasReadError()) {
+    } else if (this.error && !this.hasReadError) {
       Text(this.error === 'MissingNote' ? '笔记已不存在' : '保存失败，请重试')
         .fontSize(14).fontColor($r('app.color.error')).padding(8)
     }
@@ -69,7 +75,7 @@ export struct TimelineScreen {
       TimelineList({
         rows: this.rows,
         loading: this.loading,
-        readFailed: this.hasReadError(),
+        readFailed: this.hasReadError,
         canWrite: this.canWrite,
         editingId: this.editingId,
         scroll: this.scroll,
@@ -95,9 +101,9 @@ export struct TimelineScreen {
 }
 
 @Preview({ title: '跨日与长标签', colorMode: 'light' })
-@Component
+@ComponentV2
 struct TimelineLightPreview {
-  @State private draft: TimelineDraft = new TimelineDraft();
+  private readonly draft: TimelineDraft = new TimelineDraft();
 
   build() {
     TimelineScreen({ draft: this.draft, canWrite: true, rows: sampleRows })
@@ -105,9 +111,9 @@ struct TimelineLightPreview {
 }
 
 @Preview({ title: '编辑', colorMode: 'dark' })
-@Component
+@ComponentV2
 struct TimelineDarkPreview {
-  @State private draft: TimelineDraft = new TimelineDraft(sampleRows[0].body, {
+  private readonly draft: TimelineDraft = new TimelineDraft(sampleRows[0].body, {
     showSubmit: true,
     canSubmit: true,
     counter: '',
@@ -126,9 +132,9 @@ struct TimelineDarkPreview {
 }
 
 @Preview({ title: '首次打开', colorMode: 'light' })
-@Component
+@ComponentV2
 struct TimelineEmptyPreview {
-  @State private draft: TimelineDraft = new TimelineDraft();
+  private readonly draft: TimelineDraft = new TimelineDraft();
 
   build() {
     TimelineScreen({ draft: this.draft, canWrite: true })
@@ -136,9 +142,9 @@ struct TimelineEmptyPreview {
 }
 
 @Preview({ title: '读取失败', colorMode: 'dark' })
-@Component
+@ComponentV2
 struct TimelineReadFailedPreview {
-  @State private draft: TimelineDraft = new TimelineDraft();
+  private readonly draft: TimelineDraft = new TimelineDraft();
 
   build() {
     TimelineScreen({ draft: this.draft, error: 'ReadFailed' })
@@ -146,9 +152,9 @@ struct TimelineReadFailedPreview {
 }
 
 @Preview({ title: '保存中与重试', colorMode: 'light' })
-@Component
+@ComponentV2
 struct TimelineSavingPreview {
-  @State private draft: TimelineDraft = new TimelineDraft();
+  private readonly draft: TimelineDraft = new TimelineDraft();
 
   build() {
     TimelineScreen({ draft: this.draft, canWrite: true, rows: savingRows })
@@ -156,9 +162,9 @@ struct TimelineSavingPreview {
 }
 
 @Preview({ title: '保留列表重试', colorMode: 'dark' })
-@Component
+@ComponentV2
 struct TimelineReadOnlyPreview {
-  @State private draft: TimelineDraft = new TimelineDraft();
+  private readonly draft: TimelineDraft = new TimelineDraft();
 
   build() {
     TimelineScreen({ draft: this.draft, rows: sampleRows, error: 'ReadFailed' })
@@ -166,9 +172,9 @@ struct TimelineReadOnlyPreview {
 }
 
 @Preview({ title: '放弃草稿', colorMode: 'light' })
-@Component
+@ComponentV2
 struct TimelineConfirmationLightPreview {
-  @State private draft: TimelineDraft = new TimelineDraft('未发送的想法');
+  private readonly draft: TimelineDraft = new TimelineDraft('未发送的想法');
 
   build() {
     TimelineScreen({ rows: sampleRows, confirming: true, draft: this.draft })
@@ -176,9 +182,9 @@ struct TimelineConfirmationLightPreview {
 }
 
 @Preview({ title: '切换编辑目标', colorMode: 'dark' })
-@Component
+@ComponentV2
 struct TimelineConfirmationDarkPreview {
-  @State private draft: TimelineDraft = new TimelineDraft('正在修改的正文');
+  private readonly draft: TimelineDraft = new TimelineDraft('正在修改的正文');
 
   build() {
     TimelineScreen({

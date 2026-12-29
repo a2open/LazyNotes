@@ -1,6 +1,5 @@
 import { UIContext } from '@kit.ArkUI';
 import { TimelineDraft } from '../TimelineDraft';
-import { TimelineInput } from '../TimelineModels';
 
 /** 输入栏聚焦控制器：由页面持有并传给 TimelineComposer，避免页面直接硬编码内部组件 ID。 */
 export class ComposerFocusController {
@@ -28,24 +27,24 @@ export class ComposerFocusController {
 }
 
 /** 输入区只在编辑写入或确认期间锁定，连续发送时允许准备下一条。 */
-@Component
+@ComponentV2
 export struct TimelineComposer {
   /** 只观察草稿，空串显示占位文案。输入由 onChange 上报，组件不改写草稿。 */
-  @ObjectLink draft: TimelineInput;
+  @Require @Param draft: TimelineDraft;
   /** 页面允许写入时再根据共享校验启用按钮。 */
-  @Prop canSave: boolean = false;
+  @Param canSave: boolean = false;
   /** 锁定期间不可更改正文或取消编辑。 */
-  @Prop locked: boolean = false;
+  @Param locked: boolean = false;
   /** 空串为新建，非空为正在编辑的笔记 ID。 */
-  @Prop editingId: string = '';
+  @Param editingId: string = '';
   /** 可选聚焦控制器，预览场景可省略。 */
-  inputFocus?: ComposerFocusController;
+  @Param inputFocus: ComposerFocusController | undefined = undefined;
   /** 上报原始文本，保留输入法组合、空白与换行。 */
-  onChange: (text: string) => void = () => {};
+  @Event onChange: (text: string) => void = () => {};
   /** 请求发送或保存当前草稿。 */
-  onSubmit: () => void = () => {};
+  @Event onSubmit: () => void = () => {};
   /** 退出编辑，不恢复先前已放弃的草稿。 */
-  onCancelEdit: () => void = () => {};
+  @Event onCancelEdit: () => void = () => {};
 
   @Builder
   composerEditingBar() {
@@ -96,9 +95,9 @@ export struct TimelineComposer {
 }
 
 @Preview({ title: '仅标签', colorMode: 'light' })
-@Component
+@ComponentV2
 struct TagsOnlyPreview {
-  @State private draft: TimelineDraft = new TimelineDraft('#散步', {
+  private readonly draft: TimelineDraft = new TimelineDraft('#散步', {
     showSubmit: true, canSubmit: false, tagsOnly: true, warning: false, counter: ''
   });
 
@@ -108,9 +107,9 @@ struct TagsOnlyPreview {
 }
 
 @Preview({ title: '标签达到上限', colorMode: 'light' })
-@Component
+@ComponentV2
 struct TagLimitReachedPreview {
-  @State private draft: TimelineDraft = new TimelineDraft('正文 #1 #2 #3 #4 #5 #6 #7 #8 #9', {
+  private readonly draft: TimelineDraft = new TimelineDraft('正文 #1 #2 #3 #4 #5 #6 #7 #8 #9', {
     showSubmit: true, canSubmit: true, tagsOnly: false, warning: false, counter: '标签 9/9'
   });
 
@@ -120,9 +119,9 @@ struct TagLimitReachedPreview {
 }
 
 @Preview({ title: '正文超限', colorMode: 'dark' })
-@Component
+@ComponentV2
 struct ComposerLimitPreview {
-  @State private draft: TimelineDraft = new TimelineDraft('字'.repeat(1001), {
+  private readonly draft: TimelineDraft = new TimelineDraft('字'.repeat(1001), {
     showSubmit: true, canSubmit: false, tagsOnly: false, warning: true, counter: '1001/1000 字，超出 1 字'
   });
 
