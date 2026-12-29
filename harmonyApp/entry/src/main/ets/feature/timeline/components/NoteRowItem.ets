@@ -11,11 +11,11 @@ export struct NoteRowItem {
   @Param editing: boolean = false;
   @Param canWrite: boolean = false;
   /** 菜单关闭后请求编辑当前笔记。 */
-  @Event onRequestEdit: (id: string) => void = () => {};
+  @Event onRequestEdit: (id: string) => void;
   /** 菜单关闭后请求删除当前笔记。 */
-  @Event onDeleteNote: (id: string) => void = () => {};
+  @Event onDeleteNote: (id: string) => void;
   /** 菜单和错误图标共用当前笔记的重试入口。 */
-  @Event onRetrySave: (id: string) => void = () => {};
+  @Event onRetrySave: (id: string) => void;
 
   @Builder
   bubble() {

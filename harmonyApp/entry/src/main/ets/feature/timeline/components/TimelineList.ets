@@ -12,15 +12,15 @@ export struct TimelineList {
   @Param canWrite: boolean = false;
   @Param scroll: string = '';
   /** 请求编辑对应的笔记。 */
-  @Event onRequestEdit: (id: string) => void = () => {};
+  @Event onRequestEdit: (id: string) => void;
   /** 请求删除对应的笔记。 */
-  @Event onDeleteNote: (id: string) => void = () => {};
+  @Event onDeleteNote: (id: string) => void;
   /** 只重试指定失败项。 */
-  @Event onRetrySave: (id: string) => void = () => {};
+  @Event onRetrySave: (id: string) => void;
   /** 空列表读取失败时重试。 */
-  @Event onRetryRead: () => void = () => {};
+  @Event onRetryRead: () => void;
   /** 定位到目标行后通知页面。 */
-  @Event onAcknowledgeScroll: (id: string) => void = () => {};
+  @Event onAcknowledgeScroll: (id: string) => void;
   private scroller: Scroller = new Scroller();
   private timer: number = -1;
   private atEnd: boolean = true;

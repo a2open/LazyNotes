@@ -8,9 +8,9 @@ export struct NoteRowInteraction {
   @Require @Param status: string;
   @Param editing: boolean = false;
   @Param canWrite: boolean = false;
-  @Event onRequestEdit: () => void = () => {};
-  @Event onDeleteNote: () => void = () => {};
-  @Event onRetrySave: () => void = () => {};
+  @Event onRequestEdit: () => void;
+  @Event onDeleteNote: () => void;
+  @Event onRetrySave: () => void;
   @Require @BuilderParam content: () => void;
   @Local private menuVisible: boolean = false;
   /** 本轮菜单选中的回调，只在浮层关闭后消费一次。 */

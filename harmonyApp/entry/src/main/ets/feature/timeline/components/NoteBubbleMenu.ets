@@ -4,14 +4,11 @@ export struct NoteBubbleMenu {
   @Param failed: boolean = false;
   @Param canWrite: boolean = false;
   /** 复制当前笔记的正文。 */
-  @Event onCopy: () => void = () => {
-  };
+  @Event onCopy: () => void;
   /** 已保存时编辑，失败时重试保存。 */
-  @Event onEditOrRetry: () => void = () => {
-  };
+  @Event onEditOrRetry: () => void;
   /** 删除当前笔记。 */
-  @Event onDelete: () => void = () => {
-  };
+  @Event onDelete: () => void;
 
   @Builder
   menuAction(label: string, icon: Resource, action: () => void) {

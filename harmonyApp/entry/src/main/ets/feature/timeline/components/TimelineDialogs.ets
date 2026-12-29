@@ -7,7 +7,8 @@ export function showTimelineConfirmationDialog(
   onDismissDiscardConfirmation: () => void
 ): void {
   context.showAlertDialog({
-    title: '提示', message: '当前输入的内容将丢失，是否继续编辑？',
+    title: '提示',
+    message: '当前输入的内容将丢失，是否继续编辑？',
     alignment: DialogAlignment.Center,
     primaryButton: {
       value: '取消', fontColor: $r('app.color.muted'), action: onDismissDiscardConfirmation

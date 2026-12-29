@@ -40,20 +40,25 @@ export struct TimelineComposer {
   /** 可选聚焦控制器，预览场景可省略。 */
   @Param inputFocus: ComposerFocusController | undefined = undefined;
   /** 上报原始文本，保留输入法组合、空白与换行。 */
-  @Event onChange: (text: string) => void = () => {};
+  @Event onChange: (text: string) => void;
   /** 请求发送或保存当前草稿。 */
-  @Event onSubmit: () => void = () => {};
+  @Event onSubmit: () => void;
   /** 退出编辑，不恢复先前已放弃的草稿。 */
-  @Event onCancelEdit: () => void = () => {};
+  @Event onCancelEdit: () => void;
 
   @Builder
   composerEditingBar() {
     Row() {
       Text('正在编辑').fontSize(13).fontWeight(FontWeight.Medium).fontColor($r('app.color.highlight'))
       Blank()
-      Button('取消', { type: ButtonType.Normal }).height(32).padding({ left: 6, right: 6 })
-        .fontSize(13).backgroundColor(Color.Transparent).fontColor($r('app.color.muted'))
-        .enabled(!this.locked).onClick(this.onCancelEdit)
+      Button('取消', { type: ButtonType.Normal })
+        .height(32)
+        .padding({ left: 6, right: 6 })
+        .fontSize(13)
+        .backgroundColor(Color.Transparent)
+        .fontColor($r('app.color.muted'))
+        .enabled(!this.locked)
+        .onClick(this.onCancelEdit)
     }.width('100%').padding({ left: 14, right: 14 })
   }
 
@@ -64,7 +69,12 @@ export struct TimelineComposer {
         this.composerEditingBar()
       } else if (this.draft.feedback.tagsOnly) {
         Text('仅标签无法发送，请补充正文').fontSize(12).fontColor($r('app.color.muted'))
-          .padding({ top: 5, left: 14, right: 14, bottom: 5 })
+          .padding({
+            top: 5,
+            left: 14,
+            right: 14,
+            bottom: 5
+          })
       }
       if (this.draft.feedback.counter) {
         Text(this.draft.feedback.counter).fontSize(12)
@@ -77,19 +87,42 @@ export struct TimelineComposer {
           placeholder: '记下此刻…',
           controller: this.inputFocus?.textAreaController
         })
-          .id(this.inputFocus?.inputId ?? 'timelineDraft').layoutWeight(1).fontSize(16).lineHeight(22)
-          .fontColor($r('app.color.ink')).placeholderColor($r('app.color.muted'))
-          .backgroundColor($r('app.color.field')).borderRadius(7).enabled(!this.locked)
-          .padding({ left: 11, right: 11, top: 9, bottom: 9 })
-          .constraintSize({ minHeight: 40, maxHeight: 124 }).onChange(this.onChange)
+          .id(this.inputFocus?.inputId ?? 'timelineDraft')
+          .layoutWeight(1)
+          .fontSize(16)
+          .lineHeight(22)
+          .fontColor($r('app.color.ink'))
+          .placeholderColor($r('app.color.muted'))
+          .backgroundColor($r('app.color.field'))
+          .borderRadius(7)
+          .enabled(!this.locked)
+          .padding({
+            left: 11,
+            right: 11,
+            top: 9,
+            bottom: 9
+          })
+          .constraintSize({ minHeight: 40, maxHeight: 124 })
+          .onChange(this.onChange)
         if (this.draft.feedback.showSubmit) {
           Button(this.editingId ? '保存' : '发送', { type: ButtonType.Normal })
-            .height(40).borderRadius(7).padding({ left: 14, right: 14 })
-            .fontSize(15).fontColor(Color.White).backgroundColor($r('app.color.primary'))
-            .enabled(this.canSave && this.draft.feedback.canSubmit && !this.locked).onClick(this.onSubmit)
+            .height(40)
+            .borderRadius(7)
+            .padding({ left: 14, right: 14 })
+            .fontSize(15)
+            .fontColor(Color.White)
+            .backgroundColor($r('app.color.primary'))
+            .enabled(this.canSave && this.draft.feedback.canSubmit && !this.locked)
+            .onClick(this.onSubmit)
         }
-      }.width('100%').alignItems(VerticalAlign.Bottom)
-      .padding({ top: 9, bottom: 9, left: 12, right: 12 })
+      }.width('100%')
+      .alignItems(VerticalAlign.Bottom)
+      .padding({
+        top: 9,
+        bottom: 9,
+        left: 12,
+        right: 12
+      })
     }.width('100%').alignItems(HorizontalAlign.Start).backgroundColor($r('app.color.surface'))
   }
 }
@@ -98,7 +131,11 @@ export struct TimelineComposer {
 @ComponentV2
 struct TagsOnlyPreview {
   private readonly draft: TimelineDraft = new TimelineDraft('#散步', {
-    showSubmit: true, canSubmit: false, tagsOnly: true, warning: false, counter: ''
+    showSubmit: true,
+    canSubmit: false,
+    tagsOnly: true,
+    warning: false,
+    counter: ''
   });
 
   build() {
@@ -110,7 +147,11 @@ struct TagsOnlyPreview {
 @ComponentV2
 struct TagLimitReachedPreview {
   private readonly draft: TimelineDraft = new TimelineDraft('正文 #1 #2 #3 #4 #5 #6 #7 #8 #9', {
-    showSubmit: true, canSubmit: true, tagsOnly: false, warning: false, counter: '标签 9/9'
+    showSubmit: true,
+    canSubmit: true,
+    tagsOnly: false,
+    warning: false,
+    counter: '标签 9/9'
   });
 
   build() {
@@ -122,7 +163,11 @@ struct TagLimitReachedPreview {
 @ComponentV2
 struct ComposerLimitPreview {
   private readonly draft: TimelineDraft = new TimelineDraft('字'.repeat(1001), {
-    showSubmit: true, canSubmit: false, tagsOnly: false, warning: true, counter: '1001/1000 字，超出 1 字'
+    showSubmit: true,
+    canSubmit: false,
+    tagsOnly: false,
+    warning: true,
+    counter: '1001/1000 字，超出 1 字'
   });
 
   build() {
