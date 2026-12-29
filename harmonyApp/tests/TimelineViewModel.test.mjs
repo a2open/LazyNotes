@@ -112,12 +112,13 @@ function createFixture(validate = feedback, autoOpen = true) {
     }
   }
 
-  const draft = { text: '', feedback: EMPTY_FEEDBACK, editFocusRequested: false };
+  const draft = { text: '', feedback: EMPTY_FEEDBACK };
+  let focusRequests = 0;
   const model = new TimelineViewModel({
     createTimelineStore: (dir, callback) => new FakeStore(dir, callback),
     observeTimeline: (store, observer) => store.observe(observer),
     composerFeedback: validate
-  }, draft);
+  }, draft, () => { focusRequests++; });
   if (autoOpen) model.open('/sandbox');
   return {
     model,
@@ -125,6 +126,7 @@ function createFixture(validate = feedback, autoOpen = true) {
     opened,
     calls,
     instances,
+    get focusRequests() { return focusRequests; },
     push: next => instances.at(-1).push(next),
     replace: text => instances.at(-1).replaceDraft(text)
   };
@@ -219,7 +221,7 @@ test('状态投影：每个原生属性只读一次，sharesRowsWith 为真跳�
   f.model.close();
 });
 
-test('草稿更新与空新建跳过原生校验，不影响列表和编辑聚焦标记', () => {
+test('草稿更新与空新建跳过原生校验，不影响列表且不触发聚焦事件', () => {
   let checks = 0;
   const f = createFixture((text, editing) => {
     checks++;
@@ -231,7 +233,7 @@ test('草稿更新与空新建跳过原生校验，不影响列表和编辑聚�
   f.model.updateDraft('新想法');
   assert.equal(f.draft.text, '新想法');
   assert.equal(f.draft.feedback.canSubmit, true);
-  assert.equal(f.draft.editFocusRequested, false);
+  assert.equal(f.focusRequests, 0);
   assert.equal(f.model.rows, rows);
   assert.equal(checks, 1);
 
@@ -248,35 +250,30 @@ test('草稿更新与空新建跳过原生校验，不影响列表和编辑聚�
   f.model.close();
 });
 
-test('编辑回填置位 editFocusRequested 并支持回执清除，编辑模式切换刷新井号校验', () => {
+test('编辑回填非空白触发聚焦事件，空串与空白不触发，编辑模式切换刷新井号校验', () => {
   const f = createFixture();
   f.push({ rows: [noteRow('a', '#原文')] });
 
   // 模拟 Store.loadEditor：先同步 replaceDraft，再发布 editingId。
   f.replace('#原文');
   assert.equal(f.draft.text, '#原文');
-  assert.equal(f.draft.editFocusRequested, true);
+  assert.equal(f.focusRequests, 1);
   f.push({ editingId: 'a' });
   assert.equal(f.draft.feedback.tagsOnly, false);
   assert.equal(f.draft.feedback.canSubmit, true);
 
-  // 视图消费聚焦请求后清零标记。
-  f.model.acknowledgeEditFocus();
-  assert.equal(f.draft.editFocusRequested, false);
-
-  // 重选同一条笔记没有新状态时，仍回填原文并再次置位聚焦。
+  // 重选同一条笔记没有新状态时，仍回填原文并再次触发聚焦事件。
   f.model.updateDraft('已改写');
-  assert.equal(f.draft.editFocusRequested, false);
+  assert.equal(f.focusRequests, 1);
   f.replace('#原文');
   assert.equal(f.draft.text, '#原文');
-  assert.equal(f.draft.editFocusRequested, true);
-  f.model.acknowledgeEditFocus();
+  assert.equal(f.focusRequests, 2);
 
-  // 空串或纯空白回填不置位聚焦。
+  // 空串或纯空白回填不触发聚焦事件。
   f.replace('  \n');
-  assert.equal(f.draft.editFocusRequested, false);
+  assert.equal(f.focusRequests, 2);
   f.replace('');
-  assert.equal(f.draft.editFocusRequested, false);
+  assert.equal(f.focusRequests, 2);
 
   // 退出编辑态后，同样含 # 的草稿切回新建校验规则。
   f.push({ editingId: '' });
@@ -291,14 +288,16 @@ test('隐藏期间异步编辑保存成功立即清空草稿，恢复订阅后�
   const f = createFixture();
   f.push({ rows: [noteRow('a', '原文')], editingId: 'a' });
   f.replace('原文');
-  f.model.acknowledgeEditFocus();
+  assert.equal(f.focusRequests, 1);
   f.model.updateDraft('修改后');
 
   f.model.hide();
-  // 后台异步保存完成，Store 调用 replaceDraft('')。
+  // 隐藏期间即便收到非空回填或后台保存完成清空草稿，都不触发聚焦事件。
+  f.replace('后台回填');
+  assert.equal(f.focusRequests, 1);
   f.replace('');
   assert.equal(f.draft.text, '');
-  assert.equal(f.draft.editFocusRequested, false);
+  assert.equal(f.focusRequests, 1);
 
   // 返回前台收到退出编辑的新状态，反馈同步为新建空草稿。
   f.model.open('/sandbox');

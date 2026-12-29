@@ -20,6 +20,4 @@ export class TimelineActions {
   onRetrySave: (id: string) => void = () => {};
   /** 列表完成定位后消费滚动请求。 */
   onAcknowledgeScroll: (id: string) => void = () => {};
-  /** 输入栏消费编辑回填聚焦请求后清除标记。 */
-  onAcknowledgeEditFocus: () => void = () => {};
 }

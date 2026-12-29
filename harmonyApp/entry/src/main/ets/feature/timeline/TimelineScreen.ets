@@ -4,7 +4,7 @@ import { TimelineDraft } from './TimelineDraft';
 import { NoteRow, TimelineInput } from './TimelineModels';
 import { sampleRows, savingRows } from './TimelinePreviewFixtures';
 import { TimelineList } from './components/TimelineList';
-import { TimelineComposer } from './components/TimelineComposer';
+import { ComposerFocusController, TimelineComposer } from './components/TimelineComposer';
 
 /** 游客时间线。预览只传静态数据，不初始化原生会话。 */
 @Component
@@ -18,6 +18,8 @@ export struct TimelineScreen {
   @ObjectLink draft: TimelineInput;
   @Prop canWrite: boolean = false;
   @Prop writing: boolean = false;
+  /** 可选输入栏聚焦控制器，预览场景可省略。 */
+  inputFocus?: ComposerFocusController;
   actions: TimelineActions = new TimelineActions();
 
   private hasReadError(): boolean {
@@ -82,10 +84,10 @@ export struct TimelineScreen {
         editingId: this.editingId,
         locked: this.writing || this.confirming,
         canSave: this.canWrite,
+        inputFocus: this.inputFocus,
         onChange: this.actions.onUpdateDraft,
         onSubmit: this.actions.onSubmitNote,
-        onCancelEdit: this.actions.onCancelEdit,
-        onAcknowledgeEditFocus: this.actions.onAcknowledgeEditFocus
+        onCancelEdit: this.actions.onCancelEdit
       })
     }.width('100%').height('100%').backgroundColor($r('app.color.surface'))
     .onAppear(() => this.showConfirmation())

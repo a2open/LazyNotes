@@ -1,39 +1,51 @@
+import { UIContext } from '@kit.ArkUI';
 import { TimelineDraft } from '../TimelineDraft';
 import { TimelineInput } from '../TimelineModels';
+
+/** 输入栏聚焦控制器：由页面持有并传给 TimelineComposer，避免页面直接硬编码内部组件 ID。 */
+export class ComposerFocusController {
+  /** 绑定到输入框的组件 ID。 */
+  readonly inputId: string;
+  /** 控制输入框光标定位的 ArkUI 控制器。 */
+  readonly textAreaController: TextAreaController = new TextAreaController();
+
+  constructor(inputId: string = 'timelineDraft') {
+    this.inputId = inputId;
+  }
+
+  /** 请求聚焦输入框，传入 cursorOffset 时同步将光标移至指定位置；节点暂不可聚焦时返回 false。 */
+  requestFocus(uiContext: UIContext, cursorOffset?: number): boolean {
+    try {
+      uiContext.getFocusController().requestFocus(this.inputId);
+    } catch {
+      return false;
+    }
+    if (cursorOffset !== undefined) {
+      this.textAreaController.caretPosition(cursorOffset);
+    }
+    return true;
+  }
+}
 
 /** 输入区只在编辑写入或确认期间锁定，连续发送时允许准备下一条。 */
 @Component
 export struct TimelineComposer {
   /** 只观察草稿，空串显示占位文案。输入由 onChange 上报，组件不改写草稿。 */
-  @ObjectLink @Watch('tryFocusEditor') draft: TimelineInput;
+  @ObjectLink draft: TimelineInput;
   /** 页面允许写入时再根据共享校验启用按钮。 */
   @Prop canSave: boolean = false;
   /** 锁定期间不可更改正文或取消编辑。 */
-  @Prop @Watch('tryFocusEditor') locked: boolean = false;
+  @Prop locked: boolean = false;
   /** 空串为新建，非空为正在编辑的笔记 ID。 */
-  @Prop @Watch('tryFocusEditor') editingId: string = '';
+  @Prop editingId: string = '';
+  /** 可选聚焦控制器，预览场景可省略。 */
+  inputFocus?: ComposerFocusController;
   /** 上报原始文本，保留输入法组合、空白与换行。 */
   onChange: (text: string) => void = () => {};
   /** 请求发送或保存当前草稿。 */
   onSubmit: () => void = () => {};
   /** 退出编辑，不恢复先前已放弃的草稿。 */
   onCancelEdit: () => void = () => {};
-  /** 消费编辑回填聚焦请求后回执清除标记。 */
-  onAcknowledgeEditFocus: () => void = () => {};
-
-  private tryFocusEditor(): void {
-    if (!this.draft.editFocusRequested || !this.editingId || this.locked) return;
-    this.onAcknowledgeEditFocus();
-    // 等待菜单或确认框退场、输入框解锁后再请求焦点。
-    this.getUIContext().postFrameCallback({
-      onIdle: () => {},
-      onFrame: () => {
-        if (this.editingId && !this.locked) {
-          this.getUIContext().getFocusController().requestFocus('timelineDraft');
-        }
-      }
-    });
-  }
 
   @Builder
   composerEditingBar() {
@@ -61,8 +73,12 @@ export struct TimelineComposer {
           .padding({ top: 5, left: 14, right: 14 })
       }
       Row({ space: 10 }) {
-        TextArea({ text: this.draft.text, placeholder: '记下此刻…' })
-          .id('timelineDraft').layoutWeight(1).fontSize(16).lineHeight(22)
+        TextArea({
+          text: this.draft.text,
+          placeholder: '记下此刻…',
+          controller: this.inputFocus?.textAreaController
+        })
+          .id(this.inputFocus?.inputId ?? 'timelineDraft').layoutWeight(1).fontSize(16).lineHeight(22)
           .fontColor($r('app.color.ink')).placeholderColor($r('app.color.muted'))
           .backgroundColor($r('app.color.field')).borderRadius(7).enabled(!this.locked)
           .padding({ left: 11, right: 11, top: 9, bottom: 9 })
@@ -76,7 +92,6 @@ export struct TimelineComposer {
       }.width('100%').alignItems(VerticalAlign.Bottom)
       .padding({ top: 9, bottom: 9, left: 12, right: 12 })
     }.width('100%').alignItems(HorizontalAlign.Start).backgroundColor($r('app.color.surface'))
-    .onAppear(() => this.tryFocusEditor())
   }
 }
 

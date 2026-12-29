@@ -7,8 +7,6 @@ export class TimelineDraft implements TimelineInput {
   text: string;
   /** 与当前正文和编辑模式相符的提交资格与提示。 */
   feedback: ComposerFeedback;
-  /** 仅由共享层回填非空白编辑正文触发，普通输入不会重新唤起键盘。 */
-  editFocusRequested: boolean = false;
 
   constructor(text: string = '', feedback: ComposerFeedback = EMPTY_FEEDBACK) {
     this.text = text;

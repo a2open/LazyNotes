@@ -38,10 +38,8 @@ export const EMPTY_FEEDBACK: ComposerFeedback = {
   canSubmit: false, showSubmit: false, counter: '', warning: false, tagsOnly: false
 };
 
-/** 草稿由页面模型更新，输入栏单独观察正文、校验结果与编辑聚焦请求。 */
+/** 草稿由页面模型更新，输入栏单独观察正文与校验结果。 */
 export interface TimelineInput {
   text: string;
   feedback: ComposerFeedback;
-  /** 仅由共享层回填非空白编辑正文触发，输入栏聚焦后通过回调清除。 */
-  editFocusRequested: boolean;
 }
