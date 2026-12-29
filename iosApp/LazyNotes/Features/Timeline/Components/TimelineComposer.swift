@@ -175,6 +175,11 @@ private struct ComposerPreview: View {
         .preferredColorScheme(.light)
 }
 
+#Preview("标签达到上限 · 浅色") {
+    ComposerPreview(initialText: "正文" + (1...9).map { " #标签\($0)" }.joined())
+        .preferredColorScheme(.light)
+}
+
 #Preview("标签超限 · 深色") {
     ComposerPreview(initialText: "正文" + (1...10).map { " #标签\($0)" }.joined())
         .preferredColorScheme(.dark)

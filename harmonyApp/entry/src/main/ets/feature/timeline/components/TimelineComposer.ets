@@ -84,7 +84,19 @@ export struct TimelineComposer {
 @Component
 struct TagsOnlyPreview {
   @State private draft: TimelineDraft = new TimelineDraft('#散步', {
-    showSubmit: true, canSubmit: false, tagsOnly: true, warning: false, counter: '标签 1/9'
+    showSubmit: true, canSubmit: false, tagsOnly: true, warning: false, counter: ''
+  });
+
+  build() {
+    TimelineComposer({ draft: this.draft })
+  }
+}
+
+@Preview({ title: '标签达到上限', colorMode: 'light' })
+@Component
+struct TagLimitReachedPreview {
+  @State private draft: TimelineDraft = new TimelineDraft('正文 #1 #2 #3 #4 #5 #6 #7 #8 #9', {
+    showSubmit: true, canSubmit: true, tagsOnly: false, warning: false, counter: '标签 9/9'
   });
 
   build() {

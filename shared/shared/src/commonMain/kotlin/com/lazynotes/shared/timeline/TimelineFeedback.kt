@@ -17,7 +17,7 @@ data class ComposerFeedback internal constructor(
     val tagsOnly: Boolean,
     /** 字数、标签计数或纠错提示，无需展示时为空。 */
     val counter: String?,
-    /** 需要突出提示时为真，合法的标签计数使用普通颜色。 */
+    /** 需要突出提示时为真，达到标签上限但未超出时使用普通颜色。 */
     val warning: Boolean,
 )
 
@@ -39,12 +39,14 @@ fun composerFeedback(text: String, editing: Boolean): ComposerFeedback {
 private fun NoteInputStatus.counterText(): String? {
     if (hasInvalidTag) return "标签含不可见字符，请重新输入标签"
     if (hasInvisibleBody) return "正文只有空白或不可见字符，请补充正文"
-    if (excess == 0 && tagCount == 0) return null
+    // 标签数量小于上限时不展示，达到或超过上限时才提示。
+    val showTagCount = tagCount >= tagLimit
+    if (excess == 0 && !showTagCount) return null
     return buildString {
         if (excess > 0) {
             append("${bodyCount}/${bodyLimit} 字，超出 ${excess} 字")
         }
-        if (tagCount > 0) {
+        if (showTagCount) {
             if (isNotEmpty()) append(" · ")
             append("标签 ${tagCount}/${tagLimit}")
         }

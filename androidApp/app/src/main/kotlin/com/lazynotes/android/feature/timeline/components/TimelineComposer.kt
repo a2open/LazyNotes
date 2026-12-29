@@ -168,6 +168,20 @@ private fun TimelineComposerOverLimitPreview() {
     }
 }
 
+@Preview(name = "标签达到上限 · 浅色", showBackground = true, widthDp = 390)
+@Preview(name = "标签达到上限 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun TimelineComposerTagLimitReachedPreview() {
+    LazyNotesTheme {
+        TimelineComposer(
+            isEditing = false, writing = false, confirming = false, canWrite = true,
+            input = rememberTextFieldState("正文" + (1..9).joinToString("") { " #标签$it" }),
+            onSubmit = {},
+            onCancelEdit = {},
+        )
+    }
+}
+
 @Preview(name = "输入栏高度对比 · 浅色", showBackground = true, widthDp = 390)
 @Preview(
     name = "输入栏高度对比 · 深色",

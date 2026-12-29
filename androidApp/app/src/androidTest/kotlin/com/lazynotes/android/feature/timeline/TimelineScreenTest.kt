@@ -148,13 +148,13 @@ class TimelineScreenTest {
         compose.runOnIdle { assertEquals(1, submits) }
     }
 
-    // L01：新建模式仅正文计数，同串文本在编辑模式下将 #标签 计入正文。
+    // L01：新建模式仅正文计数且标签未达上限时隐藏标签计数，同串文本在编辑模式下将 #标签 计入正文。
     @Test
     fun tagsExcludedFromBodyOnCreateButCountedOnEdit() {
         val text = "汉".repeat(1000) + " #标签"
         val input = TextFieldState(text)
         show(TimelinePreviewFixtures.empty(), TimelineActions(), input)
-        compose.onNodeWithText("标签 1/9").assertExists()
+        compose.onNodeWithText("标签 ", substring = true).assertDoesNotExist()
         compose.onNodeWithText("超出", substring = true).assertDoesNotExist()
         compose.onNodeWithText("发送").assertIsEnabled()
     }
@@ -168,13 +168,17 @@ class TimelineScreenTest {
         compose.onNodeWithText("保存").assertIsNotEnabled()
     }
 
-    // L01：大小写重复标签去重，9 个可发送，第 10 个禁用，移除后恢复。
+    // L01：大小写重复标签去重，小于 9 个隐藏计数，9 个显示上限且可发送，第 10 个禁用，移除后恢复并隐藏。
     @Test
     fun composerTagLimitDeduplicatesCaseAndBlocksTenthTag() {
-        val nineWithDup = (1..9).joinToString(" ") { "#T$it" } + " #t1"
-        val input = TextFieldState("正文 $nineWithDup")
+        val eightWithDup = (1..8).joinToString(" ") { "#T$it" } + " #t1"
+        val input = TextFieldState("正文 $eightWithDup")
         show(TimelinePreviewFixtures.empty(), TimelineActions(), input)
 
+        compose.onNodeWithText("标签 ", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("发送").assertIsEnabled()
+
+        compose.runOnIdle { input.edit { append(" #T9") } }
         compose.onNodeWithText("标签 9/9").assertExists()
         compose.onNodeWithText("发送").assertIsEnabled()
 
@@ -184,6 +188,10 @@ class TimelineScreenTest {
 
         compose.runOnIdle { input.edit { delete(length - 3, length) } }
         compose.onNodeWithText("标签 9/9").assertExists()
+        compose.onNodeWithText("发送").assertIsEnabled()
+
+        compose.runOnIdle { input.edit { delete(length - 4, length) } }
+        compose.onNodeWithText("标签 ", substring = true).assertDoesNotExist()
         compose.onNodeWithText("发送").assertIsEnabled()
     }
 }

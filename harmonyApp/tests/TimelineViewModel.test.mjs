@@ -25,7 +25,7 @@ function feedback(text, editing) {
   return {
     canSubmit: !!text.trim() && !counter && !tagsOnly,
     showSubmit: editing || !!text.trim(),
-    counter: tagsOnly ? '标签 1/9' : counter,
+    counter,
     warning: !!counter,
     tagsOnly
   };

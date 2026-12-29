@@ -24,7 +24,7 @@ export interface NoteRow {
   status: string;
 }
 
-/** 提交资格和可见提示互相独立，合法标签也需要显示计数。 */
+/** 提交资格和可见提示互相独立，标签达到上限时显示计数。 */
 export interface ComposerFeedback {
   canSubmit: boolean;
   showSubmit: boolean;

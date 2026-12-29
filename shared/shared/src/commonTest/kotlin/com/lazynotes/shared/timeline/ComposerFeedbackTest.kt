@@ -40,26 +40,48 @@ class ComposerFeedbackTest {
 
     @Test
     fun tagsAreLiteralOnlyWhenEditing() {
-        assertEquals(ComposerFeedback(true, false, true, "标签 1/9", false), composerFeedback("#猫", false))
+        assertEquals(ComposerFeedback(true, false, true, null, false), composerFeedback("#猫", false))
         assertEquals(ComposerFeedback(true, true, false, null, false), composerFeedback("#猫", true))
     }
 
     @Test
-    fun validTagsShowCountWithoutBlockingSubmit() {
+    fun validTagsHideCountUntilLimit() {
         assertEquals(
-            ComposerFeedback(true, true, false, "标签 2/9", false),
+            ComposerFeedback(true, true, false, null, false),
             composerFeedback("正文 #Work #work #阅读", false),
+        )
+        val eightTags = (1..8).joinToString("") { " #标签$it" }
+        assertEquals(
+            ComposerFeedback(true, true, false, null, false),
+            composerFeedback("正文$eightTags", false),
+        )
+        val nineTagsOnly = (1..9).joinToString(" ") { "#标签$it" }
+        assertEquals(
+            ComposerFeedback(true, false, true, "标签 9/9", false),
+            composerFeedback(nineTagsOnly, false),
         )
     }
 
     @Test
     fun bodyAndTagLimitsAreReportedTogether() {
-        val tags = (1..9).joinToString("") { " #标签$it" }
+        val eightTags = (1..8).joinToString("") { " #标签$it" }
+        val nineTags = "$eightTags #标签9"
         val text = "字".repeat(1000)
-        assertEquals(ComposerFeedback(true, true, false, "标签 9/9", false), composerFeedback(text + tags, false))
+        assertEquals(
+            ComposerFeedback(true, false, false, "1001/1000 字，超出 1 字", true),
+            composerFeedback(text + "字" + eightTags, false),
+        )
+        assertEquals(
+            ComposerFeedback(true, true, false, "标签 9/9", false),
+            composerFeedback(text + nineTags, false),
+        )
+        assertEquals(
+            ComposerFeedback(true, false, false, "1001/1000 字，超出 1 字 · 标签 9/9", true),
+            composerFeedback(text + "字" + nineTags, false),
+        )
         assertEquals(
             ComposerFeedback(true, false, false, "1001/1000 字，超出 1 字 · 标签 10/9，请移除多余标签", true),
-            composerFeedback(text + "字" + tags + " #标签10", false),
+            composerFeedback(text + "字" + nineTags + " #标签10", false),
         )
     }
 }
