@@ -7,11 +7,6 @@ pluginManagement {
 }
 
 dependencyResolutionManagement {
-    versionCatalogs {
-        create("sdk") {
-            from(files(providers.gradleProperty("versionCatalog").getOrElse("../gradle/sdk.versions.toml")))
-        }
-    }
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()

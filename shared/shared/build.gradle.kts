@@ -1,10 +1,9 @@
 import groovy.json.JsonSlurper
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
+import org.jetbrains.kotlin.gradle.plugin.mpp.TestExecutable
+import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest
 
 plugins {
-    `maven-publish`
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.android.kmp.library)
@@ -13,71 +12,10 @@ plugins {
     alias(libs.plugins.skie)
 }
 
-// 打包 XCFramework 时生成 Swift 模块接口，日常源码构建沿用默认配置。
-if (providers.gradleProperty("distributeFramework").orNull == "true") {
-    skie {
-        build {
-            produceDistributableFramework()
-        }
-    }
-}
-
+// Android 组合构建按组名和模块名匹配 com.lazynotes:shared。
 group = "com.lazynotes"
-version = sdk.versions.sharedSdk.get()
 
-// 契约必须指向本模块实际发布的根坐标，避免客户端拿到无法解析的快照。
-val sdkModule = sdk.shared.get()
-require(sdkModule.group == group && sdkModule.name == name && sdkModule.version == version) {
-    "-PversionCatalog 中的 shared 应指向 $group:$name:$version"
-}
-
-// 只写入独立本地仓库，便于客户端在没有共享源码时消费。
-val sdkRepository = uri(providers.gradleProperty("sharedRepo").getOrElse(rootProject.file("build/repository").path))
-publishing.repositories.maven {
-    name = "localSdk"
-    url = sdkRepository
-}
-
-// 根元数据和 Android AAR 都发布成功后才交付快照，旧客户端继续使用已锁定的版本。
-tasks.withType<PublishToMavenRepository>().configureEach {
-    if (name == "publishAndroidPublicationToLocalSdkRepository") {
-        dependsOn("publishKotlinMultiplatformPublicationToLocalSdkRepository")
-        // 旧的完整目录可供客户端消费，但不能作为新版本的 SDK 快照再次分发。
-        val contract = project.extensions.getByType<VersionCatalogsExtension>().named("sdk")
-        require(
-            contract.versionAliases == listOf("sharedSdk") && contract.libraryAliases == listOf("shared") &&
-                contract.pluginAliases.isEmpty() && contract.bundleAliases.isEmpty()
-        ) { "发布时 -PversionCatalog 只能包含 sharedSdk 版本和 shared 坐标" }
-        val catalog = providers.gradleProperty("versionCatalog").getOrElse("../gradle/sdk.versions.toml")
-        val source = rootProject.file(catalog).toPath()
-        val snapshot = file(sdkRepository).toPath().resolve("catalog/${project.version}/sdk.versions.toml")
-        doLast {
-            Files.createDirectories(snapshot.parent)
-            Files.copy(source, snapshot, StandardCopyOption.REPLACE_EXISTING)
-        }
-    }
-}
-
-// 独立构建和未配置的工作区均可运行。仅提取国内站开发环境 ID，原文件不会打包。
-val localBinding = providers.fileContents(rootProject.layout.projectDirectory.file("../.cloudbase/project.json"))
-val developmentId = localBinding.asText.orElse("").map { text ->
-    val config = runCatching { JsonSlurper().parseText(text) as? Map<*, *> }.getOrNull()
-    val id = config?.get("envId") as? String
-    id?.takeIf {
-        config["site"] == "domestic" && it != "your-env-id" && it.matches(Regex("[a-z0-9][a-z0-9-]{0,62}"))
-    }.orEmpty()
-}
-val generateAccountEnvironment = tasks.register("generateAccountEnvironment") {
-    description = "根据本地 CloudBase 配置生成共享层的开发环境 ID 常量。"
-    val output = layout.buildDirectory.dir("generated/accountEnvironment")
-    inputs.property("developmentId", developmentId)
-    outputs.dir(output)
-    doLast {
-        output.get().file("AccountEnvironment.kt").asFile.writeText(
-            "package com.lazynotes.shared.account\n\ninternal const val DEVELOPMENT_ENVIRONMENT = \"${developmentId.get()}\"\n"
-        )
-    }
-}
+val generateAccountEnvironment = registerAccountEnvironmentTask()
 
 kotlin {
     android {
@@ -97,12 +35,13 @@ kotlin {
 
     val device = iosArm64()
     val simulator = iosSimulatorArm64 {
-        // 独立测试程序没有宿主应用，模拟器通过 Mach-O 段读取测试专用钥匙串权限。
-        binaries.withType<org.jetbrains.kotlin.gradle.plugin.mpp.TestExecutable>().configureEach {
-            linkerOpts("-sectcreate", "__TEXT", "__entitlements", project.file("src/iosTest/Test.entitlements").absolutePath)
+        // KMP 模拟器测试独立运行，没有宿主 App 提供的钥匙串权限。
+        // 将测试专用权限嵌入可执行文件，使 IosSessionVaultTest 能读写 Keychain。
+        binaries.withType<TestExecutable>().configureEach {
+            val entitlements = project.file("src/iosTest/Test.entitlements")
+            linkerOpts("-sectcreate", "__TEXT", "__entitlements", entitlements.absolutePath)
         }
     }
-
     listOf(device, simulator).forEach { target ->
         target.binaries.framework {
             baseName = "LazyNotesShared"
@@ -112,6 +51,8 @@ kotlin {
     }
 
     sourceSets {
+        // 生成任务从仓库根目录的 .cloudbase/project.json 读取 envId，写入 AccountEnvironment.kt。
+        // 把任务传给 srcDir，Gradle 会将其输出目录加入 commonMain，并在编译前按需生成文件。
         commonMain.get().kotlin.srcDir(generateAccountEnvironment)
         commonMain.dependencies {
             implementation(libs.akinterop.annotation)
@@ -121,23 +62,22 @@ kotlin {
             implementation(libs.sqlite.bundled)
             implementation(libs.coroutines.core)
         }
-        androidMain.dependencies {
-            implementation(libs.coroutines.core)
-            implementation(libs.ktor.okhttp)
-        }
+        androidMain.dependencies { implementation(libs.ktor.okhttp) }
         iosMain.dependencies { implementation(libs.ktor.darwin) }
-        getByName("androidDeviceTest").dependencies {
-            implementation(libs.android.test.runner)
-            implementation(kotlin("test-junit"))
-        }
+
         commonTest.dependencies {
             implementation(libs.ktor.mock)
             implementation(libs.coroutines.test)
             implementation(kotlin("test"))
         }
+        getByName("androidDeviceTest").dependencies {
+            implementation(libs.android.test.runner)
+            implementation(kotlin("test-junit"))
+        }
     }
 }
 
+// Room 为每个编译目标生成数据库实现，共用同一份结构基线。
 dependencies {
     add("kspAndroid", libs.room3.compiler)
     add("kspIosArm64", libs.room3.compiler)
@@ -148,10 +88,37 @@ room3 {
     schemaDirectory("$projectDir/schemas")
 }
 
-// 钥匙串依赖已启动模拟器的安全服务。显式指定设备时复用该设备，不接管开关机。
-tasks.withType<org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest>().configureEach {
-    providers.gradleProperty("iosTestDevice").orNull?.let { id ->
-        device.set(id)
+// 钥匙串测试在默认独立模式下可能报 -25291。先启动 iPhone 模拟器，
+// 再给 iosSimulatorArm64Test 传入 -PiosTestDevice=<模拟器 UDID>。不传时沿用默认模式。
+tasks.withType<KotlinNativeSimulatorTest>().configureEach {
+    providers.gradleProperty("iosTestDevice").orNull?.let { udid ->
+        device.set(udid)
+        // 让 simctl 在这台已启动的模拟器中运行测试，使用它的钥匙串服务。
         standalone.set(false)
+    }
+}
+
+/** 注册 CloudBase 开发环境常量的源码生成任务。 */
+fun registerAccountEnvironmentTask(): TaskProvider<Task> {
+    // 只把国内站的有效 envId 写入 Kotlin 常量，不打包原始配置。
+    // 缺少配置、ID 无效或仍是示例值时，生成空字符串，让未配置 CloudBase 的开发者也能编译。
+    val localBinding = providers.fileContents(rootProject.layout.projectDirectory.file("../.cloudbase/project.json"))
+    val developmentId = localBinding.asText.orElse("").map { text ->
+        val config = runCatching { JsonSlurper().parseText(text) as? Map<*, *> }.getOrNull()
+        val id = config?.get("envId") as? String
+        id?.takeIf {
+            config["site"] == "domestic" && it != "your-env-id" && it.matches(Regex("[a-z0-9][a-z0-9-]{0,62}"))
+        }.orEmpty()
+    }
+    return tasks.register("generateAccountEnvironment") {
+        description = "根据本地 CloudBase 配置生成共享层的开发环境 ID 常量。"
+        val output = layout.buildDirectory.dir("generated/accountEnvironment")
+        inputs.property("developmentId", developmentId)
+        outputs.dir(output)
+        doLast {
+            output.get().file("AccountEnvironment.kt").asFile.writeText(
+                "package com.lazynotes.shared.account\n\ninternal const val DEVELOPMENT_ENVIRONMENT = \"${developmentId.get()}\"\n"
+            )
+        }
     }
 }
