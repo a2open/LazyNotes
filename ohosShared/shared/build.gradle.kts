@@ -7,7 +7,8 @@ plugins {
     alias(libs.plugins.ohos.interop)
 }
 
-layout.buildDirectory.set(layout.projectDirectory.dir("build/ohos"))
+// 两个入口共享模块目录，产物分别写入各自工程根目录下。
+layout.buildDirectory.set(rootProject.layout.projectDirectory.dir("shared/build/ohos"))
 
 kotlin {
     listOf(ohosArm64(), ohosX64()).forEach { target ->
@@ -17,7 +18,6 @@ kotlin {
         // room 只运行 KSP。生成的 actual 实现交给 main 编译，避免重复编译 commonMain。
         val main = target.compilations.getByName("main")
         val room = target.compilations.create("room")
-        room.defaultSourceSet.kotlin.source(sourceSets.commonMain.get().kotlin)
         room.compileDependencyFiles = main.compileDependencyFiles
         room.compileTaskProvider.configure { enabled = false }
         val roomTask = room.compileKotlinTaskName.replaceFirst("compile", "ksp")
@@ -49,6 +49,8 @@ dependencies {
 
 // 两个 KSP 任务可能并行，分别输出到临时目录，禁止覆盖已签入的 Room 基线。
 tasks.withType<KspAATask>().matching { it.name.startsWith("kspRoomKotlin") }.configureEach {
+    // 仅向 Room 处理器传入共享源码，避免 IDE 将 commonMain 归入两个 Room 模块。
+    kspConfig.sourceRoots.from(kotlin.sourceSets.commonMain.get().kotlin)
     val schema = layout.buildDirectory.dir("schemas/$name")
     kspConfig.processorOptions.put("room.schemaLocation", schema.map { it.asFile.absolutePath })
     outputs.dir(schema)

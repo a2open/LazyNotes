@@ -16,15 +16,15 @@ function gradleEnvironment(sdkDir: string): NodeJS.ProcessEnv {
   return env;
 }
 
-/** 在相邻的共享工程中执行 Wrapper。只有同步成功后，Hvigor 才能使用声明和动态库。 */
+/** 在相邻的鸿蒙共享工程中执行 Wrapper。只有同步成功后，Hvigor 才能使用声明和动态库。 */
 export async function syncOhosDebug(appDir: string, sdkDir: string): Promise<void> {
-  const cwd = resolve(appDir, '../shared');
+  const cwd = resolve(appDir, '../ohosShared');
   const wrapper = windows ? '.\\gradlew.bat' : './gradlew';
   if (!existsSync(resolve(cwd, wrapper))) {
-    throw new Error('找不到 Gradle Wrapper，请确认 shared/ 和 harmonyApp/ 位于同一目录下');
+    throw new Error('找不到 Gradle Wrapper，请确认 ohosShared/ 和 harmonyApp/ 位于同一目录下');
   }
 
-  const args = ['-Pohos=true', ':shared:syncOhosDebug', '--console=plain'];
+  const args = [':shared:syncOhosDebug', '--console=plain'];
   // Windows 通过 cmd 启动批处理。路径只通过 cwd 和环境变量传递，兼容带空格的安装目录。
   const [command, ...prefix] = windows ? ['cmd.exe', '/d', '/c', wrapper] : [wrapper];
   const gradle = spawn(command, [...prefix, ...args], {

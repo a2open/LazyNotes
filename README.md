@@ -42,7 +42,7 @@ Windows PowerShell 下将最后一行换成 `.\gradlew.bat -PuseSharedSource=tru
 
 ### 鸿蒙（v0.5 开发中）
 
-v0.5 最低安装版本为 HarmonyOS 6.0.0（API 20），目标 SDK 为 26.0.1。用 DevEco Studio 打开 `harmonyApp/`，安装依赖并配置签名后运行 `entry`。构建 Debug HAP 时，Hvigor 自动调用相邻 `shared/` 的 Gradle Wrapper 同步共享库，无需手动设置 `ohos=true`。SDK 路径、签名和测试见[鸿蒙工程说明](harmonyApp/README.md)。[游客时间线](docs/specs/v0.5/tasks.md)支持本地发送、复制、编辑和删除，暂未接入账号与同步。
+v0.5 最低安装版本为 HarmonyOS 6.0.0（API 20），目标 SDK 为 26.0.1。用 DevEco Studio 打开 `harmonyApp/`，安装依赖并配置签名后运行 `entry`。构建 Debug HAP 时，Hvigor 自动调用[ohosShared](ohosShared/README.md) 的 Gradle Wrapper 同步共享库。SDK 路径、签名和测试见[鸿蒙工程说明](harmonyApp/README.md)。[游客时间线](docs/specs/v0.5/tasks.md)支持本地发送、复制、编辑和删除，暂未接入账号与同步。
 
 ### CloudBase 开发环境（可选）
 
@@ -94,7 +94,7 @@ Android、iOS 和鸿蒙客户端各自构建，复用同一个 KMP 共享工程�
 根目录没有 Gradle Wrapper，各子工程的 README 列出了对应的构建步骤。
 
 - **工具链**：Android Studio 自带 JBR 25（Java 编译目标 17）、Gradle 9.7.0、AGP 9.3.1、Kotlin 2.4.21、Android SDK Platform 37.1（应用）与 37.0（共享库）、完整 Xcode（Swift 6）。
-- **依赖管理**　[Android 应用](androidApp/gradle/libs.versions.toml)、[标准 KMP](shared/gradle/kmp.versions.toml) 和 [OHOS](shared/gradle/ohos.versions.toml) 各自管理依赖及插件。Android SDK 发布时仅附带 SDK 坐标和版本快照。
+- **依赖管理**　[Android 应用](androidApp/gradle/libs.versions.toml)、[标准 KMP](shared/gradle/libs.versions.toml) 和 [OHOS](ohosShared/gradle/libs.versions.toml) 各自管理依赖及插件。Android SDK 发布时仅附带 SDK 坐标和版本快照。
 - **跨端集成**：Android 默认使用共享源码，独立消费[本地 Maven 制品](androidApp/README.md)时传入 `-PuseSharedSource=false`。iOS 通过 SKIE 0.10.17 生成 `LazyNotesShared` 模块（由 Xcode 构建脚本自动触发），并附带[本地 SwiftPM 实验包](iosApp/README.md#本地-swiftpm-实验)。详见 [shared/API.md](shared/API.md) 与 [shared/CHANGELOG.md](shared/CHANGELOG.md)。
 
 ## 原型与存储设计

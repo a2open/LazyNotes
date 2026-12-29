@@ -1,4 +1,4 @@
-# 仅 -Pohos=true 时使用 CPF 发行版。Room 运行库使用 CPF 版本，处理器沿用上游版本。
+# 鸿蒙独立工程使用 CPF 发行版。Room 运行库使用 CPF 版本，处理器沿用上游版本。
 
 [versions]
 cpfKotlin = "2.4.21-0.1.0"

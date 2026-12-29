@@ -11,7 +11,7 @@
 
 ## v0.5 鸿蒙游客时间线
 
-仅在 `-Pohos=true` 下，[OhosTimeline](shared/src/ohosMain/kotlin/com/lazynotes/shared/timeline/OhosTimeline.kt) 通过 `libkn.so` 导出以下接口。每个页面在 ArkUI 主线程创建和使用一个会话。AKInterop 以 `compact` 模式生成 ArkTS 声明，宿主和共享库需一起更新。
+仅在 [ohosShared](../ohosShared/README.md) 构建中，[OhosTimeline](shared/src/ohosMain/kotlin/com/lazynotes/shared/timeline/OhosTimeline.kt) 通过 `libkn.so` 导出以下接口。每个页面在 ArkUI 主线程创建和使用一个会话。AKInterop 以 `compact` 模式生成 ArkTS 声明，宿主和共享库需一起更新。
 
 - `new OhosTimelineSession(dir, replaceDraft)` 用应用持久目录和 `TimelineDraftCallback` 创建会话，数据空间固定为游客。每个会话独占一个 `TimelineStore`，共用进程数据库。
   - `replaceDraft.onReplaceDraft(text: string): void` 在主线程同步替换输入，空串表示清空。Store 先替换草稿再发布状态，重选同一条笔记时可能只收到草稿回调。

@@ -2,15 +2,15 @@
 
 [公开接口与复核步骤](API.md) · [版本变更](CHANGELOG.md) · [v0.2 验收归档](../docs/specs/v0.2/04-native-ui/tasks.md)
 
-> [v0.3 发布前计划](../docs/architecture/v0.3-toolchain.md)已切换至 Kotlin 2.4.21。Android 和 iOS 的共享层使用[标准 KMP 目录](gradle/kmp.versions.toml)，发布版本取自 [SDK 契约](../gradle/sdk.versions.toml)的 `sharedSdk`。已启用 SKIE 0.10.17，最低系统为 iOS 16.0。
+> [v0.3 发布前计划](../docs/architecture/v0.3-toolchain.md)已切换至 Kotlin 2.4.21。Android 和 iOS 的共享层使用[标准 KMP 目录](gradle/libs.versions.toml)，发布版本取自 [SDK 契约](../gradle/sdk.versions.toml)的 `sharedSdk`。已启用 SKIE 0.10.17，最低系统为 iOS 16.0。
 
 当前目录是独立 Gradle 构建，版本 `0.3.0`。子目录 `shared/` 对应 `:shared` 库，Android 通过 `com.lazynotes:shared` 引用（最低 API 26），iOS 16.0 起通过 SKIE 导出 `LazyNotesShared` 模块。
 
 ## 鸿蒙验证构建
 
-两套构建脚本如何复用同一个 `:shared` 模块，以及 ArkTS 如何调用 Kotlin，见[Gradle 工程结构与鸿蒙接入流程](../docs/architecture/gradle-ohos.md)。
+[鸿蒙共享工程](../ohosShared/README.md)和标准工程复用同一份源码。详见[Gradle 工程结构与鸿蒙接入流程](../docs/architecture/gradle-ohos.md)。
 
-日常开发直接构建[鸿蒙工程](../harmonyApp/README.md)，Hvigor 会自动向 Gradle 传入 `-Pohos=true`。仅需单独排查共享库时，设置 `DEVECO_SDK_HOME` 后在本目录执行 `./gradlew -Pohos=true :shared:syncOhosDebug`。该模式只读取 [OHOS 版本目录](gradle/ohos.versions.toml)，切换到 [CPF 构建脚本](shared/build.ohos.gradle.kts)，复用 `commonMain` 和现有 Room v1。双架构产物与测试程序位于 `shared/build/ohos/`。
+日常开发直接构建[鸿蒙应用](../harmonyApp/README.md)。手动验证时设置 `DEVECO_SDK_HOME`，在仓库的 `ohosShared/` 目录执行 `./gradlew :shared:syncOhosDebug`。
 
 ## 本地分发
 

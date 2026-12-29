@@ -37,9 +37,9 @@ v0.5 的[工程配置](build-profile.json5)将最低安装版本从 API 17 提�
 
 [Gradle 工程结构与鸿蒙接入流程](../docs/architecture/gradle-ohos.md)用三张图说明共享库如何编译、文件同步到哪里，以及 ArkTS 如何调用 Kotlin。
 
-**日常开发**　保留 `harmonyApp/` 与 `shared/` 的相邻目录结构。用 DevEco Studio 打开 `harmonyApp/`，完成依赖安装和签名配置，选择 Debug 运行 `entry`。首次构建或修改 Kotlin 后，直接重新构建即可。无需预先执行 Gradle，也不要把 `ohos=true` 写进 `gradle.properties`。
+**日常开发**　保留 `harmonyApp/`、`ohosShared/` 与 `shared/` 的相邻目录结构。用 DevEco Studio 打开 `harmonyApp/`，完成依赖安装和签名配置，选择 Debug 运行 `entry`。首次构建或修改 Kotlin 后，直接重新构建即可。无需预先执行 Gradle。
 
-[entry 构建脚本](entry/hvigorfile.ts)让 ArkTS 编译和动态库处理共同等待 `:entry:syncOhosDebug`。[同步脚本](hvigor/syncOhosDebug.ts)调用 Gradle Wrapper，自动传入 `-Pohos=true` 和当前 SDK 路径。若 `JAVA_HOME` 缺失或指向无效目录，脚本会尝试为 Gradle 子进程选用 SDK 旁的 `jbr/`。每次 Debug 打包都由 Gradle 检查变更，未变化的编译、链接任务可显示 `UP-TO-DATE`。同步失败会中止构建，请先检查日志中的 Gradle 错误。
+[entry 构建脚本](entry/hvigorfile.ts)让 ArkTS 编译和动态库处理共同等待 `:entry:syncOhosDebug`。[同步脚本](hvigor/syncOhosDebug.ts)调用 `ohosShared/` 中的 Gradle Wrapper，自动传入当前 SDK 路径。若 `JAVA_HOME` 缺失或指向无效目录，脚本会尝试为 Gradle 子进程选用 SDK 旁的 `jbr/`。每次 Debug 打包都由 Gradle 检查变更，未变化的编译、链接任务可显示 `UP-TO-DATE`。同步失败会中止构建，请先检查日志中的 Gradle 错误。
 
 **命令行构建**　在 `harmonyApp/` 下运行 `devecocli build --modules entry --build-mode debug`。也可以直接调用 Hvigor。以下示例在 Windows、DevEco Studio 26.0.1 及其自带的 JBR 25 上验证。在仓库根目录打开 PowerShell，将 `$studio` 换成实际安装目录。命令行启动 Hvigor 时要提供 `DEVECO_SDK_HOME`。
 
@@ -57,16 +57,16 @@ hvigorw.bat --mode module -p product=default -p module=entry@default -p buildMod
 
 - `syncOhosDebug` 会链接 Arm64 和 x64，分别核对 Room 六表 v1 及 ArkTS 声明，再向 `entry/libs` 写入各自的 `libkn.so` 和 SDK 的 `libc++_shared.so`。生成的声明放在 `entry/src/main/cpp/types/libkn`。
 - 默认生成 `entry/build/default/outputs/default/entry-default-unsigned.hap`。调试时用 DevEco Studio 打开本目录，在 Signing Configs 中配置本地签名，选择匹配架构的设备运行 `entry`。签名文件及个人路径仅保留在本机。
-- 如需单独排查共享库，保留上述环境变量，在 `shared/` 运行 `.\gradlew.bat -Pohos=true :shared:syncOhosDebug`。普通 Android / iOS 构建省略 `-Pohos=true`。鸿蒙模式单独解析 CPF 和 AKInterop，不加载 SKIE，也不发布 Android 制品。
+- 如需单独排查共享库，保留上述环境变量，在 `ohosShared/` 运行 `.\gradlew.bat :shared:syncOhosDebug`。鸿蒙工程单独解析 CPF 和 AKInterop，不加载 SKIE，也不发布 Android 制品。
 
 ## 测试
 
 在本目录用 DevEco Studio 自带的 Node.js 24 运行 `node --test tests/*.test.mjs`。构建测试使用临时 Wrapper 验证参数、环境变量和失败处理。页面模型测试覆盖重复提交、编辑校验切换、保存重试、草稿保留、整表替换、数组复用、读取失败恢复和退出页面。打开 `TimelineScreen.ets` 可预览浅色列表、深色编辑和错误恢复，`NoteBubbleTags.ets` 可预览短标签和窄屏折行。预览不打开数据库。
 
-在 `shared/` 下使用 JDK 25 构建独立的 Room 测试程序。
+在 `ohosShared/` 下使用 JDK 25 构建独立的 Room 测试程序。
 
 ```powershell
-.\gradlew.bat -Pohos=true :shared:linkDebugTestOhosArm64 :shared:linkDebugTestOhosX64
+.\gradlew.bat :shared:linkDebugTestOhosArm64 :shared:linkDebugTestOhosX64
 ```
 
-测试程序位于 `shared/build/ohos/bin/ohosArm64/debugTest/test.kexe` 和 `shared/build/ohos/bin/ohosX64/debugTest/test.kexe`（相对 `shared/`）。在允许执行测试程序的鸿蒙调试设备上，使用匹配架构的程序与 `libc++_shared.so`，将 `TMPDIR` 指向可写临时目录。每个用例独立建库并清理。若在 Mac 上链接时缺少 AKInterop 或 SQLite 符号，可先运行 `./gradlew -Pohos=true :shared:compileTestKotlinOhosArm64 :shared:compileTestKotlinOhosX64` 检查两个架构的编译结果。编译结果与设备执行结果分别记录在 [v0.5 任务清单](../docs/specs/v0.5/tasks.md)。
+测试程序位于 `shared/build/ohos/bin/ohosArm64/debugTest/test.kexe` 和 `shared/build/ohos/bin/ohosX64/debugTest/test.kexe`（相对 `ohosShared/`）。在允许执行测试程序的鸿蒙调试设备上，使用匹配架构的程序与 `libc++_shared.so`，将 `TMPDIR` 指向可写临时目录。每个用例独立建库并清理。若在 Mac 上链接时缺少 AKInterop 或 SQLite 符号，可先运行 `./gradlew :shared:compileTestKotlinOhosArm64 :shared:compileTestKotlinOhosX64` 检查两个架构的编译结果。编译结果与设备执行结果分别记录在 [v0.5 任务清单](../docs/specs/v0.5/tasks.md)。

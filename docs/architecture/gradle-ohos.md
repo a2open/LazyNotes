@@ -1,15 +1,15 @@
 # Gradle 工程结构与鸿蒙接入流程
 
-**日常开发只需在 DevEco Studio 构建或运行 `entry`。** 构建 Debug HAP 时，Hvigor 自动向 Gradle 传入 `-Pohos=true`。这个参数只影响本次共享库构建，无需写进 `gradle.properties`，切回 Android 或 iOS 也无需改配置。
+**日常开发只需在 DevEco Studio 构建或运行 `entry`。** Hvigor 自动调用 [ohosShared](../../ohosShared/README.md) 的 Gradle Wrapper。
 
 ## 1. 三端怎样使用共享模块
 
-仓库根目录没有统一的 Gradle 工程。`androidApp/` 和 `shared/` 各有自己的 Wrapper 和 `settings.gradle.kts`。路径 `shared/shared/` 中，第一层是共享工程根目录，第二层是库模块 `:shared`。三端共用的源码在 [shared/shared/src/commonMain](../../shared/shared/src/commonMain)。
+仓库根目录没有统一的 Gradle 工程。`androidApp/`、`ohosShared/` 和 `shared/` 各有自己的 Wrapper 和 `settings.gradle.kts`。路径 `shared/shared/` 中，第一层是共享工程根目录，第二层是库模块 `:shared`。三端共用的源码在 [shared/shared/src/commonMain](../../shared/shared/src/commonMain)。
 
 ```mermaid
 flowchart TD
-    S["shared/settings.gradle.kts<br/>同一个 :shared 模块"] -->|默认| K["build.gradle.kts<br/>标准 Kotlin Multiplatform"]
-    S -->|"-Pohos=true"| O["build.ohos.gradle.kts<br/>CPF Kotlin + AKInterop"]
+    S["shared/settings.gradle.kts"] --> K["标准 Kotlin Multiplatform"]
+    T["ohosShared/settings.gradle.kts"] --> O["CPF Kotlin + AKInterop"]
     K --> A["commonMain<br/>+ androidMain"]
     K --> I["commonMain<br/>+ iosMain"]
     O --> H["commonMain<br/>+ ohosMain"]
@@ -22,28 +22,17 @@ flowchart TD
 - **iOS** 由 Xcode 在编译 Swift 前运行 [build-shared.sh](../../iosApp/build-shared.sh)，调用 `:shared:embedAndSignAppleFrameworkForXcode`，为当前设备或模拟器生成框架。
 - **鸿蒙** 由 [entry 的 Hvigor 插件](../../harmonyApp/entry/hvigorfile.ts)注册同步任务。它调用 Gradle 生成动态库和类型声明，Hvigor 再编译 ArkTS 并打包。
 
-### 为什么有两套 build 脚本
+### 为什么分开构建
 
-当前 iOS 使用的 SKIE 与鸿蒙所需的 CPF Kotlin 版本不兼容，标准 Kotlin 插件也不提供 `ohosArm64()`。因此 [shared/settings.gradle.kts](../../shared/settings.gradle.kts) 在解析项目插件前就选择工具链。下面摘录了决定脚本文件名的代码。
+SKIE 0.10.17 不接受 CPF Kotlin 的版本后缀，标准 Kotlin 插件也不提供鸿蒙目标。两个 Gradle 工程各自解析插件和依赖，在 Android Studio 中分窗口打开。
 
-```kotlin
-val buildOhos = providers.gradleProperty("ohos").orNull == "true"
-
-// 省略仓库和版本目录配置
-include(":shared")
-if (buildOhos) {
-    rootProject.buildFileName = "build.ohos.gradle.kts"
-    project(":shared").buildFileName = "build.ohos.gradle.kts"
-}
-```
-
-| 配置位置 | 默认构建 | 加上 `-Pohos=true` |
+| 配置 | Android 与 iOS | 鸿蒙 |
 | --- | --- | --- |
-| 工程根脚本，声明插件 | [shared/build.gradle.kts](../../shared/build.gradle.kts) | [shared/build.ohos.gradle.kts](../../shared/build.ohos.gradle.kts) |
-| 模块脚本，配置目标、依赖和任务 | [shared/shared/build.gradle.kts](../../shared/shared/build.gradle.kts) | [shared/shared/build.ohos.gradle.kts](../../shared/shared/build.ohos.gradle.kts) |
-| 共享工程的版本目录 | [kmp.versions.toml](../../shared/gradle/kmp.versions.toml) 和 [sdk.versions.toml](../../gradle/sdk.versions.toml) | 仅 [ohos.versions.toml](../../shared/gradle/ohos.versions.toml) |
+| 工程入口 | [shared](../../shared/settings.gradle.kts) | [ohosShared](../../ohosShared/settings.gradle.kts) |
+| 模块脚本 | [标准 KMP](../../shared/shared/build.gradle.kts) | [CPF](../../ohosShared/shared/build.gradle.kts) |
+| 版本目录 | [标准依赖](../../shared/gradle/libs.versions.toml) 和 [SDK 契约](../../gradle/sdk.versions.toml) | [鸿蒙依赖](../../ohosShared/gradle/libs.versions.toml) |
 
-每次构建只加载一套脚本。Android 应用另有自己的 [libs.versions.toml](../../androidApp/gradle/libs.versions.toml)。`-PuseSharedSource` 控制 Android 从哪里获取共享库，`-Pohos` 控制共享工程用哪套工具链，两者作用不同。详见[独立构建决策](../adr/0006-independent-builds.md)。
+两个工程的 `:shared` 都指向 `shared/shared/`。鸿蒙工程固定指定自己的模块脚本，Android Studio 因而能在真实模块目录下展示源码树。鸿蒙生成文件写到独立工程的构建目录。详见[独立构建决策](../adr/0006-independent-builds.md)。
 
 ## 2. 从 Kotlin 源码到鸿蒙安装包
 
@@ -52,7 +41,7 @@ if (buildOhos) {
 ```mermaid
 flowchart TD
     Start["DevEco 运行 entry 或<br/>命令行构建 Debug HAP"] --> V["Hvigor 前置任务<br/>:entry:syncOhosDebug"]
-    V -->|"-Pohos=true"| K["Gradle · :shared:syncOhosDebug"]
+    V -->|ohosShared/gradlew| K["Gradle · :shared:syncOhosDebug"]
     K --> L["CPF Kotlin/Native<br/>链接 Arm64 和 x64"]
     K --> D["AKInterop<br/>为导出函数和类生成类型声明"]
     L -->|"两份 libkn.so"| T["核对表结构和接口声明<br/>复制到 harmonyApp/entry/"]
@@ -64,9 +53,9 @@ flowchart TD
     B -->|"两种架构的动态库"| P
 ```
 
-[同步脚本](../../harmonyApp/hvigor/syncOhosDebug.ts)在相邻的 `shared/` 目录启动 Wrapper，把 Hvigor 选用的 SDK 路径传给 Gradle 子进程。Gradle 负责判断哪些 Kotlin 源码需要重编。没有改动时，日志中的 `:shared:syncOhosDebug UP-TO-DATE` 表示产物仍可复用。
+[同步脚本](../../harmonyApp/hvigor/syncOhosDebug.ts)在相邻的 `ohosShared/` 目录启动 Wrapper，把 Hvigor 选用的 SDK 路径传给 Gradle 子进程。Gradle 负责判断哪些 Kotlin 源码需要重编。没有改动时，日志中的 `:shared:syncOhosDebug UP-TO-DATE` 表示产物仍可复用。
 
-[鸿蒙模块脚本](../../shared/shared/build.ohos.gradle.kts)声明了两个编译目标。`baseName = "kn"` 决定了 ArkTS 导入的库名是 `libkn.so`。
+[鸿蒙模块脚本](../../ohosShared/shared/build.gradle.kts)声明了两个编译目标。`baseName = "kn"` 决定了 ArkTS 导入的库名是 `libkn.so`。
 
 ```kotlin
 listOf(ohosArm64(), ohosX64()).forEach { target ->
@@ -74,11 +63,11 @@ listOf(ohosArm64(), ohosX64()).forEach { target ->
 }
 ```
 
-AKInterop 1.3.0 使用 `compact` 模式导出 `commonMain` 的数据类和枚举。标准构建通过 [KMP 版本目录](../../shared/gradle/kmp.versions.toml) 引入同版本的官方 `akinterop-annotation`，不加载 AKInterop 插件或运行时。`commonMain` 使用 `implementation`，Android 应用在源码联调和消费已发布 SDK 时都会解析该注解库。升级时同步更新两个版本目录。
+AKInterop 1.3.0 使用 `compact` 模式导出 `commonMain` 的数据类和枚举。标准构建通过 [KMP 版本目录](../../shared/gradle/libs.versions.toml) 引入同版本的官方 `akinterop-annotation`，不加载 AKInterop 插件或运行时。`commonMain` 使用 `implementation`，Android 应用在源码联调和消费已发布 SDK 时都会解析该注解库。升级时同步更新两个版本目录。
 
 每个架构先单独运行 Room 的 KSP 任务，主编译再处理 AKInterop 并编译两者生成的源码。这样可以避免 Room 触发新一轮符号处理，导致 AKInterop 在生成元数据时访问失效的类型信息。
 
-同步任务依赖 `linkDebugSharedOhosArm64`、`linkDebugSharedOhosX64` 和 `copyFfiDts`。生成物先写入 `shared/shared/build/ohos/`。两个架构的 Room 表结构都要与 [v1 基线](../../shared/shared/schemas/com.lazynotes.shared.notes.NotesDatabase/1.json)一致，导出声明也要一致，任务才会复制文件。
+同步任务依赖 `linkDebugSharedOhosArm64`、`linkDebugSharedOhosX64` 和 `copyFfiDts`。生成物先写入 `ohosShared/shared/build/ohos/`。两个架构的 Room 表结构都要与 [v1 基线](../../shared/shared/schemas/com.lazynotes.shared.notes.NotesDatabase/1.json)一致，导出声明也要一致，任务才会复制文件。
 
 | 相对 `harmonyApp/entry/` 的位置 | 文件 | 用途 |
 | --- | --- | --- |
@@ -87,10 +76,10 @@ AKInterop 1.3.0 使用 `compact` 模式导出 `commonMain` 的数据类和枚举
 
 动态库和声明由任务生成，已在 [.gitignore](../../.gitignore) 中排除，无需手改或提交。默认未签名包为 `harmonyApp/entry/build/default/outputs/default/entry-default-unsigned.hap`。
 
-**什么时候手动传参数？** 只有直接从 `shared/` 调用鸿蒙 Gradle 任务时才需要，例如单独排查共享库或链接原生测试程序。设置好 `DEVECO_SDK_HOME` 后，可在该目录用 PowerShell 单独复现同步步骤。
+单独排查共享库时，设置 `DEVECO_SDK_HOME` 后在 `ohosShared/` 运行以下命令。
 
 ```powershell
-.\gradlew.bat -Pohos=true :shared:syncOhosDebug
+.\gradlew.bat :shared:syncOhosDebug
 ```
 
 ## 3. 游客时间线如何调用 Kotlin
@@ -149,7 +138,7 @@ sequenceDiagram
 | --- | --- |
 | 只改 ArkUI 页面或 ArkTS 状态逻辑 | 直接重建鸿蒙应用。页面模型测试见[测试说明](../../harmonyApp/README.md#测试) |
 | 改了共享规则、鸿蒙入口或导出签名 | 重新构建 Debug HAP，检查 `:entry:syncOhosDebug` 日志。导出签名有变化时核对生成的声明、[TimelineBridge](../../harmonyApp/entry/src/main/ets/feature/timeline/TimelineBridge.ts) 和调用点 |
-| Gradle 找不到 `syncOhosDebug` | 确认使用 `shared/` 下的 Wrapper，并传入 `-Pohos=true` |
+| Gradle 找不到 `syncOhosDebug` | 确认使用 `ohosShared/` 下的 Wrapper |
 | ArkTS 找不到模块或函数 | 检查生成的 `ffi_export.d.ts` 和两份 `oh-package.json5`，再核对导出注解 |
 | HAP 已生成，想确认实际运行效果 | 检查包内是否包含设备架构对应的两份动态库。在独立调试包中断网发送两条虚构笔记，编辑其中一条，结束进程并重启核对正文、标签和顺序 |
 

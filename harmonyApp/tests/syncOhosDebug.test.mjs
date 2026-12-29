@@ -12,14 +12,14 @@ function fixture(t) {
   const root = mkdtempDisposableSync(join(tmpdir(), 'LazyNotes sync '));
   t.after(() => root.remove());
   const app = join(root.path, 'harmonyApp');
-  const shared = join(root.path, 'shared');
+  const shared = join(root.path, 'ohosShared');
   const sdk = join(root.path, 'DevEco Studio', 'sdk');
   for (const dir of [app, shared, sdk]) mkdirSync(dir, { recursive: true });
   const wrapper = join(shared, windows ? 'gradlew.bat' : 'gradlew');
   return { app, shared, sdk, wrapper };
 }
 
-test('从 shared 调用 Wrapper，只在子进程中设置鸿蒙参数、SDK 和备用 JBR', async t => {
+test('从 ohosShared 调用 Wrapper，只在子进程中设置SDK 和备用 JBR', async t => {
   const { app, shared, sdk, wrapper } = fixture(t);
   const jbr = join(sdk, '..', 'jbr');
   mkdirSync(join(jbr, 'bin'), { recursive: true });
@@ -39,7 +39,7 @@ test('从 shared 调用 Wrapper，只在子进程中设置鸿蒙参数、SDK 和
 
   await syncOhosDebug(app, sdk);
   const result = JSON.parse(readFileSync(join(shared, 'result.json'), 'utf8'));
-  assert.deepEqual(result.slice(0, 4), [jbr, sdk, '-Pohos=true', ':shared:syncOhosDebug']);
+  assert.deepEqual(result, [jbr, sdk, ':shared:syncOhosDebug', '--console=plain']);
   assert.equal(process.env.JAVA_HOME, join(app, 'missing'));
   assert.equal(process.env.DEVECO_SDK_HOME, originalSdk);
 });

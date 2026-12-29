@@ -18,6 +18,6 @@
 
 ## 构建与验证
 
-- 按[鸿蒙工程说明](README.md)构建 Debug HAP。Hvigor 自动调用相邻的 `shared/` 工程同步共享库和 ArkTS 声明，不要将 `ohos=true` 写入 `gradle.properties`。
+- 按[鸿蒙工程说明](README.md)构建 Debug HAP。Hvigor 自动调用相邻的 `ohosShared/` 工程同步共享库和 ArkTS 声明。
 - 在 `harmonyApp/` 下使用 DevEco Studio 自带的 Node.js 24 运行 `node --test tests/*.test.mjs`。
 - 修改或单独验证 KMP 共享层时，同时遵循 [shared/AGENTS.md](../shared/AGENTS.md)。
