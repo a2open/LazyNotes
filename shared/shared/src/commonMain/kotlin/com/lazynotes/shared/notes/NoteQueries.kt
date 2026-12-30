@@ -10,7 +10,12 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 
 /** tagId 是同名组的显示 ID，sourceId 是该笔记实际关联的 ID，保存标签时要保留后者。 */
-internal data class NoteTagRow(val noteId: String, val tagId: String, val tagName: String, val sourceId: String)
+internal data class NoteTagRow(
+    val noteId: String,
+    val tagId: String,
+    val tagName: String,
+    val sourceId: String
+)
 
 // 两端独立新建同名标签时，统一用最小 ID 显示。改名或删除后按实际关联自然分开。
 internal const val TAG_LINKS = """
@@ -87,7 +92,15 @@ private suspend fun NoteDao.loadNotes(spaceId: String, query: NoteQuery?): List<
         // 按原查询顺序装配，兼容时间线升序和搜索倒序。无关联的笔记也要保留。
         for (note in batch) {
             context.ensureActive()
-            result.add(Note(note.id, note.body, note.createdAtMs, note.updatedAtMs, tags[note.id]?.displayTags().orEmpty()))
+            result.add(
+                Note(
+                    note.id,
+                    note.body,
+                    note.createdAtMs,
+                    note.updatedAtMs,
+                    tags[note.id]?.displayTags().orEmpty()
+                )
+            )
         }
     }
     return result

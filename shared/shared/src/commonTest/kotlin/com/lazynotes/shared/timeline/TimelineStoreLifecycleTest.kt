@@ -13,7 +13,8 @@ import kotlin.test.*
 /** 时间线时间标签刷新、跨午夜调度、滚动定位与订阅生命周期测试。 */
 class TimelineStoreLifecycleTest {
     // ST07：冷启动时用户定位优先，定位后触发短暂高亮，目标缺失时提示不存在。
-    @Test fun st07ScrollSequence() = runTest {
+    @Test
+    fun st07ScrollSequence() = runTest {
         with(Fixture(this)) {
             store.locateNote(a.id)
             failRead()
@@ -32,15 +33,19 @@ class TimelineStoreLifecycleTest {
     }
 
     // ts10：验证跨日标签（昨天/今天）与 5 分钟合并显示边界（正好 5 分钟隐藏，超时显示）。
-    @Test fun ts10Boundary() {
+    @Test
+    fun ts10Boundary() {
         val notes = listOf(-60_000L, 60_000L, 360_000L, 660_001L)
             .map { Note("$it", "内容", it) }
-        assertEquals(listOf("昨天 23:59", "00:01", null, "00:11"),
-            calendar(0).rows(notes).map { it.timeLabel })
+        assertEquals(
+            listOf("昨天 23:59", "00:01", null, "00:11"),
+            calendar(0).rows(notes).map { it.timeLabel }
+        )
     }
 
     // ts11：中间笔记删除导致间隔超过 5 分钟、跨天、换时区和跨年时需正确重算时间标签。
-    @Test fun ts11TimeChange() = runTest {
+    @Test
+    fun ts11TimeChange() = runTest {
         with(Fixture(this)) {
             val notes = listOf(600, 604, 608).map { Note("$it", "内容", it * 60000L) }
             show(*notes.toTypedArray())
@@ -53,12 +58,16 @@ class TimelineStoreLifecycleTest {
             offset = 3600000L
             store.refreshTime()
             assertEquals("昨天 11:08", state.rows[1].timeLabel)
-            assertEquals("2025年12月31日 23:59", calendar(DAY).rows(listOf(Note("x","x",-60000))).single().timeLabel)
+            assertEquals(
+                "2025年12月31日 23:59",
+                calendar(DAY).rows(listOf(Note("x", "x", -60000))).single().timeLabel
+            )
         }
     }
 
     // ts11：跨午夜即使没有新笔记或数据推送，定时任务也应自动刷新时间标签。
-    @Test fun ts11MidnightWithoutNewRows() = runTest {
+    @Test
+    fun ts11MidnightWithoutNewRows() = runTest {
         with(Fixture(this)) {
             show(a)
             assertEquals("00:00", state.rows[0].timeLabel)
@@ -71,7 +80,8 @@ class TimelineStoreLifecycleTest {
     }
 
     // 时区变化后只在新的本地午夜刷新，旧定时任务不能再次替换列表。
-    @Test fun timeZoneChangeReplacesMidnightTask() = runTest {
+    @Test
+    fun timeZoneChangeReplacesMidnightTask() = runTest {
         with(Fixture(this)) {
             show(a)
             val hour = 3_600_000L
@@ -97,7 +107,8 @@ class TimelineStoreLifecycleTest {
     }
 
     // 时间回拨后，新气泡插入历史记录之间，前后两条的时间头都需要重算。
-    @Test fun clockRollbackRegroupsPendingRow() = runTest {
+    @Test
+    fun clockRollbackRegroupsPendingRow() = runTest {
         with(Fixture(this)) {
             val later = Note("later", "原来的末条", 480_000L)
             show(a, later)
@@ -115,7 +126,8 @@ class TimelineStoreLifecycleTest {
     }
 
     // ts12：过期滚动目标的确认不应清掉更新后的目标，确认当前目标后不再重复触发。
-    @Test fun ts12Scroll() = runTest {
+    @Test
+    fun ts12Scroll() = runTest {
         with(Fixture(this)) {
             show(a)
             assertEquals("A", state.scrollRequest?.id)
@@ -135,12 +147,15 @@ class TimelineStoreLifecycleTest {
     }
 
     // ts13：重复取消一个订阅不影响另一个，重订阅立即收到当前快照，关闭后停止发布。
-    @Test fun ts13Subscription() = runTest {
+    @Test
+    fun ts13Subscription() = runTest {
         with(Fixture(this)) {
             show(a)
-            fun subscribe(seen: MutableList<String>) = scope.backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) {
-                store.state.collect { seen += it.confirmation?.id.orEmpty() }
-            }
+            fun subscribe(seen: MutableList<String>) =
+                scope.backgroundScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                    store.state.collect { seen += it.confirmation?.id.orEmpty() }
+                }
+
             val first = mutableListOf<String>()
             val second = mutableListOf<String>()
             val one = subscribe(first)
@@ -166,7 +181,8 @@ class TimelineStoreLifecycleTest {
     }
 
     // ts13：写入过程中关闭 Store 时不产生错误状态，并完整取消仓储订阅。
-    @Test fun ts13CloseDuringWrite() = runTest {
+    @Test
+    fun ts13CloseDuringWrite() = runTest {
         with(Fixture(this)) {
             show(a)
             val gate = CompletableDeferred<Unit>()
@@ -187,7 +203,8 @@ class TimelineStoreLifecycleTest {
     }
 
     // ts14：重建 Store 后应从仓储重新加载列表，且不保留旧实例的草稿、确认弹窗或编辑态。
-    @Test fun ts14Recreate() = runTest {
+    @Test
+    fun ts14Recreate() = runTest {
         for (editing in listOf(true, false)) {
             with(Fixture(this)) {
                 show(a, b)

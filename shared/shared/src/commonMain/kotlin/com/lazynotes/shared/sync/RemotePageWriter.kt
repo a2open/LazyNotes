@@ -16,7 +16,12 @@ internal class RemotePageWriter(
     /** 有本地待发版本时暂停推进，上传后重新拉取，避免旧操作重放回执吞掉较新远端修改。 */
     suspend fun canApply(page: PullPage): Boolean {
         for (row in page.changes + page.tags) {
-            if (!row.deleted && !removed(row) && sync.hasOperation(spaceId, row.entityType, row.entityId)) return false
+            if (!row.deleted && !removed(row) && sync.hasOperation(
+                    spaceId,
+                    row.entityType,
+                    row.entityId
+                )
+            ) return false
         }
         return true
     }
@@ -28,7 +33,9 @@ internal class RemotePageWriter(
             if (!row.deleted && row.entityType == SyncEntityType.TAG && !removed(row)) writeTag(row)
         }
         for (row in page.changes) {
-            if (!row.deleted && row.entityType == SyncEntityType.NOTE && !removed(row)) writeNote(row)
+            if (!row.deleted && row.entityType == SyncEntityType.NOTE && !removed(row)) writeNote(
+                row
+            )
         }
     }
 
@@ -63,7 +70,16 @@ internal class RemotePageWriter(
         }
         notes.unlink(spaceId, row.entityId)
         if (resolved.isNotEmpty()) {
-            notes.link(resolved.mapIndexed { position, id -> NoteTagEntity(spaceId, row.entityId, id, position) })
+            notes.link(
+                resolved.mapIndexed { position, id ->
+                    NoteTagEntity(
+                        spaceId,
+                        row.entityId,
+                        id,
+                        position
+                    )
+                }
+            )
         }
     }
 }

@@ -16,7 +16,10 @@ fun interface FlowSubscription {
  * 在主线程作用域 [scope] 中独立收集状态，首个 [receive] 可能在返回句柄前执行。
  * 调用方负责取消自己的订阅，取消 [scope] 时所有子订阅一起结束。
  */
-internal fun <T> StateFlow<T>.observe(scope: CoroutineScope, receive: (T) -> Unit): FlowSubscription {
+internal fun <T> StateFlow<T>.observe(
+    scope: CoroutineScope,
+    receive: (T) -> Unit
+): FlowSubscription {
     val job = scope.launch { collect { receive(it) } }
     return FlowSubscription { job.cancel() }
 }

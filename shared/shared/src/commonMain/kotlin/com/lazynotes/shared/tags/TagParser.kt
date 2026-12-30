@@ -19,22 +19,31 @@ internal data class ParsedNote(val body: String, val tagNames: List<String>) {
 class NoteInputStatus internal constructor(body: String, tagNames: List<String>) {
     /** 提取标签后的扩展字素簇数。 */
     val bodyCount = graphemeCount(body)
+
     /** 新建时去重后的标签数，正文编辑时为零。 */
     val tagCount = tagNames.size
+
     /** 正文至少含一个空白和 U+FEFF 之外的字符。 */
     val hasBody = body.hasNoteContent()
+
     /** 正文只有空白和不可见的 U+FEFF，提示补充正文，区别于空输入和纯标签。 */
     val hasInvisibleBody = !hasBody && '\uFEFF' in body
+
     /** 新建时标签内含不可见字符，整次提交无效；编辑不解析标签。 */
     val hasInvalidTag = tagNames.any { !it.isValidTagName() }
+
     /** 正文上限，空格与换行也计入。 */
     val bodyLimit = MAX_NOTE_BODY
+
     /** 单条笔记允许的标签数。 */
     val tagLimit = MAX_NOTE_TAGS
+
     /** 调整到上限还需移除的字数。 */
     val excess = (bodyCount - bodyLimit).coerceAtLeast(0)
+
     /** 标签超限时仍允许修改输入。 */
     val tooManyTags = tagCount > tagLimit
+
     /** 仅代表内容有效，页面还需判断是否可写。 */
     val canSubmit = hasBody && !hasInvalidTag && excess == 0 && !tooManyTags
 }
@@ -45,7 +54,9 @@ internal const val MAX_NOTE_TAGS = 9
 // 与 syncPush 保持一致：Unicode White_Space 加 U+001C–U+001F，避免各平台空白定义不同。
 private fun Char.isNoteSpace(): Boolean = when (this) {
     in '\t'..'\r', in '\u001C'..' ', '\u0085', '\u00A0', '\u1680', in '\u2000'..'\u200A',
-    '\u2028', '\u2029', '\u202F', '\u205F', '\u3000' -> true
+    '\u2028', '\u2029', '\u202F', '\u205F', '\u3000'
+        -> true
+
     else -> false
 }
 

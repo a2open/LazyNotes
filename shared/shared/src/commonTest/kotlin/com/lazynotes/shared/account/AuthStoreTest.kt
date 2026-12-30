@@ -61,7 +61,11 @@ class AuthStoreTest {
             return "vtok-$verifyCalls"
         }
 
-        override suspend fun signUp(email: String, password: String, verificationToken: String): AuthTokens {
+        override suspend fun signUp(
+            email: String,
+            password: String,
+            verificationToken: String
+        ): AuthTokens {
             signUpCalls++
             lastTokenUsed = verificationToken
             signUpError?.let { throw it }
@@ -77,7 +81,11 @@ class AuthStoreTest {
             return nickname
         }
 
-        override suspend fun replaceAvatar(userId: String, sourcePath: String, previousAvatarUrl: String?): String {
+        override suspend fun replaceAvatar(
+            userId: String,
+            sourcePath: String,
+            previousAvatarUrl: String?
+        ): String {
             uploadedAvatars += sourcePath
             return sourcePath
         }

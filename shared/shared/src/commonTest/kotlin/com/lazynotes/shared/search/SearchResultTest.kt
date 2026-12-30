@@ -8,7 +8,8 @@ import kotlin.test.assertNotSame
 
 class SearchResultTest {
     // 重新查询会创建全新的标签实例，内容一致时整行仍应相等。
-    @Test fun equalSnapshots() {
+    @Test
+    fun equalSnapshots() {
         fun snapshot() = SearchResult("n", "正文", 1L, listOf(NoteTag("a", "工作")))
         val first = snapshot()
         val second = snapshot()
@@ -19,7 +20,8 @@ class SearchResultTest {
     }
 
     // 同一笔记的显示内容、标签身份或顺序发生变化时，必须允许更新。
-    @Test fun changedSnapshot() {
+    @Test
+    fun changedSnapshot() {
         val first = NoteTag("a", "工作")
         val second = NoteTag("b", "灵感")
         val row = SearchResult("n", "正文", 1L, listOf(first, second))

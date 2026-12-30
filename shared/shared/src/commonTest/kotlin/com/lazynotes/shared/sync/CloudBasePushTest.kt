@@ -42,14 +42,16 @@ class CloudBasePushTest {
             """{"access":"ACTIVE","uid":"a","opId":"op","serverSeq":7,"deleted":false}""",
         ).iterator()
         val client = CloudBaseClient("test-env") {
-            HttpClient(MockEngine { request ->
-                assertEquals("/v1/functions/syncPush", request.url.encodedPath)
-                assertEquals("Bearer token", request.headers[HttpHeaders.Authorization])
-                val body = request.body.toByteArray().decodeToString()
-                assertFalse(body.contains("account:a"))
-                assertTrue(body.contains(""""payload":{"body":"正文""""))
-                respond(replies.next())
-            })
+            HttpClient(
+                MockEngine { request ->
+                    assertEquals("/v1/functions/syncPush", request.url.encodedPath)
+                    assertEquals("Bearer token", request.headers[HttpHeaders.Authorization])
+                    val body = request.body.toByteArray().decodeToString()
+                    assertFalse(body.contains("account:a"))
+                    assertTrue(body.contains(""""payload":{"body":"正文""""))
+                    respond(replies.next())
+                }
+            )
         }
         try {
             val tokens = AuthTokens("a", "token", "refresh", 300)
@@ -61,7 +63,14 @@ class CloudBasePushTest {
             for (reason in listOf(PushRejection.CONTENT_REJECTED, PushRejection.OP_ID_CONFLICT)) {
                 // MockEngine 异步派发，避免测试调度器在响应返回前直接推进到超时。
                 val error = withContext(Dispatchers.Default) {
-                    assertFailsWith<PushRejectedException> { attemptPush { client.push(tokens, op) } }
+                    assertFailsWith<PushRejectedException> {
+                        attemptPush {
+                            client.push(
+                                tokens,
+                                op
+                            )
+                        }
+                    }
                 }
                 assertEquals(reason, error.reason)
             }

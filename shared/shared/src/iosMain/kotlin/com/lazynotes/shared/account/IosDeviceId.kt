@@ -33,16 +33,25 @@ internal suspend fun iosDeviceId(): String {
 }
 
 private fun iosDeviceIdPath(): String {
-    val directory = checkNotNull(iosAppSupportDirectory(create = true)) { "无法获取 Application Support 目录" }
+    val directory =
+        checkNotNull(iosAppSupportDirectory(create = true)) { "无法获取 Application Support 目录" }
     return "$directory/$DEVICE_ID_FILE_NAME"
 }
 
 internal fun readOrCreateIosDeviceId(path: String): String {
-    val existing = NSData.dataWithContentsOfFile(path)?.let { decodeIosUtf8Data(it, MAX_DEVICE_ID_BYTES) }?.trim()
+    val existing = NSData.dataWithContentsOfFile(path)
+        ?.let { decodeIosUtf8Data(it, MAX_DEVICE_ID_BYTES) }
+        ?.trim()
     if (existing != null && DEVICE_ID_PATTERN.matches(existing)) return existing
 
     val created = Uuid.random().toString()
     // 排除设备云备份，防止换机恢复备份后与旧设备共用同一个 x-device-id 互相顶号。
-    check(writeIosAtomicFile(path, created.encodeToByteArray(), excludeFromBackup = true)) { "无法持久化设备标识" }
+    check(
+        writeIosAtomicFile(
+            path,
+            created.encodeToByteArray(),
+            excludeFromBackup = true
+        )
+    ) { "无法持久化设备标识" }
     return created
 }

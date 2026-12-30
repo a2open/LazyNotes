@@ -19,3 +19,7 @@ ij_kotlin_method_call_chain_wrap = on_every_item
 ij_kotlin_name_count_to_use_star_import = 2147483647
 ij_kotlin_name_count_to_use_star_import_for_members = 2147483647
 ij_kotlin_packages_to_use_import_on_demand =
+
+# Unicode 生成表按每行 10 个区间排列，保留生成器输出。
+[shared/shared/src/commonMain/kotlin/com/lazynotes/shared/tags/GraphemeData.kt]
+ij_kotlin_call_parameters_wrap = off

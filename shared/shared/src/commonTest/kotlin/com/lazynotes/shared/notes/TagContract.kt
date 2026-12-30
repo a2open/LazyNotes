@@ -38,7 +38,12 @@ internal suspend fun NoteRepositoryContract.invalidInputDoesNotQueue() = openDat
     assertFailsWith<IllegalArgumentException> { repo.insert(b, listOf(" work")) }
     for (names in listOf(listOf("合法", bad), nine + "十")) {
         assertFailsWith<IllegalArgumentException> { repo.insert(b, names) }
-        assertFailsWith<IllegalArgumentException> { repo.replaceTags(a.id, names.map { TagChoice.New(it) }) }
+        assertFailsWith<IllegalArgumentException> {
+            repo.replaceTags(
+                a.id,
+                names.map { TagChoice.New(it) }
+            )
+        }
     }
     assertEquals(before, repo.observeTimeline().first())
     assertEquals(original, db.noteDao().findNote(space.spaceId, a.id))
@@ -141,15 +146,20 @@ internal suspend fun NoteRepositoryContract.intersection() = open {
 internal suspend fun NoteRepositoryContract.range() = open {
     for (time in 9L..12L) insert(Note(time.toString(), "记录", time))
     edit("10", "修改", 15)
-    assertEquals(listOf("11", "10"), search(NoteQuery(fromMs = 10, untilMs = 12)).first().map { it.id })
+    assertEquals(
+        listOf("11", "10"),
+        search(NoteQuery(fromMs = 10, untilMs = 12)).first().map { it.id }
+    )
 }
 
 // DB08：关系写入失败时回滚整条笔记和新标签，计数改变后必须再次确认。
 internal suspend fun NoteRepositoryContract.rollback() {
     open { insert(a, listOf("工作")) }
     raw {
-        execSQL("""CREATE TRIGGER reject_second BEFORE INSERT ON note_tags WHEN NEW.position = 1
-            BEGIN SELECT RAISE(ABORT, '第二个标签写入失败'); END""")
+        execSQL(
+            """CREATE TRIGGER reject_second BEFORE INSERT ON note_tags WHEN NEW.position = 1
+            BEGIN SELECT RAISE(ABORT, '第二个标签写入失败'); END"""
+        )
     }
     open {
         assertFailsWith<SQLiteException> { insert(b, listOf("其他", "工作")) }

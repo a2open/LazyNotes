@@ -21,7 +21,12 @@ internal data class TagSyncPayload(
 internal object SyncPayloadCodec {
     private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
 
-    fun encodeNote(body: String, createdAtMs: Long, updatedAtMs: Long, tagIds: List<String>): String =
+    fun encodeNote(
+        body: String,
+        createdAtMs: Long,
+        updatedAtMs: Long,
+        tagIds: List<String>
+    ): String =
         json.encodeToString(NoteSyncPayload(body, createdAtMs, updatedAtMs, tagIds))
 
     fun encodeTag(name: String, nameKey: String): String =

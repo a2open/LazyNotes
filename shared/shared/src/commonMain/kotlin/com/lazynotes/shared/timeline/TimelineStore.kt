@@ -44,25 +44,31 @@ class TimelineStore internal constructor(
 ) {
     // 使用 SupervisorJob 隔离单次订阅/写入异常，同时在 parent 取消时联动回收。
     private val lifetime = SupervisorJob(parent.coroutineContext[Job])
+
     /** 鸿蒙状态订阅随 Store 一起取消。 */
     internal val scope = CoroutineScope(parent.coroutineContext + lifetime)
+
     /** 关闭时解除对原生页面的引用。 */
     private var draftCallback: ((String) -> Unit)? = replaceDraft
     private val mutable = MutableStateFlow(TimelineState())
+
     /**
      * 只读时间线状态流。Android 直接按生命周期收集；iOS 通过 SKIE 读取 `.value` 并用 `for await` 订阅。
      * 注意：[close] 仅停止后续状态发布，不会结束该流，订阅方离开页面时仍需取消收集任务。
      */
     @KNHide
     val state: StateFlow<TimelineState> = mutable.asStateFlow()
+
     /** 当前最新的不可变状态快照。 */
     val snapshot: TimelineState get() = mutable.value
     private val clock = TimelineClock(scope, now, calendarAt, ::refreshRows)
     private val timelineRows = TimelineRows(clock)
     private val writer = TimelineWriter(scope)
     private var observation: Job? = null
+
     // 延迟初始化并复用仓储实例，避免重试读取时重复打开数据源。
     private var source: NoteRepository? = null
+
     // 仅在首次收到列表时自动滚动到最新一条，后续刷新不抢占用户滚动位置。
     private var firstList = true
     private var highlight: Job? = null
@@ -88,7 +94,12 @@ class TimelineStore internal constructor(
         observation?.cancel()
         observation = flow {
             val repo = source ?: repository().also { source = it }
-            emitAll(combine(repo.observeTimeline(), repo.observeFailedNotes()) { notes, failed -> notes to failed })
+            emitAll(
+                combine(
+                    repo.observeTimeline(),
+                    repo.observeFailedNotes()
+                ) { notes, failed -> notes to failed }
+            )
         }
             .catch {
                 if (currentCoroutineContext().isActive) {
@@ -117,13 +128,15 @@ class TimelineStore internal constructor(
         val rows = timelineRows.receive(list, old.rows, failed)
         val missing = target != null && rows.none { it.id == target.id }
         firstList = false
-        publish(old.copy(
-            rows = rows, loading = false, scrollRequest = target?.takeUnless { missing },
-            actionError = if (missing && target.mode == ScrollMode.Locate) TimelineError.MissingNote else old.actionError,
-            highlightedId = old.highlightedId?.takeIf { id -> rows.any { it.id == id } },
-            // 读取恢复仅清除 readFailed，保留可能存在的并发写入错误。
-            readFailed = false,
-        ))
+        publish(
+            old.copy(
+                rows = rows, loading = false, scrollRequest = target?.takeUnless { missing },
+                actionError = if (missing && target.mode == ScrollMode.Locate) TimelineError.MissingNote else old.actionError,
+                highlightedId = old.highlightedId?.takeIf { id -> rows.any { it.id == id } },
+                // 读取恢复仅清除 readFailed，保留可能存在的并发写入错误。
+                readFailed = false,
+            )
+        )
     }
 
     /** 切换编辑前按 [hasDraft] 判断是否确认丢弃，纯空白也算已有草稿。 */
@@ -142,7 +155,10 @@ class TimelineStore internal constructor(
             publish(snapshot.copy(confirmation = null, actionError = TimelineError.MissingNote))
             return
         }
-        publish(snapshot.copy(editingId = id, confirmation = null, actionError = null), newDraft = note.body)
+        publish(
+            snapshot.copy(editingId = id, confirmation = null, actionError = null),
+            newDraft = note.body
+        )
     }
 
     /** 退出编辑模式并清空输入与关联错误；与仅关闭弹窗的 [dismiss] 不同。 */
@@ -158,10 +174,13 @@ class TimelineStore internal constructor(
         if (!lifetime.isActive || !old.canWrite) return
         when (old.rows.firstOrNull { it.id == id }?.saveStatus) {
             SaveStatus.Saved -> write(id, Write.Delete) { delete(id) }
-            SaveStatus.Failed -> publish(old.copy(
-                rows = timelineRows.removeTemporary(old.rows, id),
-                scrollRequest = old.scrollRequest?.takeUnless { it.id == id },
-            ))
+            SaveStatus.Failed -> publish(
+                old.copy(
+                    rows = timelineRows.removeTemporary(old.rows, id),
+                    scrollRequest = old.scrollRequest?.takeUnless { it.id == id },
+                )
+            )
+
             SaveStatus.Pending, SaveStatus.Saving, null -> return
         }
     }
@@ -197,12 +216,15 @@ class TimelineStore internal constructor(
         val repo = source ?: return
         val old = snapshot
         // 仅首次发送清空输入并定位，保存回调不得覆盖下一条草稿。
-        publish(old.copy(
-            rows = timelineRows.append(old.rows, pending),
-            scrollRequest = ScrollRequest(pending.note.id, ScrollMode.Tail),
-            highlightedId = null,
-            actionError = null,
-        ), newDraft = "")
+        publish(
+            old.copy(
+                rows = timelineRows.append(old.rows, pending),
+                scrollRequest = ScrollRequest(pending.note.id, ScrollMode.Tail),
+                highlightedId = null,
+                actionError = null,
+            ),
+            newDraft = ""
+        )
         writer.insert(repo, pending, ::updateStatus)
     }
 
@@ -240,13 +262,20 @@ class TimelineStore internal constructor(
             val lostTarget = deleted && target?.id == id && target.mode == ScrollMode.Locate
             // 删除其他笔记保留输入，编辑目标已不存在时退出编辑。
             val clear = error != TimelineError.WriteFailed && current.editingId == id
-            publish(current.copy(
-                rows = if (deleted) timelineRows.removeTemporary(current.rows, id) else current.rows,
-                writing = false,
-                editingId = if (clear) null else current.editingId,
-                actionError = if (lostTarget) TimelineError.MissingNote else error ?: current.actionError,
-                scrollRequest = target?.takeUnless { deleted && it.id == id },
-            ), newDraft = if (clear) "" else null)
+            publish(
+                current.copy(
+                    rows = if (deleted) timelineRows.removeTemporary(
+                        current.rows,
+                        id
+                    ) else current.rows,
+                    writing = false,
+                    editingId = if (clear) null else current.editingId,
+                    actionError = if (lostTarget) TimelineError.MissingNote else error
+                        ?: current.actionError,
+                    scrollRequest = target?.takeUnless { deleted && it.id == id },
+                ),
+                newDraft = if (clear) "" else null
+            )
         }
     }
 
@@ -255,11 +284,13 @@ class TimelineStore internal constructor(
         val old = snapshot
         highlight?.cancel()
         val missing = !old.loading && !old.readFailed && old.rows.none { it.id == id }
-        publish(old.copy(
-            scrollRequest = if (missing) null else ScrollRequest(id, ScrollMode.Locate),
-            highlightedId = null,
-            actionError = if (missing) TimelineError.MissingNote else null,
-        ))
+        publish(
+            old.copy(
+                scrollRequest = if (missing) null else ScrollRequest(id, ScrollMode.Locate),
+                highlightedId = null,
+                actionError = if (missing) TimelineError.MissingNote else null,
+            )
+        )
     }
 
     /** 原生列表发起定位后回执目标 ID，避免清掉更新的其他笔记目标；[ScrollMode.Locate] 随即触发短暂高亮。 */

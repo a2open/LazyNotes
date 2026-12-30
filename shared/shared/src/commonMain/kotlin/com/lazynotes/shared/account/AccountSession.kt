@@ -17,6 +17,7 @@ internal class SessionScope(val userId: String) {
     internal var cleanupToken: String? = null
 
     val key = kotlin.uuid.Uuid.random().toString()
+
     init {
         require(userId.isNotBlank())
     }
@@ -124,14 +125,23 @@ internal class AccountSession {
     }
 
     /** 对应 checkAccountAccess 的响应。网络故障或未知响应保持待验证，不能离线放行。 */
-    fun onAccessChecked(scope: SessionScope, access: AccountAccess, userId: String? = null, email: String? = null) {
+    fun onAccessChecked(
+        scope: SessionScope,
+        access: AccountAccess,
+        userId: String? = null,
+        email: String? = null
+    ) {
         val next = if (access == AccountAccess.Active && userId != scope.userId) {
             AccountAccess.ReauthenticationRequired
         } else access
         _state.update { state ->
             // 已拒绝的会话只能通过重新登录建立新代次，迟到的成功不得恢复访问。
             if (state?.scope !== scope || state.access == AccountAccess.ReauthenticationRequired) state
-            else if (next == AccountAccess.ReauthenticationRequired) AccountState(scope, next, email = state.email)
+            else if (next == AccountAccess.ReauthenticationRequired) AccountState(
+                scope,
+                next,
+                email = state.email
+            )
             else state.copy(access = next, email = email ?: state.email)
         }
     }
@@ -177,7 +187,8 @@ internal class AccountSession {
                 replacedAvatar = null
                 return@update state
             }
-            val nextNickname = if (currentNicknameRev == baseline.nicknameRevision) normalizedNickname else state.nickname
+            val nextNickname =
+                if (currentNicknameRev == baseline.nicknameRevision) normalizedNickname else state.nickname
             val nextAvatar = if (currentAvatarRev == baseline.avatarRevision) {
                 when (avatar) {
                     RemoteAvatar.None -> null
@@ -201,7 +212,10 @@ internal class AccountSession {
     }
 
     // 按会话代次更新单个字段，保留请求期间收到的其他资料变化；返回是否已写入当前活跃会话。
-    private inline fun updateProfile(scope: SessionScope, change: (AccountState) -> AccountState): Boolean {
+    private inline fun updateProfile(
+        scope: SessionScope,
+        change: (AccountState) -> AccountState
+    ): Boolean {
         var applied = false
         _state.update { state ->
             if (state?.scope === scope && state.access == AccountAccess.Active) {

@@ -12,7 +12,11 @@ internal class TimelineRows(private val clock: TimelineClock) {
     private val inserts = PendingInserts()
 
     /** 先移除查询已包含的临时记录，保证同一笔记只出现一次。 */
-    fun receive(list: List<Note>, current: List<NoteRow>, failed: Set<String> = emptySet()): List<NoteRow> {
+    fun receive(
+        list: List<Note>,
+        current: List<NoteRow>,
+        failed: Set<String> = emptySet()
+    ): List<NoteRow> {
         // 无关表更新可能触发等价查询。Note 的相等性覆盖标签 ID、名称和顺序。
         val unchanged = failedIds == failed
         failedIds = failed
@@ -31,7 +35,15 @@ internal class TimelineRows(private val clock: TimelineClock) {
     private fun markFailures(rows: List<NoteRow>) = rows.map { row ->
         val failed = row.saveStatus == SaveStatus.Saved && row.id in failedIds
         if (row.syncFailed == failed) row
-        else NoteRow(row.id, row.body, row.createdAtMs, row.timeLabel, row.saveStatus, row.tags, failed)
+        else NoteRow(
+            row.id,
+            row.body,
+            row.createdAtMs,
+            row.timeLabel,
+            row.saveStatus,
+            row.tags,
+            failed
+        )
     }
 
     fun status(id: String): SaveStatus = inserts.status(id)

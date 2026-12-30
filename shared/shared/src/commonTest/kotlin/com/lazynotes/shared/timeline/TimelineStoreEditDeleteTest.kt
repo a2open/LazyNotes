@@ -9,7 +9,8 @@ import kotlin.test.*
 /** 时间线编辑、放弃草稿确认与删除边界测试。 */
 class TimelineStoreEditDeleteTest {
     // ST07：本地删除与查询通知不论谁先到，搜索定位都应结束并提示目标缺失。
-    @Test fun deletingSearchTargetKeepsMissingError() = runTest {
+    @Test
+    fun deletingSearchTargetKeepsMissingError() = runTest {
         for (queryFirst in listOf(true, false)) {
             with(Fixture(this)) {
                 show(a, b)
@@ -29,7 +30,8 @@ class TimelineStoreEditDeleteTest {
     }
 
     // ts06：有草稿时切换编辑需经放弃确认；取消弹窗保留草稿，取消编辑清空输入。
-    @Test fun ts06Discard() = runTest {
+    @Test
+    fun ts06Discard() = runTest {
         with(Fixture(this)) {
             show(a)
             draft = "X"
@@ -46,7 +48,8 @@ class TimelineStoreEditDeleteTest {
     }
 
     // 纯空白不能提交，但切换编辑仍需征得丢弃确认。
-    @Test fun whitespaceDraftNeedsConfirmation() = runTest {
+    @Test
+    fun whitespaceDraftNeedsConfirmation() = runTest {
         with(Fixture(this)) {
             show(a)
             send("  \n")
@@ -59,7 +62,8 @@ class TimelineStoreEditDeleteTest {
     }
 
     // 已关闭页面不再接收同步的重载或清空回调。
-    @Test fun closedStoreDoesNotReplaceDraft() = runTest {
+    @Test
+    fun closedStoreDoesNotReplaceDraft() = runTest {
         with(Fixture(this)) {
             show(a)
             edit(a.id)
@@ -73,7 +77,8 @@ class TimelineStoreEditDeleteTest {
     }
 
     // ts07：重选当前编辑项直接重载原文且不弹确认；编辑后保留原创建时间与滚动位置。
-    @Test fun ts07Reselect() = runTest {
+    @Test
+    fun ts07Reselect() = runTest {
         with(Fixture(this)) {
             show(a, b)
             store.acknowledgeScroll(state.scrollRequest!!.id)
@@ -95,7 +100,8 @@ class TimelineStoreEditDeleteTest {
     }
 
     // ts08：删除非当前编辑项时不丢失正在编辑的草稿；删除当前编辑项则清空编辑态。
-    @Test fun ts08Delete() = runTest {
+    @Test
+    fun ts08Delete() = runTest {
         with(Fixture(this)) {
             show(a, b)
             edit("A")
@@ -118,7 +124,8 @@ class TimelineStoreEditDeleteTest {
     }
 
     // ts09：编辑目标被删除后在提交时返回 MissingNote 并清空草稿；删除其他目标缺失不清空当前编辑；自身删除不误报缺失。
-    @Test fun ts09MissingAndOwnDelete() = runTest {
+    @Test
+    fun ts09MissingAndOwnDelete() = runTest {
         with(Fixture(this)) {
             show(a, b)
             edit("A")

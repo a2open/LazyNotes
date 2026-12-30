@@ -21,9 +21,18 @@ class OhosNotesTest {
         }
     }
 
-    @Test fun s01Empty() = verify { empty() }
-    @Test fun s02Offline() = verify { offline() }
-    @Test fun s03Text() = verify { text() }
-    @Test fun s05Duplicate() = verify { duplicate() }
-    @Test fun s08Recovery() = verify { recovery() }
+    @Test
+    fun s01Empty() = verify { empty() }
+
+    @Test
+    fun s02Offline() = verify { offline() }
+
+    @Test
+    fun s03Text() = verify { text() }
+
+    @Test
+    fun s05Duplicate() = verify { duplicate() }
+
+    @Test
+    fun s08Recovery() = verify { recovery() }
 }

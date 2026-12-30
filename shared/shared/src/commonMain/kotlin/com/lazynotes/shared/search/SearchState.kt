@@ -44,8 +44,10 @@ data class SearchState internal constructor(
 ) {
     /** 旧列表可滚动查看，当前查询成功后才允许定位笔记。 */
     val canSelectResult: Boolean get() = !loading && !readFailed
+
     /** 读取失败不能显示成零匹配。 */
     val isEmpty: Boolean get() = !loading && !readFailed && !tagsFailed && results.isEmpty()
+
     /** 检索结果区展示状态：已有旧结果时，读取异常仍保留列表；标签订阅失败时不判为空态。 */
     val viewState: ViewState
         get() = when {
@@ -55,6 +57,7 @@ data class SearchState internal constructor(
             results.isEmpty() && !tagsFailed -> ViewState.Empty
             else -> ViewState.Success
         }
+
     /** 已有旧结果但读取异常时，在结果区上方展示重试横幅。 */
     val showReadErrorBanner: Boolean get() = readFailed && results.isNotEmpty()
 }

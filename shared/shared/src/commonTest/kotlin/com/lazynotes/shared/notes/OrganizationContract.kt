@@ -20,9 +20,12 @@ internal suspend fun NoteRepositoryContract.organization(
     dispatcher: CoroutineDispatcher,
 ) = open {
     val repo = this
-    val calendar = SearchCalendar({
-        TimelineCalendar(0, 86400000L) { LocalStamp(2026, 1, 1, 0, 0) }
-    }, { 0L })
+    val calendar = SearchCalendar(
+        {
+            TimelineCalendar(0, 86400000L) { LocalStamp(2026, 1, 1, 0, 0) }
+        },
+        { 0L }
+    )
     withContext(dispatcher) {
         val timeline = TimelineStore(this, { repo }, calendar.calendarAt, {}, { 1L })
         val management = TagManagementStore(this) { repo }
@@ -30,7 +33,8 @@ internal suspend fun NoteRepositoryContract.organization(
         try {
             timeline.state.awaitStage("首页初次加载") { !it.loading }
             timeline.submit("Bike #Work #work")
-            val row = timeline.state.awaitStage("提交并合并标签") { it.rows.singleOrNull()?.tags?.singleOrNull()?.id != null }.rows.single()
+            val row =
+                timeline.state.awaitStage("提交并合并标签") { it.rows.singleOrNull()?.tags?.singleOrNull()?.id != null }.rows.single()
             assertEquals("Bike", row.body)
             val editor = NoteTagEditorStore(this, row.id, { repo }, { repo })
             try {
@@ -41,16 +45,19 @@ internal suspend fun NoteRepositoryContract.organization(
             } finally {
                 editor.close()
             }
-            val both = lookup.state.awaitStage("检索页收到标签") { it.availableTags.size == 2 }.availableTags
+            val both =
+                lookup.state.awaitStage("检索页收到标签") { it.availableTags.size == 2 }.availableTags
             lookup.updateKeyword("bike")
             both.forEach { lookup.toggleTag(it.id) }
             val found = lookup.state.awaitStage("组合检索") { !it.loading }.results.single()
             assertEquals(row.id, found.id)
-            val work = management.state.awaitStage("管理页收到标签") { it.tags.size == 2 }.tags.single { it.name == "Work" }
+            val work =
+                management.state.awaitStage("管理页收到标签") { it.tags.size == 2 }.tags.single { it.name == "Work" }
             management.requestRename(work.id)
             management.updateName("项目")
             management.confirmRename()
-            val updated = lookup.state.awaitStage("改名后刷新检索结果") { it.results.singleOrNull()?.tags?.firstOrNull()?.name == "项目" }
+            val updated =
+                lookup.state.awaitStage("改名后刷新检索结果") { it.results.singleOrNull()?.tags?.firstOrNull()?.name == "项目" }
             assertFalse(updated.readFailed)
             timeline.locateNote(found.id)
             timeline.acknowledgeScroll(timeline.snapshot.scrollRequest!!.id)

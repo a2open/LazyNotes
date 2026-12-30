@@ -65,9 +65,16 @@ internal class AccountSync(
                 val consumer = SyncWorker(
                     repository = repo,
                     report = { phase ->
-                        if (isCurrent(owner, AccountAccess.Active)) session.sync.value = owner to phase
+                        if (isCurrent(owner, AccountAccess.Active)) session.sync.value =
+                            owner to phase
                     },
-                    pull = fetch?.let { load -> { cursor -> withSession(owner) { load(it, cursor) } } },
+                    pull = fetch?.let { load ->
+                        { cursor ->
+                            withSession(owner) {
+                                load(it, cursor)
+                            }
+                        }
+                    },
                     push = { op -> withSession(owner) { send(it, op) } },
                 )
                 worker = consumer
@@ -77,7 +84,8 @@ internal class AccountSync(
             } catch (_: AuthRejectedException) {
                 return
             } catch (_: Exception) {
-                if (isCurrent(owner, AccountAccess.Active)) session.sync.value = owner to SyncPhase.Failed
+                if (isCurrent(owner, AccountAccess.Active)) session.sync.value =
+                    owner to SyncPhase.Failed
                 // 本地库暂时不可用时重新打开，保留未完成操作。
                 delay(5_000)
             } finally {
@@ -86,7 +94,10 @@ internal class AccountSync(
         }
     }
 
-    private suspend fun <T> withSession(owner: SessionScope, request: suspend (AuthTokens) -> T): T {
+    private suspend fun <T> withSession(
+        owner: SessionScope,
+        request: suspend (AuthTokens) -> T
+    ): T {
         check(isCurrent(owner, AccountAccess.Active))
         val current = checkNotNull(tokens())
         return try {

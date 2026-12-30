@@ -35,14 +35,23 @@ internal suspend fun NoteRepositoryContract.spaceIsolation() = openDatabase { db
     assertEquals(SpaceCounts(1, 1), accountA.observeCounts().first())
     assertEquals(SpaceCounts(1, 2), accountB.observeCounts().first())
 
-    assertEquals(listOf("共同关键词 账号A原文"), accountA.search(NoteQuery("共同关键词")).first().map { it.body })
-    assertEquals(listOf("共同关键词 账号B原文"), accountB.search(NoteQuery("共同关键词")).first().map { it.body })
+    assertEquals(
+        listOf("共同关键词 账号A原文"),
+        accountA.search(NoteQuery("共同关键词")).first().map { it.body }
+    )
+    assertEquals(
+        listOf("共同关键词 账号B原文"),
+        accountB.search(NoteQuery("共同关键词")).first().map { it.body }
+    )
 
     // 跨空间拿其他空间的标签 ID 替换或改名/删除必须被拒绝，且不能破坏原空间数据。
     val tagB = accountB.observeTags().first().single { it.name == "生活" }
     assertEquals(TagResult.MissingTag, accountA.renameTag(tagB.id, "入侵"))
     assertEquals(TagResult.MissingTag, accountA.deleteTag(tagB.id, 1))
-    assertEquals(TagResult.MissingTag, accountA.replaceTags(sharedId, listOf(TagChoice.Existing(tagB.id))))
+    assertEquals(
+        TagResult.MissingTag,
+        accountA.replaceTags(sharedId, listOf(TagChoice.Existing(tagB.id)))
+    )
 
     // 修改和删除账号 A 的同名 ID 笔记不会影响游客与账号 B。
     assertTrue(accountA.edit(sharedId, "账号A修改后", 250))
@@ -53,7 +62,8 @@ internal suspend fun NoteRepositoryContract.spaceIsolation() = openDatabase { db
     coroutineScope {
         val eventsA = Channel<List<Note>>(Channel.CONFLATED)
         val jobA = launch { accountA.observeTimeline().collect { eventsA.send(it) } }
-        while (eventsA.receive().single().body != "账号A修改后") {}
+        while (eventsA.receive().single().body != "账号A修改后") {
+        }
         jobA.cancelAndJoin()
         accountA.insert(Note("a-2", "切号后写入A", 400))
         assertTrue(eventsA.tryReceive().isFailure)
@@ -69,7 +79,11 @@ internal suspend fun NoteRepositoryContract.spaceIsolation() = openDatabase { db
     assertFalse(accountB.observeTags().first().isEmpty())
 }
 
-private suspend fun verifyAccountCleanup(db: NotesDatabase, a: NoteSpace.Account, b: NoteSpace.Account) {
+private suspend fun verifyAccountCleanup(
+    db: NotesDatabase,
+    a: NoteSpace.Account,
+    b: NoteSpace.Account
+) {
     for (space in listOf(a, b)) {
         val repo = RoomNoteRepository(db, space)
         repo.insert(Note("removed", "待删除", 500))

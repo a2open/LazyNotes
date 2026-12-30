@@ -29,7 +29,15 @@ private class Queries : NoteSearchRepository {
                 error("旧请求")
             }
             check(!fail)
-            emit(if (query.keyword == "无匹配") emptyList() else listOf(Note("n", query.keyword, 1)))
+            emit(
+                if (query.keyword == "无匹配") emptyList() else listOf(
+                    Note(
+                        "n",
+                        query.keyword,
+                        1
+                    )
+                )
+            )
             awaitCancellation()
         } finally {
             active--
@@ -41,12 +49,17 @@ private class SearchFixture(val scope: TestScope) {
     val queries = Queries()
     val tags = FakeTags()
     var offset = 0L
-    val calendar = SearchCalendar({ now ->
-        val start = (now + offset).floorDiv(DAY) * DAY - offset
-        TimelineCalendar(start, start + DAY) { LocalStamp(2026, 1, 1, 0, 0) }
-    }, { (it.day - 1) * DAY - offset })
-    val store = SearchStore(scope.backgroundScope, { queries }, { tags }, calendar, "a",
-        { scope.testScheduler.currentTime }, StandardTestDispatcher(scope.testScheduler))
+    val calendar = SearchCalendar(
+        { now ->
+            val start = (now + offset).floorDiv(DAY) * DAY - offset
+            TimelineCalendar(start, start + DAY) { LocalStamp(2026, 1, 1, 0, 0) }
+        },
+        { (it.day - 1) * DAY - offset }
+    )
+    val store = SearchStore(
+        scope.backgroundScope, { queries }, { tags }, calendar, "a",
+        { scope.testScheduler.currentTime }, StandardTestDispatcher(scope.testScheduler)
+    )
     val current get() = store.state.value
     fun last(): NoteQuery {
         scope.runCurrent()
@@ -56,7 +69,8 @@ private class SearchFixture(val scope: TestScope) {
 
 class SearchStoreTest {
     // ST04：仅按 ID 追踪改名，失效标签移出条件并提示。
-    @Test fun filters() = runTest {
+    @Test
+    fun filters() = runTest {
         with(SearchFixture(this)) {
             assertEquals(setOf("a"), last().tagIds)
             store.toggleTag("b")
@@ -80,7 +94,8 @@ class SearchStoreTest {
     }
 
     // 连续输入立即回显并取消旧订阅，只在最后一次输入满 250 毫秒后访问仓储。
-    @Test fun debounceKeyword() = runTest {
+    @Test
+    fun debounceKeyword() = runTest {
         with(SearchFixture(this)) {
             assertEquals(ViewState.Loading, current.viewState)
             runCurrent()
@@ -109,7 +124,8 @@ class SearchStoreTest {
     }
 
     // 日期、标签与重置连续打断查询时，保留原列表直到最后一次查询完成。
-    @Test fun keepResultsUntilResetCompletes() = runTest {
+    @Test
+    fun keepResultsUntilResetCompletes() = runTest {
         with(SearchFixture(this)) {
             store.updateKeyword("笔记")
             advanceTimeBy(250)
@@ -135,7 +151,8 @@ class SearchStoreTest {
     }
 
     // 零匹配也属于成功结果。刷新中保留空态，读取失败时不能把错误当作零匹配。
-    @Test fun keepEmptyUntilNextResult() = runTest {
+    @Test
+    fun keepEmptyUntilNextResult() = runTest {
         with(SearchFixture(this)) {
             store.updateKeyword("无匹配")
             advanceTimeBy(250)
@@ -162,7 +179,8 @@ class SearchStoreTest {
     }
 
     // 立即操作应使用最新关键词，等待中的旧任务不能在重置或关闭后再次发起查询。
-    @Test fun interruptPendingKeyword() = runTest {
+    @Test
+    fun interruptPendingKeyword() = runTest {
         with(SearchFixture(this)) {
             runCurrent()
             val initial = queries.calls.size
@@ -191,7 +209,8 @@ class SearchStoreTest {
     }
 
     // ST05、ST08：旧失败不能覆盖新结果，读取失败可重试，关闭后没有有效订阅。
-    @Test fun staleQueryAndRetry() = runTest {
+    @Test
+    fun staleQueryAndRetry() = runTest {
         with(SearchFixture(this)) {
             store.updateKeyword("旧")
             advanceTimeBy(250)
@@ -230,9 +249,14 @@ class SearchStoreTest {
     }
 
     // ST06：逆序或未填全时保留旧条件，跨午夜与时区变化重新计算有效区间。
-    @Test fun dates() = runTest {
+    @Test
+    fun dates() = runTest {
         with(SearchFixture(this)) {
-            for ((period, days) in listOf(SearchPeriod.Today to 1, SearchPeriod.LastWeek to 7, SearchPeriod.LastMonth to 30)) {
+            for ((period, days) in listOf(
+                SearchPeriod.Today to 1,
+                SearchPeriod.LastWeek to 7,
+                SearchPeriod.LastMonth to 30
+            )) {
                 store.setDates(period, null, null)
                 assertEquals((1 - days) * DAY, last().fromMs)
                 assertEquals(DAY, last().untilMs)

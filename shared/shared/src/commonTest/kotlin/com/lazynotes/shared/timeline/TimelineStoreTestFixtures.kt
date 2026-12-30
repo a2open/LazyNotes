@@ -25,11 +25,15 @@ internal class Fixture(val scope: TestScope, val repo: FakeNotes = FakeNotes()) 
     var time = 600_000L
     var offset = 0L
     private var next = 0
+
     // 模拟页面持有的原生草稿，记录 Store 主动发出的替换，包含相同正文的重载。
     var draft = ""
     val replacements = mutableListOf<String>()
-    val store = TimelineStore(scope.backgroundScope, { repo }, { calendar(it, offset) },
-        { draft = it; replacements += it }, { time }, { "id${++next}" })
+    val store = TimelineStore(
+        scope.backgroundScope, { repo }, { calendar(it, offset) },
+        { draft = it; replacements += it }, { time }, { "id${++next}" }
+    )
+
     fun edit(id: String) = store.requestEdit(id, hasDraft = draft.isNotEmpty())
     val state get() = store.snapshot
     fun flush() = scope.runCurrent()
@@ -37,15 +41,18 @@ internal class Fixture(val scope: TestScope, val repo: FakeNotes = FakeNotes()) 
         check(repo.changes.tryEmit(notes.toList()))
         flush()
     }
+
     fun failRead() {
         check(repo.changes.tryEmit(null))
         flush()
     }
+
     fun send(text: String) {
         draft = text
         store.submit(draft)
         flush()
     }
+
     fun delete(id: String) {
         store.requestDelete(id)
         flush()

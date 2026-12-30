@@ -84,8 +84,12 @@ internal class NoteRepositoryContract(
         }
         expectOpenFailure(1, "cannot verify the data integrity")
         raw {
-            assertEquals(1L, scalar("SELECT COUNT(*) FROM notes WHERE id = 'old' AND body = '旧笔记'"))
-            val identity = scalar("SELECT COUNT(*) FROM room_master_table WHERE id = 42 AND identity_hash = '$legacyHash'")
+            assertEquals(
+                1L,
+                scalar("SELECT COUNT(*) FROM notes WHERE id = 'old' AND body = '旧笔记'")
+            )
+            val identity =
+                scalar("SELECT COUNT(*) FROM room_master_table WHERE id = 42 AND identity_hash = '$legacyHash'")
             assertEquals(1L, identity)
         }
     }

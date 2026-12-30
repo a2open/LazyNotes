@@ -69,11 +69,15 @@ class ChangePasswordStore internal constructor(
                 else -> "发送失败，请检查网络和登录状态"
             }
             mutable.value = ChangePasswordState(
-                sent = current.sent || result.isSuccess, completed = submitting && result.isSuccess, message = message,
+                sent = current.sent || result.isSuccess,
+                completed = submitting && result.isSuccess,
+                message = message,
             )
         }
     }
 
     /** 离开弹窗时释放请求。 */
-    fun close() { job?.cancel() }
+    fun close() {
+        job?.cancel()
+    }
 }

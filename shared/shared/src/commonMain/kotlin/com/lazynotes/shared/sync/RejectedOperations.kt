@@ -2,8 +2,9 @@ package com.lazynotes.shared.sync
 
 /** 按冻结快照判断依赖。后续标签修正可以越过等待中的笔记，同一笔记的修改必须保序。 */
 internal fun nextAfterRejection(queue: List<SyncOperationEntity>): SyncOperationEntity? {
-    val rejectedTags = queue.filter { SyncOpStatus.isolated(it.status) && it.entityType == SyncEntityType.TAG }
-        .mapTo(mutableSetOf()) { it.entityId }
+    val rejectedTags =
+        queue.filter { SyncOpStatus.isolated(it.status) && it.entityType == SyncEntityType.TAG }
+            .mapTo(mutableSetOf()) { it.entityId }
     val waitingNotes = mutableSetOf<String>()
     for (op in queue) {
         if (SyncOpStatus.isolated(op.status)) continue

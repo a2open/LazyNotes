@@ -12,7 +12,8 @@ import kotlin.test.*
 /** 时间线发送、草稿提交、读取失败重试与临时标签处理测试。 */
 class TimelineStoreSubmitTest {
     // 粘贴异常标签时整条草稿留下，修正后只提交一次。编辑时井号仍是字面正文。
-    @Test fun invalidPasteKeepsDraftAndDoesNotWrite() = runTest {
+    @Test
+    fun invalidPasteKeepsDraftAndDoesNotWrite() = runTest {
         with(Fixture(this)) {
             show(a)
             val text = "原文 #正常 #wo\uFEFFrk"
@@ -33,7 +34,8 @@ class TimelineStoreSubmitTest {
     }
 
     // 云端失败不改变本地保存语义，未受影响的行保持身份，恢复后清除标记。
-    @Test fun cloudFailureKeepsLocalNoteEditable() = runTest {
+    @Test
+    fun cloudFailureKeepsLocalNoteEditable() = runTest {
         val fixture = Fixture(this)
         fixture.show(a, b)
         val second = fixture.state.rows.last()
@@ -53,7 +55,8 @@ class TimelineStoreSubmitTest {
     }
 
     // L01：超限不触发草稿替换或乐观写入，旧长文仍可读、修正或删除。
-    @Test fun rejectExcessBeforeWriting() = runTest {
+    @Test
+    fun rejectExcessBeforeWriting() = runTest {
         with(Fixture(this)) {
             val long = "字".repeat(1001)
             show(a.copy(body = long), b.copy(body = long))
@@ -79,7 +82,8 @@ class TimelineStoreSubmitTest {
     }
 
     // 大列表发送立即追加新气泡，仅清空一次。
-    @Test fun submitAppendsAndClearsOnce() = runTest {
+    @Test
+    fun submitAppendsAndClearsOnce() = runTest {
         with(Fixture(this)) {
             show(*Array(10_000) { Note("id-$it", "正文", it.toLong()) })
             val initial = state
@@ -94,7 +98,8 @@ class TimelineStoreSubmitTest {
     }
 
     // 只有主动重选和取消编辑重置控件，查询刷新、写入失败和删除其他行保留光标。
-    @Test fun editorResetTracksExplicitReplacements() = runTest {
+    @Test
+    fun editorResetTracksExplicitReplacements() = runTest {
         with(Fixture(this)) {
             show(a, b)
             edit(a.id)
@@ -116,7 +121,8 @@ class TimelineStoreSubmitTest {
     }
 
     // ts01：初始加载、读取失败与重试恢复；恢复后应保持单一活跃订阅。
-    @Test fun ts01ReadAndRetry() = runTest {
+    @Test
+    fun ts01ReadAndRetry() = runTest {
         with(Fixture(this)) {
             flush()
             assertTrue(state.loading)
@@ -135,7 +141,8 @@ class TimelineStoreSubmitTest {
     }
 
     // ts01b：读取失败与重试期间保留草稿与滚动目标，且不会重复提交已写入笔记。
-    @Test fun ts01bRefreshDoesNotResend() = runTest {
+    @Test
+    fun ts01bRefreshDoesNotResend() = runTest {
         with(Fixture(this)) {
             show(a, b)
             send("C")
@@ -156,7 +163,8 @@ class TimelineStoreSubmitTest {
     }
 
     // ts01b：写入未完成时发生读取失败，重试读取恢复后仍需暴露该次写入失败。
-    @Test fun ts01bReadFailsDuringWrite() = runTest {
+    @Test
+    fun ts01bReadFailsDuringWrite() = runTest {
         with(Fixture(this)) {
             show(a)
             val gate = CompletableDeferred<Unit>()
@@ -190,7 +198,8 @@ class TimelineStoreSubmitTest {
     }
 
     // ST01：临时行显示名称，失败重试复用同一份解析结果，查询到达后才使用标签 ID。
-    @Test fun st01TaggedRetry() = runTest {
+    @Test
+    fun st01TaggedRetry() = runTest {
         with(Fixture(this)) {
             show()
             send("#工作 #灵感")
@@ -231,7 +240,8 @@ class TimelineStoreSubmitTest {
     }
 
     // ST01：写入先完成时，标签名称可展示，但要等查询补齐 ID 才能编辑。
-    @Test fun tagEditingWaitsForIds() = runTest {
+    @Test
+    fun tagEditingWaitsForIds() = runTest {
         with(Fixture(this)) {
             show()
             send("记录 #Work")
@@ -243,7 +253,8 @@ class TimelineStoreSubmitTest {
     }
 
     // ts02：拒绝全空白输入，保留有效输入的首尾空白与换行，且不破坏未变列表引用。
-    @Test fun ts02Text() = runTest {
+    @Test
+    fun ts02Text() = runTest {
         with(Fixture(this)) {
             show(a)
             val rows = state.rows
@@ -263,7 +274,8 @@ class TimelineStoreSubmitTest {
     }
 
     // ts03：同步清空阻止误触连发，再输入相同内容时允许独立提交。
-    @Test fun ts03DoubleSubmit() = runTest {
+    @Test
+    fun ts03DoubleSubmit() = runTest {
         with(Fixture(this)) {
             show()
             draft = "相同"
@@ -280,7 +292,8 @@ class TimelineStoreSubmitTest {
     }
 
     // ts04：覆盖“查询先到达”与“写入先完成”两种时序，临时气泡可立即定位，入库不重复定位。
-    @Test fun ts04BothOrders() = runTest {
+    @Test
+    fun ts04BothOrders() = runTest {
         for (queryFirst in listOf(true, false)) {
             with(Fixture(this)) {
                 show()
@@ -305,7 +318,8 @@ class TimelineStoreSubmitTest {
     }
 
     // ts05：新建失败由气泡重试，编辑、删除失败时保留草稿/编辑态/错误状态，确认弹窗不重复触发。
-    @Test fun ts05WriteFailures() = runTest {
+    @Test
+    fun ts05WriteFailures() = runTest {
         with(Fixture(this)) {
             show(a, b)
             repo.fails = true
@@ -342,7 +356,8 @@ class TimelineStoreSubmitTest {
     }
 
     // 第一条阻塞时继续发送；查询、跨日刷新和手动重试都不能覆盖新输入。
-    @Test fun independentInsertsAndRetry() = runTest {
+    @Test
+    fun independentInsertsAndRetry() = runTest {
         with(Fixture(this)) {
             show()
             val gate = CompletableDeferred<Unit>()
@@ -385,7 +400,8 @@ class TimelineStoreSubmitTest {
     }
 
     // 新增成功但查询尚未包含它，删除后的空查询又先于删除回调到达。
-    @Test fun deleteBeforeFirstInsertEmission() = runTest {
+    @Test
+    fun deleteBeforeFirstInsertEmission() = runTest {
         with(Fixture(this)) {
             show()
             send("临时笔记")
@@ -404,7 +420,8 @@ class TimelineStoreSubmitTest {
     }
 
     // 失败项直接移除，不能删除数据库记录或清空编辑草稿。
-    @Test fun discardFailedInsert() = runTest {
+    @Test
+    fun discardFailedInsert() = runTest {
         with(Fixture(this)) {
             show(a)
             repo.fails = true

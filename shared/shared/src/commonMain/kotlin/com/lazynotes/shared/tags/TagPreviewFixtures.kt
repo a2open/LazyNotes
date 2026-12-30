@@ -30,7 +30,8 @@ object TagPreviewFixtures {
     )
 
     /** 编辑器非法名称错误状态。 */
-    fun editorInvalidName(): NoteTagEditorState = editorPopulated().copy(error = TagError.InvalidName)
+    fun editorInvalidName(): NoteTagEditorState =
+        editorPopulated().copy(error = TagError.InvalidName)
 
     /** 编辑器加载中状态。 */
     fun editorLoading(): NoteTagEditorState = editorPopulated().copy(loading = true)
@@ -46,7 +47,8 @@ object TagPreviewFixtures {
     )
 
     /** 编辑器目标笔记已不存在状态。 */
-    fun editorMissingNote(): NoteTagEditorState = editorPopulated().copy(error = TagError.MissingNote)
+    fun editorMissingNote(): NoteTagEditorState =
+        editorPopulated().copy(error = TagError.MissingNote)
 
     /** 编辑器读取失败状态。 */
     fun editorReadFailed(): NoteTagEditorState = NoteTagEditorState(
@@ -68,7 +70,11 @@ object TagPreviewFixtures {
     fun managementRenameConflict(): TagManagementState = TagManagementState(
         tags = sampleTags(),
         loading = false,
-        dialog = TagManagementDialog(TagDialogKind.Rename, sampleTags().first(), renameInput = "灵感"),
+        dialog = TagManagementDialog(
+            TagDialogKind.Rename,
+            sampleTags().first(),
+            renameInput = "灵感"
+        ),
         error = TagError.NameConflict,
     )
 

@@ -47,7 +47,11 @@ internal class IosSessionVault(private val environment: String) : SessionVault {
                 val status = SecItemUpdate(query, changes)
                 if (status == errSecItemNotFound) {
                     CFDictionarySetValue(query, kSecValueData, data)
-                    CFDictionarySetValue(query, kSecAttrAccessible, kSecAttrAccessibleWhenUnlockedThisDeviceOnly)
+                    CFDictionarySetValue(
+                        query,
+                        kSecAttrAccessible,
+                        kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+                    )
                     val addStatus = SecItemAdd(query, null)
                     check(addStatus == errSecSuccess) { "Keychain add failed ($addStatus)" }
                 } else {
@@ -69,8 +73,15 @@ internal class IosSessionVault(private val environment: String) : SessionVault {
     private fun <T> withKeychainQuery(block: (CFMutableDictionaryRef) -> T): T =
         withMutableDictionary { query ->
             // 钥匙串用服务名和环境 ID 定位记录。每个环境只保留一份当前会话，冷启动无需预先知道 UID。
-            val service = checkNotNull(CFStringCreateWithCString(null, KEYCHAIN_SERVICE, kCFStringEncodingUTF8))
-            val account = checkNotNull(CFStringCreateWithCString(null, environment, kCFStringEncodingUTF8))
+            val service = checkNotNull(
+                CFStringCreateWithCString(
+                    null,
+                    KEYCHAIN_SERVICE,
+                    kCFStringEncodingUTF8
+                )
+            )
+            val account =
+                checkNotNull(CFStringCreateWithCString(null, environment, kCFStringEncodingUTF8))
             try {
                 CFDictionarySetValue(query, kSecClass, kSecClassGenericPassword)
                 CFDictionarySetValue(query, kSecAttrService, service)
@@ -91,7 +102,11 @@ internal class IosSessionVault(private val environment: String) : SessionVault {
                 kCFTypeDictionaryValueCallBacks.ptr,
             )
         )
-        return try { block(dictionary) } finally { CFRelease(dictionary) }
+        return try {
+            block(dictionary)
+        } finally {
+            CFRelease(dictionary)
+        }
     }
 
     private companion object {

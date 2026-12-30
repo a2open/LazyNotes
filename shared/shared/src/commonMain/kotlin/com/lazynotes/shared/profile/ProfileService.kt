@@ -16,7 +16,11 @@ internal interface ProfileService {
      * 必须先确保新头像写入并关联成功后再清理 [previousAvatarUrl]；
      * 若上传或更新资料失败，抛出异常且不得破坏旧头像。
      */
-    suspend fun replaceAvatar(userId: String, sourcePath: String, previousAvatarUrl: String?): String
+    suspend fun replaceAvatar(
+        userId: String,
+        sourcePath: String,
+        previousAvatarUrl: String?
+    ): String
 }
 
 /** 云端资料中的头像解析结果：区分明确无头像、远端地址就绪与本次签发不可用。 */
@@ -37,7 +41,11 @@ internal object SimulatedProfileService : ProfileService {
     override suspend fun saveNickname(userId: String, nickname: String?): String? =
         ProfileInputRules.normalizeNickname(nickname)
 
-    override suspend fun replaceAvatar(userId: String, sourcePath: String, previousAvatarUrl: String?): String {
+    override suspend fun replaceAvatar(
+        userId: String,
+        sourcePath: String,
+        previousAvatarUrl: String?
+    ): String {
         val cleaned = sourcePath.trim()
         require(cleaned.isNotEmpty()) { "头像来源不能为空" }
         return cleaned

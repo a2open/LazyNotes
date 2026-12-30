@@ -61,5 +61,6 @@ object AuthPreviewFixtures {
     )
 
     /** 游客笔记需要修正，禁止原样重试。 */
-    fun guestMergeInvalidInput(): GuestMergeDialogState = guestMergeFailed().copy(needsCorrection = true)
+    fun guestMergeInvalidInput(): GuestMergeDialogState =
+        guestMergeFailed().copy(needsCorrection = true)
 }

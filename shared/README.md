@@ -6,6 +6,10 @@
 
 Android 通过组合构建引用本工程的 `:shared` 源码（最低 API 26），iOS 16.0 起通过 SKIE 导出 `LazyNotesShared` 模块。详见 [Android 构建说明](../androidApp/README.md#构建与检查)和 [iOS 源码联调](../iosApp/README.md#架构与源码联调)。
 
+## Kotlin 格式
+
+Android 应用、共享层和鸿蒙共享工程共用仓库根目录的 [.editorconfig](../.editorconfig)。在 Android Studio 中使用 Reformat Code，Kotlin 源码和 Gradle Kotlin 脚本均采用 4 空格缩进、100 字符行宽。Unicode 字素表由 [生成脚本](tools/graphemes.mjs)维护，保留每行 10 个区间的排列。
+
 ## 鸿蒙验证构建
 
 [鸿蒙共享工程](../ohosShared/README.md)和标准工程复用同一份源码。详见[Gradle 工程结构与鸿蒙接入流程](../docs/architecture/gradle-ohos.md)。

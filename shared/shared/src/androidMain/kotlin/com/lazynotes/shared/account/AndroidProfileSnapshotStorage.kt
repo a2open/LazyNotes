@@ -14,7 +14,12 @@ internal class AndroidProfileSnapshotStorage private constructor(
 ) : ProfileSnapshotStorage {
     constructor(context: Context, environment: String) : this(
         cacheFileProvider = {
-            AtomicFile(File(context.applicationContext.noBackupFilesDir, "com.lazynotes.profile.$environment"))
+            AtomicFile(
+                File(
+                    context.applicationContext.noBackupFilesDir,
+                    "com.lazynotes.profile.$environment"
+                )
+            )
         },
     )
 

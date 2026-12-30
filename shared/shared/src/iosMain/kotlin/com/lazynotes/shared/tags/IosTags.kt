@@ -10,9 +10,17 @@ import kotlinx.coroutines.Dispatchers
 object IosTags {
     /** 创建标签管理会话。 */
     fun createManagement(account: AccountState?): TagManagementStore =
-        TagManagementStore(CoroutineScope(Dispatchers.Main.immediate), { notesRepository(account.noteSpace()) })
+        TagManagementStore(
+            CoroutineScope(Dispatchers.Main.immediate),
+            { notesRepository(account.noteSpace()) }
+        )
 
     /** 按 [noteId] 创建标签编辑临时会话。 */
     fun createEditor(noteId: String, account: AccountState?): NoteTagEditorStore =
-        NoteTagEditorStore(CoroutineScope(Dispatchers.Main.immediate), noteId, { notesRepository(account.noteSpace()) }, { notesRepository(account.noteSpace()) })
+        NoteTagEditorStore(
+            CoroutineScope(Dispatchers.Main.immediate),
+            noteId,
+            { notesRepository(account.noteSpace()) },
+            { notesRepository(account.noteSpace()) }
+        )
 }

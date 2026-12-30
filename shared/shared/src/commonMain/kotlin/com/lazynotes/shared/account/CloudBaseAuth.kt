@@ -47,6 +47,7 @@ internal data class VerificationChallenge(
 internal interface AuthApi {
     suspend fun login(email: String, password: String): AuthTokens
     suspend fun refresh(refreshToken: String): AuthTokens
+
     /** 核验成功时返回展示邮箱，旧版云函数未提供时返回空值。 */
     suspend fun verifyAccess(tokens: AuthTokens): String?
 
@@ -65,12 +66,13 @@ internal interface AuthApi {
 
 /** 仅负责账号认证与访问核验的业务协议映射，底层传输与连接池委托给 [CloudBaseClient]。 */
 internal class CloudBaseAuth(private val client: CloudBaseClient) : AuthApi {
-    override suspend fun login(email: String, password: String): AuthTokens = executeAuth("signin") {
-        client.postAuth<SignInRequest, TokenResponse>(
-            endpoint = "signin",
-            body = SignInRequest(username = email.trim(), password = password),
-        ).toAuthTokens()
-    }
+    override suspend fun login(email: String, password: String): AuthTokens =
+        executeAuth("signin") {
+            client.postAuth<SignInRequest, TokenResponse>(
+                endpoint = "signin",
+                body = SignInRequest(username = email.trim(), password = password),
+            ).toAuthTokens()
+        }
 
     override suspend fun refresh(refreshToken: String): AuthTokens = executeAuth("token") {
         client.postAuth<RefreshTokenRequest, TokenResponse>(
@@ -90,25 +92,30 @@ internal class CloudBaseAuth(private val client: CloudBaseClient) : AuthApi {
             "ACTIVE" -> if (response.uid.requireNonBlank("uid") != tokens.userId) {
                 throw AuthRejectedException("Verified uid mismatch")
             }
+
             "REAUTHENTICATE" -> throw AuthRejectedException("Reauthentication required")
             else -> throw AuthUnavailableException("Unexpected access state: $access")
         }
         response.email?.trim()?.ifEmpty { null }
     }
 
-    override suspend fun sendSignupCode(email: String): VerificationChallenge = executeSignup("verification") {
-        val response = client.postAuth<SendVerificationRequest, SendVerificationResponse>(
-            endpoint = "verification",
-            // CloudBase gRPC/Protobuf 的 SendVerificationCodeRequest.Target 枚举值为 NOT_USER / USER / ANY。
-            body = SendVerificationRequest(email = email.trim(), target = "NOT_USER"),
-        )
-        if (response.isUser == true) {
-            throw AuthActionException(AuthFailureReason.EmailAlreadyRegistered, "Email already registered")
+    override suspend fun sendSignupCode(email: String): VerificationChallenge =
+        executeSignup("verification") {
+            val response = client.postAuth<SendVerificationRequest, SendVerificationResponse>(
+                endpoint = "verification",
+                // CloudBase gRPC/Protobuf 的 SendVerificationCodeRequest.Target 枚举值为 NOT_USER / USER / ANY。
+                body = SendVerificationRequest(email = email.trim(), target = "NOT_USER"),
+            )
+            if (response.isUser == true) {
+                throw AuthActionException(
+                    AuthFailureReason.EmailAlreadyRegistered,
+                    "Email already registered"
+                )
+            }
+            val id = response.verificationId.requireNonBlank("verification_id")
+            val expires = (response.expiresIn ?: 600L).coerceAtLeast(60L)
+            VerificationChallenge(verificationId = id, expiresInSeconds = expires)
         }
-        val id = response.verificationId.requireNonBlank("verification_id")
-        val expires = (response.expiresIn ?: 600L).coerceAtLeast(60L)
-        VerificationChallenge(verificationId = id, expiresInSeconds = expires)
-    }
 
     override suspend fun verifyCode(verificationId: String, code: String): String =
         executeSignup("verification/verify") {
@@ -122,7 +129,11 @@ internal class CloudBaseAuth(private val client: CloudBaseClient) : AuthApi {
             response.verificationToken.requireNonBlank("verification_token")
         }
 
-    override suspend fun signUp(email: String, password: String, verificationToken: String): AuthTokens =
+    override suspend fun signUp(
+        email: String,
+        password: String,
+        verificationToken: String
+    ): AuthTokens =
         executeSignup("signup") {
             // 遵循产品决策 Q27：注册不要求填写用户名，避免传 username 触发额外校验。
             client.postAuth<SignUpRequest, TokenResponse>(
@@ -181,27 +192,34 @@ internal class CloudBaseAuth(private val client: CloudBaseClient) : AuthApi {
                 err == "captcha_required" || err?.contains("limit") == true ||
                 desc?.contains("limit") == true || desc?.contains("frequent") == true ||
                 desc?.contains("频繁") == true -> AuthFailureReason.RateLimited
+
             grpcCode == "ALREADY_EXISTS" || code == "6" || err?.contains("already_exists") == true ||
                 desc?.contains("already exists") == true || desc?.contains("已存在") == true ||
                 desc?.contains("已注册") == true -> AuthFailureReason.EmailAlreadyRegistered
+
             err == "weak_password" || code == "4005" || desc?.contains("signuprequest.password") == true ||
                 desc?.contains("weak password") == true || desc?.contains("密码") == true ->
                 AuthFailureReason.WeakPassword
+
             err == "invalid_email" || desc?.contains(".email") == true ||
                 (endpoint == "verification" && error.statusCode == 400 &&
                     code in INVALID_CODE_ERROR_CODES && desc?.contains("enum") != true) ->
                 AuthFailureReason.InvalidEmail
+
             err?.contains("expired") == true || desc?.contains("expired") == true ||
                 desc?.contains("过期") == true -> AuthFailureReason.VerificationExpired
+
             endpoint == "signup" && error.statusCode == 400 &&
                 (err?.contains("verification") == true || err?.contains("token") == true ||
                     desc?.contains("jwt") == true || desc?.contains("token") == true ||
                     desc?.contains("验证码") == true) ->
                 AuthFailureReason.VerificationExpired
+
             endpoint == "verification/verify" && error.statusCode == 400 &&
                 (err == "invalid_verification_code" || code in INVALID_CODE_ERROR_CODES ||
                     desc?.contains("验证码") == true || desc?.contains("verification code") == true) ->
                 AuthFailureReason.InvalidVerificationCode
+
             else -> throw AuthUnavailableException(error.message, error)
         }
         throw AuthActionException(reason, error.message, error)
@@ -284,7 +302,8 @@ internal class CloudBaseAuth(private val client: CloudBaseClient) : AuthApi {
 
     private companion object {
         val REJECTED_ERROR_CODES = setOf("4026", "4043")
-        val REJECTED_SIGNIN_ERRORS = setOf("invalid_username_or_password", "user_not_found", "invalid_grant")
+        val REJECTED_SIGNIN_ERRORS =
+            setOf("invalid_username_or_password", "user_not_found", "invalid_grant")
         val RATE_LIMIT_ERROR_CODES = setOf("8", "4028", "4029")
         val INVALID_CODE_ERROR_CODES = setOf("3", "4001")
     }

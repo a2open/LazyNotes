@@ -26,7 +26,8 @@ import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CloudBaseProfileServiceTest {
-    private val jpegBytes = byteArrayOf(0xff.toByte(), 0xd8.toByte(), 0xff.toByte(), 0xe0.toByte(), 1, 2)
+    private val jpegBytes =
+        byteArrayOf(0xff.toByte(), 0xd8.toByte(), 0xff.toByte(), 0xe0.toByte(), 1, 2)
 
     private class MemoryAvatarFileStore : AvatarFileStore {
         val files = mutableMapOf<String, ByteArray>()
@@ -53,10 +54,12 @@ class CloudBaseProfileServiceTest {
             """{"access":"ACTIVE","uid":"u-1","nickname":"小满","avatarFileID":"cloud://env.b/avatars/u-1/a.jpg","avatarUrl":"http://insecure.example/a.jpg"}""",
             """{"access":"ACTIVE","uid":"u-1","nickname":"小满","avatarFileID":null,"avatarUrl":null}""",
         ).iterator()
-        val httpClient = HttpClient(MockEngine { request ->
-            requests += request.url.encodedPath
-            respond(responses.next(), HttpStatusCode.OK)
-        })
+        val httpClient = HttpClient(
+            MockEngine { request ->
+                requests += request.url.encodedPath
+                respond(responses.next(), HttpStatusCode.OK)
+            }
+        )
         val client = CloudBaseClient("test-env") { httpClient }
         val service = CloudBaseProfileService(
             client = client,
@@ -67,7 +70,10 @@ class CloudBaseProfileServiceTest {
         try {
             val ready = service.fetchProfile("u-1")
             assertEquals("小满", ready.nickname)
-            assertEquals(RemoteAvatar.Ready("https://cos.example/signed-avatar?sign=1"), ready.avatar)
+            assertEquals(
+                RemoteAvatar.Ready("https://cos.example/signed-avatar?sign=1"),
+                ready.avatar
+            )
 
             // 非 HTTPS 签名链接视为不可用，避免污染图片加载来源。
             val unavailable = service.fetchProfile("u-1")
@@ -77,7 +83,14 @@ class CloudBaseProfileServiceTest {
             val none = service.fetchProfile("u-1")
             assertEquals(RemoteAvatar.None, none.avatar)
 
-            assertEquals(listOf("/v1/functions/userProfile", "/v1/functions/userProfile", "/v1/functions/userProfile"), requests)
+            assertEquals(
+                listOf(
+                    "/v1/functions/userProfile",
+                    "/v1/functions/userProfile",
+                    "/v1/functions/userProfile"
+                ),
+                requests
+            )
         } finally {
             client.close()
         }
@@ -95,10 +108,12 @@ class CloudBaseProfileServiceTest {
             """{"access":"ACTIVE","uid":"u-1","avatarFileID":"cloud://env.b/avatars/u-1/fallback.png"}""",
             """{"access":"UNAVAILABLE"}""",
         ).iterator()
-        val httpClient = HttpClient(MockEngine { request ->
-            bodies += request.body.toByteArray().decodeToString()
-            respond(responses.next(), HttpStatusCode.OK)
-        })
+        val httpClient = HttpClient(
+            MockEngine { request ->
+                bodies += request.body.toByteArray().decodeToString()
+                respond(responses.next(), HttpStatusCode.OK)
+            }
+        )
         val files = MemoryAvatarFileStore().apply {
             files["/cache/avatars/picker_temp.jpg"] = jpegBytes
             files["/cache/avatars/picker_fallback.jpg"] = jpegBytes
@@ -142,10 +157,12 @@ class CloudBaseProfileServiceTest {
             HttpStatusCode.OK to """{"access":"REAUTHENTICATE"}""",
             HttpStatusCode.Unauthorized to """{"error":"unauthorized"}""",
         ).iterator()
-        val httpClient = HttpClient(MockEngine {
-            val (status, body) = responses.next()
-            respond(body, status)
-        })
+        val httpClient = HttpClient(
+            MockEngine {
+                val (status, body) = responses.next()
+                respond(body, status)
+            }
+        )
         var rejected: Pair<String, String>? = null
         var expired: Pair<String, String>? = null
         val client = CloudBaseClient("test-env") { httpClient }
@@ -172,8 +189,12 @@ class CloudBaseProfileServiceTest {
         fetch: suspend () -> RemoteProfile,
     ): AccountStore {
         val authApi = object : AuthApi {
-            override suspend fun login(email: String, password: String) = AuthTokens("u-1", "a-1", "r-1", 7200)
-            override suspend fun refresh(refreshToken: String) = AuthTokens("u-1", "a-1", "r-1", 7200)
+            override suspend fun login(email: String, password: String) =
+                AuthTokens("u-1", "a-1", "r-1", 7200)
+
+            override suspend fun refresh(refreshToken: String) =
+                AuthTokens("u-1", "a-1", "r-1", 7200)
+
             override suspend fun verifyAccess(tokens: AuthTokens) = "u1@example.com"
         }
         val store = AccountStore(
@@ -217,7 +238,12 @@ class CloudBaseProfileServiceTest {
 
         // 手动同步若头像签名不可用，不得清空已有头像。
         store.requestSync()
-        secondFetchGate.complete(RemoteProfile(nickname = "远端同步昵称", avatar = RemoteAvatar.Unavailable))
+        secondFetchGate.complete(
+            RemoteProfile(
+                nickname = "远端同步昵称",
+                avatar = RemoteAvatar.Unavailable
+            )
+        )
         runCurrent()
         assertEquals("远端同步昵称", store.state.value?.nickname)
         assertEquals("https://cos.example/cloud.jpg?sign=1", store.state.value?.avatarUrl)

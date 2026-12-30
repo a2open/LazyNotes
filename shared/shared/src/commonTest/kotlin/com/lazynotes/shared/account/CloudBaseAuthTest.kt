@@ -17,10 +17,12 @@ class CloudBaseAuthTest {
             HttpStatusCode.OK to """{"access":"ACTIVE","uid":"other"}""",
             HttpStatusCode.OK to """{"access":"UNAVAILABLE"}""",
         ).iterator()
-        val httpClient = HttpClient(MockEngine {
-            val (code, body) = responses.next()
-            respond(body, code)
-        })
+        val httpClient = HttpClient(
+            MockEngine {
+                val (code, body) = responses.next()
+                respond(body, code)
+            }
+        )
         val cloudBase = CloudBaseClient("test-env") { httpClient }
         try {
             assertTrue(isValidEnvironmentId("lazynotes-dev"))
@@ -45,11 +47,13 @@ class CloudBaseAuthTest {
             """{"sub":"u-1","access_token":"a-2","refresh_token":"r-2","expires_in":3600}""",
             """{"access":"ACTIVE","uid":"u-1","email":"user@example.com"}""",
         ).iterator()
-        val httpClient = HttpClient(MockEngine { request ->
-            paths += request.url.encodedPath
-            bodies += request.body.toByteArray().decodeToString()
-            respond(responses.next(), HttpStatusCode.OK)
-        })
+        val httpClient = HttpClient(
+            MockEngine { request ->
+                paths += request.url.encodedPath
+                bodies += request.body.toByteArray().decodeToString()
+                respond(responses.next(), HttpStatusCode.OK)
+            }
+        )
         val cloudBase = CloudBaseClient("test-env") { httpClient }
         try {
             val api = CloudBaseAuth(cloudBase)
@@ -90,12 +94,14 @@ class CloudBaseAuthTest {
             HttpStatusCode.BadRequest to """{"error":"weak_password","error_code":4005}""",
             HttpStatusCode.BadRequest to """{"error":"already_exists"}""",
         ).iterator()
-        val httpClient = HttpClient(MockEngine { request ->
-            paths += request.url.encodedPath
-            bodies += request.body.toByteArray().decodeToString()
-            val (code, body) = responses.next()
-            respond(body, code)
-        })
+        val httpClient = HttpClient(
+            MockEngine { request ->
+                paths += request.url.encodedPath
+                bodies += request.body.toByteArray().decodeToString()
+                val (code, body) = responses.next()
+                respond(body, code)
+            }
+        )
         val cloudBase = CloudBaseClient("test-env") { httpClient }
         try {
             val api = CloudBaseAuth(cloudBase)
@@ -117,19 +123,33 @@ class CloudBaseAuthTest {
             // 遵循 Q27：注册不传 username。
             assertFalse(bodies[2].contains("username"))
 
-            val registered = assertFailsWith<AuthActionException> { api.sendSignupCode("old@example.com") }
+            val registered =
+                assertFailsWith<AuthActionException> { api.sendSignupCode("old@example.com") }
             assertEquals(AuthFailureReason.EmailAlreadyRegistered, registered.reason)
 
-            val captcha = assertFailsWith<AuthActionException> { api.sendSignupCode("busy@example.com") }
+            val captcha =
+                assertFailsWith<AuthActionException> { api.sendSignupCode("busy@example.com") }
             assertEquals(AuthFailureReason.RateLimited, captcha.reason)
 
             val badCode = assertFailsWith<AuthActionException> { api.verifyCode("vid-1", "000000") }
             assertEquals(AuthFailureReason.InvalidVerificationCode, badCode.reason)
 
-            val weak = assertFailsWith<AuthActionException> { api.signUp("new@example.com", "123", "vtok-1") }
+            val weak = assertFailsWith<AuthActionException> {
+                api.signUp(
+                    "new@example.com",
+                    "123",
+                    "vtok-1"
+                )
+            }
             assertEquals(AuthFailureReason.WeakPassword, weak.reason)
 
-            val exists = assertFailsWith<AuthActionException> { api.signUp("old@example.com", "Pass1234", "vtok-1") }
+            val exists = assertFailsWith<AuthActionException> {
+                api.signUp(
+                    "old@example.com",
+                    "Pass1234",
+                    "vtok-1"
+                )
+            }
             assertEquals(AuthFailureReason.EmailAlreadyRegistered, exists.reason)
         } finally {
             cloudBase.close()
@@ -143,17 +163,26 @@ class CloudBaseAuthTest {
             HttpStatusCode.BadRequest to """{"error":"captcha_required","error_code":4028}""",
             HttpStatusCode.BadRequest to """{"error":"invalid_verification_token"}""",
         ).iterator()
-        val httpClient = HttpClient(MockEngine {
-            val (code, body) = responses.next()
-            respond(body, code)
-        })
+        val httpClient = HttpClient(
+            MockEngine {
+                val (code, body) = responses.next()
+                respond(body, code)
+            }
+        )
         val cloudBase = CloudBaseClient("test-env") { httpClient }
         try {
             val api = CloudBaseAuth(cloudBase)
             assertFailsWith<AuthRejectedException> { api.login("user@example.com", "wrong") }
-            val limited = assertFailsWith<AuthActionException> { api.login("user@example.com", "Pass1234") }
+            val limited =
+                assertFailsWith<AuthActionException> { api.login("user@example.com", "Pass1234") }
             assertEquals(AuthFailureReason.RateLimited, limited.reason)
-            val expired = assertFailsWith<AuthActionException> { api.signUp("new@example.com", "Pass1234", "stale") }
+            val expired = assertFailsWith<AuthActionException> {
+                api.signUp(
+                    "new@example.com",
+                    "Pass1234",
+                    "stale"
+                )
+            }
             assertEquals(AuthFailureReason.VerificationExpired, expired.reason)
         } finally {
             cloudBase.close()
@@ -170,10 +199,12 @@ class CloudBaseAuthTest {
             HttpStatusCode.BadRequest to """{"code":"INVALID_ARGUMENT","error":"invalid_argument","error_code":3,"error_description":"malformed jwt: oidc: malformed jwt, expected 3 parts got 1"}""",
             HttpStatusCode.BadRequest to """{"code":"INVALID_ARGUMENT","error":"invalid_argument","error_code":3,"error_description":"proto: invalid value for enum type: \"NON_USER\""}""",
         ).iterator()
-        val httpClient = HttpClient(MockEngine {
-            val (code, body) = responses.next()
-            respond(body, code)
-        })
+        val httpClient = HttpClient(
+            MockEngine {
+                val (code, body) = responses.next()
+                respond(body, code)
+            }
+        )
         val cloudBase = CloudBaseClient("test-env") { httpClient }
         try {
             val api = CloudBaseAuth(cloudBase)
@@ -195,7 +226,13 @@ class CloudBaseAuthTest {
             )
             assertEquals(
                 AuthFailureReason.VerificationExpired,
-                assertFailsWith<AuthActionException> { api.signUp("a@b.com", "Pass1234", "bad") }.reason,
+                assertFailsWith<AuthActionException> {
+                    api.signUp(
+                        "a@b.com",
+                        "Pass1234",
+                        "bad"
+                    )
+                }.reason,
             )
             // 未知的枚举参数错误不得误报为邮箱格式无效。
             assertFailsWith<AuthUnavailableException> { api.sendSignupCode("a@b.com") }
@@ -213,10 +250,12 @@ class CloudBaseAuthTest {
             """{"sub":"u-1","access_token":"a-2","refresh_token":"r-2","expires_in":7200}""",
             """{"access":"ACTIVE","uid":"u-1","email":"user@example.com"}""",
         ).iterator()
-        val httpClient = HttpClient(MockEngine { request ->
-            headersByPath += request.url.encodedPath to request.headers["x-device-id"]
-            respond(responses.next(), HttpStatusCode.OK)
-        })
+        val httpClient = HttpClient(
+            MockEngine { request ->
+                headersByPath += request.url.encodedPath to request.headers["x-device-id"]
+                respond(responses.next(), HttpStatusCode.OK)
+            }
+        )
         val cloudBase = CloudBaseClient(
             environment = "test-env",
             deviceIdProvider = {

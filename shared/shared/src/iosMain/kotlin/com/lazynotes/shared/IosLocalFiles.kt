@@ -32,7 +32,8 @@ internal fun iosAppSupportDirectory(
     if (create) {
         check(files.createDirectoryAtPath(directory, true, null, null)) { "无法创建应用支持目录" }
         if (excludeFromBackup) {
-            NSURL.fileURLWithPath(directory).setResourceValue(true, forKey = NSURLIsExcludedFromBackupKey, error = null)
+            NSURL.fileURLWithPath(directory)
+                .setResourceValue(true, forKey = NSURLIsExcludedFromBackupKey, error = null)
         }
     }
     return directory
@@ -67,7 +68,8 @@ internal fun writeIosAtomicFile(
     }
     if (!data.writeToFile(path, atomically = true)) return false
     if (excludeFromBackup) {
-        NSURL.fileURLWithPath(path).setResourceValue(true, forKey = NSURLIsExcludedFromBackupKey, error = null)
+        NSURL.fileURLWithPath(path)
+            .setResourceValue(true, forKey = NSURLIsExcludedFromBackupKey, error = null)
     }
     return true
 }

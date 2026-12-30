@@ -8,6 +8,7 @@ import kotlinx.serialization.json.Json
 internal interface SessionVault {
     fun read(): String?
     fun write(value: String)
+
     /** 删除当前环境的本地凭据，允许重复调用。 */
     fun clear()
 }

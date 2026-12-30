@@ -145,7 +145,10 @@ class AccountExitTest {
 
         // 取消注销保留账号。
         profileStore.requestDeleteAccount()
-        assertEquals(DeleteAccountStep.ConfirmImpact, profileStore.snapshot.deleteAccountDialog?.step)
+        assertEquals(
+            DeleteAccountStep.ConfirmImpact,
+            profileStore.snapshot.deleteAccountDialog?.step
+        )
         profileStore.dismissDeleteAccountDialog()
         assertNull(profileStore.snapshot.deleteAccountDialog)
         assertTrue(profileStore.snapshot.accountActive)
@@ -155,8 +158,14 @@ class AccountExitTest {
         profileStore.requestDeleteAccount()
         profileStore.sendDeleteCode()
         runCurrent()
-        assertEquals(DeleteAccountStep.ConfirmImpact, profileStore.snapshot.deleteAccountDialog?.step)
-        assertEquals(DeleteAccountError.SendCodeFailed, profileStore.snapshot.deleteAccountDialog?.error)
+        assertEquals(
+            DeleteAccountStep.ConfirmImpact,
+            profileStore.snapshot.deleteAccountDialog?.step
+        )
+        assertEquals(
+            DeleteAccountError.SendCodeFailed,
+            profileStore.snapshot.deleteAccountDialog?.error
+        )
 
         exitService.sendCodeFails = false
         profileStore.sendDeleteCode()
@@ -172,19 +181,28 @@ class AccountExitTest {
         profileStore.updateDeleteCode("111111")
         profileStore.confirmDeleteAccount()
         runCurrent()
-        assertEquals(DeleteAccountError.CodeInvalid, profileStore.snapshot.deleteAccountDialog?.error)
+        assertEquals(
+            DeleteAccountError.CodeInvalid,
+            profileStore.snapshot.deleteAccountDialog?.error
+        )
         assertTrue(profileStore.snapshot.accountActive)
 
         profileStore.updateDeleteCode("000000")
         profileStore.confirmDeleteAccount()
         runCurrent()
-        assertEquals(DeleteAccountError.CodeExpired, profileStore.snapshot.deleteAccountDialog?.error)
+        assertEquals(
+            DeleteAccountError.CodeExpired,
+            profileStore.snapshot.deleteAccountDialog?.error
+        )
         assertTrue(profileStore.snapshot.accountActive)
 
         profileStore.updateDeleteCode("123456")
         profileStore.confirmDeleteAccount()
         runCurrent()
-        assertEquals(DeleteAccountError.RemoteFailed, profileStore.snapshot.deleteAccountDialog?.error)
+        assertEquals(
+            DeleteAccountError.RemoteFailed,
+            profileStore.snapshot.deleteAccountDialog?.error
+        )
         assertTrue(profileStore.snapshot.accountActive)
         assertEquals(AccountAccess.Active, accountStore.state.value?.access)
         profileStore.close()
@@ -218,8 +236,14 @@ class AccountExitTest {
         // 清理中断：账号立即失去活跃权限、阻断同步，但弹窗停留在 RetryCleanup 供续跑。
         assertEquals(AccountAccess.ReauthenticationRequired, accountStore.state.value?.access)
         assertEquals(ProfileSyncStatus.ReauthenticationRequired, profileStore.snapshot.syncStatus)
-        assertEquals(DeleteAccountStep.RetryCleanup, profileStore.snapshot.deleteAccountDialog?.step)
-        assertEquals(DeleteAccountError.CleanupInterrupted, profileStore.snapshot.deleteAccountDialog?.error)
+        assertEquals(
+            DeleteAccountStep.RetryCleanup,
+            profileStore.snapshot.deleteAccountDialog?.step
+        )
+        assertEquals(
+            DeleteAccountError.CleanupInterrupted,
+            profileStore.snapshot.deleteAccountDialog?.error
+        )
         assertTrue(clearedUsers.isEmpty())
 
         // 点击重试续跑：resumingCleanup = true，成功后清理本地头像、账号本地数据与安全存储凭据。
@@ -259,8 +283,14 @@ class AccountExitTest {
 
         // 远端已完成且本地业务数据已清理，但本机凭据清理失败，停留在 LocalCleanupRetry。
         assertEquals(listOf("u-1"), clearedUsers)
-        assertEquals(DeleteAccountStep.LocalCleanupRetry, profileStore.snapshot.deleteAccountDialog?.step)
-        assertEquals(DeleteAccountError.LocalCleanupFailed, profileStore.snapshot.deleteAccountDialog?.error)
+        assertEquals(
+            DeleteAccountStep.LocalCleanupRetry,
+            profileStore.snapshot.deleteAccountDialog?.step
+        )
+        assertEquals(
+            DeleteAccountError.LocalCleanupFailed,
+            profileStore.snapshot.deleteAccountDialog?.error
+        )
         assertNotNull(vault.value)
 
         // 模拟应用在未重试前直接重启，解锁后冷启动核验收到已删除拒绝并自动清理残留凭据。
@@ -268,7 +298,8 @@ class AccountExitTest {
         accountStore.close()
         vault.clearFails = false
 
-        val restarted = AccountStore(backgroundScope, authApi, vault, StandardTestDispatcher(testScheduler))
+        val restarted =
+            AccountStore(backgroundScope, authApi, vault, StandardTestDispatcher(testScheduler))
         runCurrent()
         assertNull(vault.value)
         assertEquals(AccountAccess.ReauthenticationRequired, restarted.state.value?.access)
@@ -281,9 +312,12 @@ class AccountExitTest {
     fun localDataFailureCanBeRetriedAfterDismissal() = runTest {
         var attempts = 0
         val service = FakeExitService()
-        val (account, profile) = createSignedInEnv(exitService = service, clearData = {
-            if (++attempts == 1) error("database busy")
-        })
+        val (account, profile) = createSignedInEnv(
+            exitService = service,
+            clearData = {
+                if (++attempts == 1) error("database busy")
+            }
+        )
         profile.requestDeleteAccount()
         profile.sendDeleteCode()
         runCurrent()
@@ -291,11 +325,17 @@ class AccountExitTest {
         profile.confirmDeleteAccount()
         runCurrent()
         assertNull(account.state.value)
-        assertEquals(DeleteAccountStep.LocalCleanupRetry, profile.snapshot.deleteAccountDialog?.step)
+        assertEquals(
+            DeleteAccountStep.LocalCleanupRetry,
+            profile.snapshot.deleteAccountDialog?.step
+        )
         profile.dismissDeleteAccountDialog()
         assertNull(profile.snapshot.deleteAccountDialog)
         profile.requestDeleteAccount()
-        assertEquals(DeleteAccountStep.LocalCleanupRetry, profile.snapshot.deleteAccountDialog?.step)
+        assertEquals(
+            DeleteAccountStep.LocalCleanupRetry,
+            profile.snapshot.deleteAccountDialog?.step
+        )
         profile.confirmDeleteAccount()
         runCurrent()
         assertEquals(2, attempts)
@@ -323,7 +363,8 @@ class AccountExitTest {
     // 云端已冻结后离开个人主页，重新进入仍能从原断点继续，不需要重新发码。
     @Test
     fun frozenDeletionSurvivesPageRecreation() = runTest {
-        val service = FakeExitService().apply { outcomes.addLast(DeleteRemoteOutcome.CleanupInterrupted) }
+        val service =
+            FakeExitService().apply { outcomes.addLast(DeleteRemoteOutcome.CleanupInterrupted) }
         val (account, profile) = createSignedInEnv(exitService = service)
         profile.requestDeleteAccount()
         profile.sendDeleteCode()

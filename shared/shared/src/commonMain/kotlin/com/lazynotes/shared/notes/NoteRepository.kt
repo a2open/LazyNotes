@@ -34,6 +34,7 @@ internal interface NoteRepository {
 
     /** 按 `id` 修改正文与更新时间；目标不存在返回 false。 */
     suspend fun edit(id: String, body: String, updatedAtMs: Long): Boolean
+
     /** 按 `id` 物理删除；目标不存在返回 false。 */
     suspend fun delete(id: String): Boolean
 }

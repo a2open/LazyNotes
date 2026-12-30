@@ -21,7 +21,10 @@ class AndroidSessionVaultTest {
             restored.write("rotated")
             assertEquals("rotated", vault.read())
             // 密文被篡改或损坏时必须拒绝恢复并自动清理，避免冷启动永久报错。
-            file.writeBytes(file.readBytes().apply { this[lastIndex] = (last().toInt() xor 1).toByte() })
+            file.writeBytes(
+                file.readBytes()
+                    .apply { this[lastIndex] = (last().toInt() xor 1).toByte() }
+            )
             assertNull(vault.read())
             assertFalse(file.exists())
         } finally {

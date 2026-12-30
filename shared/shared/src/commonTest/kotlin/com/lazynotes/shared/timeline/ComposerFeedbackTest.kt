@@ -34,14 +34,23 @@ class ComposerFeedbackTest {
 
     @Test
     fun emptyDraftHidesSendButEditingKeepsSaveDisabled() {
-        assertEquals(ComposerFeedback(false, false, false, null, false), composerFeedback("  ", false))
+        assertEquals(
+            ComposerFeedback(false, false, false, null, false),
+            composerFeedback("  ", false)
+        )
         assertEquals(ComposerFeedback(true, false, false, null, false), composerFeedback("", true))
     }
 
     @Test
     fun tagsAreLiteralOnlyWhenEditing() {
-        assertEquals(ComposerFeedback(true, false, true, null, false), composerFeedback("#猫", false))
-        assertEquals(ComposerFeedback(true, true, false, null, false), composerFeedback("#猫", true))
+        assertEquals(
+            ComposerFeedback(true, false, true, null, false),
+            composerFeedback("#猫", false)
+        )
+        assertEquals(
+            ComposerFeedback(true, true, false, null, false),
+            composerFeedback("#猫", true)
+        )
     }
 
     @Test
@@ -80,7 +89,13 @@ class ComposerFeedbackTest {
             composerFeedback(text + "字" + nineTags, false),
         )
         assertEquals(
-            ComposerFeedback(true, false, false, "1001/1000 字，超出 1 字 · 标签 10/9，请移除多余标签", true),
+            ComposerFeedback(
+                true,
+                false,
+                false,
+                "1001/1000 字，超出 1 字 · 标签 10/9，请移除多余标签",
+                true
+            ),
             composerFeedback(text + "字" + nineTags + " #标签10", false),
         )
     }

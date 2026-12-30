@@ -28,7 +28,8 @@ internal class IosProfileSnapshotStorage(
     }
 
     override fun write(value: String) {
-        val path = checkNotNull(cacheFilePath(create = true)) { "无法获取 Application Support 目录" }
+        val path =
+            checkNotNull(cacheFilePath(create = true)) { "无法获取 Application Support 目录" }
         check(writeIosAtomicFile(path, value.encodeToByteArray(), excludeFromBackup = true)) {
             "无法写入个人资料缓存"
         }

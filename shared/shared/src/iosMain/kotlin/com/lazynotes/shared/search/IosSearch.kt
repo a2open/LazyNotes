@@ -15,7 +15,10 @@ object IosSearch {
     /** 创建独立检索会话，可传入预选标签。 */
     fun create(initialTagId: String?, account: AccountState?): SearchStore = SearchStore(
         CoroutineScope(Dispatchers.Main.immediate),
-        { notesRepository(account.noteSpace()) }, { notesRepository(account.noteSpace()) }, SearchCalendar(::iosCalendar, ::startOf), initialTagId,
+        { notesRepository(account.noteSpace()) },
+        { notesRepository(account.noteSpace()) },
+        SearchCalendar(::iosCalendar, ::startOf),
+        initialTagId,
     )
 }
 
@@ -29,7 +32,8 @@ private fun startOf(day: SearchDay): Long? {
     }
     val date = calendar.dateFromComponents(parts) ?: return null
     // Foundation 可能将无效日期顺延到下月，回读分量确认。
-    val actual = calendar.components(NSCalendarUnitYear or NSCalendarUnitMonth or NSCalendarUnitDay, date)
+    val actual =
+        calendar.components(NSCalendarUnitYear or NSCalendarUnitMonth or NSCalendarUnitDay, date)
     if (actual.year != parts.year || actual.month != parts.month || actual.day != parts.day) return null
     return (calendar.startOfDayForDate(date).timeIntervalSince1970 * 1000).toLong()
 }

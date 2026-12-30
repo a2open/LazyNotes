@@ -20,6 +20,7 @@ class AccountStoreTest {
             refreshRequests += refreshToken
             return refreshedTokens
         }
+
         override suspend fun verifyAccess(tokens: AuthTokens): String {
             onVerifyAccess()
             return "a@example.invalid"
@@ -27,7 +28,12 @@ class AccountStoreTest {
     }
 
     private fun TestScope.openStore(api: AuthApi? = authApi): AccountStore =
-        AccountStore(backgroundScope, api, vault, StandardTestDispatcher(testScheduler)).also { runCurrent() }
+        AccountStore(
+            backgroundScope,
+            api,
+            vault,
+            StandardTestDispatcher(testScheduler)
+        ).also { runCurrent() }
 
     // 网络刷新一直挂起时，首次可见的导航必须已经指向本地账号，不能先打开游客库。
     @Test
@@ -37,14 +43,22 @@ class AccountStoreTest {
         val slowApi = object : AuthApi by authApi {
             override suspend fun refresh(refreshToken: String) = network.await()
         }
-        val store = AccountStore(backgroundScope, slowApi, vault, StandardTestDispatcher(testScheduler))
+        val store =
+            AccountStore(backgroundScope, slowApi, vault, StandardTestDispatcher(testScheduler))
         val snapshots = mutableListOf<SessionNavigationState>()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { store.navigation.toList(snapshots) }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            store.navigation.toList(
+                snapshots
+            )
+        }
         assertFalse(store.isSessionReady)
         runCurrent()
         val key = assertNotNull(store.state.value?.sessionKey)
         assertEquals(AccountAccess.Pending, store.state.value?.access)
-        assertEquals(listOf(SessionNavigationState(false, null), SessionNavigationState(true, key)), snapshots)
+        assertEquals(
+            listOf(SessionNavigationState(false, null), SessionNavigationState(true, key)),
+            snapshots
+        )
         network.complete(refreshedTokens)
         runCurrent()
         assertEquals(AccountAccess.Active, store.state.value?.access)
@@ -58,7 +72,8 @@ class AccountStoreTest {
 
     @Test
     fun emptyVaultOpensGuestOnlyAfterLocalRead() = runTest {
-        val store = AccountStore(backgroundScope, authApi, vault, StandardTestDispatcher(testScheduler))
+        val store =
+            AccountStore(backgroundScope, authApi, vault, StandardTestDispatcher(testScheduler))
         assertFalse(store.isSessionReady)
         runCurrent()
         assertEquals(SessionNavigationState(true, null), store.navigation.value)
@@ -94,7 +109,11 @@ class AccountStoreTest {
         onVerifyAccess = { throw AuthUnavailableException() }
         val profiles = CountingProfileService()
         val store = AccountStore(
-            backgroundScope, authApi, vault, StandardTestDispatcher(testScheduler), profileService = profiles,
+            backgroundScope,
+            authApi,
+            vault,
+            StandardTestDispatcher(testScheduler),
+            profileService = profiles,
         )
         runCurrent()
         assertEquals(AccountAccess.Pending, store.state.value?.access)
@@ -104,7 +123,10 @@ class AccountStoreTest {
         store.requestNoteSync()
         runCurrent()
         assertEquals(AccountAccess.Active, store.state.value?.access)
-        assertEquals(listOf(initialTokens.refreshToken, refreshedTokens.refreshToken), refreshRequests)
+        assertEquals(
+            listOf(initialTokens.refreshToken, refreshedTokens.refreshToken),
+            refreshRequests
+        )
         assertEquals(1, profiles.reads)
         store.close()
     }
@@ -122,7 +144,10 @@ class AccountStoreTest {
         store.refresh()
         runCurrent()
         assertEquals(AccountAccess.Active, store.state.value?.access)
-        assertEquals(listOf(initialTokens.refreshToken, refreshedTokens.refreshToken), refreshRequests)
+        assertEquals(
+            listOf(initialTokens.refreshToken, refreshedTokens.refreshToken),
+            refreshRequests
+        )
         store.close()
     }
 
@@ -130,7 +155,8 @@ class AccountStoreTest {
     fun identityMismatchOrRejectionClearsCredentials() = runTest {
         for (mismatch in listOf(true, false)) {
             vault.saveSession(initialTokens)
-            refreshedTokens = if (mismatch) AuthTokens("b", "wrong", "wrong", 120) else initialTokens
+            refreshedTokens =
+                if (mismatch) AuthTokens("b", "wrong", "wrong", 120) else initialTokens
             onVerifyAccess = { if (!mismatch) throw AuthRejectedException() }
             val store = openStore()
             assertNull(vault.value)
@@ -151,7 +177,10 @@ class AccountStoreTest {
         assertEquals(AccountAccess.ReauthenticationRequired, store.state.value?.access)
         assertNull(vault.value)
         advanceTimeBy(120_000)
-        assertEquals(listOf(initialTokens.refreshToken, refreshedTokens.refreshToken), refreshRequests)
+        assertEquals(
+            listOf(initialTokens.refreshToken, refreshedTokens.refreshToken),
+            refreshRequests
+        )
         onVerifyAccess = {}
         assertNull(store.signInInteractive("a@example.invalid", "fake"))
         runCurrent()
@@ -165,12 +194,18 @@ class AccountStoreTest {
         val store = openStore()
         val original = store.state.value
         onLogin = { AuthTokens("b", "other", "other-refresh", 120) }
-        assertEquals(AuthFailureReason.ServiceUnavailable, store.signInInteractive("b@example.invalid", "fake"))
+        assertEquals(
+            AuthFailureReason.ServiceUnavailable,
+            store.signInInteractive("b@example.invalid", "fake")
+        )
         assertSame(original, store.state.value)
         assertEquals(refreshedTokens.refreshToken, vault.readSession()?.refreshToken)
         advanceTimeBy(61_000)
         runCurrent()
-        assertEquals(listOf(initialTokens.refreshToken, refreshedTokens.refreshToken), refreshRequests)
+        assertEquals(
+            listOf(initialTokens.refreshToken, refreshedTokens.refreshToken),
+            refreshRequests
+        )
         store.close()
     }
 
@@ -178,12 +213,18 @@ class AccountStoreTest {
     fun failedLoginFromGuestLeavesGuestAndVaultClean() = runTest {
         val store = openStore()
         onLogin = { throw AuthRejectedException() }
-        assertEquals(AuthFailureReason.InvalidCredentials, store.signInInteractive("a@example.invalid", "wrong"))
+        assertEquals(
+            AuthFailureReason.InvalidCredentials,
+            store.signInInteractive("a@example.invalid", "wrong")
+        )
         assertNull(store.state.value)
         assertNull(vault.value)
         onLogin = { AuthTokens("b", "other", "other-refresh", 120) }
         onVerifyAccess = { throw AuthRejectedException() }
-        assertEquals(AuthFailureReason.AccountRejected, store.signInInteractive("b@example.invalid", "fake"))
+        assertEquals(
+            AuthFailureReason.AccountRejected,
+            store.signInInteractive("b@example.invalid", "fake")
+        )
         assertNull(store.state.value)
         assertNull(vault.value)
         store.close()

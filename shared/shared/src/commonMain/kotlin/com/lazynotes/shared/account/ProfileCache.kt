@@ -73,7 +73,8 @@ internal class ProfileCache(
         if (!isEnabled) return
         state
             .map { current ->
-                current?.takeIf { it.access == AccountAccess.Active }?.let { it.scope to it.toCachedProfile() }
+                current?.takeIf { it.access == AccountAccess.Active }
+                    ?.let { it.scope to it.toCachedProfile() }
             }
             .distinctUntilChanged()
             .onEach { entry ->
@@ -97,10 +98,12 @@ internal class ProfileCache(
                     lastPersisted = decoded.profile
                     decoded.profile
                 }
+
                 DecodeProfileResult.Mismatch -> {
                     lastPersisted = null
                     null
                 }
+
                 DecodeProfileResult.Corrupted -> {
                     lastPersisted = null
                     withContext(ioDispatcher) { trySuspend { storage.clear() } }

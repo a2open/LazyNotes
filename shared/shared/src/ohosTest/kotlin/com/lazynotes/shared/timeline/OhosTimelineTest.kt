@@ -49,7 +49,10 @@ class OhosTimelineTest {
         store.cancelEdit()
         assertEquals(5, states.size)
         assertSame(states[3], states[4])
-        assertTrue(states.takeLast(2).all { it.sharesRowsWith(states.first()) && it.editingId == null })
+        assertTrue(
+            states.takeLast(2)
+                .all { it.sharesRowsWith(states.first()) && it.editingId == null }
+        )
         first.cancel()
         store.requestEdit("b", hasDraft = false)
         assertEquals(6, states.size)
@@ -140,10 +143,12 @@ class OhosTimelineTest {
         val initial = TimelinePreviewFixtures.populated()
         val first = initial.rows.first()
         // 两次推送间删除中间行、调整顺序并更新正文、标签和时间头。
-        val latest = initial.copy(rows = listOf(
-            initial.rows.last(),
-            NoteRow(first.id, "已修改", 0, "09:12", tags = listOf(NoteTag(null, "工作"))),
-        ))
+        val latest = initial.copy(
+            rows = listOf(
+                initial.rows.last(),
+                NoteRow(first.id, "已修改", 0, "09:12", tags = listOf(NoteTag(null, "工作"))),
+            )
+        )
         assertFalse(latest.sharesRowsWith(initial))
         val rows = latest.rows
         assertEquals(listOf(initial.rows.last().id, first.id), rows.map { it.id })
@@ -184,7 +189,14 @@ class OhosTimelineTest {
         private val repo = FakeNotes().also {
             it.gate = gate
             val tags = listOf(Tag("1", "户外"), Tag("2", "灵感"))
-            check(it.changes.tryEmit(listOf(Note("a", "原文", 0, tags = tags), Note("b", "第二条", 1))))
+            check(
+                it.changes.tryEmit(
+                    listOf(
+                        Note("a", "原文", 0, tags = tags),
+                        Note("b", "第二条", 1)
+                    )
+                )
+            )
         }
         val store = TimelineStore(scope, { repo }, ::ohosCalendar, { drafts += it })
 

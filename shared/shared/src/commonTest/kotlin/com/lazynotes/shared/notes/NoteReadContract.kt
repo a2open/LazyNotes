@@ -16,7 +16,15 @@ internal suspend fun NoteRepositoryContract.readBodyOnce() {
     // 直接构造历史超限记录，保留长正文与 20 个标签的读取压力。
     openDatabase { db ->
         val dao = db.noteDao()
-        dao.insert(NoteEntity(GUEST_SPACE_ID, note.id, note.body, note.createdAtMs, note.updatedAtMs))
+        dao.insert(
+            NoteEntity(
+                GUEST_SPACE_ID,
+                note.id,
+                note.body,
+                note.createdAtMs,
+                note.updatedAtMs
+            )
+        )
         dao.attach(GUEST_SPACE_ID, note.id, names.map { TagChoice.New(it) })
     }
     val driver = BodyReadCounter()

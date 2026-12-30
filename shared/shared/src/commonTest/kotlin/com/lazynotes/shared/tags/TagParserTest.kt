@@ -7,14 +7,16 @@ import kotlin.test.assertNull
 
 class TagParserTest {
     // F01：同条去重，沿用首次拼写及出现顺序。
-    @Test fun extractsOrderedNames() {
+    @Test
+    fun extractsOrderedNames() {
         checkInput("周末骑行 #户外 #灵感 #户外", "周末骑行", "户外", "灵感")
         checkInput("计划 #Work #work #WORK #É #é", "计划", "Work", "É")
         checkInput("#A #a 计划", "计划", "A")
     }
 
     // F02：仅移除独立标签及一个水平分隔符，保留原有排版。
-    @Test fun preservesLiteralText() {
+    @Test
+    fun preservesLiteralText() {
         for (body in listOf("C#", "#", "##", "abc#词", "  缩进\n\tC# #  ", "#，")) {
             checkInput(body, body)
         }
@@ -26,7 +28,8 @@ class TagParserTest {
     }
 
     // F03：无有效正文时不生成提交内容。
-    @Test fun rejectsEmptyBody() {
+    @Test
+    fun rejectsEmptyBody() {
         for (input in listOf("", " \t\n", "#工作 #灵感", "  #A\n#b\t")) {
             assertNull(parseNewNote(input))
             assertEquals(false, TagInputRules.hasNoteBody(input))
@@ -36,7 +39,8 @@ class TagParserTest {
         checkInput("计划 #A #a", "计划", "A")
     }
 
-    @Test fun manualNamesShareTheSameKeyAndValidation() {
+    @Test
+    fun manualNamesShareTheSameKeyAndValidation() {
         assertEquals(TagNameError.Empty, tagNameError(" \t"))
         for (name in listOf("#词", "a b", "x\ny", "A，B", "a!")) {
             assertEquals(TagNameError.InvalidCharacter, tagNameError(name))

@@ -30,7 +30,12 @@ internal suspend fun NoteRepositoryContract.pushAuthentication() = openDatabase 
         val vault = MemoryVault()
         // 使用串行调度器模拟账号主线程，等队首失败落库后再放行续期响应。
         withContext(Dispatchers.Default.limitedParallelism(1)) {
-            val store = AccountStore(this, CloudBaseAuth(gateway.client), vault, onClose = gateway.client::close)
+            val store = AccountStore(
+                this,
+                CloudBaseAuth(gateway.client),
+                vault,
+                onClose = gateway.client::close
+            )
             try {
                 withTimeout(10_000) {
                     store.bindSync(gateway.client) { repo }
@@ -50,7 +55,10 @@ internal suspend fun NoteRepositoryContract.pushAuthentication() = openDatabase 
                     store.requestSync()
                     if (gateway.rejectAccount) {
                         store.operation.first { it == AccountOperation.Rejected }
-                        assertEquals(AccountAccess.ReauthenticationRequired, store.state.value?.access)
+                        assertEquals(
+                            AccountAccess.ReauthenticationRequired,
+                            store.state.value?.access
+                        )
                         assertNull(vault.read())
                         assertEquals(opId, repo.listOperations().single().opId)
                     } else {
@@ -73,30 +81,34 @@ private class PushGateway(val uid: String, val opId: String, val rejectAccount: 
     val refreshing = CompletableDeferred<Unit>()
     val releaseRefresh = CompletableDeferred<Unit>()
     val client = CloudBaseClient("test-env") {
-        HttpClient(MockEngine { request ->
-            when (request.url.encodedPath.substringAfterLast('/')) {
-                "signin" -> respond(tokenResponse("old"))
-                "token" -> {
-                    assertTrue(refreshing.complete(Unit))
-                    releaseRefresh.await()
-                    respond(tokenResponse("new"))
-                }
-                "checkAccountAccess" -> respond("""{"access":"ACTIVE","uid":"$uid"}""")
-                "syncPush" -> {
-                    assertTrue(request.body.toByteArray().decodeToString().contains(opId))
-                    if (request.headers[HttpHeaders.Authorization] == "Bearer old") {
-                        uploading.complete(Unit)
-                        release401.await()
-                        respond("", HttpStatusCode.Unauthorized)
-                    } else {
-                        assertEquals("Bearer new", request.headers[HttpHeaders.Authorization])
-                        if (rejectAccount) respond("""{"access":"REAUTHENTICATE"}""")
-                        else respond("""{"access":"ACTIVE","uid":"$uid","opId":"$opId","serverSeq":1,"deleted":false}""")
+        HttpClient(
+            MockEngine { request ->
+                when (request.url.encodedPath.substringAfterLast('/')) {
+                    "signin" -> respond(tokenResponse("old"))
+                    "token" -> {
+                        assertTrue(refreshing.complete(Unit))
+                        releaseRefresh.await()
+                        respond(tokenResponse("new"))
                     }
+
+                    "checkAccountAccess" -> respond("""{"access":"ACTIVE","uid":"$uid"}""")
+                    "syncPush" -> {
+                        assertTrue(request.body.toByteArray().decodeToString().contains(opId))
+                        if (request.headers[HttpHeaders.Authorization] == "Bearer old") {
+                            uploading.complete(Unit)
+                            release401.await()
+                            respond("", HttpStatusCode.Unauthorized)
+                        } else {
+                            assertEquals("Bearer new", request.headers[HttpHeaders.Authorization])
+                            if (rejectAccount) respond("""{"access":"REAUTHENTICATE"}""")
+                            else respond("""{"access":"ACTIVE","uid":"$uid","opId":"$opId","serverSeq":1,"deleted":false}""")
+                        }
+                    }
+
+                    else -> error("未预期的请求")
                 }
-                else -> error("未预期的请求")
             }
-        })
+        )
     }
 
     private fun tokenResponse(access: String) =

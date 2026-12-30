@@ -16,9 +16,10 @@ internal fun graphemeCount(text: String): Int {
     while (index < text.length) {
         // Kotlin 按 UTF-16 单元索引，先合并有效代理对，再用完整码点查属性。
         val first = text[index++]
-        val code = if (first.isHighSurrogate() && index < text.length && text[index].isLowSurrogate()) {
-            0x10000 + ((first.code - 0xD800) shl 10) + text[index++].code - 0xDC00
-        } else first.code
+        val code =
+            if (first.isHighSurrogate() && index < text.length && text[index].isLowSurrogate()) {
+                0x10000 + ((first.code - 0xD800) shl 10) + text[index++].code - 0xDC00
+            } else first.code
         val flags = graphemeProperties(code)
         val current = flags and GCB_MASK
         val conjunct = flags and INCB_MASK

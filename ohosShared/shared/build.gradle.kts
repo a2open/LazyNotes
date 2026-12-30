@@ -117,7 +117,8 @@ fun registerOhosDebugTasks() {
         val library = output.resolve("bin/ohos$target/debugShared/libkn.so")
         val runtime = runtimeDir.map { it.resolve("$sdkArch-linux-ohos/libc++_shared.so") }
         val database = output.resolve("schemas/kspRoomKotlinOhos$target/$schema")
-        val types = output.resolve("generated/ksp/ohos$target/ohos${target}Main/resources/ffi_export.d.ts")
+        val types =
+            output.resolve("generated/ksp/ohos$target/ohos${target}Main/resources/ffi_export.d.ts")
     }
 
     val targets = listOf(

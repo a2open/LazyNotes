@@ -60,7 +60,15 @@ internal suspend fun NoteRepositoryContract.transactionalSyncQueue() {
         assertEquals(2L, remainingAfterOldAck.single().localRev)
 
         // 账号空间换标签同样递增修订号并保留正文编辑时间；且局部清理不误删分页拉取中暂未关联的远端标签。
-        sync.applyPullPage(SyncCursorEntity(spaceA.spaceId, 5L, SyncEntityType.TAG, "t-remote", 210L)) { noteDao, _, sid ->
+        sync.applyPullPage(
+            SyncCursorEntity(
+                spaceA.spaceId,
+                5L,
+                SyncEntityType.TAG,
+                "t-remote",
+                210L
+            )
+        ) { noteDao, _, sid ->
             noteDao.insertTag(TagEntity(sid, "t-remote", "待关联远端标签", "待关联远端标签"))
         }
         assertEquals(TagResult.Saved, repo.replaceTags("n-1", listOf(TagChoice.New("换新"))))
@@ -123,7 +131,10 @@ internal suspend fun NoteRepositoryContract.syncPersistenceAndRecovery() {
         assertEquals(listOf(originalOpId), sync.listPendingOperations().map { it.opId })
         assertTrue(sync.markInFlight(originalOpId))
         assertTrue(sync.listPendingOperations().isEmpty())
-        assertEquals(SyncOpStatus.IN_FLIGHT, sync.operationsForEntity(SyncEntityType.NOTE, "n-recover").single().status)
+        assertEquals(
+            SyncOpStatus.IN_FLIGHT,
+            sync.operationsForEntity(SyncEntityType.NOTE, "n-recover").single().status
+        )
 
         // 标记失败计数观察。
         assertTrue(sync.markFailed(originalOpId))
@@ -141,10 +152,20 @@ internal suspend fun NoteRepositoryContract.syncPersistenceAndRecovery() {
         assertEquals(2, recovered.attempts)
 
         // 拉取整页中途异常时，笔记写入与游标推进一起回滚。
-        val failingCursor = SyncCursorEntity(spaceA.spaceId, lastServerSeq = 10L, SyncEntityType.NOTE, "r-1", 6000L)
+        val failingCursor =
+            SyncCursorEntity(spaceA.spaceId, lastServerSeq = 10L, SyncEntityType.NOTE, "r-1", 6000L)
         assertFailsWith<IllegalStateException> {
             sync.applyPullPage(failingCursor) { noteDao, _, sid ->
-                noteDao.insert(NoteEntity(sid, "r-1", "远端拉取失败应回滚", 500, 500, localRev = 1L))
+                noteDao.insert(
+                    NoteEntity(
+                        sid,
+                        "r-1",
+                        "远端拉取失败应回滚",
+                        500,
+                        500,
+                        localRev = 1L
+                    )
+                )
                 error("pull page interrupted")
             }
         }

@@ -27,7 +27,12 @@ internal class CloudBaseHttpException(
     val error: String? = null,
     val code: String? = null,
     val errorDescription: String? = null,
-) : Exception("CloudBase HTTP $statusCode${errorCode?.let { " (error_code=$it)" }.orEmpty()}${error?.let { " ($it)" }.orEmpty()}")
+) : Exception(
+    "CloudBase HTTP $statusCode${
+        errorCode?.let { " (error_code=$it)" }
+            .orEmpty()
+    }${error?.let { " ($it)" }.orEmpty()}"
+)
 
 /** 响应体无法按预期协议解码。 */
 internal class CloudBaseProtocolException(

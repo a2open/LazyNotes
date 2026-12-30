@@ -13,7 +13,7 @@
 
 ## 代码格式
 
-Android Studio 使用项目的 [.editorconfig](.editorconfig) 格式化 Kotlin、Compose 和 Gradle Kotlin 脚本。以 [Android Kotlin 风格指南](https://developer.android.com/kotlin/style-guide) 为基准，使用 4 空格缩进、100 字符行宽和显式导入。多行声明和调用沿用项目的尾逗号习惯。
+Android Studio 使用项目的 [.editorconfig](../.editorconfig) 格式化 Kotlin、Compose 和 Gradle Kotlin 脚本。以 [Android Kotlin 风格指南](https://developer.android.com/kotlin/style-guide) 为基准，使用 4 空格缩进、100 字符行宽和显式导入。多行声明和调用沿用项目的尾逗号习惯。
 
 在编辑器中执行 Reformat Code（macOS 默认 `⌘⌥L`）。长字符串和部分条件表达式可能不会自动折行，提交前检查可读性。
 

@@ -42,6 +42,7 @@ internal class AccountExitCoordinator(
     private var job: Job? = null
     private var target: SessionScope? = null
     private var avatarPath: String? = null
+
     // 凭据和业务数据由不同存储负责，任一方都可能单独失败。仅在本次进程内记录各自的完成情况。
     private var localDataCleared = false
     private var vaultCleared = false
@@ -98,14 +99,16 @@ internal class AccountExitCoordinator(
         val current = account.value ?: return
         target = current.scope
         avatarPath = current.avatarUrl
-        mutable.value = ExitDialogs(deletion = DeleteAccountDialogState(email = current.email.orEmpty()))
+        mutable.value =
+            ExitDialogs(deletion = DeleteAccountDialogState(email = current.email.orEmpty()))
     }
 
     fun dismissDeleteAccountDialog() {
         val dialog = state.deletion ?: return
         if (!dialog.canDismiss) return
         // 冻结后由服务端断点决定从哪里继续。收起时丢弃验证码，保留重试入口和本机清理进度。
-        if (dialog.cleanupStarted) mutable.value = state.copy(deletion = dialog.copy(code = ""), postponed = true)
+        if (dialog.cleanupStarted) mutable.value =
+            state.copy(deletion = dialog.copy(code = ""), postponed = true)
         else reset()
     }
 
@@ -115,9 +118,16 @@ internal class AccountExitCoordinator(
         if (!dialog.canSendCode) return
         show(dialog.copy(busy = true, error = null))
         job = scope.launch {
-            val sent = trySuspend { service.sendDeleteVerificationCode(session, dialog.email) }.isSuccess
+            val sent =
+                trySuspend { service.sendDeleteVerificationCode(session, dialog.email) }.isSuccess
             if (target !== session) return@launch
-            if (sent) show(dialog.copy(step = DeleteAccountStep.VerifyEmail, code = "", error = null))
+            if (sent) show(
+                dialog.copy(
+                    step = DeleteAccountStep.VerifyEmail,
+                    code = "",
+                    error = null
+                )
+            )
             else show(dialog.copy(error = DeleteAccountError.SendCodeFailed))
         }
     }
@@ -145,16 +155,27 @@ internal class AccountExitCoordinator(
         if (!dialog.canConfirmDelete) return
         show(dialog.copy(busy = true, error = null))
         job = scope.launch {
-            if (dialog.step != DeleteAccountStep.LocalCleanupRetry && !deleteRemote(session, dialog)) return@launch
+            if (dialog.step != DeleteAccountStep.LocalCleanupRetry && !deleteRemote(
+                    session,
+                    dialog
+                )
+            ) return@launch
             // 远端已完成，身份可能已删除。移除本机会话前先切换阶段，让后续重试只访问本机存储。
-            val local = dialog.copy(step = DeleteAccountStep.LocalCleanupRetry, code = "", error = null)
+            val local =
+                dialog.copy(step = DeleteAccountStep.LocalCleanupRetry, code = "", error = null)
             show(local.copy(busy = true))
 
             // 即便业务库清理失败，也立即停用本机身份。重试只执行尚未成功的本机步骤。
             if (!vaultCleared) vaultCleared = beginSignOut().await() == AccountOperation.Idle
             if (!localDataCleared) {
                 // 头像是可丢弃的缓存，删除失败不应让用户反复重试已经完成的业务数据清理。
-                avatarPath?.let { path -> withContext(ioDispatcher) { trySuspend { discardAvatar(path) } } }
+                avatarPath?.let { path ->
+                    withContext(ioDispatcher) {
+                        trySuspend {
+                            discardAvatar(path)
+                        }
+                    }
+                }
                 avatarPath = null
                 localDataCleared = trySuspend { clearData(session.userId) }.isSuccess
             }
@@ -163,9 +184,16 @@ internal class AccountExitCoordinator(
         }
     }
 
-    private suspend fun deleteRemote(session: SessionScope, dialog: DeleteAccountDialogState): Boolean {
+    private suspend fun deleteRemote(
+        session: SessionScope,
+        dialog: DeleteAccountDialogState
+    ): Boolean {
         val result = trySuspend {
-            service.deleteAccount(session, dialog.code.trim(), dialog.step == DeleteAccountStep.RetryCleanup)
+            service.deleteAccount(
+                session,
+                dialog.code.trim(),
+                dialog.step == DeleteAccountStep.RetryCleanup
+            )
         }.getOrDefault(DeleteRemoteOutcome.Unavailable)
         if (account.value?.scope !== session) return false
         when (result) {
@@ -175,7 +203,12 @@ internal class AccountExitCoordinator(
             DeleteRemoteOutcome.Unavailable -> show(dialog.copy(error = DeleteAccountError.RemoteFailed))
             DeleteRemoteOutcome.CleanupInterrupted -> {
                 markFrozen(session)
-                show(dialog.copy(step = DeleteAccountStep.RetryCleanup, error = DeleteAccountError.CleanupInterrupted))
+                show(
+                    dialog.copy(
+                        step = DeleteAccountStep.RetryCleanup,
+                        error = DeleteAccountError.CleanupInterrupted
+                    )
+                )
             }
         }
         return false

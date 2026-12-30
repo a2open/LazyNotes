@@ -31,7 +31,10 @@ internal class CloudBaseProfileService(
 ) : ProfileService {
 
     override suspend fun fetchProfile(userId: String): RemoteProfile {
-        val (usedToken, response) = callProfile<GetProfileRequest, GetProfileResponse>(userId, GetProfileRequest())
+        val (usedToken, response) = callProfile<GetProfileRequest, GetProfileResponse>(
+            userId,
+            GetProfileRequest()
+        )
         verifyActive(userId, usedToken, response.access, response.uid)
         val nickname = ProfileInputRules.normalizeNickname(response.nickname)
         val fileId = response.avatarFileID?.trim()?.ifEmpty { null }
@@ -50,7 +53,11 @@ internal class CloudBaseProfileService(
         return ProfileInputRules.normalizeNickname(response.nickname)
     }
 
-    override suspend fun replaceAvatar(userId: String, sourcePath: String, previousAvatarUrl: String?): String {
+    override suspend fun replaceAvatar(
+        userId: String,
+        sourcePath: String,
+        previousAvatarUrl: String?
+    ): String {
         val cleaned = sourcePath.trim()
         require(cleaned.isNotEmpty()) { "头像来源不能为空" }
         val bytes = withContext(ioDispatcher) { files.readBytes(cleaned, MAX_AVATAR_UPLOAD_BYTES) }
@@ -80,7 +87,10 @@ internal class CloudBaseProfileService(
 
     private suspend fun fetchSignedAvatarUrl(userId: String, expectedFileId: String): String? =
         trySuspend {
-            val (_, profile) = callProfile<GetProfileRequest, GetProfileResponse>(userId, GetProfileRequest())
+            val (_, profile) = callProfile<GetProfileRequest, GetProfileResponse>(
+                userId,
+                GetProfileRequest()
+            )
             if (profile.access != "ACTIVE" || profile.uid != userId) return@trySuspend null
             if (profile.avatarFileID?.trim() != expectedFileId) return@trySuspend null
             profile.avatarUrl.toValidHttpsUrl()
@@ -103,7 +113,12 @@ internal class CloudBaseProfileService(
         return token to response
     }
 
-    private fun verifyActive(expectedUid: String, usedToken: String, access: String?, uid: String?) {
+    private fun verifyActive(
+        expectedUid: String,
+        usedToken: String,
+        access: String?,
+        uid: String?
+    ) {
         if (access == "REAUTHENTICATE") {
             onRejected(expectedUid, usedToken)
             throw AuthRejectedException("Profile access rejected")

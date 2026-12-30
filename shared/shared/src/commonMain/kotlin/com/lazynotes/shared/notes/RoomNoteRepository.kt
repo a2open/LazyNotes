@@ -38,15 +38,22 @@ internal class RoomNoteRepository(
     private val spaceId = space.spaceId
 
     override fun observeFailedNotes(): Flow<Set<String>> =
-        if (space.syncEnabled) syncDao.observeFailedNotes(spaceId).map { it.toSet() }.distinctUntilChanged()
+        if (space.syncEnabled) syncDao.observeFailedNotes(spaceId)
+            .map { it.toSet() }
+            .distinctUntilChanged()
         else super.observeFailedNotes()
 
     override fun observeTimeline(): Flow<List<Note>> = database.observeNotes(spaceId)
 
-    override fun observeTags(): Flow<List<TagCount>> = dao.observeTags(spaceId).distinctUntilChanged()
+    override fun observeTags(): Flow<List<TagCount>> =
+        dao.observeTags(spaceId).distinctUntilChanged()
 
     override fun observeCounts(): Flow<SpaceCounts> =
-        combine(dao.observeNoteCount(spaceId), dao.observeTagCount(spaceId), ::SpaceCounts).distinctUntilChanged()
+        combine(
+            dao.observeNoteCount(spaceId),
+            dao.observeTagCount(spaceId),
+            ::SpaceCounts
+        ).distinctUntilChanged()
 
     override fun search(query: NoteQuery): Flow<List<Note>> = database.observeNotes(
         spaceId = spaceId,
@@ -56,7 +63,16 @@ internal class RoomNoteRepository(
     override suspend fun insert(note: Note, tagNames: List<String>) {
         require(note.tags.isEmpty()) { "新建笔记请通过 tagNames 传入标签名" }
         database.withWriteTransaction {
-            insertSnapshot(NoteEntity(spaceId, note.id, note.body, note.createdAtMs, note.createdAtMs), tagNames)
+            insertSnapshot(
+                NoteEntity(
+                    spaceId,
+                    note.id,
+                    note.body,
+                    note.createdAtMs,
+                    note.createdAtMs
+                ),
+                tagNames
+            )
         }
     }
 
@@ -149,28 +165,41 @@ internal class RoomNoteRepository(
             val key = tagNameKey(trimmed)
             if (key != current.nameKey) {
                 val owner = dao.findTag(spaceId, key)
-                if (owner != null && dao.countNotes(spaceId, owner) > 0) return@withWriteTransaction TagResult.NameConflict
+                if (owner != null && dao.countNotes(
+                        spaceId,
+                        owner
+                    ) > 0
+                ) return@withWriteTransaction TagResult.NameConflict
             }
             // 先取出整组再改名，避免前一条写入改变后续查找范围。
             for (tag in dao.tagsByKey(spaceId, current.nameKey)) {
                 dao.updateTag(spaceId, tag.id, trimmed, key)
-                if (space.syncEnabled) enqueueTagUpsert(checkNotNull(dao.findTagEntity(spaceId, tag.id)), now())
+                if (space.syncEnabled) enqueueTagUpsert(
+                    checkNotNull(
+                        dao.findTagEntity(
+                            spaceId,
+                            tag.id
+                        )
+                    ),
+                    now()
+                )
             }
             TagResult.Saved
         }
     }
 
-    override suspend fun deleteTag(id: String, expectedCount: Int): TagResult = database.withWriteTransaction {
-        val count = dao.countNotes(spaceId, id)
-        if (count == 0) return@withWriteTransaction TagResult.MissingTag
-        if (count != expectedCount) return@withWriteTransaction TagResult.CountChanged(count)
-        val key = checkNotNull(dao.findTagEntity(spaceId, id)).nameKey
-        for (tag in dao.tagsByKey(spaceId, key)) {
-            dao.removeTag(spaceId, tag.id)
-            if (space.syncEnabled) recordTombstoneAndDelete(SyncEntityType.TAG, tag.id, now())
+    override suspend fun deleteTag(id: String, expectedCount: Int): TagResult =
+        database.withWriteTransaction {
+            val count = dao.countNotes(spaceId, id)
+            if (count == 0) return@withWriteTransaction TagResult.MissingTag
+            if (count != expectedCount) return@withWriteTransaction TagResult.CountChanged(count)
+            val key = checkNotNull(dao.findTagEntity(spaceId, id)).nameKey
+            for (tag in dao.tagsByKey(spaceId, key)) {
+                dao.removeTag(spaceId, tag.id)
+                if (space.syncEnabled) recordTombstoneAndDelete(SyncEntityType.TAG, tag.id, now())
+            }
+            TagResult.Saved
         }
-        TagResult.Saved
-    }
 
     // 只有游客库能确定全部引用。账号空间可能还有未拉取的笔记，零引用时隐藏标签，显式删除才上传墓碑。
     private suspend fun cleanGuestTags(candidateIds: List<String>) {
@@ -213,13 +242,22 @@ internal class RoomNoteRepository(
                 entityId = note.id,
                 action = SyncAction.UPSERT,
                 localRev = note.localRev,
-                payloadJson = SyncPayloadCodec.encodeNote(note.body, note.createdAtMs, note.updatedAtMs, tagIds),
+                payloadJson = SyncPayloadCodec.encodeNote(
+                    note.body,
+                    note.createdAtMs,
+                    note.updatedAtMs,
+                    tagIds
+                ),
                 createdAtMs = queuedAtMs,
             ),
         )
     }
 
-    private suspend fun recordTombstoneAndDelete(entityType: String, entityId: String, deletedAtMs: Long) {
+    private suspend fun recordTombstoneAndDelete(
+        entityType: String,
+        entityId: String,
+        deletedAtMs: Long
+    ) {
         syncDao.upsertTombstone(SyncTombstoneEntity(spaceId, entityType, entityId, deletedAtMs))
         // 发送中的快照也要清除，迟到回执按旧 opId 匹配，不会移除新登记的删除操作。
         syncDao.purgeUpserts(spaceId, entityType, entityId)

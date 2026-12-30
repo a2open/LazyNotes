@@ -40,10 +40,17 @@ internal data class PushReceipt(val serverSeq: Long, val deleted: Boolean)
 internal class AccessTokenRejectedException : Exception()
 
 /** 回执缺字段或归属不符时保留原操作，绝不按对象批量确认。 */
-internal suspend fun CloudBaseClient.push(tokens: AuthTokens, op: SyncOperationEntity): PushReceipt {
+internal suspend fun CloudBaseClient.push(
+    tokens: AuthTokens,
+    op: SyncOperationEntity
+): PushReceipt {
     require(op.spaceId == NoteSpace.Account(tokens.userId).spaceId)
     val request = PushRequest(
-        op.opId, op.entityId, op.entityType, op.action, op.payloadJson?.let(Json::parseToJsonElement),
+        op.opId,
+        op.entityId,
+        op.entityType,
+        op.action,
+        op.payloadJson?.let(Json::parseToJsonElement),
     )
     val result = try {
         callFunction<PushRequest, PushResponse>("syncPush", request, tokens.accessToken)

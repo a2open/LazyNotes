@@ -12,11 +12,19 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 
 /** 绑定页面作用域，标签入口在第一次查询前完成预选。 */
-fun createSearchStore(context: Context, parent: CoroutineScope, initialTagId: String? = null, account: AccountState? = null): SearchStore {
+fun createSearchStore(
+    context: Context,
+    parent: CoroutineScope,
+    initialTagId: String? = null,
+    account: AccountState? = null
+): SearchStore {
     val app = context.applicationContext
     return SearchStore(
         CoroutineScope(parent.coroutineContext + Dispatchers.Main.immediate),
-        { notesRepository(app, account.noteSpace()) }, { notesRepository(app, account.noteSpace()) }, androidSearchCalendar(), initialTagId,
+        { notesRepository(app, account.noteSpace()) },
+        { notesRepository(app, account.noteSpace()) },
+        androidSearchCalendar(),
+        initialTagId,
     )
 }
 
@@ -24,7 +32,10 @@ internal fun androidSearchCalendar(zone: () -> ZoneId = ZoneId::systemDefault) =
     SearchCalendar({ androidCalendar(it, zone()) }) { day ->
         try {
             val date = LocalDate.of(day.year, day.month, day.day)
-            date.atStartOfDay(zone()).takeIf { it.toLocalDate() == date }?.toInstant()?.toEpochMilli()
+            date.atStartOfDay(zone())
+                .takeIf { it.toLocalDate() == date }
+                ?.toInstant()
+                ?.toEpochMilli()
         } catch (_: DateTimeException) {
             null
         }

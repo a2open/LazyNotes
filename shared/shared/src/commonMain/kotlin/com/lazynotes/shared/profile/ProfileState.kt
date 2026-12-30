@@ -15,16 +15,22 @@ const val NICKNAME_LIMIT = 24
 enum class ProfileSyncStatus {
     /** 本地游客态或已登录且无待同步失败项。 */
     Idle,
+
     /** 正在同步中。 */
     Syncing,
+
     /** 当前离线，等待恢复网络。 */
     Offline,
+
     /** 存在云端同步失败项，可从个人主页手动重试。 */
     Failed,
+
     /** 本地内容保留，用户修正后自动上传新版。 */
     ContentRejected,
+
     /** 操作标识冲突，手动同步不会重发该版本。 */
     Conflict,
+
     /** 会话已被服务端拒绝，需要重新登录。 */
     ReauthenticationRequired,
 }
@@ -137,5 +143,7 @@ data class ProfileState internal constructor(
 
     /** 昵称编辑弹层当前是否允许点击保存。 */
     val canSaveNickname: Boolean
-        get() = accountActive && nicknameDraft != null && !savingNickname && ProfileInputRules.isNicknameValid(nicknameDraft)
+        get() = accountActive && nicknameDraft != null && !savingNickname && ProfileInputRules.isNicknameValid(
+            nicknameDraft
+        )
 }

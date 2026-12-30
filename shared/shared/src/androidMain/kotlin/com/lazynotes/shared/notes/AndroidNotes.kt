@@ -9,7 +9,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** 按指定绝对路径创建 Room Builder（使用 `applicationContext` 防泄漏，测试可传入临时目录路径）。 */
-internal fun androidNotesBuilder(context: Context, path: String): RoomDatabase.Builder<NotesDatabase> =
+internal fun androidNotesBuilder(
+    context: Context,
+    path: String
+): RoomDatabase.Builder<NotesDatabase> =
     Room.databaseBuilder<NotesDatabase>(context = context.applicationContext, name = path)
 
 private fun appNotesBuilder(context: Context): RoomDatabase.Builder<NotesDatabase> {
@@ -30,7 +33,10 @@ internal suspend fun notesRepository(
 }
 
 /** 在 IO 线程为当前账号打开同步仓储，与笔记仓储使用同一进程库。 */
-internal suspend fun syncRepository(context: Context, space: NoteSpace.Account): RoomSyncRepository =
+internal suspend fun syncRepository(
+    context: Context,
+    space: NoteSpace.Account
+): RoomSyncRepository =
     withContext(Dispatchers.IO) {
         ProcessNotes.syncRepository(space) { appNotesBuilder(context) }
     }
@@ -44,6 +50,7 @@ internal suspend fun guestMergeCoordinator(
 }
 
 /** 注销账号时清空该账号在本地库中的独立空间数据，不影响游客及其他账号。 */
-internal suspend fun clearAccountNotes(context: Context, userId: String) = withContext(Dispatchers.IO) {
-    ProcessNotes.clearAccountSpace(userId) { appNotesBuilder(context) }
-}
+internal suspend fun clearAccountNotes(context: Context, userId: String) =
+    withContext(Dispatchers.IO) {
+        ProcessNotes.clearAccountSpace(userId) { appNotesBuilder(context) }
+    }

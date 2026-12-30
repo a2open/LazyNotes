@@ -30,7 +30,8 @@ internal class GuestMergeCoordinator(
 
     /** 无有效账号、邮箱或可迁入笔记时不展示确认入口。 */
     suspend fun preview(): GuestMergePreview? {
-        val account = session.state.value?.takeIf { it.access == AccountAccess.Active } ?: return null
+        val account =
+            session.state.value?.takeIf { it.access == AccountAccess.Active } ?: return null
         val email = account.email?.takeIf { it.isNotBlank() } ?: return null
         val count = dao.guestNoteCount()
         if (count == 0) return null
@@ -72,7 +73,13 @@ internal class GuestMergeCoordinator(
             val tags = dao.tagsForNotes(GUEST_SPACE_ID, ids).groupBy({ it.noteId }, { it.tagName })
             for (source in chunk) {
                 target.insertSnapshot(
-                    NoteEntity(space.spaceId, Uuid.random().toString(), source.body, source.createdAtMs, source.updatedAtMs),
+                    NoteEntity(
+                        space.spaceId,
+                        Uuid.random().toString(),
+                        source.body,
+                        source.createdAtMs,
+                        source.updatedAtMs
+                    ),
                     tags[source.id].orEmpty(),
                 )
             }

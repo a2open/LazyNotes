@@ -17,12 +17,17 @@ import kotlinx.coroutines.yield
 
 class AndroidTimelineTest {
     // ST08：在主线程创建实际平台入口，取消原生收集后可继续订阅，无需写入正式笔记。
-    @Test fun st08Sessions() = runTest {
+    @Test
+    fun st08Sessions() = runTest {
         val app = InstrumentationRegistry.getInstrumentation().targetContext
         withContext(Dispatchers.Main.immediate) {
             val search = createSearchStore(app, this)
             val management = createTagManagementStore(app, this)
-            val editor = createNoteTagEditorStore(app, this, TimelinePreviewFixtures.populated().rows.first().id)
+            val editor = createNoteTagEditorStore(
+                app,
+                this,
+                TimelinePreviewFixtures.populated().rows.first().id
+            )
             try {
                 assertEquals(false, management.state.first { !it.loading }.readFailed)
                 assertEquals(false, editor.state.first { !it.loading }.readFailed)
@@ -43,7 +48,8 @@ class AndroidTimelineTest {
     }
 
     // ts13：在真实 Android 主线程与数据库环境下验证 createTimelineStore 订阅隔离及关闭后的生命周期。
-    @Test fun ts13CollectorLifecycle() = runTest {
+    @Test
+    fun ts13CollectorLifecycle() = runTest {
         val app = InstrumentationRegistry.getInstrumentation().targetContext
         withContext(Dispatchers.Main.immediate) {
             val store = createTimelineStore(app, this) {}
@@ -52,7 +58,8 @@ class AndroidTimelineTest {
                 val first = mutableListOf<String>()
                 val second = mutableListOf<String>()
                 val old = launch { store.state.collect { first += it.confirmation?.id.orEmpty() } }
-                val active = launch { store.state.collect { second += it.confirmation?.id.orEmpty() } }
+                val active =
+                    launch { store.state.collect { second += it.confirmation?.id.orEmpty() } }
                 yield()
                 old.cancelAndJoin()
                 store.requestEdit("test-id", hasDraft = true)

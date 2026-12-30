@@ -36,8 +36,10 @@ data class NoteTagEditorState internal constructor(
 ) {
     /** 已选标签在加入与候选刷新时完成去重，超限只阻止保存。 */
     val tooManyTags get() = selectedTags.size > tagLimit
+
     /** 单条笔记的标签上限。 */
     val tagLimit get() = MAX_NOTE_TAGS
+
     /** 标签选择区展示状态：暂无已有标签时仍可新建标签，不进入空态。 */
     val viewState: ViewState
         get() = when {
@@ -56,17 +58,21 @@ class NoteTagEditorStore internal constructor(
 ) {
     private val session = TagSession(parent, tags)
     private val mutable = MutableStateFlow(NoteTagEditorState(emptyList()))
+
     /** 保存完成后由页面关闭弹窗，首页以数据库观察结果为准。 */
     val state = mutable.asStateFlow()
     private val current get() = mutable.value
-    private val editable get() = session.scope.isActive && !current.writing && !current.saved &&
-        !current.readFailed && !current.loading && current.error != TagError.MissingNote
+    private val editable
+        get() = session.scope.isActive && !current.writing && !current.saved &&
+            !current.readFailed && !current.loading && current.error != TagError.MissingNote
 
     /** 仅由最新候选列表派生，手动输入和待保存名称都按相同规则匹配。 */
     private var byName = emptyMap<String, TagItem>()
     private var initialLoaded = false
 
-    init { observe() }
+    init {
+        observe()
+    }
 
     private fun observe() {
         // 首次载入先读单条笔记标签，成功后再订阅候选流；恢复断流时保留用户未保存的选择。
@@ -83,7 +89,8 @@ class NoteTagEditorStore internal constructor(
             if (!isActive) return@launch
             if (loaded == null) {
                 // 笔记已不存在，不再浪费一次候选标签流订阅。
-                mutable.value = current.copy(loading = false, readFailed = false, error = TagError.MissingNote)
+                mutable.value =
+                    current.copy(loading = false, readFailed = false, error = TagError.MissingNote)
                 return@launch
             }
             initialLoaded = true
@@ -109,7 +116,10 @@ class NoteTagEditorStore internal constructor(
         )
     }
 
-    private fun reconcileSelection(selected: List<NoteTag>, tags: List<TagItem>): Pair<List<NoteTag>, Boolean> {
+    private fun reconcileSelection(
+        selected: List<NoteTag>,
+        tags: List<TagItem>
+    ): Pair<List<NoteTag>, Boolean> {
         val byId = tags.associateBy { it.id }
         // 全局改名或其他页面新建后，以已有 ID 为准，避免同名候选重复显示。
         val removed = selected.any { it.id != null && it.id !in byId }
@@ -133,7 +143,7 @@ class NoteTagEditorStore internal constructor(
         val tag = current.availableTags.find { it.id == id } ?: return
         val selected = current.selectedTags
         val next = if (selected.any { it.id == id }) selected.filterNot { it.id == id }
-            else selected + NoteTag(id, tag.name)
+        else selected + NoteTag(id, tag.name)
         mutable.value = current.copy(selectedTags = next, error = null)
     }
 
@@ -161,7 +171,8 @@ class NoteTagEditorStore internal constructor(
     /** 移除尚未保存的新名称。 */
     fun removeNewTag(name: String) {
         if (editable) mutable.value = current.copy(
-            selectedTags = current.selectedTags.filterNot { it.id == null && it.name == name }, error = null,
+            selectedTags = current.selectedTags.filterNot { it.id == null && it.name == name },
+            error = null,
         )
     }
 
@@ -173,7 +184,11 @@ class NoteTagEditorStore internal constructor(
         }
         mutable.value = current.copy(writing = true, error = null)
         session.write({ notes().replaceTags(noteId, choices) }) { result ->
-            mutable.value = current.copy(writing = false, saved = result == TagResult.Saved, error = result.error())
+            mutable.value = current.copy(
+                writing = false,
+                saved = result == TagResult.Saved,
+                error = result.error()
+            )
         }
     }
 

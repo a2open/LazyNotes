@@ -95,19 +95,22 @@ internal suspend fun NoteRepositoryContract.pullScheduling() = openDatabase { db
     val notes = RoomNoteRepository(db, account)
     val calls = mutableListOf<String>()
     val done = CompletableDeferred<Unit>()
-    val worker = SyncWorker(repo, pull = { cursor ->
-        calls += "pull"
-        if (cursor == null) {
-            notes.insert(Note("local", "本地", 2))
-            PullPage(listOf(noteRow(1, "remote")), hasMore = true)
-        } else {
-            assertEquals(PullKey(1, "NOTE", "remote"), cursor)
-            // 第二页第一次请求中断。重新拉取必须仍从已提交的第一页继续。
-            if (calls.size == 3) error("模拟断网")
-            done.complete(Unit)
-            PullPage(emptyList())
+    val worker = SyncWorker(
+        repo,
+        pull = { cursor ->
+            calls += "pull"
+            if (cursor == null) {
+                notes.insert(Note("local", "本地", 2))
+                PullPage(listOf(noteRow(1, "remote")), hasMore = true)
+            } else {
+                assertEquals(PullKey(1, "NOTE", "remote"), cursor)
+                // 第二页第一次请求中断。重新拉取必须仍从已提交的第一页继续。
+                if (calls.size == 3) error("模拟断网")
+                done.complete(Unit)
+                PullPage(emptyList())
+            }
         }
-    }) {
+    ) {
         assertEquals("local", it.entityId)
         calls += "push"
         PushReceipt(2, false)
@@ -135,7 +138,13 @@ internal suspend fun NoteRepositoryContract.pullClockSkew() = openDatabase { db 
         val notes = RoomNoteRepository(db, space)
         assertFalse(sync.receivePage(null, initial))
         assertEquals(2L, sync.loadCursor()?.lastServerSeq)
-        assertTrue(notes.edit("n", if (index == 0) "快钟" else "慢钟", if (index == 0) 9000L else 100L))
+        assertTrue(
+            notes.edit(
+                "n",
+                if (index == 0) "快钟" else "慢钟",
+                if (index == 0) 9000L else 100L
+            )
+        )
         val op = checkNotNull(sync.claimHead())
         sync.acknowledgeOperation(op.opId, 3L + index)
     }
@@ -146,7 +155,12 @@ internal suspend fun NoteRepositoryContract.pullClockSkew() = openDatabase { db 
         assertEquals(4L, sync.loadCursor()?.lastServerSeq)
         assertEquals("慢钟", notes.observeTimeline().first().single().body)
         assertEquals(listOf("t"), db.noteDao().tagIdsForNote(space.spaceId, "n"))
-        assertFalse(sync.receivePage(sync.loadCursor(), PullPage(listOf(RemoteChange(5, "NOTE", "n", true)))))
+        assertFalse(
+            sync.receivePage(
+                sync.loadCursor(),
+                PullPage(listOf(RemoteChange(5, "NOTE", "n", true)))
+            )
+        )
         assertTrue(sync.receivePage(sync.loadCursor(), PullPage(emptyList(), reset = true)))
         assertFalse(sync.receivePage(null, initial))
         assertFalse(sync.receivePage(sync.loadCursor(), PullPage(listOf(winner))))

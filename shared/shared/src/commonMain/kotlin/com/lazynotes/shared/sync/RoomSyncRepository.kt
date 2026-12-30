@@ -56,17 +56,19 @@ internal class RoomSyncRepository(
         val note = SyncPayloadCodec.decodeNote(checkNotNull(op.payloadJson))
         val ids = note.tagIds.filterNot { isTombstoned(SyncEntityType.TAG, it) }
         if (ids.size == note.tagIds.size) return op
-        val payload = SyncPayloadCodec.encodeNote(note.body, note.createdAtMs, note.updatedAtMs, ids)
+        val payload =
+            SyncPayloadCodec.encodeNote(note.body, note.createdAtMs, note.updatedAtMs, ids)
         check(syncDao.updateUnsentNote(spaceId, op.opId, payload) == 1)
         return op.copy(payloadJson = payload)
     }
 
     /** 远端删除优先，丢弃未完成的本地更新并落地不可逆删除标记。 */
-    suspend fun acceptRemoteDeletion(opId: String, serverSeq: Long) = database.withWriteTransaction {
-        val op = syncDao.findOperation(spaceId, opId) ?: return@withWriteTransaction
-        check(op.action == SyncAction.UPSERT)
-        deleteRemote(op.entityType, op.entityId, serverSeq)
-    }
+    suspend fun acceptRemoteDeletion(opId: String, serverSeq: Long) =
+        database.withWriteTransaction {
+            val op = syncDao.findOperation(spaceId, opId) ?: return@withWriteTransaction
+            check(op.action == SyncAction.UPSERT)
+            deleteRemote(op.entityType, op.entityId, serverSeq)
+        }
 
     /** 上传拒收与拉取删除共用同一终态，保留本地已经登记的删除请求。 */
     private suspend fun deleteRemote(type: String, id: String, serverSeq: Long) {
@@ -83,9 +85,13 @@ internal class RoomSyncRepository(
 
     suspend fun listOperations(): List<SyncOperationEntity> = syncDao.listOperations(spaceId)
 
-    suspend fun listPendingOperations(): List<SyncOperationEntity> = syncDao.listPendingOperations(spaceId)
+    suspend fun listPendingOperations(): List<SyncOperationEntity> =
+        syncDao.listPendingOperations(spaceId)
 
-    suspend fun operationsForEntity(entityType: String, entityId: String): List<SyncOperationEntity> =
+    suspend fun operationsForEntity(
+        entityType: String,
+        entityId: String
+    ): List<SyncOperationEntity> =
         syncDao.operationsForEntity(spaceId, entityType, entityId)
 
     /** 进程重启或同步协调器恢复时调用：把中断的 IN_FLIGHT 复位为 PENDING，沿用原 opId 重试。 */
@@ -137,7 +143,10 @@ internal class RoomSyncRepository(
         val last = page.changes.lastOrNull() ?: return false
         val writer = RemotePageWriter(dao, syncDao, spaceId)
         val next = SyncCursorEntity(spaceId, last.serverSeq, last.entityType, last.entityId, now())
-        val applied = applyPullPage(next, canApply = { loadCursor() == expected && writer.canApply(page) }) { _, _, _ ->
+        val applied = applyPullPage(
+            next,
+            canApply = { loadCursor() == expected && writer.canApply(page) }
+        ) { _, _, _ ->
             writer.apply(page) { deleteRemote(it.entityType, it.entityId, it.serverSeq) }
         }
         return applied && page.hasMore

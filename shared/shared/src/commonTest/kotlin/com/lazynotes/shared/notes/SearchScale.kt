@@ -20,9 +20,11 @@ internal suspend fun NoteRepositoryContract.measureSearch() {
         raw {
             execSQL("DELETE FROM note_tags")
             execSQL("DELETE FROM notes")
-            execSQL("""WITH RECURSIVE seq(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM seq WHERE i < $size)
+            execSQL(
+                """WITH RECURSIVE seq(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM seq WHERE i < $size)
                 INSERT INTO notes(space_id, id, body, created_at_ms, updated_at_ms, local_rev)
-                SELECT '$GUEST_SPACE_ID', CAST(i AS TEXT), 'Bike ' || i, i, i, 1 FROM seq""")
+                SELECT '$GUEST_SPACE_ID', CAST(i AS TEXT), 'Bike ' || i, i, i, 1 FROM seq"""
+            )
             execSQL("INSERT INTO note_tags(space_id, note_id, tag_id, position) SELECT '$GUEST_SPACE_ID', id,'a',0 FROM notes WHERE created_at_ms % 2 = 0")
             execSQL("INSERT INTO note_tags(space_id, note_id, tag_id, position) SELECT '$GUEST_SPACE_ID', id,'b',1 FROM notes WHERE created_at_ms % 5 = 0")
             // 与下方查询使用相同的两个标签占位符，避免把筛选值拼入生产 SQL。

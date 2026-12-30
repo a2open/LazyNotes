@@ -222,12 +222,27 @@ class ProfileStore internal constructor(
             val saved = trySuspend { service.saveNickname(targetScope.userId, normalized) }
                 .getOrElse {
                     if (activeScope === targetScope && snapshot.accountActive) {
-                        publish(snapshot.copy(savingNickname = false, error = ProfileError.NicknameSaveFailed))
+                        publish(
+                            snapshot.copy(
+                                savingNickname = false,
+                                error = ProfileError.NicknameSaveFailed
+                            )
+                        )
                     }
                     return@launch
                 }
-            if (activeScope !== targetScope || !account.publishNickname(targetScope, saved)) return@launch
-            publish(snapshot.copy(nicknameDraft = null, savingNickname = false, error = snapshot.error.withoutNicknameError()))
+            if (activeScope !== targetScope || !account.publishNickname(
+                    targetScope,
+                    saved
+                )
+            ) return@launch
+            publish(
+                snapshot.copy(
+                    nicknameDraft = null,
+                    savingNickname = false,
+                    error = snapshot.error.withoutNicknameError()
+                )
+            )
         }
     }
 
@@ -242,15 +257,30 @@ class ProfileStore internal constructor(
         avatarJob = scope.launch {
             var published = false
             try {
-                val updatedUrl = trySuspend { service.replaceAvatar(targetScope.userId, sourcePath, previousUrl) }
+                val updatedUrl = trySuspend {
+                    service.replaceAvatar(
+                        targetScope.userId,
+                        sourcePath,
+                        previousUrl
+                    )
+                }
                     .getOrElse {
                         if (activeScope === targetScope && snapshot.accountActive) {
                             // 头像替换失败时必须保留原头像地址不变。
-                            publish(snapshot.copy(uploadingAvatar = false, error = ProfileError.AvatarUploadFailed))
+                            publish(
+                                snapshot.copy(
+                                    uploadingAvatar = false,
+                                    error = ProfileError.AvatarUploadFailed
+                                )
+                            )
                         }
                         return@launch
                     }
-                if (activeScope !== targetScope || !account.publishAvatar(targetScope, updatedUrl)) return@launch
+                if (activeScope !== targetScope || !account.publishAvatar(
+                        targetScope,
+                        updatedUrl
+                    )
+                ) return@launch
                 published = true
                 // 会话确认新地址后再回收旧临时缩略图，缓存清理不阻塞页面更新。
                 if (previousUrl != null && previousUrl != updatedUrl) discardAvatarAsync(previousUrl)

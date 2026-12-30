@@ -23,12 +23,18 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProfileStoreTest {
     // 同步进度与会话代次绑定，旧会话迟到的错误不能污染新账号。
-    @Test fun syncProgressIsSessionScoped() = runTest {
+    @Test
+    fun syncProgressIsSessionScoped() = runTest {
         val session = AccountSession()
         val a = session.start("a")
         session.onAccessChecked(a, AccountAccess.Active, "a")
         var requests = 0
-        val store = ProfileStore(backgroundScope, { FakeStatsRepository() }, session, onRequestSync = { requests++ })
+        val store = ProfileStore(
+            backgroundScope,
+            { FakeStatsRepository() },
+            session,
+            onRequestSync = { requests++ }
+        )
         session.sync.value = a to SyncPhase.Failed
         runCurrent()
         assertEquals(ProfileSyncStatus.Failed, store.snapshot.syncStatus)
@@ -80,7 +86,11 @@ class ProfileStoreTest {
             return ProfileInputRules.normalizeNickname(nickname)
         }
 
-        override suspend fun replaceAvatar(userId: String, sourcePath: String, previousAvatarUrl: String?): String {
+        override suspend fun replaceAvatar(
+            userId: String,
+            sourcePath: String,
+            previousAvatarUrl: String?
+        ): String {
             replacedHistory += sourcePath to previousAvatarUrl
             avatarGate?.let { return it.await() }
             if (failAvatar) error("upload error")
@@ -228,7 +238,10 @@ class ProfileStoreTest {
         assertEquals(ProfileError.AvatarUploadFailed, store.snapshot.error)
         assertEquals("cloud://avatars/u-1/first.jpg", store.snapshot.identity.avatarPath)
         assertEquals("cloud://avatars/u-1/first.jpg", session.state.value?.avatarUrl)
-        assertEquals(Pair<String, String?>("second.jpg", "cloud://avatars/u-1/first.jpg"), service.replacedHistory.last())
+        assertEquals(
+            Pair<String, String?>("second.jpg", "cloud://avatars/u-1/first.jpg"),
+            service.replacedHistory.last()
+        )
         store.close()
     }
 

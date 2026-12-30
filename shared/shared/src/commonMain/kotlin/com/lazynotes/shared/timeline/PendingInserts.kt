@@ -17,6 +17,7 @@ internal data class PendingNote(val note: Note, val names: List<String>)
  */
 internal class PendingInserts {
     private data class Entry(val pending: PendingNote, val status: SaveStatus)
+
     // 按 ID 独立跟踪连续发送的笔记，同一毫秒发送的临时记录保持插入顺序。
     private val entries = linkedMapOf<String, Entry>()
 
@@ -29,7 +30,8 @@ internal class PendingInserts {
     fun names(id: String): List<String> = entries[id]?.pending?.names.orEmpty()
 
     /** 仅失败项允许重试，复用首次提交的笔记和标签名。 */
-    fun failed(id: String): PendingNote? = entries[id]?.takeIf { it.status == SaveStatus.Failed }?.pending
+    fun failed(id: String): PendingNote? =
+        entries[id]?.takeIf { it.status == SaveStatus.Failed }?.pending
 
     /** 对时间线中的行，未命中临时记录表示该行来自 Room，按已保存展示。 */
     fun status(id: String): SaveStatus = entries[id]?.status ?: SaveStatus.Saved

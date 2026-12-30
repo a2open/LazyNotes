@@ -39,7 +39,10 @@ class AccountSessionTest {
         session.onAccessChecked(scope, AccountAccess.ReauthenticationRequired)
         session.onAccessChecked(scope, AccountAccess.Active, "a")
         session.publishNickname(scope, "迟到")
-        assertEquals(AccountState(scope, AccountAccess.ReauthenticationRequired), session.state.value)
+        assertEquals(
+            AccountState(scope, AccountAccess.ReauthenticationRequired),
+            session.state.value
+        )
     }
 
     @Test
@@ -75,7 +78,8 @@ class AccountSessionTest {
 
         // 头像拉取不可用时保留现有头像；且版本已过期的全丢弃应返回 applied = false。
         val nextBaseline = checkNotNull(session.captureProfileBaseline(scope))
-        val unavailable = session.applyRemoteProfile(nextBaseline, "新昵称", RemoteAvatar.Unavailable)
+        val unavailable =
+            session.applyRemoteProfile(nextBaseline, "新昵称", RemoteAvatar.Unavailable)
         assertFalse(unavailable.applied)
         assertEquals("https://cos.example/a.jpg?sign=1", session.state.value?.avatarUrl)
 

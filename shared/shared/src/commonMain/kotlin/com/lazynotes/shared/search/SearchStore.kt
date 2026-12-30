@@ -33,14 +33,18 @@ class SearchStore internal constructor(
 ) {
     private val session = TagSession(parent, tags)
     private val mutable = MutableStateFlow(SearchState(selectedIds = listOfNotNull(initialTagId)))
+
     /** 可重复订阅，原生页面自行取消收集。 */
     val state = mutable.asStateFlow()
     private val current get() = mutable.value
     private val clock = TimelineClock(session.scope, now, calendar.calendarAt, ::refreshDates)
+
     /** 最近一次有效日期对应的查询范围，非法输入不覆盖它。 */
     private var bounds = Bounds()
+
     /** 切换条件时取消旧结果订阅，标签订阅由 TagSession 独立维护。 */
     private var observation: Job? = null
+
     /** 发布结果和错误前核对序号，忽略取消后迟到的回调。 */
     private var generation = 0L
 
@@ -78,11 +82,15 @@ class SearchStore internal constructor(
     }
 
     /** 切换未分类时清空标签集合。 */
-    fun toggleUntagged() = query(current.copy(untagged = !current.untagged, selectedIds = emptyList()))
+    fun toggleUntagged() =
+        query(current.copy(untagged = !current.untagged, selectedIds = emptyList()))
 
     /** 提交日期选择，缺失或倒置时保持原来的查询。 */
     fun setDates(period: SearchPeriod, start: SearchDay?, end: SearchDay?) {
-        val dates = if (period == SearchPeriod.Custom) SearchDates(period, start, end) else SearchDates(period)
+        val dates =
+            if (period == SearchPeriod.Custom) SearchDates(period, start, end) else SearchDates(
+                period
+            )
         applyDates(dates)
     }
 
@@ -104,10 +112,12 @@ class SearchStore internal constructor(
     fun reset() {
         bounds = Bounds()
         // 只重置筛选条件，保留上次成功展示的列表或空态。
-        query(current.copy(
-            keyword = "", dates = SearchDates(), invalidDates = false,
-            selectedIds = emptyList(), untagged = false,
-        ))
+        query(
+            current.copy(
+                keyword = "", dates = SearchDates(), invalidDates = false,
+                selectedIds = emptyList(), untagged = false,
+            )
+        )
     }
 
     /** 同条件重试保留上次成功结果。 */
@@ -135,7 +145,13 @@ class SearchStore internal constructor(
         if (!session.scope.isActive) return
         val request = ++generation
         observation?.cancel()
-        val criteria = NoteQuery(next.keyword, bounds.from, bounds.until, next.selectedIds.toSet(), next.untagged)
+        val criteria = NoteQuery(
+            next.keyword,
+            bounds.from,
+            bounds.until,
+            next.selectedIds.toSet(),
+            next.untagged
+        )
         mutable.value = next.copy(loading = true, readFailed = false)
         // 延迟与结果订阅共用一个任务，切换筛选条件或关闭页面时一并取消。
         observation = flow {
@@ -161,7 +177,12 @@ class SearchStore internal constructor(
             }
             .onEach { results ->
                 if (currentCoroutineContext().isActive && request == generation) {
-                    mutable.value = current.copy(results = results, loading = false, readFailed = false, hasLoaded = true)
+                    mutable.value = current.copy(
+                        results = results,
+                        loading = false,
+                        readFailed = false,
+                        hasLoaded = true
+                    )
                 }
             }
             .launchIn(session.scope)

@@ -77,7 +77,10 @@ internal suspend fun NoteRepositoryContract.pushOrdering() = openDatabase { db -
             started.complete(Unit)
             release.await()
         }
-        PushReceipt(actions.size.toLong(), op.action == SyncAction.DELETE || op.entityId == "remote")
+        PushReceipt(
+            actions.size.toLong(),
+            op.action == SyncAction.DELETE || op.entityId == "remote"
+        )
     }
     coroutineScope {
         val job = launch { worker.run() }
@@ -112,7 +115,10 @@ internal suspend fun NoteRepositoryContract.pushIsolation() {
         tagId = tag.entityId
         val sent = mutableListOf<String>()
         val idle = CompletableDeferred<Unit>()
-        val worker = SyncWorker(repo, report = { if (it == SyncPhase.ContentRejected) idle.complete(Unit) }) { op ->
+        val worker = SyncWorker(
+            repo,
+            report = { if (it == SyncPhase.ContentRejected) idle.complete(Unit) }
+        ) { op ->
             sent += op.entityId
             if (op.opId == tag.opId) throw PushRejectedException(PushRejection.CONTENT_REJECTED)
             PushReceipt(1, false)
@@ -127,7 +133,10 @@ internal suspend fun NoteRepositoryContract.pushIsolation() {
         }
         assertEquals(setOf("a"), notes.observeFailedNotes().first())
         assertEquals(listOf(tagId, "b"), sent)
-        assertEquals(listOf(SyncOpStatus.REJECTED, SyncOpStatus.PENDING), repo.listOperations().map { it.status })
+        assertEquals(
+            listOf(SyncOpStatus.REJECTED, SyncOpStatus.PENDING),
+            repo.listOperations().map { it.status }
+        )
     }
     openDatabase { db ->
         val notes = RoomNoteRepository(db, space)
@@ -135,7 +144,10 @@ internal suspend fun NoteRepositoryContract.pushIsolation() {
         val sent = mutableListOf<String>()
         val idle = CompletableDeferred<Unit>()
         val uploaded = CompletableDeferred<Unit>()
-        val worker = SyncWorker(repo, report = { if (it == SyncPhase.ContentRejected) idle.complete(Unit) }) { op ->
+        val worker = SyncWorker(
+            repo,
+            report = { if (it == SyncPhase.ContentRejected) idle.complete(Unit) }
+        ) { op ->
             sent += op.entityId
             if (op.entityId == "c") uploaded.complete(Unit)
             PushReceipt(sent.size + 1L, false)

@@ -310,13 +310,14 @@ class AuthStore internal constructor(
                     null -> publish(snapshot.copy(submitting = false, error = null))
                     AuthFailureReason.VerificationExpired,
                     AuthFailureReason.InvalidVerificationCode,
-                    -> {
+                        -> {
                         if (cachedToken == tokenKey) {
                             cachedToken = null
                             cachedVerificationToken = null
                         }
                         publish(snapshot.copy(submitting = false, error = failure))
                     }
+
                     else -> publish(snapshot.copy(submitting = false, error = failure))
                 }
             } finally {

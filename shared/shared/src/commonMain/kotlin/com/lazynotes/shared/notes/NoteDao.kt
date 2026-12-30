@@ -125,11 +125,21 @@ internal abstract class NoteDao {
         "UPDATE notes SET body = :body, updated_at_ms = :updatedAtMs " +
             "WHERE space_id = :spaceId AND id = :id",
     )
-    abstract suspend fun applyRemoteNoteUpdate(spaceId: String, id: String, body: String, updatedAtMs: Long): Int
+    abstract suspend fun applyRemoteNoteUpdate(
+        spaceId: String,
+        id: String,
+        body: String,
+        updatedAtMs: Long
+    ): Int
 
     /** 远端拉取覆盖已有标签名称与比较键，不递增本机修订号、不重新入队。 */
     @Query("UPDATE tags SET name = :name, name_key = :key WHERE space_id = :spaceId AND id = :id")
-    abstract suspend fun applyRemoteTagUpdate(spaceId: String, id: String, name: String, key: String): Int
+    abstract suspend fun applyRemoteTagUpdate(
+        spaceId: String,
+        id: String,
+        name: String,
+        key: String
+    ): Int
 
     /** 外键级联删除该空间内目标笔记的关联。 */
     @Query("DELETE FROM notes WHERE space_id = :spaceId AND id = :id")
@@ -213,7 +223,9 @@ internal abstract class NoteDao {
         for (choice in choices) {
             ids += when (choice) {
                 // 面板持有同名组的显示 ID。编辑其他标签时不能把原笔记改绑到另一台设备创建的同名标签。
-                is TagChoice.Existing -> previous.firstOrNull { it.tagId == choice.id }?.sourceId ?: choice.id
+                is TagChoice.Existing -> previous.firstOrNull { it.tagId == choice.id }?.sourceId
+                    ?: choice.id
+
                 is TagChoice.New -> {
                     val key = tagNameKey(choice.name)
                     findTag(spaceId, key) ?: Uuid.random().toString().also { id ->

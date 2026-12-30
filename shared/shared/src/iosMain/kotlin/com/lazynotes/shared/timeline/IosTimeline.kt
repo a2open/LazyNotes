@@ -15,12 +15,13 @@ object IosTimeline {
      * 创建运行在主线程独立作用域上的 [TimelineStore]。
      * 因无外部父作用域，iOS 调用方在页面销毁时必须显式调用 `store.close()`，避免订阅与午夜定时器泄漏。
      */
-    fun create(account: AccountState?, replaceDraft: (String) -> Unit): TimelineStore = TimelineStore(
-        CoroutineScope(Dispatchers.Main.immediate),
-        { notesRepository(account.noteSpace()) },
-        ::iosCalendar,
-        replaceDraft,
-    )
+    fun create(account: AccountState?, replaceDraft: (String) -> Unit): TimelineStore =
+        TimelineStore(
+            CoroutineScope(Dispatchers.Main.immediate),
+            { notesRepository(account.noteSpace()) },
+            ::iosCalendar,
+            replaceDraft,
+        )
 }
 
 /** 基于公历和当前系统本地时区构建 [TimelineCalendar]，正确处理夏令时切换日。 */

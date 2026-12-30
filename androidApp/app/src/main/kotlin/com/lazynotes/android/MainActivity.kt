@@ -53,9 +53,11 @@ internal fun SessionNavigationHost(
     content: @Composable () -> Unit,
 ) {
     if (!isSessionReady) {
-        Box(Modifier
-            .fillMaxSize()
-            .background(LocalTimelineColors.current.background))
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(LocalTimelineColors.current.background)
+        )
         return
     }
     key(sessionKey) {

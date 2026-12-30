@@ -25,6 +25,7 @@ data class NoteTag internal constructor(val id: String?, val name: String)
 enum class ScrollMode {
     /** 滚到末尾（首屏或新建发送）：靠底对齐、不高亮、目标缺失静默忽略。 */
     Tail,
+
     /** 定位既有笔记：靠上保留上下文、短暂高亮、目标缺失提示不存在。 */
     Locate,
 }
@@ -80,13 +81,18 @@ data class TimelineState internal constructor(
     /** 当前可执行定位的滚动请求；[ScrollMode.Locate] 在加载中或读取失败时暂缓消费。 */
     val readyScrollRequest: ScrollRequest?
         get() = scrollRequest?.takeUnless { it.mode == ScrollMode.Locate && (loading || readFailed) }
+
     // 重试读取仅清除读取错误，不能覆盖并发写入的失败结果。
     val error: TimelineError? get() = if (readFailed) TimelineError.ReadFailed else actionError
+
     /** 是否允许发起编辑或删除等交互（不含提交校验）。 */
-    val canWrite: Boolean get() = !loading && !readFailed &&
-        !writing && confirmation == null
+    val canWrite: Boolean
+        get() = !loading && !readFailed &&
+            !writing && confirmation == null
+
     /** 仅在加载完成且读取成功时，空列表才视为真正的空态。 */
     val isEmpty: Boolean get() = rows.isEmpty() && !loading && !readFailed
+
     /** 主内容区展示状态：已有记录时，刷新中或读取失败仍维持列表可见。 */
     val viewState: ViewState
         get() = when {
@@ -95,6 +101,7 @@ data class TimelineState internal constructor(
             isEmpty -> ViewState.Empty
             else -> ViewState.Success
         }
+
     /** 已有旧记录但读取异常时，在内容区上方展示重试横幅。 */
     val showReadErrorBanner: Boolean get() = readFailed && rows.isNotEmpty()
 

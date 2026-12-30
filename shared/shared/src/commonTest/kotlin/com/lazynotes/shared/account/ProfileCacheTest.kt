@@ -74,13 +74,17 @@ class ProfileCacheTest {
                 avatarUrl = "/cache/avatars/picker_temp.jpg",
             ),
         )
-        val decodedLocal = assertIs<DecodeProfileResult.Valid>(decodeProfileCache(localEncoded, "u-1"))
+        val decodedLocal =
+            assertIs<DecodeProfileResult.Valid>(decodeProfileCache(localEncoded, "u-1"))
         assertEquals("小满", decodedLocal.profile.nickname)
         assertNull(decodedLocal.profile.avatarUrl)
 
         // 旧格式快照（仅含旧字段 avatar）解码时平滑保留昵称，头像回退为 null。
         val legacy = assertIs<DecodeProfileResult.Valid>(
-            decodeProfileCache("""{"uid":"u-1","nickname":"旧版","avatar":"remote_old.jpg"}""", "u-1"),
+            decodeProfileCache(
+                """{"uid":"u-1","nickname":"旧版","avatar":"remote_old.jpg"}""",
+                "u-1"
+            ),
         )
         assertEquals("旧版", legacy.profile.nickname)
         assertNull(legacy.profile.avatarUrl)
@@ -104,13 +108,18 @@ class ProfileCacheTest {
         val avatarUrlA = "https://cos.example/a.jpg?sign=1"
         val avatarUrlB = "https://cos.example/b.jpg?sign=2"
         val storage = MemoryProfileStorage()
-        var remoteProfile = RemoteProfile(nickname = "小满", avatar = RemoteAvatar.Ready(avatarUrlA))
+        var remoteProfile =
+            RemoteProfile(nickname = "小满", avatar = RemoteAvatar.Ready(avatarUrlA))
         val profileService = object : ProfileService by SimulatedProfileService {
             override suspend fun fetchProfile(userId: String): RemoteProfile = remoteProfile
         }
         val baseAuth = object : AuthApi {
-            override suspend fun login(email: String, password: String) = AuthTokens("u-1", "a-1", "r-1", 7200)
-            override suspend fun refresh(refreshToken: String) = AuthTokens("u-1", "a-2", "r-2", 7200)
+            override suspend fun login(email: String, password: String) =
+                AuthTokens("u-1", "a-1", "r-1", 7200)
+
+            override suspend fun refresh(refreshToken: String) =
+                AuthTokens("u-1", "a-2", "r-2", 7200)
+
             override suspend fun verifyAccess(tokens: AuthTokens) = "xiaoman@example.com"
         }
 
@@ -178,11 +187,14 @@ class ProfileCacheTest {
         }
         var rejectRefresh = false
         val authApi = object : AuthApi {
-            override suspend fun login(email: String, password: String) = AuthTokens("u-1", "a-1", "r-1", 7200)
+            override suspend fun login(email: String, password: String) =
+                AuthTokens("u-1", "a-1", "r-1", 7200)
+
             override suspend fun refresh(refreshToken: String): AuthTokens {
                 if (rejectRefresh) throw AuthRejectedException("revoked")
                 return AuthTokens("u-1", "a-2", "r-2", 7200)
             }
+
             override suspend fun verifyAccess(tokens: AuthTokens) = "xiaoman@example.com"
         }
 

@@ -69,16 +69,19 @@ internal suspend fun NoteRepositoryContract.syncProfileRequests() = openDatabase
 }
 
 private fun failingUploadClient(uploads: Channel<Unit>) = CloudBaseClient("test-env") {
-    HttpClient(MockEngine { request ->
-        when (request.url.encodedPath.substringAfterLast('/')) {
-            "signin" -> respond("""{"sub":"a","access_token":"old","refresh_token":"refresh","expires_in":300}""")
-            "checkAccountAccess" -> respond("""{"access":"ACTIVE","uid":"a"}""")
-            "syncPull" -> respond("""{"access":"ACTIVE","uid":"a","changes":[],"tags":[],"hasMore":false}""")
-            "syncPush" -> {
-                uploads.send(Unit)
-                respond("", HttpStatusCode.ServiceUnavailable)
+    HttpClient(
+        MockEngine { request ->
+            when (request.url.encodedPath.substringAfterLast('/')) {
+                "signin" -> respond("""{"sub":"a","access_token":"old","refresh_token":"refresh","expires_in":300}""")
+                "checkAccountAccess" -> respond("""{"access":"ACTIVE","uid":"a"}""")
+                "syncPull" -> respond("""{"access":"ACTIVE","uid":"a","changes":[],"tags":[],"hasMore":false}""")
+                "syncPush" -> {
+                    uploads.send(Unit)
+                    respond("", HttpStatusCode.ServiceUnavailable)
+                }
+
+                else -> error("未预期的请求")
             }
-            else -> error("未预期的请求")
         }
-    })
+    )
 }

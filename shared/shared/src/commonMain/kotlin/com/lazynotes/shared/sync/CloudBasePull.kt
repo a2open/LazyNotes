@@ -8,7 +8,8 @@ import kotlinx.serialization.Serializable
 
 /** 同序号时继续按对象类型和 ID 排序，避免分页边界漏项。 */
 @Serializable
-internal data class PullKey(val serverSeq: Long, val entityType: String, val entityId: String) : Comparable<PullKey> {
+internal data class PullKey(val serverSeq: Long, val entityType: String, val entityId: String) :
+    Comparable<PullKey> {
     override fun compareTo(other: PullKey): Int =
         compareValuesBy(this, other, PullKey::serverSeq, PullKey::entityType, PullKey::entityId)
 }
@@ -49,9 +50,17 @@ private class PullResponse(
 )
 
 /** 身份或协议异常时整页丢弃，保留原游标重试。 */
-internal suspend fun CloudBaseClient.pull(tokens: AuthTokens, cursor: PullKey?, limit: Int = 20): PullPage {
+internal suspend fun CloudBaseClient.pull(
+    tokens: AuthTokens,
+    cursor: PullKey?,
+    limit: Int = 20
+): PullPage {
     val result = try {
-        callFunction<PullRequest, PullResponse>("syncPull", PullRequest(cursor, limit), tokens.accessToken)
+        callFunction<PullRequest, PullResponse>(
+            "syncPull",
+            PullRequest(cursor, limit),
+            tokens.accessToken
+        )
     } catch (error: CloudBaseHttpException) {
         if (error.statusCode == 401) throw AccessTokenRejectedException()
         throw error

@@ -16,6 +16,7 @@ import javax.crypto.spec.GCMParameterSpec
 /** 密钥留在 Android Keystore，密文原子替换且不参与设备备份。 */
 internal class AndroidSessionVault(context: Context, environment: String) : SessionVault {
     private val keyAlias = "com.lazynotes.session.$environment"
+
     // 应用在主线程创建 Store，首次后台读写时再访问目录和密钥库，未配置环境时无需初始化。
     private val sessionFile by lazy { AtomicFile(File(context.noBackupFilesDir, keyAlias)) }
     private val keyStore by lazy { KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) } }
@@ -33,7 +34,11 @@ internal class AndroidSessionVault(context: Context, environment: String) : Sess
             check(bytes.size >= IV_SIZE_BYTES + GCM_TAG_SIZE_BYTES)
             val key = checkNotNull(keyStore.getKey(keyAlias, null) as? SecretKey)
             val cipher = Cipher.getInstance(AES_GCM_TRANSFORMATION)
-            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_SIZE_BITS, bytes, 0, IV_SIZE_BYTES))
+            cipher.init(
+                Cipher.DECRYPT_MODE,
+                key,
+                GCMParameterSpec(GCM_TAG_SIZE_BITS, bytes, 0, IV_SIZE_BYTES)
+            )
             cipher.doFinal(bytes, IV_SIZE_BYTES, bytes.size - IV_SIZE_BYTES)
                 .decodeToString(throwOnInvalidSequence = true)
         } catch (_: GeneralSecurityException) {
@@ -50,7 +55,10 @@ internal class AndroidSessionVault(context: Context, environment: String) : Sess
 
     override fun write(value: String) {
         val cipher = Cipher.getInstance(AES_GCM_TRANSFORMATION)
-        cipher.init(Cipher.ENCRYPT_MODE, keyStore.getKey(keyAlias, null) as? SecretKey ?: generateKey())
+        cipher.init(
+            Cipher.ENCRYPT_MODE,
+            keyStore.getKey(keyAlias, null) as? SecretKey ?: generateKey()
+        )
         check(cipher.iv.size == IV_SIZE_BYTES)
         val encrypted = cipher.iv + cipher.doFinal(value.encodeToByteArray())
         val output = sessionFile.startWrite()

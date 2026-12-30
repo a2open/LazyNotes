@@ -24,20 +24,38 @@ class CloudBasePullLiveTest {
                 api.verifyAccess(tokens)
                 val id = UUID.randomUUID().toString()
                 suspend fun write(type: String, rev: Long, payload: String?) = client.push(
-                    tokens, SyncOperationEntity(
-                        "$id-$rev", NoteSpace.Account(tokens.userId).spaceId, type, "$type-$id",
-                        if (payload == null) "DELETE" else "UPSERT", rev, payload, createdAtMs = rev,
+                    tokens,
+                    SyncOperationEntity(
+                        "$id-$rev",
+                        NoteSpace.Account(tokens.userId).spaceId,
+                        type,
+                        "$type-$id",
+                        if (payload == null) "DELETE" else "UPSERT",
+                        rev,
+                        payload,
+                        createdAtMs = rev,
                     ),
                 )
+
                 val tag = write("TAG", 1, SyncPayloadCodec.encodeTag("初始", "初始"))
-                val note = write("NOTE", 2, SyncPayloadCodec.encodeNote("样例", 1, 2, listOf("TAG-$id")))
+                val note =
+                    write("NOTE", 2, SyncPayloadCodec.encodeNote("样例", 1, 2, listOf("TAG-$id")))
                 val rename = write("TAG", 3, SyncPayloadCodec.encodeTag("改名", "改名"))
                 // 后写的 ID 排在前面，避免把按 ID 截断误判为按序号分页。
                 for (index in 1..3) {
-                    client.push(tokens, SyncOperationEntity(
-                        "$id-extra-$index", NoteSpace.Account(tokens.userId).spaceId, "NOTE", "0-$id-$index",
-                        "UPSERT", 1, SyncPayloadCodec.encodeNote("分页样例", 1, 1, emptyList()), createdAtMs = 1,
-                    ))
+                    client.push(
+                        tokens,
+                        SyncOperationEntity(
+                            "$id-extra-$index",
+                            NoteSpace.Account(tokens.userId).spaceId,
+                            "NOTE",
+                            "0-$id-$index",
+                            "UPSERT",
+                            1,
+                            SyncPayloadCodec.encodeNote("分页样例", 1, 1, emptyList()),
+                            createdAtMs = 1,
+                        )
+                    )
                 }
                 val first = client.pull(tokens, PullKey(tag.serverSeq, "TAG", "TAG-$id"), 1)
                 assertTrue(first.hasMore)
@@ -65,6 +83,7 @@ class CloudBasePullLiveTest {
                     } while (page.hasMore)
                     return keys
                 }
+
                 val all = scan(20)
                 assertTrue(all.containsAll(end.changes.map { it.key }))
                 assertEquals(all, scan(2))

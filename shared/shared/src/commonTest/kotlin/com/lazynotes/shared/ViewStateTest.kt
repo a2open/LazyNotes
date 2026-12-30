@@ -16,7 +16,8 @@ import kotlin.test.assertTrue
 
 class ViewStateTest {
     // 时间线状态：区分首屏加载、空列表读错、空态、写错不误判读错以及旧数据读错横幅。
-    @Test fun timelineViewState() {
+    @Test
+    fun timelineViewState() {
         val row = NoteRow("n1", "正文", 1L, "09:00")
 
         val loading = TimelineState(loading = true)
@@ -27,7 +28,8 @@ class ViewStateTest {
         assertEquals(ViewState.Failure, readFailed.viewState)
         assertFalse(readFailed.showReadErrorBanner)
 
-        val writeFailedEmpty = TimelineState(loading = false, actionError = TimelineError.WriteFailed)
+        val writeFailedEmpty =
+            TimelineState(loading = false, actionError = TimelineError.WriteFailed)
         assertEquals(ViewState.Empty, writeFailedEmpty.viewState)
         assertFalse(writeFailedEmpty.showReadErrorBanner)
 
@@ -49,7 +51,8 @@ class ViewStateTest {
     }
 
     // 检索状态：标签订阅失败时不判为空态，有旧结果时读错保持列表并展示重试横幅。
-    @Test fun searchViewState() {
+    @Test
+    fun searchViewState() {
         val result = SearchResult("n1", "正文", 1L, emptyList())
 
         assertEquals(ViewState.Loading, SearchState(loading = true).viewState)
@@ -57,38 +60,52 @@ class ViewStateTest {
         assertEquals(ViewState.Empty, SearchState(loading = false).viewState)
         assertEquals(ViewState.Success, SearchState(loading = false, tagsFailed = true).viewState)
 
-        val failedWithStale = SearchState(results = listOf(result), loading = false, readFailed = true)
+        val failedWithStale =
+            SearchState(results = listOf(result), loading = false, readFailed = true)
         assertEquals(ViewState.Success, failedWithStale.viewState)
         assertTrue(failedWithStale.showReadErrorBanner)
     }
 
     // 标签管理状态：空列表仅在加载成功时视为 Empty，有旧标签时读错保留列表并展示横幅。
-    @Test fun tagManagementViewState() {
+    @Test
+    fun tagManagementViewState() {
         val tag = TagItem("t1", "工作", 2)
 
         assertEquals(ViewState.Loading, TagManagementState(loading = true).viewState)
         assertFalse(TagManagementState(loading = true).isEmpty)
 
-        assertEquals(ViewState.Failure, TagManagementState(loading = false, readFailed = true).viewState)
+        assertEquals(
+            ViewState.Failure,
+            TagManagementState(loading = false, readFailed = true).viewState
+        )
         assertFalse(TagManagementState(loading = false, readFailed = true).isEmpty)
 
         val empty = TagManagementState(loading = false)
         assertEquals(ViewState.Empty, empty.viewState)
         assertTrue(empty.isEmpty)
 
-        val failedWithStale = TagManagementState(tags = listOf(tag), loading = false, readFailed = true)
+        val failedWithStale =
+            TagManagementState(tags = listOf(tag), loading = false, readFailed = true)
         assertEquals(ViewState.Success, failedWithStale.viewState)
         assertTrue(failedWithStale.showReadErrorBanner)
     }
 
     // 笔记标签编辑器状态：暂无已有标签时仍可新建输入，因此停留在 Success 而非 Empty。
-    @Test fun noteTagEditorViewState() {
+    @Test
+    fun noteTagEditorViewState() {
         assertEquals(ViewState.Loading, NoteTagEditorState(emptyList(), loading = true).viewState)
-        assertEquals(ViewState.Failure, NoteTagEditorState(emptyList(), loading = false, readFailed = true).viewState)
+        assertEquals(
+            ViewState.Failure,
+            NoteTagEditorState(emptyList(), loading = false, readFailed = true).viewState
+        )
         assertEquals(ViewState.Success, NoteTagEditorState(emptyList(), loading = false).viewState)
         assertEquals(
             ViewState.Success,
-            NoteTagEditorState(emptyList(), loading = false, error = TagError.MissingNote).viewState,
+            NoteTagEditorState(
+                emptyList(),
+                loading = false,
+                error = TagError.MissingNote
+            ).viewState,
         )
     }
 }

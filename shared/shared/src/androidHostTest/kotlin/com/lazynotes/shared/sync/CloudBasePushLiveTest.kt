@@ -30,9 +30,13 @@ class CloudBasePushLiveTest {
                 val id = UUID.randomUUID().toString()
                 val edits = (1L..6L).map { rev ->
                     SyncOperationEntity(
-                        opId = "$id-$rev", spaceId = NoteSpace.Account(tokens.userId).spaceId,
-                        entityType = SyncEntityType.NOTE, entityId = id, action = SyncAction.UPSERT,
-                        localRev = rev, payloadJson = SyncPayloadCodec.encodeNote("样例$rev", 1, rev, emptyList()),
+                        opId = "$id-$rev",
+                        spaceId = NoteSpace.Account(tokens.userId).spaceId,
+                        entityType = SyncEntityType.NOTE,
+                        entityId = id,
+                        action = SyncAction.UPSERT,
+                        localRev = rev,
+                        payloadJson = SyncPayloadCodec.encodeNote("样例$rev", 1, rev, emptyList()),
                         createdAtMs = rev,
                     )
                 }
@@ -41,22 +45,30 @@ class CloudBasePushLiveTest {
                 fun note(body: String, tags: List<String> = emptyList()) = base.copy(
                     payloadJson = SyncPayloadCodec.encodeNote(body, 1, 1, tags),
                 )
+
                 val tagIds = List(9) { "$id-tag-$it" }
                 tagIds.forEachIndexed { index, tagId ->
                     val name = "标签$index"
-                    client.push(tokens, base.copy(
-                        opId = tagId, entityType = "TAG", entityId = tagId,
-                        payloadJson = SyncPayloadCodec.encodeTag(name, name),
-                    ))
+                    client.push(
+                        tokens,
+                        base.copy(
+                            opId = tagId, entityType = "TAG", entityId = tagId,
+                            payloadJson = SyncPayloadCodec.encodeTag(name, name),
+                        )
+                    )
                 }
                 val limit = "字".repeat(999) + "a\u1ACF"
                 val accepted = client.push(tokens, note(limit, tagIds))
-                val conflict = assertFailsWith<PushRejectedException> { client.push(tokens, note("不同正文")) }
+                val conflict =
+                    assertFailsWith<PushRejectedException> { client.push(tokens, note("不同正文")) }
                 assertEquals(PushRejection.OP_ID_CONFLICT, conflict.reason)
                 val invalid = listOf(
                     note(limit + "字"), note(" \uFEFF"), note("正文", tagIds + "$id-extra"),
                     note("正文", listOf(tagIds.first(), tagIds.first())),
-                    base.copy(entityType = "TAG", payloadJson = SyncPayloadCodec.encodeTag("wo\uFEFFrk", "WORK")),
+                    base.copy(
+                        entityType = "TAG",
+                        payloadJson = SyncPayloadCodec.encodeTag("wo\uFEFFrk", "WORK")
+                    ),
                 )
                 invalid.forEachIndexed { index, op ->
                     val failure = assertFailsWith<PushRejectedException> {
@@ -66,13 +78,21 @@ class CloudBasePushLiveTest {
                 }
                 assertEquals(accepted, client.push(tokens, note(limit, tagIds)))
                 // 真实 PG Document 并发下，普通读后写可能令不同操作共用同一序号。
-                val receipts = (edits + edits.first()).map { op -> async { client.push(tokens, op) } }.awaitAll()
+                val receipts =
+                    (edits + edits.first()).map { op -> async { client.push(tokens, op) } }
+                        .awaitAll()
                 assertEquals(accepted.serverSeq + 1, receipts.minOf { it.serverSeq })
                 assertEquals(edits.size, receipts.map { it.serverSeq }.distinct().size)
                 assertEquals(receipts.first(), receipts.last())
-                val deleted = client.push(tokens, edits.first().copy(
-                    opId = "$id-delete", action = SyncAction.DELETE, localRev = Long.MAX_VALUE, payloadJson = null,
-                ))
+                val deleted = client.push(
+                    tokens,
+                    edits.first().copy(
+                        opId = "$id-delete",
+                        action = SyncAction.DELETE,
+                        localRev = Long.MAX_VALUE,
+                        payloadJson = null,
+                    )
+                )
                 assertTrue(deleted.deleted && deleted.serverSeq > receipts.maxOf { it.serverSeq })
                 assertEquals(receipts.first(), client.push(tokens, edits.first()))
                 assertEquals(deleted, client.push(tokens, edits.first().copy(opId = "$id-late")))

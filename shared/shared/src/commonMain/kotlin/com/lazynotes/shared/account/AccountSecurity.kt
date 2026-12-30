@@ -30,7 +30,10 @@ internal class AccountSecurity(
         val access = if (resumingCleanup) owner.cleanupToken else token(owner)
         val reply = checkNotNull(client).callFunction<Map<String, String>, Reply>(
             "deleteAccountData",
-            mapOf("action" to "delete", "verificationCode" to if (resumingCleanup) "" else verificationCode),
+            mapOf(
+                "action" to "delete",
+                "verificationCode" to if (resumingCleanup) "" else verificationCode
+            ),
             checkNotNull(access),
         )
         // 冻结会撤销普通业务令牌，仅保留同一会话内续跑所需的短期凭据。
@@ -39,10 +42,12 @@ internal class AccountSecurity(
                 owner.cleanupToken = null
                 DeleteRemoteOutcome.Completed
             }
+
             "CLEANUP_INTERRUPTED" -> {
                 owner.cleanupToken = access
                 DeleteRemoteOutcome.CleanupInterrupted
             }
+
             "INVALID_CODE" -> DeleteRemoteOutcome.InvalidCode
             "EXPIRED_CODE" -> DeleteRemoteOutcome.ExpiredCode
             else -> DeleteRemoteOutcome.Unavailable
@@ -51,7 +56,9 @@ internal class AccountSecurity(
 
     suspend fun sendPasswordCode(owner: SessionScope) {
         val reply = checkNotNull(client).postJson<Map<String, String>, JsonObject>(
-            "/auth/v1/user/reauthenticate", mapOf("verify_opt" to "email_code"), checkNotNull(token(owner)),
+            "/auth/v1/user/reauthenticate",
+            mapOf("verify_opt" to "email_code"),
+            checkNotNull(token(owner)),
         )
         check("error" !in reply)
     }
@@ -63,7 +70,10 @@ internal class AccountSecurity(
             "confirm_password" to password, "verify_code" to code.trim(),
         )
         val response = api.postRawJson(
-            "/auth/v1/user/password", api.json.encodeToString(body), checkNotNull(token(owner)), HttpMethod.Patch,
+            "/auth/v1/user/password",
+            api.json.encodeToString(body),
+            checkNotNull(token(owner)),
+            HttpMethod.Patch,
         )
         if (response.isNotBlank()) check("error" !in api.json.decodeFromString<JsonObject>(response))
     }

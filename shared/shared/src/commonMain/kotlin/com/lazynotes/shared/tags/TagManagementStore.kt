@@ -46,8 +46,10 @@ data class TagManagementState internal constructor(
 ) {
     /** 弹窗显示期间读失败时保留输入，恢复读取后才允许确认。 */
     val canConfirm: Boolean get() = !loading && !readFailed && !writing && dialog != null
+
     /** 仅在加载完成且读取成功时，空列表才视为真正的空态。 */
     val isEmpty: Boolean get() = tags.isEmpty() && !loading && !readFailed
+
     /** 标签管理列表展示状态：已有标签时，重试中或读取异常仍保留当前列表。 */
     val viewState: ViewState
         get() = when {
@@ -56,6 +58,7 @@ data class TagManagementState internal constructor(
             isEmpty -> ViewState.Empty
             else -> ViewState.Success
         }
+
     /** 已有旧标签但读取异常时，在列表上方展示重试横幅。 */
     val showReadErrorBanner: Boolean get() = readFailed && tags.isNotEmpty()
 }
@@ -67,15 +70,19 @@ class TagManagementStore internal constructor(
 ) {
     private val session = TagSession(parent, repository)
     private val mutable = MutableStateFlow(TagManagementState())
+
     /** 页面只读状态，原生收集任务由页面取消。 */
     val state = mutable.asStateFlow()
     private val current get() = mutable.value
     private val editable get() = session.scope.isActive && !current.writing
 
-    init { observe() }
+    init {
+        observe()
+    }
 
     private fun observe() = session.observe { tags ->
-        mutable.value = current.copy(tags = tags ?: current.tags, loading = false, readFailed = tags == null)
+        mutable.value =
+            current.copy(tags = tags ?: current.tags, loading = false, readFailed = tags == null)
     }
 
     /** 读取失败后保留输入并重新订阅。 */
@@ -130,7 +137,10 @@ class TagManagementStore internal constructor(
             mutable.value = old.copy(error = TagError.InvalidName)
             return
         }
-        runDialogWrite(old, operation = { repository().renameTag(dialog.tag.id, dialog.renameInput.trimTagName()) })
+        runDialogWrite(
+            old,
+            operation = { repository().renameTag(dialog.tag.id, dialog.renameInput.trimTagName()) }
+        )
     }
 
     /** 提交删除；关联数量变化时保留弹窗并更新最新数量供再次确认。 */
@@ -138,9 +148,22 @@ class TagManagementStore internal constructor(
         val old = current
         if (!session.scope.isActive || !old.canConfirm) return
         val dialog = old.dialog?.takeIf { it.kind == TagDialogKind.Delete } ?: return
-        runDialogWrite(old, operation = { repository().deleteTag(dialog.tag.id, dialog.tag.count) }) { next, result ->
+        runDialogWrite(
+            old,
+            operation = {
+                repository().deleteTag(
+                    dialog.tag.id,
+                    dialog.tag.count
+                )
+            }
+        ) { next, result ->
             if (result is TagResult.CountChanged) {
-                next.copy(dialog = TagManagementDialog(TagDialogKind.Delete, dialog.tag.copy(count = result.count)))
+                next.copy(
+                    dialog = TagManagementDialog(
+                        TagDialogKind.Delete,
+                        dialog.tag.copy(count = result.count)
+                    )
+                )
             } else {
                 next
             }

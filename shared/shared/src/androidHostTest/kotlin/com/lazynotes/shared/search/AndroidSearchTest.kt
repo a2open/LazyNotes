@@ -7,7 +7,8 @@ import kotlin.test.assertNull
 
 class AndroidSearchTest {
     // ST06：纽约的春季短日和秋季长日必须完整纳入自定义范围。
-    @Test fun daylightSaving() {
+    @Test
+    fun daylightSaving() {
         val calendar = androidSearchCalendar { ZoneId.of("America/New_York") }
         fun range(day: SearchDay) = calendar.bounds(
             SearchDates(SearchPeriod.Custom, day, day), calendar.calendarAt(0),

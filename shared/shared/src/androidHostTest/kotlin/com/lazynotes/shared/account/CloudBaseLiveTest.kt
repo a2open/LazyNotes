@@ -17,14 +17,19 @@ class CloudBaseLiveTest {
         runBlocking {
             val vault = MemoryVault()
             suspend fun AccountStore.awaitIdle() {
-                val result = withTimeout(35_000) { operation.first { it != AccountOperation.Working } }
+                val result =
+                    withTimeout(35_000) { operation.first { it != AccountOperation.Working } }
                 assertEquals(AccountOperation.Idle, result)
             }
+
             val initial = buildAccountStore(this, requireNotNull(env), vault)
             val uid: String
             try {
                 initial.awaitIdle()
-                assertEquals(null, initial.signInInteractive(requireNotNull(email), requireNotNull(password)))
+                assertEquals(
+                    null,
+                    initial.signInInteractive(requireNotNull(email), requireNotNull(password))
+                )
                 initial.awaitIdle()
                 uid = checkNotNull(initial.state.value).userId
             } finally {

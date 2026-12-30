@@ -196,7 +196,8 @@ internal suspend fun NoteRepositoryContract.guestMergePromptLifecycle() = openDa
     var syncedCount = 0
     kotlinx.coroutines.coroutineScope {
         // GuestMergeController 在传入作用域内持续订阅 session.state，结束时显式取消避免 coroutineScope 永不返回。
-        val controllerJob = kotlinx.coroutines.SupervisorJob(coroutineContext[kotlinx.coroutines.Job])
+        val controllerJob =
+            kotlinx.coroutines.SupervisorJob(coroutineContext[kotlinx.coroutines.Job])
         val controllerScope = kotlinx.coroutines.CoroutineScope(coroutineContext + controllerJob)
         try {
             val controller = com.lazynotes.shared.account.GuestMergeController(
@@ -206,6 +207,7 @@ internal suspend fun NoteRepositoryContract.guestMergePromptLifecycle() = openDa
                 ioDispatcher = dispatcher,
                 onMerged = { syncedCount++ },
             )
+
             suspend fun awaitDialog(predicate: (com.lazynotes.shared.account.GuestMergeDialogState?) -> Boolean): com.lazynotes.shared.account.GuestMergeDialogState? {
                 repeat(100) {
                     val current = controller.dialog.value
@@ -244,7 +246,10 @@ internal suspend fun NoteRepositoryContract.guestMergePromptLifecycle() = openDa
             controller.confirm()
             assertNull(awaitDialog { it == null })
             assertEquals(1, syncedCount)
-            assertEquals(3, RoomNoteRepository(db, NoteSpace.Account("a")).observeTimeline().first().size)
+            assertEquals(
+                3,
+                RoomNoteRepository(db, NoteSpace.Account("a")).observeTimeline().first().size
+            )
 
             // 内容异常时保留游客源，不允许反复确认。退出时自动清理未关闭弹窗。
             guest.insert(Note("g4", "退出测试", 400))

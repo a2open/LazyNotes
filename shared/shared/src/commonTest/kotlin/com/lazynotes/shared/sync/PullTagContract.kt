@@ -29,7 +29,10 @@ private suspend fun NoteRepositoryContract.seedSameName() = openDatabase { db ->
     val repo = RoomSyncRepository(db, account)
     val notes = RoomNoteRepository(db, account)
     repo.receivePage(null, PullPage(listOf(tagRow(1, "a", "Work"), noteRow(2, "one", "a"))))
-    repo.receivePage(repo.loadCursor(), PullPage(listOf(tagRow(3, "b", "work"), noteRow(4, "two", "b"))))
+    repo.receivePage(
+        repo.loadCursor(),
+        PullPage(listOf(tagRow(3, "b", "work"), noteRow(4, "two", "b")))
+    )
     assertEquals(listOf(TagCount("a", "Work", 2)), notes.observeTags().first())
     assertEquals(SpaceCounts(2, 1), notes.observeCounts().first())
     val result = notes.search(NoteQuery(tagIds = setOf("a"))).first()
@@ -69,19 +72,33 @@ internal suspend fun NoteRepositoryContract.pullSameNameDelete() {
 internal suspend fun NoteRepositoryContract.pullRenameOrder() = openDatabase { db ->
     val repo = RoomSyncRepository(db, account)
     val notes = RoomNoteRepository(db, account)
-    repo.receivePage(null, PullPage(listOf(
-        tagRow(1, "a", "Work"), tagRow(2, "b", "Study"), noteRow(3, "one", "a"), noteRow(4, "two", "b"),
-    )))
+    repo.receivePage(
+        null,
+        PullPage(
+            listOf(
+                tagRow(1, "a", "Work"),
+                tagRow(2, "b", "Study"),
+                noteRow(3, "one", "a"),
+                noteRow(4, "two", "b"),
+            )
+        )
+    )
     repo.receivePage(repo.loadCursor(), PullPage(listOf(tagRow(6, "a", "Study")), hasMore = true))
     repo.receivePage(repo.loadCursor(), PullPage(listOf(tagRow(7, "b", "Other"))))
     assertEquals(listOf(Tag("a", "Study")), notes.noteTags("one"))
     assertEquals(listOf(Tag("b", "Other")), notes.noteTags("two"))
     assertEquals(7L, repo.loadCursor()?.lastServerSeq)
     // 同一条笔记同时引用两个 ID 时，同名期间只展示一次，分开后仍按原顺序展示。
-    repo.receivePage(repo.loadCursor(), PullPage(listOf(noteRow(8, "one", "b", "a"), tagRow(9, "b", "Study"))))
+    repo.receivePage(
+        repo.loadCursor(),
+        PullPage(listOf(noteRow(8, "one", "b", "a"), tagRow(9, "b", "Study")))
+    )
     assertEquals(listOf(Tag("a", "Study")), notes.noteTags("one"))
     assertEquals(listOf(TagCount("a", "Study", 2)), notes.observeTags().first())
-    repo.receivePage(repo.loadCursor(), PullPage(listOf(tagRow(10, "a", "Work"), tagRow(11, "b", "Other"))))
+    repo.receivePage(
+        repo.loadCursor(),
+        PullPage(listOf(tagRow(10, "a", "Work"), tagRow(11, "b", "Other")))
+    )
     assertEquals(listOf(Tag("b", "Other"), Tag("a", "Work")), notes.noteTags("one"))
     assertTrue(repo.listOperations().isEmpty())
 }
@@ -96,12 +113,18 @@ internal suspend fun NoteRepositoryContract.pullTagManagement() {
         assertEquals(TagResult.Saved, notes.replaceTags("two", listOf(TagChoice.Existing("a"))))
         val edits = repo.operationsForEntity("NOTE", "two")
         assertEquals(2, edits.size)
-        for (op in edits) assertEquals(listOf("b"), SyncPayloadCodec.decodeNote(op.payloadJson!!).tagIds)
+        for (op in edits) assertEquals(
+            listOf("b"),
+            SyncPayloadCodec.decodeNote(op.payloadJson!!).tagIds
+        )
         assertEquals(TagResult.Saved, notes.renameTag("a", "项目"))
         assertEquals(listOf(TagCount("a", "项目", 2)), notes.observeTags().first())
         assertEquals(TagResult.CountChanged(2), notes.deleteTag("a", 1))
         assertEquals(TagResult.Saved, notes.deleteTag("a", 2))
         assertTrue(notes.observeTimeline().first().all { it.tags.isEmpty() })
-        for (id in listOf("a", "b")) assertEquals("DELETE", repo.operationsForEntity("TAG", id).single().action)
+        for (id in listOf("a", "b")) assertEquals(
+            "DELETE",
+            repo.operationsForEntity("TAG", id).single().action
+        )
     }
 }

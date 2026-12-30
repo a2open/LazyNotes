@@ -18,10 +18,13 @@ data class SignOutDialogState internal constructor(
 enum class DeleteAccountStep {
     /** 说明不可逆影响，请求向当前邮箱发送二次确认验证码。 */
     ConfirmImpact,
+
     /** 已发送验证码，等待用户输入并确认永久注销。 */
     VerifyEmail,
+
     /** 服务端已写入冻结记录但清理中途失败，可跳过验证直接续跑剩余清理。 */
     RetryCleanup,
+
     /** 远端已注销，正在清理本机数据和凭据或等待重试。此阶段允许当前会话为空。 */
     LocalCleanupRetry,
 }

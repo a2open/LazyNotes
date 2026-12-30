@@ -58,7 +58,11 @@ internal suspend fun NoteRepositoryContract.pushSession() = openDatabase { db ->
                 session.sync.first { it == a to SyncPhase.Failed }
                 val notesA = RoomNoteRepository(db, NoteSpace.Account("a"))
                 assertEquals(setOf("n"), notesA.observeFailedNotes().first())
-                assertTrue(RoomNoteRepository(db, NoteSpace.Account("b")).observeFailedNotes().first().isEmpty())
+                assertTrue(
+                    RoomNoteRepository(db, NoteSpace.Account("b")).observeFailedNotes()
+                        .first()
+                        .isEmpty()
+                )
                 uploads.requestSync()
                 repoA.observeHead().first { it == null }
                 session.sync.first { it == a to SyncPhase.Idle }
@@ -87,6 +91,7 @@ internal suspend fun NoteRepositoryContract.pushSwitchInFlight() = openDatabase 
         active.value = AuthTokens(uid, uid, "refresh", 300)
         session.onAccessChecked(owner, AccountAccess.Active, uid)
     }
+
     val a = NoteSpace.Account("a")
     val b = NoteSpace.Account("b")
     val repoA = RoomSyncRepository(db, a)

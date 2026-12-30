@@ -33,6 +33,7 @@ data class GuestMergeDialogState internal constructor(
 ) {
     /** 未改动的非法内容不能通过反复确认恢复。 */
     val canConfirm: Boolean get() = !merging && !needsCorrection
+
     /** 正在提交事务期间禁止关闭，避免用户误以为操作已取消。 */
     val canDismiss: Boolean get() = !merging
 }
@@ -84,7 +85,8 @@ internal class GuestMergeController(
                 current?.scope === targetScope && current.access == AccountAccess.Active
             ) {
                 activePreview = preview
-                _dialog.value = GuestMergeDialogState(email = preview.email, noteCount = preview.count)
+                _dialog.value =
+                    GuestMergeDialogState(email = preview.email, noteCount = preview.count)
             }
         }
     }
@@ -120,9 +122,12 @@ internal class GuestMergeController(
                             clear()
                             onMerged()
                         }
+
                         GuestMergeResult.InvalidInput -> {
-                            _dialog.value = current.copy(merging = false, failed = true, needsCorrection = true)
+                            _dialog.value =
+                                current.copy(merging = false, failed = true, needsCorrection = true)
                         }
+
                         GuestMergeResult.SessionChanged -> {
                             val account = session.state.value
                             if (account?.scope === preview.scope && account.access == AccountAccess.Pending) {

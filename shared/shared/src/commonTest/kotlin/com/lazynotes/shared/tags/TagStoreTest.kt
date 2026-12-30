@@ -23,7 +23,8 @@ internal class FakeTags : TagRepository {
 
 class TagStoreTest {
     // L01：去重后第十个标签可见，移除后才允许一次事务。
-    @Test fun oversizedSelection() = runTest {
+    @Test
+    fun oversizedSelection() = runTest {
         val fake = FakeNotes().apply { noteTagsById = mapOf("n" to emptyList()) }
         var writes = 0
         val notes = object : NoteRepository by fake {
@@ -49,7 +50,8 @@ class TagStoreTest {
     }
 
     // ST03：弹窗打开后读取中断，重试期间防止误提交，恢复后保留改名输入和删除数量。
-    @Test fun confirmAfterReadRecovery() = runTest {
+    @Test
+    fun confirmAfterReadRecovery() = runTest {
         for (rename in listOf(true, false)) {
             val tags = FakeTags()
             val fail = kotlinx.coroutines.CompletableDeferred<Unit>()
@@ -92,7 +94,8 @@ class TagStoreTest {
     }
 
     // ST02：其他页面先创建了同名标签，临时名称与后续手动输入都应复用它，且 addTag 返回值准确指示是否可清空输入。
-    @Test fun reuseNameAfterRefresh() = runTest {
+    @Test
+    fun reuseNameAfterRefresh() = runTest {
         val tags = FakeTags()
         val notes = FakeNotes().apply { noteTagsById = mapOf("n" to emptyList()) }
         val editor = NoteTagEditorStore(backgroundScope, "n", { tags }, { notes })
@@ -117,9 +120,11 @@ class TagStoreTest {
     }
 
     // 目标笔记不存在时返回 MissingNote 且不标 readFailed；初始读取失败后重试可正常载入标签。
-    @Test fun editorMissingNoteAndInitialRetry() = runTest {
+    @Test
+    fun editorMissingNoteAndInitialRetry() = runTest {
         val tags = FakeTags()
-        val missingEditor = NoteTagEditorStore(backgroundScope, "missing", { tags }, { FakeNotes() })
+        val missingEditor =
+            NoteTagEditorStore(backgroundScope, "missing", { tags }, { FakeNotes() })
         runCurrent()
         assertFalse(missingEditor.state.value.loading)
         assertFalse(missingEditor.state.value.readFailed)
@@ -150,7 +155,8 @@ class TagStoreTest {
     }
 
     // ST02：取消不写入，失败保留选择，迟到保存不能复活已删除的笔记。
-    @Test fun editor() = runTest {
+    @Test
+    fun editor() = runTest {
         val tags = FakeTags()
         val writes = mutableListOf<List<TagChoice>>()
         val notes = object : NoteRepository by FakeNotes() {
@@ -161,6 +167,7 @@ class TagStoreTest {
                 return TagResult.MissingNote
             }
         }
+
         fun open() = NoteTagEditorStore(backgroundScope, "n", { tags }, { notes })
         val cancelled = open()
         runCurrent()
@@ -188,7 +195,8 @@ class TagStoreTest {
     }
 
     // ST03：列表刷新不改变用户确认过的数量，仓储返回最新数量后必须再次确认。
-    @Test fun management() = runTest {
+    @Test
+    fun management() = runTest {
         val tags = FakeTags()
         val store = TagManagementStore(backgroundScope) { tags }
         runCurrent()

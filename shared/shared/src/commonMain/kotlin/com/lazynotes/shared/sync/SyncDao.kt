@@ -137,7 +137,11 @@ internal interface SyncDao {
         "SELECT * FROM sync_tombstones WHERE space_id = :spaceId " +
             "AND entity_type = :entityType AND entity_id = :entityId",
     )
-    suspend fun findTombstone(spaceId: String, entityType: String, entityId: String): SyncTombstoneEntity?
+    suspend fun findTombstone(
+        spaceId: String,
+        entityType: String,
+        entityId: String
+    ): SyncTombstoneEntity?
 
     /** 回写服务端确认后的删除序号。 */
     @Query(
