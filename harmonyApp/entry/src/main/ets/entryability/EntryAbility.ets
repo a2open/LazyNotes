@@ -8,7 +8,8 @@ export default class EntryAbility extends UIAbility {
   onCreate(): void {
     AppImageCache.initialize(this.context);
     try {
-      this.context.getApplicationContext().setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET);
+      this.context.getApplicationContext()
+        .setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET);
     } catch {
       hilog.warn(0, 'LazyNotes', '无法跟随系统主题');
     }

@@ -29,7 +29,8 @@ export struct NoteBubbleTags {
             .accessibilityText('标签 ' + ri.item)
         })
         .key((tag: string): string => tag)
-    }.width(LayoutPolicy.wrapContent)
+    }
+    .width(LayoutPolicy.wrapContent)
   }
 }
 
@@ -39,7 +40,9 @@ struct ShortTagsPreview {
   build() {
     Column() {
       NoteBubbleTags({ tags: ['户外', '灵感'] })
-    }.padding(12).backgroundColor($r('app.color.bubble'))
+    }
+    .padding(12)
+    .backgroundColor($r('app.color.bubble'))
   }
 }
 
@@ -49,6 +52,9 @@ struct WrappingTagsPreview {
   build() {
     Column() {
       NoteBubbleTags({ tags: ['咖啡', '咖啡日常与手冲记录超长标签名称示例', '阅读'] })
-    }.width(180).padding(12).backgroundColor($r('app.color.bubble'))
+    }
+    .width(180)
+    .padding(12)
+    .backgroundColor($r('app.color.bubble'))
   }
 }

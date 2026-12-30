@@ -14,8 +14,12 @@ export struct NoteBubbleMenu {
   menuAction(label: string, icon: Resource, action: () => void) {
     Button({ type: ButtonType.Normal }) {
       Column({ space: 5 }) {
-        Image(icon).width(16).height(16)
-        Text(label).fontSize(12).fontColor(Color.White)
+        Image(icon)
+          .width(16)
+          .height(16)
+        Text(label)
+          .fontSize(12)
+          .fontColor(Color.White)
       }
     }
     .width(60)

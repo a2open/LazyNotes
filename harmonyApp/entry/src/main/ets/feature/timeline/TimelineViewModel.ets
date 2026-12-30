@@ -118,7 +118,8 @@ export class TimelineViewModel {
     this.draft.text = text;
     this.draft.feedback = readInputFeedback(this.bridge, text, this.state.editingId !== '');
     // 重选同一笔记时 editingId 不变，只要前台订阅期间回填了非空白编辑正文就递增聚焦令牌。
-    if (this.subscription && text.trim().length > 0) {
+    if (this.subscription && text.trim()
+      .length > 0) {
       this.draft.focusToken += 1;
     }
   }

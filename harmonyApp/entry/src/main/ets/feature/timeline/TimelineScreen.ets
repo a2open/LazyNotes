@@ -47,7 +47,9 @@ export struct TimelineScreen {
       .height(54)
       .width('100%')
       .textAlign(TextAlign.Center)
-    Divider().strokeWidth(0.5).color($r('app.color.divider'))
+    Divider()
+      .strokeWidth(0.5)
+      .color($r('app.color.divider'))
   }
 
   @Builder
@@ -62,7 +64,9 @@ export struct TimelineScreen {
         .onClick(this.actions.onRetryRead)
     } else if (this.error && !this.hasReadError) {
       Text(this.error === 'MissingNote' ? '笔记已不存在' : '保存失败，请重试')
-        .fontSize(14).fontColor($r('app.color.error')).padding(8)
+        .fontSize(14)
+        .fontColor($r('app.color.error'))
+        .padding(8)
     }
   }
 
@@ -82,7 +86,8 @@ export struct TimelineScreen {
         onRetrySave: this.actions.onRetrySave,
         onRetryRead: this.actions.onRetryRead,
         onAcknowledgeScroll: this.actions.onAcknowledgeScroll
-      }).layoutWeight(1)
+      })
+        .layoutWeight(1)
       TimelineComposer({
         draft: this.draft,
         editingId: this.editingId,
@@ -92,7 +97,10 @@ export struct TimelineScreen {
         onSubmit: this.actions.onSubmitNote,
         onCancelEdit: this.actions.onCancelEdit
       })
-    }.width('100%').height('100%').backgroundColor($r('app.color.surface'))
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor($r('app.color.surface'))
     .onAppear(() => this.showConfirmation())
   }
 }

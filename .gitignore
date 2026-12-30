@@ -2,6 +2,13 @@
 .gradle/
 .kotlin/
 .idea/
+# 鸿蒙仅共享 DevEco Studio 项目代码风格
+!/harmonyApp/.idea/
+/harmonyApp/.idea/*
+!/harmonyApp/.idea/codeStyles/
+/harmonyApp/.idea/codeStyles/*
+!/harmonyApp/.idea/codeStyles/Project.xml
+!/harmonyApp/.idea/codeStyles/codeStyleConfig.xml
 *.iml
 build/
 /androidApp/app/release/

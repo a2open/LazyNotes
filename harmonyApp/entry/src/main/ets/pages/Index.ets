@@ -28,11 +28,14 @@ struct Index {
 
   aboutToAppear(): void {
     // 键盘只压缩列表可用高度，避免整页上移遮住标题和短列表。
-    this.getUIContext().setKeyboardAvoidMode(KeyboardAvoidMode.RESIZE);
+    this.getUIContext()
+      .setKeyboardAvoidMode(KeyboardAvoidMode.RESIZE);
   }
 
   onPageShow(): void {
-    this.model.open(this.getUIContext().getHostContext()?.filesDir ?? '');
+    this.model.open(
+      this.getUIContext()
+        .getHostContext()?.filesDir ?? '');
     this.timeZoneObserver.start(() => this.model.refreshTime());
   }
 

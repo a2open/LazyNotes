@@ -31,22 +31,25 @@ export struct TimelineComposer {
 
   private requestComposerFocus(): void {
     // 回填回调早于编辑状态同步到原生节点与确认框退场，延至下一帧再请求聚焦并定位光标。
-    this.getUIContext().postFrameCallback({
-      onIdle: () => {
-      },
-      onFrame: () => {
-        if (!this.editingId || this.locked) {
-          return;
+    this.getUIContext()
+      .postFrameCallback({
+        onIdle: () => {
+        },
+        onFrame: () => {
+          if (!this.editingId || this.locked) {
+            return;
+          }
+          this.focusInput();
+          this.textAreaController.caretPosition(this.draft.text.length);
         }
-        this.focusInput();
-        this.textAreaController.caretPosition(this.draft.text.length);
-      }
-    });
+      });
   }
 
   private focusInput(): void {
     try {
-      this.getUIContext().getFocusController().requestFocus(this.inputId);
+      this.getUIContext()
+        .getFocusController()
+        .requestFocus(this.inputId);
     } catch {
       // 节点暂不可聚焦时静默忽略，等待用户手动点击输入。
     }
@@ -55,7 +58,10 @@ export struct TimelineComposer {
   @Builder
   composerEditingBar() {
     Row() {
-      Text('正在编辑').fontSize(13).fontWeight(FontWeight.Medium).fontColor($r('app.color.highlight'))
+      Text('正在编辑')
+        .fontSize(13)
+        .fontWeight(FontWeight.Medium)
+        .fontColor($r('app.color.highlight'))
       Blank()
       Button('取消', { type: ButtonType.Normal })
         .height(32)
@@ -65,16 +71,22 @@ export struct TimelineComposer {
         .fontColor($r('app.color.muted'))
         .enabled(!this.locked)
         .onClick(this.onCancelEdit)
-    }.width('100%').padding({ left: 14, right: 14 })
+    }
+    .width('100%')
+    .padding({ left: 14, right: 14 })
   }
 
   build() {
     Column() {
-      Divider().strokeWidth(0.5).color($r('app.color.divider'))
+      Divider()
+        .strokeWidth(0.5)
+        .color($r('app.color.divider'))
       if (this.editingId) {
         this.composerEditingBar()
       } else if (this.draft.feedback.tagsOnly) {
-        Text('仅标签无法发送，请补充正文').fontSize(12).fontColor($r('app.color.muted'))
+        Text('仅标签无法发送，请补充正文')
+          .fontSize(12)
+          .fontColor($r('app.color.muted'))
           .padding({
             top: 5,
             left: 14,
@@ -83,7 +95,8 @@ export struct TimelineComposer {
           })
       }
       if (this.draft.feedback.counter) {
-        Text(this.draft.feedback.counter).fontSize(12)
+        Text(this.draft.feedback.counter)
+          .fontSize(12)
           .fontColor(this.draft.feedback.warning ? $r('app.color.error') : $r('app.color.muted'))
           .padding({ top: 5, left: 14, right: 14 })
       }
@@ -121,7 +134,8 @@ export struct TimelineComposer {
             .enabled(this.canSave && this.draft.feedback.canSubmit && !this.locked)
             .onClick(this.onSubmit)
         }
-      }.width('100%')
+      }
+      .width('100%')
       .alignItems(VerticalAlign.Bottom)
       .padding({
         top: 9,
@@ -129,7 +143,10 @@ export struct TimelineComposer {
         left: 12,
         right: 12
       })
-    }.width('100%').alignItems(HorizontalAlign.Start).backgroundColor($r('app.color.surface'))
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+    .backgroundColor($r('app.color.surface'))
   }
 }
 

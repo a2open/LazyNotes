@@ -1,5 +1,11 @@
 import type {
-  FlowSubscription, NoteRow as SharedNoteRow, NoteTag, TimelineStore, createTimelineStore, observeTimeline, composerFeedback,
+  FlowSubscription,
+  NoteRow as SharedNoteRow,
+  NoteTag,
+  TimelineStore,
+  createTimelineStore,
+  observeTimeline,
+  composerFeedback,
   TimelineState
 } from 'libkn.so';
 import { EMPTY_FEEDBACK } from './TimelineModels';
@@ -16,7 +22,9 @@ export interface TimelineBridge {
 
 /** 先在 Kotlin 侧比较列表引用。返回 undefined 时页面复用原数组，避免重复读取原生行。 */
 export function readTimelineRows(state: TimelineState, previous?: TimelineState): NoteRow[] | undefined {
-  if (previous && state.sharesRowsWith(previous)) return undefined;
+  if (previous && state.sharesRowsWith(previous)) {
+    return undefined;
+  }
   return state.rows.map((row: SharedNoteRow): NoteRow => ({
     id: row.id,
     body: row.body,
@@ -49,7 +57,9 @@ export function readTimelineState(state: TimelineState, current: TimelineUiState
 
 /** 输入栏只持有本地值，首次渲染和清空新建草稿时跳过原生校验。 */
 export function readInputFeedback(bridge: TimelineBridge, text: string, editing: boolean): ComposerFeedback {
-  if (!text && !editing) return EMPTY_FEEDBACK;
+  if (!text && !editing) {
+    return EMPTY_FEEDBACK;
+  }
   const result = bridge.composerFeedback(text, editing);
   return {
     canSubmit: result.canSubmit,

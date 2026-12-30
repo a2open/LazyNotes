@@ -3,6 +3,7 @@ export interface TimelineUiState {
   readonly loading: boolean;
   readonly canWrite: boolean;
   readonly writing: boolean;
+
   /** 空串表示新建，非空时由同一个 ID 驱动高亮和输入校验。 */
   readonly editingId: string;
   readonly confirming: boolean;
@@ -12,7 +13,13 @@ export interface TimelineUiState {
 
 /** 首次收到共享状态前禁止写入。 */
 export const INITIAL_TIMELINE_STATE: TimelineUiState = {
-  loading: true, canWrite: false, writing: false, editingId: '', confirming: false, error: '', scroll: ''
+  loading: true,
+  canWrite: false,
+  writing: false,
+  editingId: '',
+  confirming: false,
+  error: '',
+  scroll: ''
 };
 
 /** 时间线只投影游客页面需要的字段。 */
@@ -35,5 +42,9 @@ export interface ComposerFeedback {
 
 /** 首次渲染和清空新建草稿时无需调用原生校验。 */
 export const EMPTY_FEEDBACK: ComposerFeedback = {
-  canSubmit: false, showSubmit: false, counter: '', warning: false, tagsOnly: false
+  canSubmit: false,
+  showSubmit: false,
+  counter: '',
+  warning: false,
+  tagsOnly: false
 };

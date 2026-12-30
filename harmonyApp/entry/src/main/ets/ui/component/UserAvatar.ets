@@ -33,7 +33,9 @@ struct UserAvatarLightPreview {
       UserAvatar({ avatarSize: 30 })
       UserAvatar()
       UserAvatar({ avatarSize: 52, cornerRadius: 8 })
-    }.padding(16).backgroundColor($r('app.color.background'))
+    }
+    .padding(16)
+    .backgroundColor($r('app.color.background'))
   }
 }
 
@@ -44,6 +46,8 @@ struct UserAvatarDarkPreview {
     Row({ space: 12 }) {
       UserAvatar({ avatarPath: ' ' })
       UserAvatar({ avatarPath: 'invalid://preview', avatarSize: 52, cornerRadius: 8 })
-    }.padding(16).backgroundColor($r('app.color.background'))
+    }
+    .padding(16)
+    .backgroundColor($r('app.color.background'))
   }
 }

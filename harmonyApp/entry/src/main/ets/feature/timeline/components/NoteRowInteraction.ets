@@ -19,12 +19,15 @@ export struct NoteRowInteraction {
   private async copyBody(): Promise<void> {
     let message = '已复制';
     try {
-      await pasteboard.getSystemPasteboard().setData(pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, this.body));
+      await pasteboard.getSystemPasteboard()
+        .setData(pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, this.body));
     } catch {
       message = '复制失败';
     }
     try {
-      this.getUIContext().getPromptAction().showToast({ message: message });
+      this.getUIContext()
+        .getPromptAction()
+        .showToast({ message: message });
     } catch {
       // 页面可能已随异步复制完成而退出。
       return;
@@ -47,10 +50,13 @@ export struct NoteRowInteraction {
   @Builder
   menu() {
     NoteBubbleMenu({
-      failed: this.status === 'Failed', canWrite: this.canWrite,
+      failed: this.status === 'Failed',
+      canWrite: this.canWrite,
       onCopy: () => this.closeWith(() => this.copyBody()),
       onEditOrRetry: () => this.closeWith(() => {
-        if (!this.canWrite) return;
+        if (!this.canWrite) {
+          return;
+        }
         if (this.status === 'Failed') {
           this.onRetrySave();
         } else {
@@ -58,7 +64,9 @@ export struct NoteRowInteraction {
         }
       }),
       onDelete: () => this.closeWith(() => {
-        if (this.canWrite) this.onDeleteNote();
+        if (this.canWrite) {
+          this.onDeleteNote();
+        }
       })
     })
   }
@@ -68,19 +76,34 @@ export struct NoteRowInteraction {
       this.content()
     }
     // 给描边留出一圈底色，深色气泡也能辨认编辑状态。内外间距相抵，切换时不改变换行。
-    .padding(1).margin(-1)
+    .padding(1)
+    .margin(-1)
     .outline({ width: this.editing ? 2.5 : 0, color: $r('app.color.highlight'), radius: 9 })
     .constraintSize({
       maxWidth: this.status === 'Saving' || this.status === 'Failed' ? 'calc(100% - 48vp)' : '100%'
     })
-    .gesture(LongPressGesture().onAction(() => {
-      if (this.status === 'Saved' || this.status === 'Failed') this.menuVisible = true;
-    }))
+    .gesture(
+      LongPressGesture()
+        .onAction(() => {
+          if (this.status === 'Saved' || this.status === 'Failed') {
+            this.menuVisible = true;
+          }
+        }))
     .bindPopup(this.menuVisible, {
-      builder: this.menu, placement: Placement.Top, targetSpace: 8, enableArrow: false,
-      popupColor: $r('app.color.menu'), backgroundBlurStyle: BlurStyle.NONE, radius: 8,
-      autoCancel: true, focusable: true,
-      onStateChange: (event) => { if (!event.isVisible) this.dismissMenu(); }
+      builder: this.menu,
+      placement: Placement.Top,
+      targetSpace: 8,
+      enableArrow: false,
+      popupColor: $r('app.color.menu'),
+      backgroundBlurStyle: BlurStyle.NONE,
+      radius: 8,
+      autoCancel: true,
+      focusable: true,
+      onStateChange: (event) => {
+        if (!event.isVisible) {
+          this.dismissMenu();
+        }
+      }
     })
   }
 }

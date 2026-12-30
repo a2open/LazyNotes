@@ -38,9 +38,13 @@ export struct AppImage {
     Stack() {
       if (this.request) {
         ImageKnifeComponentV2({ imageKnifeOption: this.request })
-          .width('100%').height('100%')
+          .width('100%')
+          .height('100%')
       } else if (this.placeholder) {
-        Image(this.placeholder).objectFit(ImageFit.Contain).width('100%').height('100%')
+        Image(this.placeholder)
+          .objectFit(ImageFit.Contain)
+          .width('100%')
+          .height('100%')
       }
     }
     .width('100%')
@@ -56,9 +60,16 @@ export struct AppImage {
 struct AppImageLightPreview {
   build() {
     Row({ space: 12 }) {
-      AppImage({ placeholder: $r('app.media.timeline_empty') }).width(48).height(48)
-      AppImage().width(64).height(48).backgroundColor($r('app.color.avatar'))
-    }.padding(16).backgroundColor($r('app.color.background'))
+      AppImage({ placeholder: $r('app.media.timeline_empty') })
+        .width(48)
+        .height(48)
+      AppImage()
+        .width(64)
+        .height(48)
+        .backgroundColor($r('app.color.avatar'))
+    }
+    .padding(16)
+    .backgroundColor($r('app.color.background'))
   }
 }
 
@@ -68,7 +79,10 @@ struct AppImageDarkPreview {
   build() {
     Row() {
       AppImage({ source: 'invalid://preview', placeholder: $r('app.media.timeline_empty') })
-        .width(64).height(48)
-    }.padding(16).backgroundColor($r('app.color.background'))
+        .width(64)
+        .height(48)
+    }
+    .padding(16)
+    .backgroundColor($r('app.color.background'))
   }
 }
