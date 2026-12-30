@@ -1,18 +1,31 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import './arktsLoader.mjs';
+import { registerHooks } from 'node:module';
 
-const { EMPTY_FEEDBACK, SaveStatus, TimelineError, ViewState } =
-  await import('../entry/src/main/ets/feature/timeline/TimelineModels');
+// 仅在加载页面模型时替换原生模块，避免 Node 尝试加载设备动态库。
+const nativeHook = registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier === 'libkn.so') {
+      return { url: 'data:text/javascript,export default {}', shortCircuit: true };
+    }
+    return nextResolve(specifier, context);
+  }
+});
+const { default: kn } = await import('libkn.so');
+
+const { EMPTY_FEEDBACK } = await import('../entry/src/main/ets/feature/timeline/TimelineDraft');
+const { parseSaveStatus, SaveStatus, TimelineError, ViewState } =
+  await import('../entry/src/main/ets/core/generated/SharedEnums');
 const { TimelineViewModel } = await import('../entry/src/main/ets/feature/timeline/TimelineViewModel');
-const { readSaveStatus, readTimelineError, readViewState } = await import('../entry/src/main/ets/feature/timeline/TimelineBridge');
+nativeHook.deregister();
 
 test('保存状态按枚举名转换，拒绝未知值和原型属性', () => {
   for (const status of Object.values(SaveStatus)) {
-    assert.equal(readSaveStatus(status), status);
+    assert.equal(parseSaveStatus({ name: status }), status);
   }
   for (const status of ['Faild', 'constructor']) {
-    assert.throws(() => readSaveStatus(status), /未知的笔记保存状态/);
+    assert.throws(() => parseSaveStatus({ name: status }), { message: `未知的SaveStatus：${status}` });
   }
 });
 
@@ -20,7 +33,7 @@ test('预览无需原生库，使用共享行的时间、标签和菜单字段',
   const { sampleRows, savingRows } = await import('../entry/src/main/ets/feature/timeline/TimelinePreviewFixtures');
   assert.equal(sampleRows[2].timeLabel, null);
   assert.deepEqual(sampleRows[0].tags.map(tag => tag.name), ['户外', '灵感']);
-  assert.deepEqual(savingRows.map(row => [readSaveStatus(row.saveStatus.name), row.canShowMenu]), [
+  assert.deepEqual(savingRows.map(row => [parseSaveStatus(row.saveStatus), row.canShowMenu]), [
     [SaveStatus.Failed, true], [SaveStatus.Saved, true], [SaveStatus.Saving, false]
   ]);
 });
@@ -112,11 +125,12 @@ function createFixture(validate = feedback, autoOpen = true) {
     }
   }
 
-  const model = new TimelineViewModel({
+  Object.assign(kn, {
     createTimelineStore: (dir, callback) => new FakeStore(dir, callback),
     observeTimeline: (store, observer) => store.observe(observer),
     composerFeedback: validate
   });
+  const model = new TimelineViewModel();
   const draft = model.draft;
   if (autoOpen) model.open('/sandbox');
   return {
@@ -135,8 +149,8 @@ test('生命周期：首次打开建会话，隐藏保留会话和草稿，恢�
   const f = createFixture();
   assert.deepEqual(f.opened, ['/sandbox']);
   assert.equal(f.model.state, null);
-  assert.equal(readViewState(f.model.state), ViewState.Loading);
-  assert.equal(readTimelineError(f.model.state), null);
+  assert.equal(f.model.viewState, ViewState.Loading);
+  assert.equal(f.model.error, null);
 
   // 已订阅期间重复 open 不产生多余订阅。
   f.model.open('/sandbox');
@@ -241,23 +255,24 @@ test('直接发布共享快照，不预读展示字段，不遍历行，列表�
 
 test('采用共享展示状态，重试时保留旧列表和读取错误横幅', () => {
   const f = createFixture();
-  assert.equal(readViewState(f.model.state), ViewState.Loading);
+  assert.equal(f.model.viewState, ViewState.Loading);
   assert.equal(f.model.editingId, null);
   for (const viewState of [ViewState.Failure, ViewState.Loading, ViewState.Empty]) {
     f.push({ viewState });
-    assert.equal(readViewState(f.model.state), viewState);
+    assert.equal(f.model.viewState, viewState);
   }
   const rows = [noteRow('a', '旧笔记')];
   f.push({ rows, viewState: ViewState.Success, showReadErrorBanner: true, loading: true,
     error: TimelineError.ReadFailed, canWrite: false });
   assert.equal(f.model.rows, rows);
-  assert.equal(readViewState(f.model.state), ViewState.Success);
+  assert.equal(f.model.viewState, ViewState.Success);
   assert.equal(f.model.state.showReadErrorBanner, true);
   assert.equal(f.model.state.loading, true);
   f.push({ rows, viewState: ViewState.Success });
   assert.equal(f.model.state.showReadErrorBanner, false);
   assert.equal(f.model.state.loading, false);
-  assert.throws(() => readViewState(sharedState({ viewState: 'Unknown' })), /未知的页面状态/);
+  f.push({ viewState: 'Unknown' });
+  assert.throws(() => f.model.viewState, /未知的ViewState：Unknown/);
   f.model.close();
 });
 
@@ -265,14 +280,16 @@ test('时间线错误按共享名称校验，同名错误保持相同的展示�
   const f = createFixture();
   for (const error of Object.values(TimelineError)) {
     f.push({ error });
-    const state = f.model.state;
-    assert.equal(readTimelineError(state), error);
+    const first = f.model.error;
+    assert.equal(first, error);
     f.push({ error });
-    assert.equal(readTimelineError(f.model.state), readTimelineError(state));
+    assert.equal(f.model.error, first);
   }
   f.push({});
   assert.equal(f.model.state.error, null);
-  assert.throws(() => readTimelineError(sharedState({ error: 'ReadFaild' })), /未知的时间线错误/);
+  assert.equal(f.model.error, null);
+  f.push({ error: 'ReadFaild' });
+  assert.throws(() => f.model.error, /未知的TimelineError：ReadFaild/);
   f.model.close();
 });
 

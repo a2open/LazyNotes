@@ -1,4 +1,5 @@
-import { type NoteRow, type NoteTag, SaveStatus } from './TimelineModels';
+import type { NoteRow, NoteTag } from '../../../cpp/types/libkn/ffi_export';
+import { SaveStatus } from '../../core/generated/SharedEnums';
 
 /** 按共享声明构造虚构行，预览不加载原生库。 */
 function previewRow(id: string, body: string, timeLabel: string | null, tags: string[] = [],

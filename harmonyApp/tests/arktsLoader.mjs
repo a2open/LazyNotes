@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { registerHooks } from 'node:module';
+import { registerHooks, stripTypeScriptTypes } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const ARKUI_V2_DECORATORS = /^([ \t]*)@(?:ObservedV2|Trace|Computed)\b[ \t]*/gm;
@@ -27,6 +27,11 @@ registerHooks({
     }
   },
   load(url, context, nextLoad) {
+    // Node 默认只擦除类型，字符串枚举需要转为可执行的 JavaScript。
+    if (url.endsWith('/SharedEnums.ts')) {
+      const source = stripTypeScriptTypes(readFileSync(fileURLToPath(url), 'utf8'), { mode: 'transform' });
+      return { format: 'module', source, shortCircuit: true };
+    }
     if (!url.endsWith('.ets')) {
       return nextLoad(url, context);
     }

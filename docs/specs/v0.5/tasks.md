@@ -57,13 +57,13 @@
 ### 2026-12-28 · 01 时间线完整数组（早期实现）
 
 - **读取**　[鸿蒙会话](../../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/timeline/OhosTimeline.kt) 通过 `read()` 读取最新状态。当时的列表转换与 iOS 共用 `sharesRowsWith`。首次读取、重新订阅和列表引用变化时返回完整的类型化数组。未提供 `rows` 时保留原数组，空数组清空列表。
-- **显示**　[TimelineBridge](../../../harmonyApp/entry/src/main/ets/feature/timeline/TimelineBridge.ts) 将各行转为本地数据。[TimelineList](../../../harmonyApp/entry/src/main/ets/feature/timeline/components/TimelineList.ets) 用笔记 ID 和展示内容生成列表键。已删除两端的版本管理、差异计算和行合并。
+- **显示**　当时由桥接层将各行转为本地数据。[TimelineList](../../../harmonyApp/entry/src/main/ets/feature/timeline/components/TimelineList.ets) 用笔记 ID 和展示内容生成列表键。已删除两端的版本管理、差异计算和行合并。
 - **构建与测试**　DevEco Node.js 24.14.1 测试 31/31 通过，Arm64 和 x64 Kotlin 测试编译、Debug HAP 构建通过。独立测试包内的 Arm64 动态库执行 8 项 Kotlin 时间线测试通过。实测首次和重新订阅读取完整数组，连续读取同一状态时 `rows` 为 `undefined`。
 - **模拟器**　API 26 Arm64 Mate X8，临时入口使用虚构笔记。进入编辑时数组引用不变，保存后同一 ID 的正文刷新，重启后正文和标签仍在，删除最后一条回到空态。连续发送 12 条后定位到第 12 条，翻回首条再连续发送 12 条后定位到第 24 条。另用同一 ID 的虚构行复查时间头、标签和失败重试按钮刷新。未验证 API 20、真机或 x64 运行，未重测大列表耗时。
 
 ### 2026-12-28 · 01 时间线页面状态与重复通知
 
-- [TimelineViewModel](../../../harmonyApp/entry/src/main/ets/feature/timeline/TimelineViewModel.ts) 将 7 个页面字段合并为只读的 `TimelineUiState`，列表、草稿和焦点请求独立更新。[桥接层](../../../harmonyApp/entry/src/main/ets/feature/timeline/TimelineBridge.ts) 每个原生属性只读一次，页面字段相同时复用原对象。[鸿蒙会话](../../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/timeline/OhosTimeline.kt) 根据状态引用和未消费的草稿过滤同步读取后的重复通知。
+- [TimelineViewModel](../../../harmonyApp/entry/src/main/ets/feature/timeline/TimelineViewModel.ts) 将 7 个页面字段合并为只读的 `TimelineUiState`，列表、草稿和焦点请求独立更新。当时的桥接层 每个原生属性只读一次，页面字段相同时复用原对象。[鸿蒙会话](../../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/timeline/OhosTimeline.kt) 根据状态引用和未消费的草稿过滤同步读取后的重复通知。
 - 在 API 26 Arm64 模拟器的独立 Debug 包中，依次执行滚动回执、弹出确认、取消确认、再次弹出、确认编辑、重选同一条、取消编辑和进入编辑。每次操作后等待 100 ms，统计当时的页面读取调用。优化前依次为 2、2、2、2、3、2、3、3 次，共 19 次。优化后每项 1 次，共 8 次。计数不包含初始化、异步保存或渲染耗时。
 - Node.js 24 测试 29/29，覆盖引用复用、已排队通知、原生属性读取次数及读取中断后的恢复。双架构 Kotlin 测试编译和 Debug HAP 构建通过，独立包执行 8 项 Kotlin 时间线测试通过。模拟器检查了标签、发送、草稿确认与取消、重复编辑聚焦、编辑保存和前后台草稿保留。未在 API 20、真机或 x64 上运行。
 
@@ -129,7 +129,7 @@ API 26 Arm64 模拟器使用独立测试包 `com.lazynotes.verify05`。输入法
 用「发送 A，立即输入 B，A 保存失败后重试」串起已有实现。先预测每一步的输入框内容、气泡状态和写入目标，再对照[页面模型测试](../../../harmonyApp/tests/TimelineViewModel.test.mjs)验证。
 
 1. 对照[时间线组件分工](../../../harmonyApp/README.md#游客时间线)，从输入栏跟到 [TimelineViewModel](../../../harmonyApp/entry/src/main/ets/feature/timeline/TimelineViewModel.ts)，找到输入校验、提交和重试分别读取的值。
-2. 沿 [TimelineBridge](../../../harmonyApp/entry/src/main/ets/feature/timeline/TimelineBridge.ts) 追到 [OhosTimeline](../../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/timeline/OhosTimeline.kt)，区分同步清空草稿的回调和稍后到达的保存状态。对照 [TimelineState](../../../shared/shared/src/commonMain/kotlin/com/lazynotes/shared/timeline/TimelineState.kt)，分别判断发送、保存和滚动回执是否需要读取完整数组。
+2. 沿 [TimelineViewModel](../../../harmonyApp/entry/src/main/ets/feature/timeline/TimelineViewModel.ets) 追到 [OhosTimeline](../../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/timeline/OhosTimeline.kt)，区分同步清空草稿的回调和稍后到达的保存状态。对照 [TimelineState](../../../shared/shared/src/commonMain/kotlin/com/lazynotes/shared/timeline/TimelineState.kt)，分别判断发送、保存和滚动回执是否需要读取完整数组。
 3. 合上代码，画出从输入到列表更新的过程。能解释重试为什么只写 A、B 为什么还在，以及页面隐藏与销毁的区别，就可以进入 02.1。
 
 ## 02 个人主页、标签与检索

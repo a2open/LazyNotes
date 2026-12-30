@@ -1,8 +1,6 @@
 import { KeyboardAvoidMode } from '@kit.ArkUI';
-import kn from 'libkn.so';
 import { TimeZoneObserver } from '../core/time/TimeZoneObserver';
 import { TimelineActions } from '../feature/timeline/TimelineActions';
-import { readTimelineError, readViewState } from '../feature/timeline/TimelineBridge';
 import { TimelineScreen } from '../feature/timeline/TimelineScreen';
 import { TimelineViewModel } from '../feature/timeline/TimelineViewModel';
 
@@ -10,7 +8,7 @@ import { TimelineViewModel } from '../feature/timeline/TimelineViewModel';
 @ComponentV2
 struct Index {
   /** 页面独占时间线模型，显示和隐藏时复用同一会话。 */
-  private readonly model: TimelineViewModel = new TimelineViewModel(kn);
+  private readonly model: TimelineViewModel = new TimelineViewModel();
   private readonly timeZoneObserver: TimeZoneObserver = new TimeZoneObserver();
 
   /** 页面入口绑定 UI 事件，平台交互在调用业务方法前处理。 */
@@ -54,10 +52,10 @@ struct Index {
     Column() {
       TimelineScreen({
         rows: this.model.rows,
-        viewState: readViewState(this.model.state),
+        viewState: this.model.viewState,
         showReadErrorBanner: this.model.state?.showReadErrorBanner ?? false,
         loading: this.model.state?.loading ?? true,
-        error: readTimelineError(this.model.state),
+        error: this.model.error,
         editingId: this.model.editingId,
         confirming: this.model.state?.confirmation != null,
         scroll: this.model.state?.readyScrollRequest?.id ?? null,

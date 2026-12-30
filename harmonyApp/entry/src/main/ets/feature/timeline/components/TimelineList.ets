@@ -1,4 +1,5 @@
-import { NoteRow, ViewState } from '../TimelineModels';
+import type { NoteRow } from '../../../../cpp/types/libkn/ffi_export';
+import { ViewState } from '../../../core/generated/SharedEnums';
 import { sampleRows, savingRows } from '../TimelinePreviewFixtures';
 import { NoteRowItem } from './NoteRowItem';
 

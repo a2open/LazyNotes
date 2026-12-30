@@ -1,5 +1,6 @@
 import type { HvigorPlugin } from '@ohos/hvigor';
 import { hapTasks, OhosPluginId, type OhosAppContext } from '@ohos/hvigor-ohos-plugin';
+import { generateSharedEnums } from '../hvigor/generateSharedEnums';
 import { syncOhosDebug } from '../hvigor/syncOhosDebug';
 
 const sharedLibrary: HvigorPlugin = {
@@ -15,6 +16,7 @@ const sharedLibrary: HvigorPlugin = {
           throw new Error('共享库目前只支持鸿蒙 Debug 构建');
         }
         await syncOhosDebug(app.getProjectPath(), app.getSdkDetails().getSdkDir());
+        generateSharedEnums(app.getProjectPath());
       }
     });
   }

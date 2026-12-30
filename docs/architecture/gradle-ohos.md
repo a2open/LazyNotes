@@ -47,8 +47,9 @@ flowchart TD
     L -->|"两份 libkn.so"| T["核对表结构和接口声明<br/>复制到 harmonyApp/entry/"]
     D -->|"ffi_export.d.ts"| T
     SDK["DevEco SDK"] -->|"libc++_shared.so"| T
-    T -->|"动态库"| B["Hvigor · ProcessLibs"]
-    T -->|"类型声明"| F["Hvigor · CompileArkTS"]
+    T -->|"ffi_export.d.ts"| G["Hvigor · 自动识别共享枚举<br/>内容变化时写入 SharedEnums.ts"]
+    G -->|"同步完成"| B["Hvigor · ProcessLibs"]
+    G -->|"共享声明和字符串枚举"| F["Hvigor · CompileArkTS"]
     F -->|"ArkTS 字节码"| P["Hvigor · PackageHap"]
     B -->|"两种架构的动态库"| P
 ```
@@ -82,9 +83,22 @@ AKInterop 1.3.0 使用 `compact` 模式导出 `commonMain` 的数据类和枚举
 .\gradlew.bat :shared:syncOhosDebug
 ```
 
+### 共享枚举如何生成
+
+**修改 Kotlin 枚举后，重新构建 Debug HAP。** 单独运行上面的 Gradle 命令只同步动态库和声明。生成 [SharedEnums.ts](../../harmonyApp/entry/src/main/ets/core/generated/SharedEnums.ts) 的步骤由 [Hvigor 前置任务](../../harmonyApp/entry/hvigorfile.ts)在 Gradle 成功返回后执行。
+
+1. AKInterop 将 Kotlin 枚举导出为类。例如，`SaveStatus.Failed` 在 `ffi_export.d.ts` 中对应 `static get Failed(): SaveStatus`，实例的 `name` 类型为 `string`。
+2. [生成脚本](../../harmonyApp/hvigor/generateSharedEnums.ts)扫描所有导出类，查找同时具有 `readonly name: string`、`readonly ordinal: number`、接收同类型参数并返回数字的 `compareTo` 及返回自身类型的静态 getter 的类。新增导出枚举无需登记。
+3. 脚本按 getter 声明顺序生成字符串枚举，例如 `Failed = 'Failed'`。同时为每个枚举生成转换函数，例如 `parseSaveStatus(note.saveStatus)`。函数通过 `import type` 引用原生枚举类型，内部读取并校验 `value.name`。非空参数返回对应的枚举值，未知名称会抛出包含枚举类型和原始名称的异常。`null` 和 `undefined` 统一返回 `null`。调用方按需指定默认值，例如 `parseViewState(this.state?.viewState) ?? ViewState.Loading`。
+4. 每次都从当前声明生成完整内容，因此删除或改名的类型和成员不会残留。同步后仍需检查业务代码对新状态的处理。
+
+**增量构建。** 即使 Gradle 显示 `UP-TO-DATE`，Hvigor 前置任务仍会读取声明并比较生成结果。只有文件缺失或内容变化时才写入。内容相同会保留时间戳，其他编译输入也未变化时，`default@CompileArkTS` 可以跳过。
+
+**版本管理。** 将 `SharedEnums.ts` 的变化与 Kotlin 改动一起提交，供首次构建前的预览和 Node 测试直接导入，避免加载原生库。请勿手改生成文件。
+
 ## 3. 游客时间线如何调用 Kotlin
 
-[页面入口](../../harmonyApp/entry/src/main/ets/pages/Index.ets)导入 `libkn.so` 并持有唯一的 [TimelineViewModel](../../harmonyApp/entry/src/main/ets/feature/timeline/TimelineViewModel.ts)。首次显示用应用的 `filesDir` 打开会话，隐藏时暂停订阅，返回前台时复用会话并接收最新状态，销毁时关闭会话。`Index` 将展示所需的字段和 `TimelineActions` 直接传给 [TimelineScreen](../../harmonyApp/entry/src/main/ets/feature/timeline/TimelineScreen.ets)。预览只传入虚构数据。
+[页面入口](../../harmonyApp/entry/src/main/ets/pages/Index.ets)持有唯一的 [TimelineViewModel](../../harmonyApp/entry/src/main/ets/feature/timeline/TimelineViewModel.ets)。页面模型直接导入 `libkn.so`，首次显示时用应用的 `filesDir` 打开会话，隐藏时暂停订阅，返回前台时复用会话并接收最新状态，销毁时关闭会话。`Index` 将展示所需的字段和 `TimelineActions` 直接传给 [TimelineScreen](../../harmonyApp/entry/src/main/ets/feature/timeline/TimelineScreen.ets)。预览只传入虚构数据。
 
 - **编译时**，[entry/oh-package.json5](../../harmonyApp/entry/oh-package.json5) 将 `libkn.so` 映射到本地类型包，[包内配置](../../harmonyApp/entry/src/main/cpp/types/libkn/oh-package.json5)再指向 `ffi_export.d.ts`。
 - **加载时**，AKInterop 根据 `ffi` 中的 `registerOnLoad=true` 和 `moduleName="entry"` 自动注册时间线会话、`composerFeedback` 和类型化模型。输入反馈复用[三端共享的计算逻辑](../../shared/shared/src/commonMain/kotlin/com/lazynotes/shared/timeline/TimelineFeedback.kt)。
@@ -95,10 +109,10 @@ AKInterop 1.3.0 使用 `compact` 模式导出 `commonMain` 的数据类和枚举
 
 页面模型在创建会话时传入 `replaceDraft: (text: string) => void`，显示时保存 `observeTimeline(store, observer)` 返回的句柄，隐藏时调用 `cancel()` 暂停订阅但保留会话和草稿。页面恢复时先调用 `refreshTime()` 按[本地日历](../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/platform/OhosCalendar.kt)刷新时间标签，再重新订阅。
 
-- `observer(state)` 直接推送页面状态。[鸿蒙页面模型](../../harmonyApp/entry/src/main/ets/feature/timeline/TimelineViewModel.ts)与 [iOS 页面模型](../../iosApp/LazyNotes/Features/Timeline/TimelineViewModel.swift)共用 `TimelineState.sharesRowsWith`。ArkTS 仅在首次收到状态或列表引用变化时读取整组 `NoteRow`，空数组清空列表，页面关闭时释放快照引用。
+- `observer(state)` 直接推送页面状态。[鸿蒙页面模型](../../harmonyApp/entry/src/main/ets/feature/timeline/TimelineViewModel.ets)与 [iOS 页面模型](../../iosApp/LazyNotes/Features/Timeline/TimelineViewModel.swift)共用 `TimelineState.sharesRowsWith`。ArkTS 仅在首次收到状态或列表引用变化时读取整组 `NoteRow`，空数组清空列表，页面关闭时释放快照引用。
 - `replaceDraft(text)` 独立替换输入并在非空白回填时置位 `editFocusRequested`；输入栏在进入编辑且未锁定时消费聚焦并调用 `acknowledgeEditFocus()` 清除，重选同一条笔记无新状态时也能再次聚焦。编辑模式切换时，模型按新模式刷新输入校验反馈。隐藏期间编辑保存或删除成功会立即清空草稿，恢复后同步刷新反馈。
 
-[TimelineBridge](../../harmonyApp/entry/src/main/ets/feature/timeline/TimelineBridge.ts) 将原生行、页面属性和输入反馈转为本地值，每个原生属性只读一次。仅列表变化时复用 `state`，仅页面字段变化时复用 `rows`。
+[SharedEnums](../../harmonyApp/entry/src/main/ets/core/generated/SharedEnums.ts) 中的转换函数校验原生枚举名，遇到未知名称时抛出错误。AKInterop 可能为同一枚举值返回不同的包装对象，因此页面比较 `SaveStatus.Failed` 等字符串枚举值，避免依赖对象引用。
 
 新建笔记时同步清空输入，稍后的保存结果只更新气泡。
 
@@ -135,7 +149,9 @@ sequenceDiagram
 | 改动或现象 | 下一步 |
 | --- | --- |
 | 只改 ArkUI 页面或 ArkTS 状态逻辑 | 直接重建鸿蒙应用。页面模型测试见[测试说明](../../harmonyApp/README.md#测试) |
-| 改了共享规则、鸿蒙入口或导出签名 | 重新构建 Debug HAP，检查 `:entry:syncOhosDebug` 日志。导出签名有变化时核对生成的声明、[TimelineBridge](../../harmonyApp/entry/src/main/ets/feature/timeline/TimelineBridge.ts) 和调用点 |
+| 改了共享规则、鸿蒙入口或导出签名 | 重新构建 Debug HAP，检查 `:entry:syncOhosDebug` 日志。导出签名有变化时核对生成的声明和 [TimelineViewModel](../../harmonyApp/entry/src/main/ets/feature/timeline/TimelineViewModel.ets) 中的调用点 |
+| 生成文件缺少枚举 | 先确认 `ffi_export.d.ts` 中有该类，再检查是否通过 Hvigor 构建。缺少识别特征的类会被跳过 |
+| 升级 AKInterop 后枚举消失或报“无法完整解析” | 对照新声明检查识别规则。识别到部分成员但数量与静态成员数不符时，脚本会中止构建。将新格式补入[生成器测试](../../harmonyApp/tests/generateSharedEnums.test.mjs)，在 `harmonyApp/` 运行 `node --test tests/generateSharedEnums.test.mjs` 后重建并核对生成文件 |
 | Gradle 找不到 `syncOhosDebug` | 确认使用 `ohosShared/` 下的 Wrapper |
 | ArkTS 找不到模块或函数 | 检查生成的 `ffi_export.d.ts` 和两份 `oh-package.json5`，再核对导出注解 |
 | HAP 已生成，想确认实际运行效果 | 检查包内是否包含设备架构对应的两份动态库。在独立调试包中断网发送两条虚构笔记，编辑其中一条，结束进程并重启核对正文、标签和顺序 |

@@ -1,7 +1,8 @@
 import { TimelineActions } from './TimelineActions';
 import { showTimelineConfirmationDialog } from './components/TimelineDialogs';
 import { TimelineDraft } from './TimelineDraft';
-import { NoteRow, TimelineError, ViewState } from './TimelineModels';
+import type { NoteRow } from '../../../cpp/types/libkn/ffi_export';
+import { TimelineError, ViewState } from '../../core/generated/SharedEnums';
 import { sampleRows, savingRows } from './TimelinePreviewFixtures';
 import { TimelineList } from './components/TimelineList';
 import { TimelineComposer } from './components/TimelineComposer';

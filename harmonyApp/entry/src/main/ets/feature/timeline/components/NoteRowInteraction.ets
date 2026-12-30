@@ -1,5 +1,5 @@
 import { pasteboard } from '@kit.BasicServicesKit';
-import { SaveStatus } from '../TimelineModels';
+import { SaveStatus } from '../../../core/generated/SharedEnums';
 import { NoteBubbleMenu } from './NoteBubbleMenu';
 
 /** 仅包裹气泡内容，时间、头像和独立重试按钮不响应长按。 */

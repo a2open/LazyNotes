@@ -1,6 +1,6 @@
 import { UserAvatar } from '../../../ui/component/UserAvatar';
-import { readSaveStatus } from '../TimelineBridge';
-import { NoteRow, NoteTag, SaveStatus } from '../TimelineModels';
+import type { NoteRow, NoteTag } from '../../../../cpp/types/libkn/ffi_export';
+import { parseSaveStatus, SaveStatus } from '../../../core/generated/SharedEnums';
 import { sampleRows, savingRows } from '../TimelinePreviewFixtures';
 import { NoteRowInteraction } from './NoteRowInteraction';
 import { NoteBubbleTags } from './NoteBubbleTags';
@@ -31,7 +31,7 @@ export struct NoteRowItem {
 
   @Computed
   get status(): SaveStatus {
-    return readSaveStatus(this.note.saveStatus.name);
+    return parseSaveStatus(this.note.saveStatus);
   }
 
   @Computed

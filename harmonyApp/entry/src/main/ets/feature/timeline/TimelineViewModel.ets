@@ -1,6 +1,7 @@
-import type { FlowSubscription, TimelineStore, TimelineBridge, TimelineState } from './TimelineBridge';
+import { parseTimelineError, parseViewState, type TimelineError, ViewState } from '../../core/generated/SharedEnums';
+import kn from 'libkn.so';
 import { TimelineDraft } from './TimelineDraft';
-import type { NoteRow } from './TimelineModels';
+import type { FlowSubscription, NoteRow, TimelineState, TimelineStore } from '../../../cpp/types/libkn/ffi_export';
 
 /**
  * 首页时间线视图模型：管理原生 Store 与状态订阅，输入草稿仅驻留页面。
@@ -14,12 +15,19 @@ export class TimelineViewModel {
   @Trace rows: NoteRow[] = [];
   /** 引用固定，正文、校验反馈和聚焦令牌由输入区独立观察。 */
   readonly draft: TimelineDraft = new TimelineDraft();
-  private readonly bridge: TimelineBridge;
   private store?: TimelineStore;
   private subscription?: FlowSubscription;
 
-  constructor(bridge: TimelineBridge) {
-    this.bridge = bridge;
+  /** 共享层首帧到达前显示加载状态。 */
+  @Computed
+  get viewState(): ViewState {
+    return parseViewState(this.state?.viewState) ?? ViewState.Loading;
+  }
+
+  /** 首帧前和错误恢复后均不显示错误。 */
+  @Computed
+  get error(): TimelineError | null {
+    return parseTimelineError(this.state?.error);
   }
 
   /** 首次显示创建 Store 并订阅，重新显示时复用 Store、刷新时间标签并恢复订阅。 */
@@ -29,11 +37,11 @@ export class TimelineViewModel {
     }
     if (!this.store) {
       // Store 在主线程同步载入或清空正文，页面隐藏期间也能收到异步写入的清空结果。
-      this.store = this.bridge.createTimelineStore(dir, (text: string): void => this.replaceDraft(text));
+      this.store = kn.createTimelineStore(dir, (text: string): void => this.replaceDraft(text));
     } else {
       this.store.refreshTime();
     }
-    this.subscription = this.bridge.observeTimeline(this.store,
+    this.subscription = kn.observeTimeline(this.store,
       (next: TimelineState): void => this.applyState(next));
   }
 
@@ -61,7 +69,7 @@ export class TimelineViewModel {
   /** 更新输入正文并按当前编辑模式重新计算校验反馈。 */
   updateDraft(text: string): void {
     this.draft.text = text;
-    this.draft.feedback = this.bridge.composerFeedback(text, this.editingId !== null);
+    this.draft.feedback = kn.composerFeedback(text, this.editingId !== null);
   }
 
   /** 页面恢复或前台时区变化时刷新时间标签。 */
@@ -117,7 +125,8 @@ export class TimelineViewModel {
   private replaceDraft(text: string): void {
     this.updateDraft(text);
     // 重选同一笔记时 editingId 不变，只要前台订阅期间回填了非空白编辑正文就递增聚焦令牌。
-    if (this.subscription && text.trim().length > 0) {
+    if (this.subscription && text.trim()
+      .length > 0) {
       this.draft.focusToken += 1;
     }
   }
@@ -132,7 +141,7 @@ export class TimelineViewModel {
     this.state = next;
     // 编辑模式切换时，同一段含 # 的文本校验规则会变化。
     if (editing !== (previous !== null && previous.editingId !== null)) {
-      this.draft.feedback = this.bridge.composerFeedback(this.draft.text, editing);
+      this.draft.feedback = kn.composerFeedback(this.draft.text, editing);
     }
   }
 }

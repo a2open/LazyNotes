@@ -15,8 +15,8 @@
 | 时间标签 | 新建 Store 时初始化日历。页面恢复时先调用 `refreshTime()` 再订阅。页面可见时由 [TimeZoneObserver](entry/src/main/ets/core/time/TimeZoneObserver.ets) 监听系统时区变化并通知模型刷新，跨午夜由 Store 自动刷新。 |
 | 组件 | 输入栏独立观察页面草稿，自行管理聚焦与 `TextAreaController` 光标定位。短列表按内容高度靠顶显示，超过一屏后通过 `stackFromEnd(true)` 从末尾布局，首屏和发送时按笔记 ID 定位。气泡管理长按菜单。 |
 
-- [TimelineBridge](entry/src/main/ets/feature/timeline/TimelineBridge.ts) 按共享声明校验原生枚举名称。草稿直接持有共享层的 `ComposerFeedback`，输入、回填、清空及编辑模式切换均调用共享层的 `composerFeedback`。页面采用 ArkUI 状态管理 V2（`@ComponentV2`、`@ObservedV2`/`@Trace`、`@Param`/`@Event`/`@Local`/`@Monitor`/`@Computed`）：[TimelineViewModel](entry/src/main/ets/feature/timeline/TimelineViewModel.ets) 自身为 `@ObservedV2`，通过 `@Trace` 直接发布共享层的 `TimelineState` 和列表数组。首次回调前状态为 `null`，显示加载中并禁止写入。列表和草稿独立更新。页面模型持有草稿并提供业务方法。`Index` 负责平台交互，将 [TimelineActions](entry/src/main/ets/feature/timeline/TimelineActions.ts) 绑定到页面模型的业务方法，并把事件和展示字段传给 `TimelineScreen`。
-- 笔记行组件通过 `@Computed` 读取并缓存 `saveStatus.name` 并校验。AKInterop 对同一枚举值可能返回不同的包装对象，不能用 `===` 比较其引用。组件使用 `SaveStatus.Failed` 等本地常量。模型通过 `import type` 直接引用生成的 `ffi_export.d.ts`，让编译器校验枚举成员和拼写，预览无需加载原生库。
+- 页面模型直接调用 `libkn.so` 的会话、订阅和草稿校验函数，通过计算属性调用生成的 `parseViewState` 和 `parseTimelineError`，首帧前返回加载状态和空错误。草稿直接持有共享层的 `ComposerFeedback`，输入、回填、清空及编辑模式切换均调用共享层的 `composerFeedback`。页面采用 ArkUI 状态管理 V2（`@ComponentV2`、`@ObservedV2`/`@Trace`、`@Param`/`@Event`/`@Local`/`@Monitor`/`@Computed`）：[TimelineViewModel](entry/src/main/ets/feature/timeline/TimelineViewModel.ets) 自身为 `@ObservedV2`，通过 `@Trace` 直接发布共享层的 `TimelineState` 和列表数组。首次回调前状态为 `null`，显示加载中并禁止写入。列表和草稿独立更新。页面模型持有草稿并提供业务方法。`Index` 负责平台交互，将 [TimelineActions](entry/src/main/ets/feature/timeline/TimelineActions.ts) 绑定到页面模型的业务方法，并把事件和展示字段传给 `TimelineScreen`。
+- 笔记行组件通过 `@Computed` 缓存 `parseSaveStatus(this.note.saveStatus)` 的转换结果。AKInterop 对同一枚举值可能返回不同的包装对象，不能用 `===` 比较其引用。组件使用 `SaveStatus.Failed` 等本地常量。
 - [时间线会话](../shared/API.md#v05-鸿蒙游客时间线)通过 `observer(state)` 直接交付 `TimelineState`。模型保存上一次快照，先调用 `sharesRowsWith` 判断是否能复用数组。首帧和列表引用改变时直接接收 `state.rows`，空数组清空列表。页面不再逐行转换，气泡按需读取共享 `NoteRow` 的正文、时间和标签，长按菜单由 `canShowMenu` 控制。[TimelineList](entry/src/main/ets/feature/timeline/components/TimelineList.ets) 使用 `Repeat` 懒加载模式，以笔记 `id` 为稳定键复用节点并在数据项变化时同步刷新气泡。
 - [TimelineScreen](entry/src/main/ets/feature/timeline/TimelineScreen.ets) 组合顶栏、错误提示、列表、输入栏和原生确认框。[components](entry/src/main/ets/feature/timeline/components) 下的组件通过 `@Param` 接收数据、通过 `@Event` 上报事件。列表按共享层的 `viewState` 展示内容，`showReadErrorBanner` 控制读取失败横幅。编辑目标和滚动目标为空时保留 `null`。笔记行负责展示，只有气泡响应长按，菜单关闭后执行所选动作。
 - [TimelineDraft](entry/src/main/ets/feature/timeline/TimelineDraft.ets) 使用 `@ObservedV2` 与 `@Trace` 持有正文、校验反馈与 `focusToken`。[TimelineComposer](entry/src/main/ets/feature/timeline/components/TimelineComposer.ets) 通过 `@Param` 接收同一实例并独立观察其字段，内部独立维护 `TextAreaController` 与焦点请求。会话构造时传入的 `replaceDraft(text)` 同步回填或清空输入，前台回填非空白编辑正文时递增草稿上的 `@Trace focusToken`，由输入栏通过 `@Monitor('draft.focusToken')` 在下一帧聚焦并将光标移至文末，行为与 Android、iOS 对齐。
@@ -41,6 +41,8 @@ v0.5 的[工程配置](build-profile.json5)将最低安装版本从 API 17 提�
 **日常开发**　保留 `harmonyApp/`、`ohosShared/` 与 `shared/` 的相邻目录结构。用 DevEco Studio 打开 `harmonyApp/`，完成依赖安装和签名配置，选择 Debug 运行 `entry`。首次构建或修改 Kotlin 后，直接重新构建即可。无需预先执行 Gradle。
 
 [entry 构建脚本](entry/hvigorfile.ts)让 ArkTS 编译和动态库处理共同等待 `:entry:syncOhosDebug`。[同步脚本](hvigor/syncOhosDebug.ts)调用 `ohosShared/` 中的 Gradle Wrapper，自动传入当前 SDK 路径。若 `JAVA_HOME` 缺失或指向无效目录，脚本会尝试为 Gradle 子进程选用 SDK 旁的 `jbr/`。每次 Debug 打包都由 Gradle 检查变更，未变化的编译、链接任务可显示 `UP-TO-DATE`。同步失败会中止构建，请先检查日志中的 Gradle 错误。
+
+**共享枚举**　修改 Kotlin 导出的枚举后，重新构建 Debug HAP，核对并提交 [SharedEnums.ts](entry/src/main/ets/core/generated/SharedEnums.ts) 的变化。无需维护名单，请勿手改生成文件。单独运行 Gradle 不会更新该文件，详见[共享枚举如何生成](../docs/architecture/gradle-ohos.md#共享枚举如何生成)。
 
 **命令行构建**　在 `harmonyApp/` 下运行 `devecocli build --modules entry --build-mode debug`。也可以直接调用 Hvigor。以下示例在 Windows、DevEco Studio 26.0.1 及其自带的 JBR 25 上验证。在仓库根目录打开 PowerShell，将 `$studio` 换成实际安装目录。命令行启动 Hvigor 时要提供 `DEVECO_SDK_HOME`。
 

@@ -1,5 +1,13 @@
-import { EMPTY_FEEDBACK } from './TimelineModels';
-import type { ComposerFeedback } from './TimelineModels';
+import type { ComposerFeedback } from '../../../cpp/types/libkn/ffi_export';
+
+/** 草稿初始化时的默认反馈，供首次渲染和预览使用。 */
+export const EMPTY_FEEDBACK: ComposerFeedback = {
+  canSubmit: false,
+  showSubmit: false,
+  counter: null,
+  warning: false,
+  tagsOnly: false
+};
 
 /** 页面内共享同一份草稿。逐字输入只更新输入栏，避免重新向列表传递全部笔记。 */
 @ObservedV2
