@@ -84,7 +84,7 @@ final class TimelineSubscriptionCheck {
             model.draft.text = "草"
             precondition(model.draft.feedback(editing: false).canSubmit)
             model.draft.text = "草稿"
-            precondition(draftChanges == 2 && !model.draft.editFocusRequested)
+            precondition(draftChanges == 2 && model.draft.focusToken == 0)
 
             // 同一正文切换模式时必须更新反馈，读取反馈不应额外发布草稿。
             model.draft.text = "#工作"

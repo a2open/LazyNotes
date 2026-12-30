@@ -28,8 +28,6 @@ struct TimelineScreen: View {
 
             TimelineDraftComposer(
                 draft: draft,
-                canFocusEdit: state.editingId != nil && state.confirmation == nil,
-                onAcknowledge: actions.onAcknowledgeEditFocus,
                 state: TimelineComposerState(
                     isEditing: state.editingId != nil,
                     canWrite: state.canWrite,
@@ -236,8 +234,6 @@ private func previewHost(_ state: TimelineState, draftText: String? = nil) -> so
 /// 仅输入区订阅草稿，逐字输入不会使时间线列表失效。
 private struct TimelineDraftComposer: View {
     @ObservedObject var draft: TimelineDraft
-    let canFocusEdit: Bool
-    let onAcknowledge: () -> Void
     let state: TimelineComposerState
     let isFocused: FocusState<Bool>.Binding
     let onSubmit: () -> Void
@@ -252,10 +248,8 @@ private struct TimelineDraftComposer: View {
             onSubmit: onSubmit,
             onCancelEdit: onCancelEdit
         )
-        // 等待回填与确认框关闭两个条件均满足，再消费聚焦请求。
-        .onChange(of: draft.editFocusRequested && canFocusEdit) { ready in
-            guard ready else { return }
-            onAcknowledge()
+        .onChange(of: !state.isDisabled ? draft.focusToken : 0) { token in
+            guard token != 0 else { return }
             isFocused.wrappedValue = true
         }
     }

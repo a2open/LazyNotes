@@ -9,8 +9,8 @@ final class TimelineDraft: ObservableObject {
         // 每次写入都失效，避免 Swift 将原始拼写不同的规范等价字符串视为相同标签。
         didSet { cachedFeedback = nil }
     }
-    /// 仅由共享层回填正文触发，普通输入不会重新唤起键盘；视图只能读取并通过回调回执清除。
-    @Published fileprivate(set) var editFocusRequested = false
+    /// 共享层回填非空白编辑正文时递增，普通输入不变；驱动输入栏一次性聚焦，无需回执。
+    @Published fileprivate(set) var focusToken: UInt = 0
     
     private var cachedFeedback: (editing: Bool, value: ComposerFeedback)?
 
@@ -53,7 +53,9 @@ final class TimelineViewModel: ObservableObject {
         // Store 在主线程同步载入或清空正文，后台暂停订阅时也不会漏掉写入结果。
         let created = IosTimeline.shared.create(account: accountStore?.state.value) { [weak draft] text in
             draft?.text = text
-            draft?.editFocusRequested = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                draft?.focusToken &+= 1
+            }
         }
         self.store = created
         let initial = created.state.value
@@ -99,8 +101,6 @@ final class TimelineViewModel: ObservableObject {
     func retryRead() { store.retryRead() }
     func locateNote(id: String) { store.locateNote(id: id) }
     func acknowledgeScroll(id: String) { store.acknowledgeScroll(id: id) }
-    /// 视图消费编辑回填聚焦请求后回执清除标记。
-    func acknowledgeEditFocus() { draft.editFocusRequested = false }
     func refreshTime() { store.refreshTime() }
 
     /// 校验目标行仍存在且标签数据齐全后，更新 [editingTagNoteId] 驱动标签编辑面板展示。
