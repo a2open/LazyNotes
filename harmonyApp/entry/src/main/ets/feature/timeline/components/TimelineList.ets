@@ -1,4 +1,4 @@
-import { NoteRow } from '../TimelineModels';
+import { NoteRow, ViewState } from '../TimelineModels';
 import { sampleRows, savingRows } from '../TimelinePreviewFixtures';
 import { NoteRowItem } from './NoteRowItem';
 
@@ -6,11 +6,10 @@ import { NoteRowItem } from './NoteRowItem';
 @ComponentV2
 export struct TimelineList {
   @Param rows: NoteRow[] = [];
-  @Param editingId: string = '';
-  @Param loading: boolean = false;
-  @Param readFailed: boolean = false;
+  @Param editingId: string | null = null;
+  @Require @Param viewState: ViewState;
   @Param canWrite: boolean = false;
-  @Param scroll: string = '';
+  @Param scroll: string | null = null;
   /** 请求编辑对应的笔记。 */
   @Event onRequestEdit: (id: string) => void;
   /** 请求删除对应的笔记。 */
@@ -29,7 +28,7 @@ export struct TimelineList {
   }
 
   private scrollToNote(): void {
-    if (!this.scroll) {
+    if (this.scroll === null) {
       return;
     }
     // 下一帧按最新目标和行顺序定位。
@@ -37,18 +36,25 @@ export struct TimelineList {
       onIdle: () => {},
       onFrame: () => {
         const id = this.scroll;
-        const index = this.rows.findIndex((item: NoteRow): boolean => item.id === id);
-        if (index >= 0) {
-          this.scroller.scrollToIndex(index, false, ScrollAlign.END);
-          this.onAcknowledgeScroll(id);
+        if (id === null) {
+          return;
+        }
+        // 首屏和发送通常定位到末行，从后向前查找可减少跨语言读取 ID。
+        const rows = this.rows;
+        for (let index = rows.length - 1; index >= 0; index--) {
+          if (rows[index].id === id) {
+            this.scroller.scrollToIndex(index, false, ScrollAlign.END);
+            this.onAcknowledgeScroll(id);
+            break;
+          }
         }
       }
     });
   }
 
   build() {
-    Stack({ alignContent: this.rows.length > 0 ? Alignment.Top : Alignment.Center }) {
-      if (this.rows.length) {
+    Stack({ alignContent: this.viewState === ViewState.Success ? Alignment.Top : Alignment.Center }) {
+      if (this.viewState === ViewState.Success) {
         List({ scroller: this.scroller }) {
           // 懒加载模式下 Repeat 追踪数组项引用变化，按笔记 ID 稳定复用节点并在内容变更时同步更新。
           Repeat<NoteRow>(this.rows)
@@ -74,12 +80,12 @@ export struct TimelineList {
         .contentStartOffset(10)
         .contentEndOffset(10)
         .onAppear(() => this.scrollToNote())
-      } else if (this.loading) {
+      } else if (this.viewState === ViewState.Loading) {
         LoadingProgress()
           .width(32)
           .height(32)
           .color($r('app.color.primary'))
-      } else if (this.readFailed) {
+      } else if (this.viewState === ViewState.Failure) {
         Column({ space: 8 }) {
           Text('加载失败，点击重试')
             .fontSize(15)
@@ -119,7 +125,7 @@ export struct TimelineList {
 @ComponentV2
 struct TimelineListLightPreview {
   build() {
-    TimelineList({ rows: sampleRows })
+    TimelineList({ viewState: ViewState.Success, rows: sampleRows })
       .height(560)
   }
 }
@@ -128,7 +134,7 @@ struct TimelineListLightPreview {
 @ComponentV2
 struct TimelineListDarkPreview {
   build() {
-    TimelineList({ rows: savingRows, canWrite: true })
+    TimelineList({ viewState: ViewState.Success, rows: savingRows, canWrite: true })
       .height(200)
   }
 }

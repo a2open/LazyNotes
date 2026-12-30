@@ -1,5 +1,6 @@
 import { UserAvatar } from '../../../ui/component/UserAvatar';
-import { NoteRow } from '../TimelineModels';
+import { readSaveStatus } from '../TimelineBridge';
+import { NoteRow, NoteTag, SaveStatus } from '../TimelineModels';
 import { sampleRows, savingRows } from '../TimelinePreviewFixtures';
 import { NoteRowInteraction } from './NoteRowInteraction';
 import { NoteBubbleTags } from './NoteBubbleTags';
@@ -17,11 +18,33 @@ export struct NoteRowItem {
   /** 菜单和错误图标共用当前笔记的重试入口。 */
   @Event onRetrySave: (id: string) => void;
 
+  // 共享行不可变。缓存被多处使用的原生属性，行替换时由 ArkUI 重新计算。
+  @Computed
+  get body(): string {
+    return this.note.body;
+  }
+
+  @Computed
+  get timeLabel(): string {
+    return this.note.timeLabel ?? '';
+  }
+
+  @Computed
+  get status(): SaveStatus {
+    return readSaveStatus(this.note.saveStatus.name);
+  }
+
+  @Computed
+  get tagNames(): string[] {
+    return this.note.tags.map((tag: NoteTag): string => tag.name);
+  }
+
   @Builder
   bubble() {
     NoteRowInteraction({
-      body: this.note.body,
-      status: this.note.status,
+      body: this.body,
+      status: this.status,
+      canShowMenu: this.note.canShowMenu,
       editing: this.editing,
       canWrite: this.canWrite,
       onRequestEdit: () => this.onRequestEdit(this.note.id),
@@ -29,13 +52,13 @@ export struct NoteRowItem {
       onRetrySave: () => this.onRetrySave(this.note.id)
     }) {
       Column({ space: 6 }) {
-        Text(this.note.body)
+        Text(this.body)
           .fontSize(16)
           .lineHeight(23)
           .fontColor('#111111')
           .wordBreak(WordBreak.BREAK_WORD)
-        if (this.note.tags.length > 0) {
-          NoteBubbleTags({ tags: this.note.tags })
+        if (this.tagNames.length > 0) {
+          NoteBubbleTags({ tags: this.tagNames })
         }
       }
       .alignItems(HorizontalAlign.Start)
@@ -61,7 +84,7 @@ export struct NoteRowItem {
 
   @Builder
   saveStatus() {
-    if (this.note.status === 'Failed') {
+    if (this.status === SaveStatus.Failed) {
       Button({ type: ButtonType.Circle }) {
         Image($r('app.media.note_retry_error'))
           .width(21)
@@ -73,7 +96,7 @@ export struct NoteRowItem {
       .accessibilityText('保存失败，点击重试')
       .enabled(this.canWrite)
       .onClick(() => this.onRetrySave(this.note.id))
-    } else if (this.note.status === 'Saving') {
+    } else if (this.status === SaveStatus.Saving) {
       LoadingProgress()
         .width(17)
         .height(17)
@@ -85,8 +108,8 @@ export struct NoteRowItem {
 
   build() {
     Column() {
-      if (this.note.time) {
-        Text(this.note.time)
+      if (this.timeLabel) {
+        Text(this.timeLabel)
           .fontSize(12)
           .lineHeight(16)
           .fontColor($r('app.color.muted'))

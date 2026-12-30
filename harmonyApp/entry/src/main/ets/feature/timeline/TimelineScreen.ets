@@ -1,7 +1,7 @@
 import { TimelineActions } from './TimelineActions';
 import { showTimelineConfirmationDialog } from './components/TimelineDialogs';
 import { TimelineDraft } from './TimelineDraft';
-import { NoteRow } from './TimelineModels';
+import { NoteRow, TimelineError, ViewState } from './TimelineModels';
 import { sampleRows, savingRows } from './TimelinePreviewFixtures';
 import { TimelineList } from './components/TimelineList';
 import { TimelineComposer } from './components/TimelineComposer';
@@ -10,20 +10,17 @@ import { TimelineComposer } from './components/TimelineComposer';
 @ComponentV2
 export struct TimelineScreen {
   @Param rows: NoteRow[] = [];
+  @Require @Param viewState: ViewState;
+  @Param showReadErrorBanner: boolean = false;
   @Param loading: boolean = false;
-  @Param error: string = '';
-  @Param editingId: string = '';
+  @Param error: TimelineError | null = null;
+  @Param editingId: string | null = null;
   @Param confirming: boolean = false;
-  @Param scroll: string = '';
+  @Param scroll: string | null = null;
   @Require @Param draft: TimelineDraft;
   @Param canWrite: boolean = false;
   @Param writing: boolean = false;
   @Param actions: TimelineActions = new TimelineActions();
-
-  @Computed
-  get hasReadError(): boolean {
-    return this.error === 'ReadFailed';
-  }
 
   @Monitor('confirming')
   onConfirmingChange(): void {
@@ -54,7 +51,7 @@ export struct TimelineScreen {
 
   @Builder
   timelineError() {
-    if (this.hasReadError && this.rows.length > 0) {
+    if (this.showReadErrorBanner) {
       Button('加载失败，点击重试', { type: ButtonType.Normal })
         .width('100%')
         .fontSize(14)
@@ -62,8 +59,8 @@ export struct TimelineScreen {
         .backgroundColor($r('app.color.field'))
         .enabled(!this.loading)
         .onClick(this.actions.onRetryRead)
-    } else if (this.error && !this.hasReadError) {
-      Text(this.error === 'MissingNote' ? '笔记已不存在' : '保存失败，请重试')
+    } else if (this.error && this.error !== TimelineError.ReadFailed) {
+      Text(this.error === TimelineError.MissingNote ? '笔记已不存在' : '保存失败，请重试')
         .fontSize(14)
         .fontColor($r('app.color.error'))
         .padding(8)
@@ -76,8 +73,7 @@ export struct TimelineScreen {
       this.timelineError()
       TimelineList({
         rows: this.rows,
-        loading: this.loading,
-        readFailed: this.hasReadError,
+        viewState: this.viewState,
         canWrite: this.canWrite,
         editingId: this.editingId,
         scroll: this.scroll,
@@ -90,7 +86,7 @@ export struct TimelineScreen {
         .layoutWeight(1)
       TimelineComposer({
         draft: this.draft,
-        editingId: this.editingId,
+        editing: this.editingId !== null,
         locked: this.writing || this.confirming,
         canSave: this.canWrite,
         onChange: this.actions.onUpdateDraft,
@@ -111,7 +107,7 @@ struct TimelineLightPreview {
   private readonly draft: TimelineDraft = new TimelineDraft();
 
   build() {
-    TimelineScreen({ draft: this.draft, canWrite: true, rows: sampleRows })
+    TimelineScreen({ viewState: ViewState.Success, draft: this.draft, canWrite: true, rows: sampleRows })
   }
 }
 
@@ -121,18 +117,29 @@ struct TimelineDarkPreview {
   private readonly draft: TimelineDraft = new TimelineDraft(sampleRows[0].body, {
     showSubmit: true,
     canSubmit: true,
-    counter: '',
+    counter: null,
     tagsOnly: false,
     warning: false
   });
 
   build() {
     TimelineScreen({
+      viewState: ViewState.Success,
       rows: sampleRows,
       canWrite: true,
       editingId: sampleRows[0].id,
       draft: this.draft
     })
+  }
+}
+
+@Preview({ title: '加载中', colorMode: 'light' })
+@ComponentV2
+struct TimelineLoadingPreview {
+  private readonly draft: TimelineDraft = new TimelineDraft();
+
+  build() {
+    TimelineScreen({ viewState: ViewState.Loading, loading: true, draft: this.draft })
   }
 }
 
@@ -142,7 +149,7 @@ struct TimelineEmptyPreview {
   private readonly draft: TimelineDraft = new TimelineDraft();
 
   build() {
-    TimelineScreen({ draft: this.draft, canWrite: true })
+    TimelineScreen({ viewState: ViewState.Empty, draft: this.draft, canWrite: true })
   }
 }
 
@@ -152,7 +159,7 @@ struct TimelineReadFailedPreview {
   private readonly draft: TimelineDraft = new TimelineDraft();
 
   build() {
-    TimelineScreen({ draft: this.draft, error: 'ReadFailed' })
+    TimelineScreen({ viewState: ViewState.Failure, draft: this.draft, error: TimelineError.ReadFailed })
   }
 }
 
@@ -162,7 +169,7 @@ struct TimelineSavingPreview {
   private readonly draft: TimelineDraft = new TimelineDraft();
 
   build() {
-    TimelineScreen({ draft: this.draft, canWrite: true, rows: savingRows })
+    TimelineScreen({ viewState: ViewState.Success, draft: this.draft, canWrite: true, rows: savingRows })
   }
 }
 
@@ -172,7 +179,13 @@ struct TimelineReadOnlyPreview {
   private readonly draft: TimelineDraft = new TimelineDraft();
 
   build() {
-    TimelineScreen({ draft: this.draft, rows: sampleRows, error: 'ReadFailed' })
+    TimelineScreen({
+      viewState: ViewState.Success,
+      draft: this.draft,
+      rows: sampleRows,
+      showReadErrorBanner: true,
+      error: TimelineError.ReadFailed
+    })
   }
 }
 
@@ -182,7 +195,7 @@ struct TimelineConfirmationLightPreview {
   private readonly draft: TimelineDraft = new TimelineDraft('未发送的想法');
 
   build() {
-    TimelineScreen({ rows: sampleRows, confirming: true, draft: this.draft })
+    TimelineScreen({ viewState: ViewState.Success, rows: sampleRows, confirming: true, draft: this.draft })
   }
 }
 
@@ -193,6 +206,7 @@ struct TimelineConfirmationDarkPreview {
 
   build() {
     TimelineScreen({
+      viewState: ViewState.Success,
       rows: sampleRows,
       confirming: true,
       editingId: sampleRows[0].id,

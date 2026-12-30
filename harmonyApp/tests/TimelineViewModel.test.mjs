@@ -2,9 +2,28 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import './arktsLoader.mjs';
 
-const { TimelineDraft } = await import('../entry/src/main/ets/feature/timeline/TimelineDraft');
-const { EMPTY_FEEDBACK, INITIAL_TIMELINE_STATE } = await import('../entry/src/main/ets/feature/timeline/TimelineModels');
+const { EMPTY_FEEDBACK, SaveStatus, TimelineError, ViewState } =
+  await import('../entry/src/main/ets/feature/timeline/TimelineModels');
 const { TimelineViewModel } = await import('../entry/src/main/ets/feature/timeline/TimelineViewModel');
+const { readSaveStatus, readTimelineError, readViewState } = await import('../entry/src/main/ets/feature/timeline/TimelineBridge');
+
+test('保存状态按枚举名转换，拒绝未知值和原型属性', () => {
+  for (const status of Object.values(SaveStatus)) {
+    assert.equal(readSaveStatus(status), status);
+  }
+  for (const status of ['Faild', 'constructor']) {
+    assert.throws(() => readSaveStatus(status), /未知的笔记保存状态/);
+  }
+});
+
+test('预览无需原生库，使用共享行的时间、标签和菜单字段', async () => {
+  const { sampleRows, savingRows } = await import('../entry/src/main/ets/feature/timeline/TimelinePreviewFixtures');
+  assert.equal(sampleRows[2].timeLabel, null);
+  assert.deepEqual(sampleRows[0].tags.map(tag => tag.name), ['户外', '灵感']);
+  assert.deepEqual(savingRows.map(row => [readSaveStatus(row.saveStatus.name), row.canShowMenu]), [
+    [SaveStatus.Failed, true], [SaveStatus.Saved, true], [SaveStatus.Saving, false]
+  ]);
+});
 
 function feedback(text, editing) {
   const counter = text === '超限' ? '1001/1000 字，超出 1 字' : null;
@@ -18,28 +37,22 @@ function feedback(text, editing) {
   };
 }
 
-function noteRow(id, body, overrides = {}) {
-  return { id, body, time: '', tags: [], status: 'Saved', ...overrides };
+function noteRow(id, body) {
+  return { id, body, timeLabel: null, tags: [], saveStatus: { name: SaveStatus.Saved }, canShowMenu: true };
 }
 
-function sharedState(fields = {}, rows = [], editingId = '') {
+function sharedState(fields = {}, rows = [], editingId = null) {
   return {
+    viewState: { name: fields.viewState ?? (rows.length ? ViewState.Success : ViewState.Empty) },
+    showReadErrorBanner: fields.showReadErrorBanner ?? false,
     loading: fields.loading ?? false,
     writing: fields.writing ?? false,
     canWrite: fields.canWrite ?? true,
-    editingId: editingId || null,
+    editingId,
     confirmation: fields.confirming ? { id: 'target' } : null,
     error: fields.error ? { name: fields.error } : null,
     readyScrollRequest: fields.scroll ? { id: fields.scroll } : null,
-    get rows() {
-      return rows.map(row => ({
-        id: row.id,
-        body: row.body,
-        timeLabel: row.time === '' ? null : row.time,
-        saveStatus: { name: row.status },
-        tags: row.tags.map(name => ({ name }))
-      }));
-    },
+    rows,
     sharesRowsWith(previous) { return previous.sourceRows === rows; },
     sourceRows: rows
   };
@@ -55,7 +68,7 @@ function createFixture(validate = feedback, autoOpen = true) {
       this.replaceDraft = replaceDraft;
       this.observer = undefined;
       this.rows = [];
-      this.editingId = '';
+      this.editingId = null;
       opened.push(dir);
       instances.push(this);
     }
@@ -99,12 +112,12 @@ function createFixture(validate = feedback, autoOpen = true) {
     }
   }
 
-  const draft = new TimelineDraft();
   const model = new TimelineViewModel({
     createTimelineStore: (dir, callback) => new FakeStore(dir, callback),
     observeTimeline: (store, observer) => store.observe(observer),
     composerFeedback: validate
-  }, draft);
+  });
+  const draft = model.draft;
   if (autoOpen) model.open('/sandbox');
   return {
     model,
@@ -121,7 +134,9 @@ function createFixture(validate = feedback, autoOpen = true) {
 test('生命周期：首次打开建会话，隐藏保留会话和草稿，恢复先刷新时间再订阅，关闭幂等', () => {
   const f = createFixture();
   assert.deepEqual(f.opened, ['/sandbox']);
-  assert.deepEqual(f.model.state, INITIAL_TIMELINE_STATE);
+  assert.equal(f.model.state, null);
+  assert.equal(readViewState(f.model.state), ViewState.Loading);
+  assert.equal(readTimelineError(f.model.state), null);
 
   // 已订阅期间重复 open 不产生多余订阅。
   f.model.open('/sandbox');
@@ -145,9 +160,11 @@ test('生命周期：首次打开建会话，隐藏保留会话和草稿，恢�
   f.model.close();
   f.model.close();
   assert.deepEqual(f.calls, ['observe', 'cancel', ['refreshTime'], 'observe', 'cancel', 'close']);
+  assert.equal(f.model.state, null);
+  assert.deepEqual(f.model.rows, []);
 });
 
-test('状态投影：每个原生属性只读一次，sharesRowsWith 为真跳过 rows，无变化复用 state', () => {
+test('直接发布共享快照，不预读展示字段，不遍历行，列表引用相同时跳过 rows', () => {
   const reads = new Map();
   function tracked(fields) {
     return new Proxy(fields, {
@@ -164,55 +181,123 @@ test('状态投影：每个原生属性只读一次，sharesRowsWith 为真跳�
     tags: [tracked({ name: '灵感' })], saveStatus: { name: 'Saved' }
   });
   const base = {
+    viewState: { name: ViewState.Success }, showReadErrorBanner: false,
     editingId: null, canWrite: true, loading: false, writing: false,
     confirmation: null, error: null, readyScrollRequest: null
   };
 
-  f.push(() => tracked({ ...base, rows: [row] }));
+  const sharedRows = [row];
+  const initial = tracked({ ...base, rows: sharedRows });
+  f.push(() => initial);
+  assert.equal(f.model.state, initial);
   const firstRows = f.model.rows;
   const firstState = f.model.state;
-  assert.deepEqual(firstRows, [noteRow('a', '原文', { tags: ['灵感'] })]);
-  for (const key of [...Object.keys(base), 'rows', 'id', 'body', 'saveStatus', 'timeLabel', 'tags', 'name']) {
-    assert.equal(reads.get(key), 1, key);
+  assert.equal(firstRows, sharedRows);
+  assert.equal(firstRows[0], row);
+  for (const key of ['id', 'body', 'saveStatus', 'timeLabel', 'tags', 'name']) {
+    assert.equal(reads.has(key), false, key);
   }
+  assert.deepEqual(Object.fromEntries(reads), { editingId: 1, rows: 1 });
 
   // 仅滚动请求变化且共享列表引用：不读取 rows，复用 rows 数组并更新 state。
   reads.clear();
-  f.push(() => tracked({
+  const scrolled = tracked({
     ...base,
     readyScrollRequest: { id: 'a' },
-    sharesRowsWith: previous => !!previous,
+    sharesRowsWith: previous => previous === initial,
     get rows() { throw new Error('不应重新读取列表'); }
-  }));
+  });
+  f.push(() => scrolled);
   assert.equal(f.model.rows, firstRows);
   assert.notEqual(f.model.state, firstState);
-  assert.equal(f.model.state.scroll, 'a');
-  assert.equal(reads.get('sharesRowsWith'), 1);
-  assert.equal(reads.size, Object.keys(base).length + 1);
+  assert.equal(f.model.state, scrolled);
+  assert.deepEqual(Object.fromEntries(reads), { editingId: 2, sharesRowsWith: 1 });
+  assert.equal(f.model.state.readyScrollRequest.id, 'a');
 
-  // 所有字段与列表引用均未变化：复用 state 和 rows。
-  const currentState = f.model.state;
-  f.push(() => ({
+  // 展示字段相同也应交付最新快照，未展示的字段可能已变化。
+  const highlighted = {
     ...base,
+    highlightedId: 'a',
     readyScrollRequest: { id: 'a' },
-    sharesRowsWith: () => true,
+    sharesRowsWith: previous => previous === scrolled,
     get rows() { throw new Error('不应重新读取列表'); }
-  }));
-  assert.equal(f.model.state, currentState);
+  };
+  f.push(() => highlighted);
+  assert.equal(f.model.state, highlighted);
   assert.equal(f.model.rows, firstRows);
 
+  // 同一 ID 的共享行更新后必须发布新数组，避免复用旧气泡内容。
+  const replacement = [noteRow('a', '修改后')];
+  f.push({ rows: replacement });
+  assert.equal(f.model.rows, replacement);
+  assert.equal(f.model.rows[0].body, '修改后');
+
   // 空数组会清空列表。
-  f.push({ rows: [], scroll: '' });
+  f.push({ rows: [], scroll: null });
   assert.deepEqual(f.model.rows, []);
+  assert.equal(f.model.state.readyScrollRequest, null);
   f.model.close();
 });
 
-test('草稿更新与空新建跳过原生校验，不影响列表且不触发聚焦事件', () => {
-  let checks = 0;
+test('采用共享展示状态，重试时保留旧列表和读取错误横幅', () => {
+  const f = createFixture();
+  assert.equal(readViewState(f.model.state), ViewState.Loading);
+  assert.equal(f.model.editingId, null);
+  for (const viewState of [ViewState.Failure, ViewState.Loading, ViewState.Empty]) {
+    f.push({ viewState });
+    assert.equal(readViewState(f.model.state), viewState);
+  }
+  const rows = [noteRow('a', '旧笔记')];
+  f.push({ rows, viewState: ViewState.Success, showReadErrorBanner: true, loading: true,
+    error: TimelineError.ReadFailed, canWrite: false });
+  assert.equal(f.model.rows, rows);
+  assert.equal(readViewState(f.model.state), ViewState.Success);
+  assert.equal(f.model.state.showReadErrorBanner, true);
+  assert.equal(f.model.state.loading, true);
+  f.push({ rows, viewState: ViewState.Success });
+  assert.equal(f.model.state.showReadErrorBanner, false);
+  assert.equal(f.model.state.loading, false);
+  assert.throws(() => readViewState(sharedState({ viewState: 'Unknown' })), /未知的页面状态/);
+  f.model.close();
+});
+
+test('时间线错误按共享名称校验，同名错误保持相同的展示值，恢复后清空', () => {
+  const f = createFixture();
+  for (const error of Object.values(TimelineError)) {
+    f.push({ error });
+    const state = f.model.state;
+    assert.equal(readTimelineError(state), error);
+    f.push({ error });
+    assert.equal(readTimelineError(f.model.state), readTimelineError(state));
+  }
+  f.push({});
+  assert.equal(f.model.state.error, null);
+  assert.throws(() => readTimelineError(sharedState({ error: 'ReadFaild' })), /未知的时间线错误/);
+  f.model.close();
+});
+
+test('逐字输入和回填直接保留共享校验对象，计数允许为空', () => {
+  const normal = feedback('正文', false);
+  const warning = feedback('超限', false);
+  const f = createFixture(text => text === '超限' ? warning : normal);
+  f.model.updateDraft('正文');
+  assert.equal(f.draft.feedback, normal);
+  assert.equal(f.draft.feedback.counter, null);
+  f.replace('超限');
+  assert.equal(f.draft.feedback, warning);
+  assert.equal(f.draft.feedback.counter, '1001/1000 字，超出 1 字');
+  f.model.close();
+});
+
+test('草稿更新和清空均调用共享校验，不影响列表且不触发聚焦事件', () => {
+  const checks = [];
   const f = createFixture((text, editing) => {
-    checks++;
-    return feedback(text, editing);
+    const result = feedback(text, editing);
+    checks.push({ text, editing, result });
+    return result;
   });
+  assert.equal(f.draft.feedback, EMPTY_FEEDBACK);
+  assert.equal(checks.length, 0);
   f.push({ rows: [noteRow('a', '旧笔记')] });
   const rows = f.model.rows;
 
@@ -221,12 +306,15 @@ test('草稿更新与空新建跳过原生校验，不影响列表且不触发�
   assert.equal(f.draft.feedback.canSubmit, true);
   assert.equal(f.focusRequests, 0);
   assert.equal(f.model.rows, rows);
-  assert.equal(checks, 1);
+  assert.equal(checks.length, 1);
 
-  // 新建模式清空输入直接复用 EMPTY_FEEDBACK，不调用原生校验。
+  // 清空后保留共享层返回的对象，不能沿用初始化常量。
   f.model.updateDraft('');
-  assert.equal(f.draft.feedback, EMPTY_FEEDBACK);
-  assert.equal(checks, 1);
+  assert.equal(checks.length, 2);
+  assert.equal(checks[1].text, '');
+  assert.equal(checks[1].editing, false);
+  assert.equal(f.draft.feedback, checks[1].result);
+  assert.deepEqual(f.draft.feedback, EMPTY_FEEDBACK);
 
   // 编辑模式清空输入仍显示禁用的保存按钮。
   f.push({ editingId: 'a' });
@@ -262,15 +350,16 @@ test('编辑回填非空白触发聚焦事件，空串与空白不触发，编�
   assert.equal(f.focusRequests, 2);
 
   // 退出编辑态后，同样含 # 的草稿切回新建校验规则。
-  f.push({ editingId: '' });
-  assert.equal(f.draft.feedback, EMPTY_FEEDBACK);
+  f.push({ editingId: null });
+  assert.deepEqual(f.draft.feedback, EMPTY_FEEDBACK);
+  assert.notEqual(f.draft.feedback, EMPTY_FEEDBACK);
   f.model.updateDraft('#原文');
   assert.equal(f.draft.feedback.tagsOnly, true);
   assert.equal(f.draft.feedback.canSubmit, false);
   f.model.close();
 });
 
-test('隐藏期间异步编辑保存成功立即清空草稿，恢复订阅后反馈回到 EMPTY_FEEDBACK', () => {
+test('隐藏期间异步编辑保存成功立即清空草稿，恢复订阅后按新建模式重新校验', () => {
   const f = createFixture();
   f.push({ rows: [noteRow('a', '原文')], editingId: 'a' });
   f.replace('原文');
@@ -287,9 +376,10 @@ test('隐藏期间异步编辑保存成功立即清空草稿，恢复订阅后�
 
   // 返回前台收到退出编辑的新状态，反馈同步为新建空草稿。
   f.model.open('/sandbox');
-  f.push({ rows: [noteRow('a', '修改后')], editingId: '' });
+  f.push({ rows: [noteRow('a', '修改后')], editingId: null });
   assert.equal(f.draft.text, '');
-  assert.equal(f.draft.feedback, EMPTY_FEEDBACK);
+  assert.deepEqual(f.draft.feedback, EMPTY_FEEDBACK);
+  assert.notEqual(f.draft.feedback, EMPTY_FEEDBACK);
   f.model.close();
 });
 

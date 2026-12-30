@@ -1,8 +1,6 @@
-import { readInputFeedback, readTimelineRows, readTimelineState } from './TimelineBridge';
 import type { FlowSubscription, TimelineStore, TimelineBridge, TimelineState } from './TimelineBridge';
 import { TimelineDraft } from './TimelineDraft';
-import { INITIAL_TIMELINE_STATE } from './TimelineModels';
-import type { NoteRow, TimelineUiState } from './TimelineModels';
+import type { NoteRow } from './TimelineModels';
 
 /**
  * 首页时间线视图模型：管理原生 Store 与状态订阅，输入草稿仅驻留页面。
@@ -10,23 +8,18 @@ import type { NoteRow, TimelineUiState } from './TimelineModels';
  */
 @ObservedV2
 export class TimelineViewModel {
-  /** 页面字段整体替换，变更时通知订阅页面状态的组件。 */
-  @Trace state: TimelineUiState = INITIAL_TIMELINE_STATE;
-  /** 复用最近一次转换的列表数组，随状态快照更新。 */
+  /** 直接发布共享层的不可变快照，首次回调前和关闭后为 null。 */
+  @Trace state: TimelineState | null = null;
+  /** 直接持有共享笔记行，由可见行组件读取展示字段。 */
   @Trace rows: NoteRow[] = [];
   /** 引用固定，正文、校验反馈和聚焦令牌由输入区独立观察。 */
-  readonly draft: TimelineDraft;
+  readonly draft: TimelineDraft = new TimelineDraft();
   private readonly bridge: TimelineBridge;
   private store?: TimelineStore;
   private subscription?: FlowSubscription;
-  private lastSnapshot?: TimelineState;
 
-  constructor(
-    bridge: TimelineBridge,
-    draft: TimelineDraft = new TimelineDraft()
-  ) {
+  constructor(bridge: TimelineBridge) {
     this.bridge = bridge;
-    this.draft = draft;
   }
 
   /** 首次显示创建 Store 并订阅，重新显示时复用 Store、刷新时间标签并恢复订阅。 */
@@ -55,13 +48,20 @@ export class TimelineViewModel {
     this.hide();
     this.store?.close();
     this.store = undefined;
-    this.lastSnapshot = undefined;
+    this.state = null;
+    this.rows = [];
+  }
+
+  /** 逐字校验和页面高亮共用编辑目标，避免每次输入都读取原生属性。 */
+  @Computed
+  get editingId(): string | null {
+    return this.state?.editingId ?? null;
   }
 
   /** 更新输入正文并按当前编辑模式重新计算校验反馈。 */
   updateDraft(text: string): void {
     this.draft.text = text;
-    this.draft.feedback = readInputFeedback(this.bridge, text, this.state.editingId !== '');
+    this.draft.feedback = this.bridge.composerFeedback(text, this.editingId !== null);
   }
 
   /** 页面恢复或前台时区变化时刷新时间标签。 */
@@ -115,29 +115,24 @@ export class TimelineViewModel {
   }
 
   private replaceDraft(text: string): void {
-    this.draft.text = text;
-    this.draft.feedback = readInputFeedback(this.bridge, text, this.state.editingId !== '');
+    this.updateDraft(text);
     // 重选同一笔记时 editingId 不变，只要前台订阅期间回填了非空白编辑正文就递增聚焦令牌。
-    if (this.subscription && text.trim()
-      .length > 0) {
+    if (this.subscription && text.trim().length > 0) {
       this.draft.focusToken += 1;
     }
   }
 
   private applyState(next: TimelineState): void {
-    const nextState = readTimelineState(next, this.state);
-    const nextRows = readTimelineRows(next, this.lastSnapshot);
-    const editingChanged = (nextState.editingId !== '') !== (this.state.editingId !== '');
-    this.lastSnapshot = next;
-    if (nextRows !== undefined) {
-      this.rows = nextRows;
+    const previous = this.state;
+    const editing = next.editingId !== null;
+    // 在 Kotlin 侧判断行引用，页面字段变化时沿用原数组。
+    if (!previous || !next.sharesRowsWith(previous)) {
+      this.rows = next.rows;
     }
-    if (nextState !== this.state) {
-      this.state = nextState;
-    }
-    // 编辑模式切换时，同一段含 # 的文本校验规则会变化，需按新模式同步刷新反馈。
-    if (editingChanged) {
-      this.draft.feedback = readInputFeedback(this.bridge, this.draft.text, nextState.editingId !== '');
+    this.state = next;
+    // 编辑模式切换时，同一段含 # 的文本校验规则会变化。
+    if (editing !== (previous !== null && previous.editingId !== null)) {
+      this.draft.feedback = this.bridge.composerFeedback(this.draft.text, editing);
     }
   }
 }

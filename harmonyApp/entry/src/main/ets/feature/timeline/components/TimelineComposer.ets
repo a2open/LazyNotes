@@ -5,12 +5,12 @@ import { TimelineDraft } from '../TimelineDraft';
 export struct TimelineComposer {
   /** 只观察草稿，空串显示占位文案。输入由 onChange 上报，组件不改写草稿。 */
   @Require @Param draft: TimelineDraft;
-  /** 页面允许写入时再根据共享校验启用按钮。 */
+  /** 共享层写入权限已包含编辑写入和确认期间的限制。 */
   @Param canSave: boolean = false;
   /** 锁定期间不可更改正文或取消编辑。 */
   @Param locked: boolean = false;
-  /** 空串为新建，非空为正在编辑的笔记 ID。 */
-  @Param editingId: string = '';
+  /** 编辑模式显示取消入口和保存按钮。 */
+  @Param editing: boolean = false;
   /** 上报原始文本，保留输入法组合、空白与换行。 */
   @Event onChange: (text: string) => void;
   /** 请求发送或保存当前草稿。 */
@@ -21,15 +21,17 @@ export struct TimelineComposer {
   /** 独立管理输入框文本与光标位置，不与焦点请求耦合。 */
   private readonly textAreaController: TextAreaController = new TextAreaController();
 
+  /** 计数提示由条件和正文共用，避免重复读取原生属性。 */
+  @Computed
+  get counter(): string {
+    return this.draft.feedback.counter ?? '';
+  }
+
   @Monitor('draft.focusToken')
   onFocusTokenChange(): void {
     if (this.draft.focusToken === 0) {
       return;
     }
-    this.requestComposerFocus();
-  }
-
-  private requestComposerFocus(): void {
     // 回填回调早于编辑状态同步到原生节点与确认框退场，延至下一帧再请求聚焦并定位光标。
     this.getUIContext()
       .postFrameCallback({
@@ -39,20 +41,15 @@ export struct TimelineComposer {
           if (this.locked) {
             return;
           }
-          this.focusInput();
+          try {
+            this.getUIContext().getFocusController().requestFocus(this.inputId);
+          } catch {
+            // 节点暂不可聚焦时等待用户手动点击输入。
+            return;
+          }
           this.textAreaController.caretPosition(this.draft.text.length);
         }
       });
-  }
-
-  private focusInput(): void {
-    try {
-      this.getUIContext()
-        .getFocusController()
-        .requestFocus(this.inputId);
-    } catch {
-      // 节点暂不可聚焦时静默忽略，等待用户手动点击输入。
-    }
   }
 
   @Builder
@@ -81,7 +78,7 @@ export struct TimelineComposer {
       Divider()
         .strokeWidth(0.5)
         .color($r('app.color.divider'))
-      if (this.editingId) {
+      if (this.editing) {
         this.composerEditingBar()
       } else if (this.draft.feedback.tagsOnly) {
         Text('仅标签无法发送，请补充正文')
@@ -94,8 +91,8 @@ export struct TimelineComposer {
             bottom: 5
           })
       }
-      if (this.draft.feedback.counter) {
-        Text(this.draft.feedback.counter)
+      if (this.counter) {
+        Text(this.counter)
           .fontSize(12)
           .fontColor(this.draft.feedback.warning ? $r('app.color.error') : $r('app.color.muted'))
           .padding({ top: 5, left: 14, right: 14 })
@@ -124,14 +121,14 @@ export struct TimelineComposer {
           .constraintSize({ minHeight: 40, maxHeight: 124 })
           .onChange(this.onChange)
         if (this.draft.feedback.showSubmit) {
-          Button(this.editingId ? '保存' : '发送', { type: ButtonType.Normal })
+          Button(this.editing ? '保存' : '发送', { type: ButtonType.Normal })
             .height(40)
             .borderRadius(7)
             .padding({ left: 14, right: 14 })
             .fontSize(15)
             .fontColor(Color.White)
             .backgroundColor($r('app.color.primary'))
-            .enabled(this.canSave && this.draft.feedback.canSubmit && !this.locked)
+            .enabled(this.canSave && this.draft.feedback.canSubmit)
             .onClick(this.onSubmit)
         }
       }
@@ -158,7 +155,7 @@ struct TagsOnlyPreview {
     canSubmit: false,
     tagsOnly: true,
     warning: false,
-    counter: ''
+    counter: null
   });
 
   build() {

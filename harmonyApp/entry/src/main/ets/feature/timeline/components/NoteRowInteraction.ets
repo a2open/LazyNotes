@@ -1,11 +1,13 @@
 import { pasteboard } from '@kit.BasicServicesKit';
+import { SaveStatus } from '../TimelineModels';
 import { NoteBubbleMenu } from './NoteBubbleMenu';
 
 /** 仅包裹气泡内容，时间、头像和独立重试按钮不响应长按。 */
 @ComponentV2
 export struct NoteRowInteraction {
   @Require @Param body: string;
-  @Require @Param status: string;
+  @Require @Param status: SaveStatus;
+  @Require @Param canShowMenu: boolean;
   @Param editing: boolean = false;
   @Param canWrite: boolean = false;
   @Event onRequestEdit: () => void;
@@ -50,14 +52,14 @@ export struct NoteRowInteraction {
   @Builder
   menu() {
     NoteBubbleMenu({
-      failed: this.status === 'Failed',
+      failed: this.status === SaveStatus.Failed,
       canWrite: this.canWrite,
       onCopy: () => this.closeWith(() => this.copyBody()),
       onEditOrRetry: () => this.closeWith(() => {
         if (!this.canWrite) {
           return;
         }
-        if (this.status === 'Failed') {
+        if (this.status === SaveStatus.Failed) {
           this.onRetrySave();
         } else {
           this.onRequestEdit();
@@ -80,12 +82,12 @@ export struct NoteRowInteraction {
     .margin(-1)
     .outline({ width: this.editing ? 2.5 : 0, color: $r('app.color.highlight'), radius: 9 })
     .constraintSize({
-      maxWidth: this.status === 'Saving' || this.status === 'Failed' ? 'calc(100% - 48vp)' : '100%'
+      maxWidth: this.status === SaveStatus.Saving || this.status === SaveStatus.Failed ? 'calc(100% - 48vp)' : '100%'
     })
     .gesture(
       LongPressGesture()
         .onAction(() => {
-          if (this.status === 'Saved' || this.status === 'Failed') {
+          if (this.canShowMenu) {
             this.menuVisible = true;
           }
         }))
