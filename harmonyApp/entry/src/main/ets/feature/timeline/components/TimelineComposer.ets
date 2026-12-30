@@ -1,30 +1,4 @@
-import { UIContext } from '@kit.ArkUI';
 import { TimelineDraft } from '../TimelineDraft';
-
-/** 输入栏聚焦控制器：由页面持有并传给 TimelineComposer，避免页面直接硬编码内部组件 ID。 */
-export class ComposerFocusController {
-  /** 绑定到输入框的组件 ID。 */
-  readonly inputId: string;
-  /** 控制输入框光标定位的 ArkUI 控制器。 */
-  readonly textAreaController: TextAreaController = new TextAreaController();
-
-  constructor(inputId: string = 'timelineDraft') {
-    this.inputId = inputId;
-  }
-
-  /** 请求聚焦输入框，传入 cursorOffset 时同步将光标移至指定位置；节点暂不可聚焦时返回 false。 */
-  requestFocus(uiContext: UIContext, cursorOffset?: number): boolean {
-    try {
-      uiContext.getFocusController().requestFocus(this.inputId);
-    } catch {
-      return false;
-    }
-    if (cursorOffset !== undefined) {
-      this.textAreaController.caretPosition(cursorOffset);
-    }
-    return true;
-  }
-}
 
 /** 输入区只在编辑写入或确认期间锁定，连续发送时允许准备下一条。 */
 @ComponentV2
@@ -37,14 +11,46 @@ export struct TimelineComposer {
   @Param locked: boolean = false;
   /** 空串为新建，非空为正在编辑的笔记 ID。 */
   @Param editingId: string = '';
-  /** 可选聚焦控制器，预览场景可省略。 */
-  @Param inputFocus: ComposerFocusController | undefined = undefined;
   /** 上报原始文本，保留输入法组合、空白与换行。 */
   @Event onChange: (text: string) => void;
   /** 请求发送或保存当前草稿。 */
   @Event onSubmit: () => void;
   /** 退出编辑，不恢复先前已放弃的草稿。 */
   @Event onCancelEdit: () => void;
+  private readonly inputId: string = 'timelineDraft';
+  /** 独立管理输入框文本与光标位置，不与焦点请求耦合。 */
+  private readonly textAreaController: TextAreaController = new TextAreaController();
+
+  @Monitor('draft.focusToken')
+  onFocusTokenChange(): void {
+    if (this.draft.focusToken === 0) {
+      return;
+    }
+    this.requestComposerFocus();
+  }
+
+  private requestComposerFocus(): void {
+    // 回填回调早于编辑状态同步到原生节点与确认框退场，延至下一帧再请求聚焦并定位光标。
+    this.getUIContext().postFrameCallback({
+      onIdle: () => {
+      },
+      onFrame: () => {
+        if (!this.editingId || this.locked) {
+          return;
+        }
+        this.focusInput();
+        this.textAreaController.caretPosition(this.draft.text.length);
+      }
+    });
+  }
+
+  private focusInput(): void {
+    try {
+      this.getUIContext().getFocusController().requestFocus(this.inputId);
+    } catch {
+      // 节点暂不可聚焦时静默忽略，等待用户手动点击输入。
+    }
+  }
 
   @Builder
   composerEditingBar() {
@@ -85,9 +91,9 @@ export struct TimelineComposer {
         TextArea({
           text: this.draft.text,
           placeholder: '记下此刻…',
-          controller: this.inputFocus?.textAreaController
+          controller: this.textAreaController
         })
-          .id(this.inputFocus?.inputId ?? 'timelineDraft')
+          .id(this.inputId)
           .layoutWeight(1)
           .fontSize(16)
           .lineHeight(22)

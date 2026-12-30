@@ -4,7 +4,7 @@ import { TimelineDraft } from './TimelineDraft';
 import { NoteRow } from './TimelineModels';
 import { sampleRows, savingRows } from './TimelinePreviewFixtures';
 import { TimelineList } from './components/TimelineList';
-import { ComposerFocusController, TimelineComposer } from './components/TimelineComposer';
+import { TimelineComposer } from './components/TimelineComposer';
 
 /** 游客时间线。预览只传静态数据，不初始化原生会话。 */
 @ComponentV2
@@ -18,8 +18,6 @@ export struct TimelineScreen {
   @Require @Param draft: TimelineDraft;
   @Param canWrite: boolean = false;
   @Param writing: boolean = false;
-  /** 可选输入栏聚焦控制器，预览场景可省略。 */
-  @Param inputFocus: ComposerFocusController | undefined = undefined;
   @Param actions: TimelineActions = new TimelineActions();
 
   @Computed
@@ -90,7 +88,6 @@ export struct TimelineScreen {
         editingId: this.editingId,
         locked: this.writing || this.confirming,
         canSave: this.canWrite,
-        inputFocus: this.inputFocus,
         onChange: this.actions.onUpdateDraft,
         onSubmit: this.actions.onSubmitNote,
         onCancelEdit: this.actions.onCancelEdit

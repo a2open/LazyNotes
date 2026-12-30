@@ -14,22 +14,19 @@ export class TimelineViewModel {
   @Trace state: TimelineUiState = INITIAL_TIMELINE_STATE;
   /** 复用最近一次转换的列表数组，随状态快照更新。 */
   @Trace rows: NoteRow[] = [];
-  /** 引用固定，正文和校验反馈由输入区独立观察。 */
+  /** 引用固定，正文、校验反馈和聚焦令牌由输入区独立观察。 */
   readonly draft: TimelineDraft;
   private readonly bridge: TimelineBridge;
-  private readonly onRequestInputFocus?: () => void;
   private store?: TimelineStore;
   private subscription?: FlowSubscription;
   private lastSnapshot?: TimelineState;
 
   constructor(
     bridge: TimelineBridge,
-    draft: TimelineDraft = new TimelineDraft(),
-    onRequestInputFocus?: () => void
+    draft: TimelineDraft = new TimelineDraft()
   ) {
     this.bridge = bridge;
     this.draft = draft;
-    this.onRequestInputFocus = onRequestInputFocus;
   }
 
   /** 首次显示创建 Store 并订阅，重新显示时复用 Store、刷新时间标签并恢复订阅。 */
@@ -120,9 +117,9 @@ export class TimelineViewModel {
   private replaceDraft(text: string): void {
     this.draft.text = text;
     this.draft.feedback = readInputFeedback(this.bridge, text, this.state.editingId !== '');
-    // 重选同一笔记时 editingId 不变，只要前台订阅期间回填了非空白编辑正文就再次触发聚焦事件。
+    // 重选同一笔记时 editingId 不变，只要前台订阅期间回填了非空白编辑正文就递增聚焦令牌。
     if (this.subscription && text.trim().length > 0) {
-      this.onRequestInputFocus?.();
+      this.draft.focusToken += 1;
     }
   }
 

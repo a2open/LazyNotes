@@ -8,6 +8,8 @@ export class TimelineDraft {
   @Trace text: string;
   /** 与当前正文和编辑模式相符的提交资格与提示。 */
   @Trace feedback: ComposerFeedback;
+  /** 前台回填非空白编辑正文时递增，驱动输入栏一次性聚焦并将光标移至文末。 */
+  @Trace focusToken: number = 0;
 
   constructor(text: string = '', feedback: ComposerFeedback = EMPTY_FEEDBACK) {
     this.text = text;

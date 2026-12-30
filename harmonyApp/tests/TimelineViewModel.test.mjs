@@ -100,12 +100,11 @@ function createFixture(validate = feedback, autoOpen = true) {
   }
 
   const draft = new TimelineDraft();
-  let focusRequests = 0;
   const model = new TimelineViewModel({
     createTimelineStore: (dir, callback) => new FakeStore(dir, callback),
     observeTimeline: (store, observer) => store.observe(observer),
     composerFeedback: validate
-  }, draft, () => { focusRequests++; });
+  }, draft);
   if (autoOpen) model.open('/sandbox');
   return {
     model,
@@ -113,7 +112,7 @@ function createFixture(validate = feedback, autoOpen = true) {
     opened,
     calls,
     instances,
-    get focusRequests() { return focusRequests; },
+    get focusRequests() { return draft.focusToken; },
     push: next => instances.at(-1).push(next),
     replace: text => instances.at(-1).replaceDraft(text)
   };

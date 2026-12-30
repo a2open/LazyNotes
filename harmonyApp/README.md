@@ -13,12 +13,12 @@
 | 页面 | 首次显示时通过 `createTimelineStore(dir, replaceDraft)` 创建会话。隐藏后保留未提交的草稿、编辑目标和阅读位置。销毁时关闭会话。 |
 | 状态订阅 | 页面模型保存 `observeTimeline(store, observer)` 返回的 `FlowSubscription`，隐藏或销毁时调用 `cancel()`。会话关闭时取消剩余订阅。 |
 | 时间标签 | 新建 Store 时初始化日历。页面恢复时先调用 `refreshTime()` 再订阅。页面可见时由 [TimeZoneObserver](entry/src/main/ets/core/time/TimeZoneObserver.ets) 监听系统时区变化并通知模型刷新，跨午夜由 Store 自动刷新。 |
-| 组件 | 输入栏独立观察页面草稿，通过页面持有的 `ComposerFocusController` 聚焦并将光标移至文末。列表自行管理滚动位置和定位定时器，气泡管理长按菜单。 |
+| 组件 | 输入栏独立观察页面草稿，自行管理聚焦与 `TextAreaController` 光标定位。列表自行管理滚动位置和定位定时器，气泡管理长按菜单。 |
 
 - [TimelineBridge](entry/src/main/ets/feature/timeline/TimelineBridge.ts) 将 AKInterop 的页面字段和输入反馈各读一次，转为本地值。页面采用 ArkUI 状态管理 V2（`@ComponentV2`、`@ObservedV2`/`@Trace`、`@Param`/`@Event`/`@Local`/`@Monitor`/`@Computed`）：[TimelineViewModel](entry/src/main/ets/feature/timeline/TimelineViewModel.ets) 自身为 `@ObservedV2`，通过 `@Trace` 发布只读 [TimelineUiState](entry/src/main/ets/feature/timeline/TimelineModels.ts) 与 `rows`，字段相同时复用原对象。列表和草稿独立更新。`Index` 将展示所需的字段和 [TimelineActions](entry/src/main/ets/feature/timeline/TimelineActions.ts) 直接传给 `TimelineScreen`。
 - [时间线会话](../shared/API.md#v05-鸿蒙游客时间线)通过 `observer(state)` 直接交付 `TimelineState`。模型保存上一次快照，先调用 `sharesRowsWith` 判断是否能复用本地数组。首帧和列表引用改变时才读取 `state.rows`，空数组清空列表。[TimelineList](entry/src/main/ets/feature/timeline/components/TimelineList.ets) 使用 `Repeat` 懒加载模式，以笔记 `id` 为稳定键复用节点并在数据项变化时同步刷新气泡。
 - [TimelineScreen](entry/src/main/ets/feature/timeline/TimelineScreen.ets) 组合顶栏、错误提示、列表、输入栏和原生确认框。[components](entry/src/main/ets/feature/timeline/components) 下的组件通过 `@Param` 接收数据、通过 `@Event` 上报事件。笔记行负责展示，只有气泡响应长按，菜单关闭后执行所选动作。
-- [TimelineDraft](entry/src/main/ets/feature/timeline/TimelineDraft.ets) 使用 `@ObservedV2` 与 `@Trace` 持有正文与校验反馈。[TimelineComposer](entry/src/main/ets/feature/timeline/components/TimelineComposer.ets) 通过 `@Param` 接收同一实例并独立观察其字段，同时绑定页面传入的 `ComposerFocusController`。会话构造时传入的 `replaceDraft(text)` 同步回填或清空输入，回填非空白编辑正文时通过 `onRequestInputFocus` 回调通知页面入口，由页面在下一帧聚焦输入框并将光标移至文末，行为与 Android 对齐。
+- [TimelineDraft](entry/src/main/ets/feature/timeline/TimelineDraft.ets) 使用 `@ObservedV2` 与 `@Trace` 持有正文、校验反馈与 `focusToken`。[TimelineComposer](entry/src/main/ets/feature/timeline/components/TimelineComposer.ets) 通过 `@Param` 接收同一实例并独立观察其字段，内部独立维护 `TextAreaController` 与焦点请求。会话构造时传入的 `replaceDraft(text)` 同步回填或清空输入，前台回填非空白编辑正文时递增草稿上的 `@Trace focusToken`，由输入栏通过 `@Monitor('draft.focusToken')` 在下一帧聚焦并将光标移至文末，行为与 Android、iOS 对齐。
 - 动作调用（发送、编辑、删除、重试等）直接调用共享层 `TimelineStore` 的方法。页面隐藏期间编辑保存成功会立即清空草稿，恢复订阅后同步更新校验反馈。
 - [TimelinePreviewFixtures](entry/src/main/ets/feature/timeline/TimelinePreviewFixtures.ts) 提供跨日、标签、保存中及失败示例。屏幕预览覆盖放弃草稿确认，笔记行预览覆盖编辑高亮和长按交互。
 
