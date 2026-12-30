@@ -72,6 +72,7 @@
 		CC00000000000000000000DB /* NavigationResultBus.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000DB /* NavigationResultBus.swift */; };
 		CC00000000000000000000DC /* SelectedNoteResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000DC /* SelectedNoteResult.swift */; };
 		CC00000000000000000000DD /* ViewModelHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000DD /* ViewModelHost.swift */; };
+		CC00000000000000000000DE /* UiEvents.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000DE /* UiEvents.swift */; };
 		CC0000000000000000000FA1 /* ChangePasswordDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000FA1 /* ChangePasswordDialog.swift */; };
 		D00000000000000000000001 /* LazyNotes/Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D00000000000000000000002 /* LazyNotes/Assets.xcassets */; };
 		D10000000000000000000005 /* TimelineSubscriptionCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = D10000000000000000000004 /* TimelineSubscriptionCheck.swift */; };
@@ -144,6 +145,7 @@
 		CB00000000000000000000DB /* NavigationResultBus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationResultBus.swift; sourceTree = "<group>"; };
 		CB00000000000000000000DC /* SelectedNoteResult.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectedNoteResult.swift; sourceTree = "<group>"; };
 		CB00000000000000000000DD /* ViewModelHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewModelHost.swift; sourceTree = "<group>"; };
+		CB00000000000000000000DE /* UiEvents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UiEvents.swift; sourceTree = "<group>"; };
 		CB0000000000000000000FA1 /* ChangePasswordDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChangePasswordDialog.swift; sourceTree = "<group>"; };
 		CE2657D5372946F199FB19E2 /* TagDeleteAlertModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TagDeleteAlertModifier.swift; sourceTree = "<group>"; };
 		D00000000000000000000002 /* LazyNotes/Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = LazyNotes/Assets.xcassets; sourceTree = "<group>"; };
@@ -329,6 +331,7 @@
 			children = (
 				CB0000000000000000000099 /* StoreObservation.swift */,
 				CB00000000000000000000DD /* ViewModelHost.swift */,
+				CB00000000000000000000DE /* UiEvents.swift */,
 				CB0000000000000000000041 /* NetworkSyncMonitor.swift */,
 			);
 			path = State;
@@ -572,6 +575,7 @@
 				CC0000000000000000000047 /* GuestMergeAlertModifier.swift in Sources */,
 				CC0000000000000000000099 /* StoreObservation.swift in Sources */,
 				CC00000000000000000000DD /* ViewModelHost.swift in Sources */,
+				CC00000000000000000000DE /* UiEvents.swift in Sources */,
 				CC0000000000000000000011 /* AppDestination.swift in Sources */,
 				CC00000000000000000000DA /* AppNavigation.swift in Sources */,
 				CC00000000000000000000DB /* NavigationResultBus.swift in Sources */,
