@@ -1,5 +1,5 @@
-import SwiftUI
 import LazyNotesShared
+import SwiftUI
 
 /// 个人信息页纯展示回调集合，由路由绑定至 ViewModel，预览使用默认空实现。
 struct ProfileInfoActions {
@@ -94,7 +94,8 @@ struct ProfileInfoScreen: View {
             return ("头像更新失败，已保留原头像", true)
         }
         if !state.canEditProfile && !state.uploadingAvatar && !state.savingNickname {
-            let reason = state.syncStatus == .reauthenticationRequired
+            let reason =
+                state.syncStatus == .reauthenticationRequired
                 ? "会话已失效，请重新登录后修改资料"
                 : "当前离线，恢复网络后可修改资料"
             return (reason, false)

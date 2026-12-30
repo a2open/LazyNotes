@@ -1,5 +1,5 @@
-import SwiftUI
 import LazyNotesShared
+import SwiftUI
 
 /// 长按气泡后弹出的深灰悬浮菜单（失败时将编辑替换为重试；已落库且标签齐全时提供标签入口），按真实测量尺寸锚定定位。
 struct NoteBubbleMenu: View {
@@ -40,7 +40,11 @@ struct NoteBubbleMenu: View {
         }
     }
 
-    private func menuButton(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
+    private func menuButton(
+        _ title: String,
+        systemImage: String,
+        action: @escaping () -> Void
+    ) -> some View {
         Button(action: action) {
             VStack(spacing: 4) {
                 Image(systemName: systemImage)
@@ -68,7 +72,12 @@ private struct AnchoredMenuLayout: Layout {
         proposal.replacingUnspecifiedDimensions()
     }
 
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    func placeSubviews(
+        in bounds: CGRect,
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout ()
+    ) {
         guard let menu = subviews.first else { return }
         let menuSize = menu.sizeThatFits(.unspecified)
         let anchor = anchorFrame.offsetBy(dx: bounds.minX, dy: bounds.minY)
@@ -76,7 +85,8 @@ private struct AnchoredMenuLayout: Layout {
         let minCenterY = bounds.minY + edgeInset + menuSize.height / 2
         let maxCenterY = max(minCenterY, bounds.maxY - edgeInset - menuSize.height / 2)
         let shouldShowBelow = (anchor.minY - menuSize.height - gap) < (bounds.minY + edgeInset)
-        let preferredY = shouldShowBelow
+        let preferredY =
+            shouldShowBelow
             ? anchor.maxY + gap + menuSize.height / 2
             : anchor.minY - gap - menuSize.height / 2
         let centerY = min(max(preferredY, minCenterY), maxCenterY)

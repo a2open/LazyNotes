@@ -1,5 +1,5 @@
-import SwiftUI
 import LazyNotesShared
+import SwiftUI
 
 /// 标签快捷筛选、读取重试与全部标签面板入口。
 struct SearchTagFilters: View {
@@ -49,9 +49,12 @@ struct SearchTagFilters: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(spacing: 7) {
                         ForEach(availableTags, id: \.id) { tag in
-                            SearchFilterChip(label: "#\(tag.name)", selected: selectedIds.contains(tag.id)) { onToggleTag(tag.id) }
-                                .lineLimit(1)
-                                .frame(maxWidth: 234)
+                            SearchFilterChip(
+                                label: "#\(tag.name)",
+                                selected: selectedIds.contains(tag.id)
+                            ) { onToggleTag(tag.id) }
+                            .lineLimit(1)
+                            .frame(maxWidth: 234)
                         }
                     }
                 }

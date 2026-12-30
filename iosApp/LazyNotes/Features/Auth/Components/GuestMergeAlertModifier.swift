@@ -1,5 +1,5 @@
-import SwiftUI
 import LazyNotesShared
+import SwiftUI
 
 /// 游客笔记合并确认弹窗修饰器：使用 `.sheet` 承载确认与失败重试状态，
 /// 避免原生 `.alert` 点击确认后被系统立即关闭而误触发取消或丢失后续重试界面。
@@ -48,12 +48,14 @@ private struct GuestMergeSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                 if dialog.failed {
-                    Text(dialog.needsCorrection
-                         ? "游客笔记已保留。请选择「暂不合并」，退出账号检查正文和标签，修正后重新登录。"
-                         : "合并写入失败，请重试。游客笔记仍保留在本机。")
-                        .font(.system(size: 13))
-                        .foregroundStyle(palette.danger)
-                        .fixedSize(horizontal: false, vertical: true)
+                    Text(
+                        dialog.needsCorrection
+                            ? "游客笔记已保留。请选择「暂不合并」，退出账号检查正文和标签，修正后重新登录。"
+                            : "合并写入失败，请重试。游客笔记仍保留在本机。"
+                    )
+                    .font(.system(size: 13))
+                    .foregroundStyle(palette.danger)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
 
                 Spacer(minLength: 8)

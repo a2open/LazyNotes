@@ -1,5 +1,5 @@
-import SwiftUI
 import LazyNotesShared
+import SwiftUI
 
 /// 登录与注册纯展示视图：不依赖 ViewModel 或数据库，便于 SwiftUI `#Preview` 覆盖双主题与关键状态。
 struct AuthScreen: View {
@@ -42,7 +42,7 @@ struct AuthScreen: View {
                         actions.onSubmit()
                     }
                 )
-                    .padding(.top, 12)
+                .padding(.top, 12)
 
                 if state.mode == .register {
                     AuthOptionalProfileSection(

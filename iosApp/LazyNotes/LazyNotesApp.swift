@@ -1,5 +1,5 @@
-import SwiftUI
 import LazyNotesShared
+import SwiftUI
 
 // @main 是 iOS 应用入口。WindowGroup 为每个窗口构建根视图。
 @main
@@ -68,9 +68,10 @@ struct LazyNotesApp: App {
                     await accountStore?.navigation.observe { navigation = $0 }
                 }
                 .task {
-                    await accountStore?.guestMergeDialog.observe { next in
-                        guestMergeDialog = next
-                    }
+                    await accountStore?.guestMergeDialog
+                        .observe { next in
+                            guestMergeDialog = next
+                        }
                 }
                 .task {
                     guard let store = accountStore else { return }

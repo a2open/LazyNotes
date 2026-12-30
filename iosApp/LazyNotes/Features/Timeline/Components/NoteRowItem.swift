@@ -1,5 +1,5 @@
-import SwiftUI
 import LazyNotesShared
+import SwiftUI
 
 /// 单条时间线记录视图（含可选居中时间头、右侧绿色气泡、可点击标签区、高亮框与默认方形圆角头像）。
 struct NoteRowItem: View {
@@ -92,9 +92,13 @@ struct NoteRowItem: View {
                     .fill(palette.bubbleTagBackground)
             )
         if let tagId = tag.id {
-            Button { onTagClick(tagId) } label: { label }
-                .buttonStyle(.plain)
-                .accessibilityLabel("标签 \(tag.name)")
+            Button {
+                onTagClick(tagId)
+            } label: {
+                label
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("标签 \(tag.name)")
         } else {
             label
         }
@@ -113,7 +117,9 @@ struct NoteRowItem: View {
             .buttonStyle(.plain)
             .accessibilityLabel("同步失败，点击重试")
         } else if row.saveStatus == .failed {
-            Button { onRetrySave?(row.id) } label: {
+            Button {
+                onRetrySave?(row.id)
+            } label: {
                 Image(systemName: "arrow.clockwise.circle.fill")
                     .font(.system(size: 21))
                     .foregroundStyle(palette.danger)
@@ -158,10 +164,16 @@ private struct BubbleTail: Shape {
 
 #Preview("定位高亮 · 深色") {
     let row = TimelinePreviewFixtures.shared.highlighted().rows[1]
-    NoteRowItem(row: row, isEditing: false, isHighlighted: true, onRetrySave: nil, onLongPress: { _ in })
-        .padding()
-        .background(TimelineColors.standard.background)
-        .preferredColorScheme(.dark)
+    NoteRowItem(
+        row: row,
+        isEditing: false,
+        isHighlighted: true,
+        onRetrySave: nil,
+        onLongPress: { _ in }
+    )
+    .padding()
+    .background(TimelineColors.standard.background)
+    .preferredColorScheme(.dark)
 }
 
 @MainActor

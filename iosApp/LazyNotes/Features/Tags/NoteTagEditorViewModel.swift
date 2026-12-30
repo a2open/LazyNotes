@@ -1,5 +1,5 @@
-import Foundation
 import Combine
+import Foundation
 import LazyNotesShared
 
 /// 单条笔记标签编辑模型：随编辑弹窗独立创建，由视图 `.task` 驱动状态收集，释放时关闭 Store。

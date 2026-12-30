@@ -1,6 +1,6 @@
-import SwiftUI
 import Nuke
 import NukeUI
+import SwiftUI
 
 /// 通用图片展示组件，统一收口 Nuke 网络/本地加载、ImageIO 按尺寸降采样、共享缓存与占位回退。
 struct AppImage<Placeholder: View>: View {
@@ -44,7 +44,8 @@ struct AppImage<Placeholder: View>: View {
 
     private func makeRequest() -> ImageRequest? {
         guard let trimmed = source?.trimmingCharacters(in: .whitespacesAndNewlines),
-              !trimmed.isEmpty else {
+            !trimmed.isEmpty
+        else {
             return nil
         }
         let lowercased = trimmed.lowercased()

@@ -1,5 +1,5 @@
-import SwiftUI
 import LazyNotesShared
+import SwiftUI
 
 /// 弹窗仅观察本次改密会话，离开时释放在途请求。
 struct ChangePasswordDialog: View {
@@ -13,7 +13,10 @@ struct ChangePasswordDialog: View {
 
     var body: some View {
         ChangePasswordForm(
-            busy: state.busy, sent: state.sent, completed: state.completed, message: state.message,
+            busy: state.busy,
+            sent: state.sent,
+            completed: state.completed,
+            message: state.message,
             onSendCode: { store.sendCode() },
             onSubmit: { old, password, confirmation, code in
                 store.submit(old: old, password: password, confirmation: confirmation, code: code)
@@ -79,7 +82,8 @@ private struct PasswordFields: View {
                 Button(sent ? "重新发送" : "获取验证码") {
                     code = ""
                     onSendCode()
-                }.buttonStyle(.borderless)
+                }
+                .buttonStyle(.borderless)
             }
         }
         Button("确认修改") { onSubmit(old, password, confirmation, code) }
@@ -88,11 +92,25 @@ private struct PasswordFields: View {
 }
 
 #Preview("修改密码 · 浅色") {
-    ChangePasswordForm(busy: false, sent: false, completed: false, message: "",
-                       onSendCode: {}, onSubmit: { _, _, _, _ in }).preferredColorScheme(.light)
+    ChangePasswordForm(
+        busy: false,
+        sent: false,
+        completed: false,
+        message: "",
+        onSendCode: {},
+        onSubmit: { _, _, _, _ in }
+    )
+    .preferredColorScheme(.light)
 }
 
 #Preview("修改密码 · 深色") {
-    ChangePasswordForm(busy: false, sent: true, completed: false, message: "验证码已发送至绑定邮箱",
-                       onSendCode: {}, onSubmit: { _, _, _, _ in }).preferredColorScheme(.dark)
+    ChangePasswordForm(
+        busy: false,
+        sent: true,
+        completed: false,
+        message: "验证码已发送至绑定邮箱",
+        onSendCode: {},
+        onSubmit: { _, _, _, _ in }
+    )
+    .preferredColorScheme(.dark)
 }

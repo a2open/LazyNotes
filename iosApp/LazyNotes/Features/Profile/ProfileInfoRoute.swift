@@ -1,6 +1,6 @@
+import LazyNotesShared
 import PhotosUI
 import SwiftUI
-import LazyNotesShared
 
 /// 个人信息路由容器：仅订阅账号资料与编辑态，关闭空间统计与退出弹层订阅以减少无关开销。
 struct ProfileInfoRoute: View {

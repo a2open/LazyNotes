@@ -1,5 +1,5 @@
-import SwiftUI
 import LazyNotesShared
+import SwiftUI
 
 /// 输入栏渲染所需的最小不可变值状态，避免直接接收跨语言引用对象 `TimelineState`。
 struct TimelineComposerState: Equatable {
@@ -114,19 +114,19 @@ struct TimelineComposer: View {
             prompt: Text("记下此刻…").foregroundColor(palette.muted),
             axis: .vertical
         )
-            .textFieldStyle(.plain)
-            .font(.system(size: 16))
-            .foregroundStyle(palette.ink)
-            .lineLimit(1...5)
-            .focused(isFocused)
-            .disabled(state.isDisabled)
-            .padding(.horizontal, 11)
-            .padding(.vertical, 8)
-            .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .fill(palette.surface)
-            )
+        .textFieldStyle(.plain)
+        .font(.system(size: 16))
+        .foregroundStyle(palette.ink)
+        .lineLimit(1...5)
+        .focused(isFocused)
+        .disabled(state.isDisabled)
+        .padding(.horizontal, 11)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .fill(palette.surface)
+        )
     }
 }
 

@@ -1,5 +1,5 @@
-import SwiftUI
 import LazyNotesShared
+import SwiftUI
 
 /// 仅在存在昵称草稿时展示编辑表单；留空保存可恢复默认首页标题与称呼。
 struct NicknameEditorSheetModifier: ViewModifier {
@@ -103,8 +103,12 @@ private struct NicknameEditorPreview: View {
     var body: some View {
         let tooLong = draft.count > Int(ProfileStateKt.NICKNAME_LIMIT)
         NicknameEditorSheet(
-            draft: $draft, saving: false, canSave: !tooLong,
-            error: tooLong ? .nicknameTooLong : nil, onCancel: {}, onSave: {}
+            draft: $draft,
+            saving: false,
+            canSave: !tooLong,
+            error: tooLong ? .nicknameTooLong : nil,
+            onCancel: {},
+            onSave: {}
         )
     }
 }
@@ -114,6 +118,8 @@ private struct NicknameEditorPreview: View {
 }
 
 #Preview("修改昵称超限 · 深色") {
-    NicknameEditorPreview(draft: String(repeating: "字", count: Int(ProfileStateKt.NICKNAME_LIMIT) + 2))
-        .preferredColorScheme(.dark)
+    NicknameEditorPreview(
+        draft: String(repeating: "字", count: Int(ProfileStateKt.NICKNAME_LIMIT) + 2)
+    )
+    .preferredColorScheme(.dark)
 }

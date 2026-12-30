@@ -4,6 +4,19 @@
 
 > [v0.3 迁移计划](../docs/architecture/v0.3-toolchain.md)中的 iOS 16 兼容（05.C）已完成。新框架的链接与设备结果见[验收清单](../docs/specs/v0.3/05-release/tasks.md)。
 
+## Swift 代码格式
+
+使用 Xcode 自带的 `swift-format`，项目配置见 [.swift-format](.swift-format)。缩进为 4 个空格，目标行宽为 100 字符。保留 SwiftUI 的多尾随闭包写法和扩展上的访问级别。
+
+在 `iosApp/` 下执行以下命令。第一条只检查，第二条会直接格式化源码。
+
+```sh
+xcrun swift-format lint --strict --recursive LazyNotes
+xcrun swift-format format --in-place --recursive LazyNotes
+```
+
+如果当前命令行工具指向 Command Line Tools，可先在当前终端执行 `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`。
+
 ## 架构与源码联调
 
 - Xcode 在编译 Swift 前执行 [build-shared.sh](build-shared.sh)。脚本从 `../shared` 调用 `:shared:embedAndSignAppleFrameworkForXcode`，由 Kotlin Gradle 插件按 SDK 和配置生成 `LazyNotesShared.framework`。搜索路径和链接参数在 [LazyNotes.xcconfig](LazyNotes.xcconfig) 中配置。请通过 Xcode 或 `xcodebuild` 构建，普通终端中单独调用 Gradle 时可能没有该任务。

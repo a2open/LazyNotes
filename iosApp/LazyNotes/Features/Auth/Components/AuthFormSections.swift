@@ -1,5 +1,5 @@
-import SwiftUI
 import LazyNotesShared
+import SwiftUI
 
 /// 登录与注册表单输入框焦点标识，供跨区块切换焦点及轻点空白收起键盘。
 enum AuthInputField: Hashable {
@@ -137,7 +137,10 @@ struct AuthCredentialsSection: View {
         }
     }
 
-    private func labeledField<Field: View>(title: String, @ViewBuilder field: () -> Field) -> some View {
+    private func labeledField<Field: View>(
+        title: String,
+        @ViewBuilder field: () -> Field
+    ) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
                 .font(.system(size: 13))

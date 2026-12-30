@@ -1,5 +1,5 @@
-import SwiftUI
 import LazyNotesShared
+import SwiftUI
 
 /// 输入关键词或一键清空，文本由检索页持有。
 struct SearchKeywordField: View {
@@ -26,7 +26,9 @@ struct SearchKeywordField: View {
                 .onSubmit { isFocused.wrappedValue = false }
                 .accessibilityLabel("搜索输入框")
             if !keyword.isEmpty {
-                Button { onUpdateKeyword("") } label: {
+                Button {
+                    onUpdateKeyword("")
+                } label: {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundStyle(palette.muted)
                 }

@@ -1,5 +1,5 @@
-import SwiftUI
 import LazyNotesShared
+import SwiftUI
 
 /// 单条笔记标签编辑容器：只需传入 [noteId]，首次显示时创建 [NoteTagEditorViewModel]，保存完成后自动关闭。
 struct NoteTagEditorSheet: View {
@@ -9,7 +9,8 @@ struct NoteTagEditorSheet: View {
     @Environment(\.accountStore) private var accountStore
 
     var body: some View {
-        ViewModelHost({ NoteTagEditorViewModel(noteId: noteId, owner: accountStore?.state.value) }) { model in
+        ViewModelHost({ NoteTagEditorViewModel(noteId: noteId, owner: accountStore?.state.value) })
+        { model in
             NoteTagEditor(
                 state: model.state,
                 onToggleTag: model.toggleTag,

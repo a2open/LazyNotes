@@ -1,5 +1,5 @@
-import SwiftUI
 import LazyNotesShared
+import SwiftUI
 
 /// 标签管理纯 UI 视图：展示标签与笔记数量、支持重名冲突保留与删除数量变化二次确认。
 struct TagManagementScreen: View {
@@ -71,7 +71,8 @@ struct TagManagementScreen: View {
 
     private var deleteTarget: TagItem? {
         guard let dialog = state.dialog, dialog.kind == .delete,
-              state.canConfirm, state.error != .writeFailed else { return nil }
+            state.canConfirm, state.error != .writeFailed
+        else { return nil }
         return dialog.tag
     }
 
@@ -106,7 +107,9 @@ struct TagManagementScreen: View {
 
     private func tagRow(_ tag: TagItem) -> some View {
         HStack(spacing: 10) {
-            Button { onSelectTag(tag.id) } label: {
+            Button {
+                onSelectTag(tag.id)
+            } label: {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("#\(tag.name)")
                         .font(.system(size: 16))

@@ -1,5 +1,5 @@
-import Foundation
 import Combine
+import Foundation
 import LazyNotesShared
 
 /// 仅输入栏观察草稿，键入不发布页面变更。
@@ -11,7 +11,7 @@ final class TimelineDraft: ObservableObject {
     }
     /// 共享层回填非空白编辑正文时递增，普通输入不变；驱动输入栏一次性聚焦，无需回执。
     @Published fileprivate(set) var focusToken: UInt = 0
-    
+
     private var cachedFeedback: (editing: Bool, value: ComposerFeedback)?
 
     /// 回填和模式切换可能分开发生，输入栏按当前模式读取时才跨语言校验。
@@ -51,7 +51,8 @@ final class TimelineViewModel: ObservableObject {
         self.draft = draft
         self.accountStore = accountStore
         // Store 在主线程同步载入或清空正文，后台暂停订阅时也不会漏掉写入结果。
-        let created = IosTimeline.shared.create(account: accountStore?.state.value) { [weak draft] text in
+        let created = IosTimeline.shared.create(account: accountStore?.state.value) {
+            [weak draft] text in
             draft?.text = text
             if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 draft?.focusToken &+= 1

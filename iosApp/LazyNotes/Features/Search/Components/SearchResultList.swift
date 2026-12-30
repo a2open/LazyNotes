@@ -1,5 +1,5 @@
-import SwiftUI
 import LazyNotesShared
+import SwiftUI
 
 /// 检索结果区：区分加载、读错、零匹配与创建时间倒序结果列表。
 struct SearchResultList: View {
@@ -69,7 +69,9 @@ private struct SearchResultRow: View {
 
     var body: some View {
         let noteTags = result.tags
-        return Button { onSelectNote(result.id) } label: {
+        return Button {
+            onSelectNote(result.id)
+        } label: {
             VStack(alignment: .leading, spacing: 6) {
                 Text(result.body)
                     .font(.system(size: 15))

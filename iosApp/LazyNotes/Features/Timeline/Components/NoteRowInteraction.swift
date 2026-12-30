@@ -1,11 +1,14 @@
-import SwiftUI
 import LazyNotesShared
+import SwiftUI
 
 /// 向上传递各可见笔记气泡的布局锚点，仅在菜单打开时解析真实坐标，避免滚动期写入 `@State`。
 struct NoteBubbleAnchorKey: PreferenceKey {
     static let defaultValue: [String: Anchor<CGRect>] = [:]
 
-    static func reduce(value: inout [String: Anchor<CGRect>], nextValue: () -> [String: Anchor<CGRect>]) {
+    static func reduce(
+        value: inout [String: Anchor<CGRect>],
+        nextValue: () -> [String: Anchor<CGRect>]
+    ) {
         value.merge(nextValue(), uniquingKeysWith: { _, new in new })
     }
 }

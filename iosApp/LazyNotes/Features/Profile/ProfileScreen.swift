@@ -1,5 +1,5 @@
-import SwiftUI
 import LazyNotesShared
+import SwiftUI
 
 /// 个人主页纯展示视图：不依赖 ViewModel 或数据库，仅渲染身份顶卡、空间统计、
 /// 同步状态、游客「登录/注册」、注销续跑提醒与「设置」入口。
@@ -48,12 +48,20 @@ struct ProfileScreen: View {
                 }
 
                 VStack(spacing: 0) {
-                    ActionRow(title: "查看聊天记录", systemImage: "magnifyingglass", action: actions.onOpenSearch)
+                    ActionRow(
+                        title: "查看聊天记录",
+                        systemImage: "magnifyingglass",
+                        action: actions.onOpenSearch
+                    )
                     Rectangle()
                         .fill(palette.divider)
                         .frame(height: 0.5)
                         .padding(.leading, 53)
-                    ActionRow(title: "标签管理", systemImage: "tag", action: actions.onOpenTagManagement)
+                    ActionRow(
+                        title: "标签管理",
+                        systemImage: "tag",
+                        action: actions.onOpenTagManagement
+                    )
                 }
                 .background(palette.surface)
 

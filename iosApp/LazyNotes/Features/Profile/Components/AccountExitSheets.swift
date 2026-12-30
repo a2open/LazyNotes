@@ -1,5 +1,5 @@
-import SwiftUI
 import LazyNotesShared
+import SwiftUI
 
 /// 退出登录二次确认弹窗修饰器：明示保留云端与未同步数据，并支持存储清理失败后重试。
 struct SignOutAlertModifier: ViewModifier {
@@ -111,9 +111,11 @@ private struct DeleteAccountSheet: View {
         switch dialog.step {
         case .confirmImpact:
             Section("永久注销说明") {
-                Text("注销将永久删除该账号的云端笔记、标签、个人资料与私有头像，同时清除本机该账号的数据，包括尚未同步的笔记。此操作无法撤销。同一邮箱日后仅可重新注册为新账号。")
-                    .font(.system(size: 14))
-                    .foregroundStyle(palette.ink)
+                Text(
+                    "注销将永久删除该账号的云端笔记、标签、个人资料与私有头像，同时清除本机该账号的数据，包括尚未同步的笔记。此操作无法撤销。同一邮箱日后仅可重新注册为新账号。"
+                )
+                .font(.system(size: 14))
+                .foregroundStyle(palette.ink)
                 if !dialog.email.isEmpty {
                     LabeledContent("验证邮箱", value: dialog.email)
                 }
@@ -231,7 +233,8 @@ private struct DeleteAccountSheet: View {
 }
 
 #Preview("注销清理中断 · 浅色") {
-    let dialog = ProfilePreviewFixtures.shared.deleteAccountCleanupInterrupted().deleteAccountDialog!
+    let dialog = ProfilePreviewFixtures.shared.deleteAccountCleanupInterrupted()
+        .deleteAccountDialog!
     DeleteAccountSheet(
         dialog: dialog,
         onSendCode: {},

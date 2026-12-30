@@ -1,5 +1,5 @@
-import SwiftUI
 import LazyNotesShared
+import SwiftUI
 
 /// 组合检索页事件分组，由路由一次绑定，预览使用空操作。
 struct SearchActions {
@@ -31,7 +31,10 @@ struct SearchScreen: View {
     var body: some View {
         GeometryReader { proxy in
             VStack(spacing: 0) {
-                SearchFilterPanel(maxHeight: proxy.size.height * 0.6, onTapBackground: dismissKeyboard) {
+                SearchFilterPanel(
+                    maxHeight: proxy.size.height * 0.6,
+                    onTapBackground: dismissKeyboard
+                ) {
                     SearchKeywordField(
                         keyword: state.keyword,
                         isFocused: $keywordFocused,
@@ -67,9 +70,12 @@ struct SearchScreen: View {
                 // 空态和失败态没有可滚动列表，也允许点击留白结束输入。
                 .contentShape(Rectangle())
                 .onTapGesture(perform: dismissKeyboard)
-                .simultaneousGesture(DragGesture().onChanged { _ in
-                    if keywordFocused { dismissKeyboard() }
-                })
+                .simultaneousGesture(
+                    DragGesture()
+                        .onChanged { _ in
+                            if keywordFocused { dismissKeyboard() }
+                        }
+                )
             }
         }
         .background(palette.background.ignoresSafeArea())
@@ -113,7 +119,11 @@ private struct SearchFilterPanel<Content: View>: View {
                 .overlay(alignment: .bottom) {
                     Rectangle().fill(palette.divider).frame(height: 0.5)
                 }
-                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { filterHeight = $0 }
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.height
+                } action: {
+                    filterHeight = $0
+                }
         }
         .frame(height: filterHeight > 0 ? min(filterHeight, maxHeight) : maxHeight)
         if #available(iOS 16.4, *) {

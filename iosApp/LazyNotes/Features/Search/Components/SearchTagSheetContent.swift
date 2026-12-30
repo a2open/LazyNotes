@@ -1,5 +1,5 @@
-import SwiftUI
 import LazyNotesShared
+import SwiftUI
 
 /// 全部标签面板，选择立即生效，完成按钮仅关闭面板。
 struct SearchTagSheetContent: View {
@@ -16,7 +16,8 @@ struct SearchTagSheetContent: View {
             List {
                 SearchFilterChip(label: "未分类", selected: untagged, action: onToggleUntagged)
                 ForEach(availableTags, id: \.id) { tag in
-                    SearchFilterChip(label: "#\(tag.name)", selected: selectedIds.contains(tag.id)) { onToggleTag(tag.id) }
+                    SearchFilterChip(label: "#\(tag.name)", selected: selectedIds.contains(tag.id))
+                    { onToggleTag(tag.id) }
                 }
             }
             .navigationTitle("全部标签（已选 \(selectedIds.count)）")

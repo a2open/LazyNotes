@@ -1,5 +1,5 @@
-import SwiftUI
 import LazyNotesShared
+import SwiftUI
 
 /// 通用多状态布局容器：统一协调加载、失败、空态与正常内容的切换。
 ///

@@ -1,5 +1,5 @@
-import SwiftUI
 import LazyNotesShared
+import SwiftUI
 
 /// 设置页路由容器：绑定 `ProfileViewModel`（关闭空间统计订阅）与「关于」弹窗局部状态。
 struct SettingsRoute: View {

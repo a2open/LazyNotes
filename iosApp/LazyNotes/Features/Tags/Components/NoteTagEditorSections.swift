@@ -1,5 +1,5 @@
-import SwiftUI
 import LazyNotesShared
+import SwiftUI
 
 /// 单条笔记标签编辑中的新标签输入与添加行。
 struct NoteTagInputRow: View {
@@ -104,7 +104,10 @@ struct NoteTagSelectionSection: View {
                 } else {
                     FlowLayout(horizontalSpacing: 8, verticalSpacing: 8) {
                         ForEach(available, id: \.id) { tag in
-                            chipButton(label: "#\(tag.name)", selected: selectedIds.contains(tag.id)) {
+                            chipButton(
+                                label: "#\(tag.name)",
+                                selected: selectedIds.contains(tag.id)
+                            ) {
                                 onToggleTag(tag.id)
                             }
                         }

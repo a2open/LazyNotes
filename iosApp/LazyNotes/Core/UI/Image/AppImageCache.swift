@@ -27,7 +27,8 @@ enum AppImageCache {
     /// 将远程 HTTP(S) URL 规范化为去掉 query/fragment 的稳定缓存键；非远程 URL 返回 `nil`。
     static func stableCacheKey(for url: URL) -> String? {
         guard let scheme = url.scheme?.lowercased(),
-              scheme == "https" || scheme == "http" else {
+            scheme == "https" || scheme == "http"
+        else {
             return nil
         }
         var components = URLComponents(url: url, resolvingAgainstBaseURL: false)

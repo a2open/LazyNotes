@@ -1,6 +1,6 @@
+import LazyNotesShared
 import SwiftUI
 import UIKit
-import LazyNotesShared
 
 /// 纯展示时间线视图：不依赖 [TimelineViewModel] 或数据库，便于 SwiftUI `#Preview` 直接注入虚构状态。
 struct TimelineScreen: View {
@@ -95,8 +95,9 @@ struct TimelineScreen: View {
             }
             .overlayPreferenceValue(NoteBubbleAnchorKey.self) { anchors in
                 if let targetId = menuTargetId,
-                   let anchor = anchors[targetId],
-                   let row = rows.first(where: { $0.id == targetId }), row.canShowMenu {
+                    let anchor = anchors[targetId],
+                    let row = rows.first(where: { $0.id == targetId }), row.canShowMenu
+                {
                     GeometryReader { proxy in
                         NoteBubbleMenu(
                             anchorFrame: proxy[anchor],
@@ -182,7 +183,12 @@ private func previewHost(_ state: TimelineState, draftText: String? = nil) -> so
     let rows = state.rows
     let text = draftText ?? rows.first { $0.id == state.editingId }?.body ?? ""
     return NavigationStack {
-        TimelineScreen(state: state, rows: rows, draft: TimelineDraft(text), actions: TimelineActions())
+        TimelineScreen(
+            state: state,
+            rows: rows,
+            draft: TimelineDraft(text),
+            actions: TimelineActions()
+        )
     }
 }
 

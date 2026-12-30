@@ -1,5 +1,5 @@
-import SwiftUI
 import LazyNotesShared
+import SwiftUI
 
 /// 首页持有时间线模型，离开页面时暂停观察并保留草稿。
 struct TimelineRoute: View {

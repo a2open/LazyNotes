@@ -1,5 +1,5 @@
-import SwiftUI
 import LazyNotesShared
+import SwiftUI
 
 /// 账号与安全路由容器：仅订阅账号邮箱与注销弹层状态，离页时由视图模型释放未确认弹层。
 struct AccountSecurityRoute: View {
@@ -29,10 +29,12 @@ struct AccountSecurityRoute: View {
                     onConfirmDeleteAccount: model.confirmDeleteAccount
                 )
             )
-            .sheet(isPresented: Binding(
-                get: { passwordStore != nil },
-                set: { if !$0 { passwordStore = nil } }
-            )) {
+            .sheet(
+                isPresented: Binding(
+                    get: { passwordStore != nil },
+                    set: { if !$0 { passwordStore = nil } }
+                )
+            ) {
                 if let store = passwordStore {
                     ChangePasswordDialog(store: store)
                 }

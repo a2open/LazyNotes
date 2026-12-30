@@ -1,5 +1,5 @@
-import SwiftUI
 import LazyNotesShared
+import SwiftUI
 
 /// 设置页纯展示回调集合，由路由绑定至导航与 ViewModel，预览使用默认空实现。
 struct SettingsActions {
@@ -30,7 +30,8 @@ struct SettingsScreen: View {
         signedIn: Bool,
         signOutDialog: SignOutDialogState? = nil,
         actions: SettingsActions = SettingsActions(),
-        versionName: String = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.2.0",
+        versionName: String = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
+            ?? "0.2.0",
         showAboutAlert: Binding<Bool> = .constant(false)
     ) {
         self.signedIn = signedIn

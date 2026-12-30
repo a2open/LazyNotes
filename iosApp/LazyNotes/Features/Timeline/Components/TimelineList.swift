@@ -1,5 +1,5 @@
-import SwiftUI
 import LazyNotesShared
+import SwiftUI
 
 /// 列表只接收展示与定位所需的数据，复用模型缓存的行。
 struct TimelineList: View {
@@ -58,9 +58,10 @@ struct TimelineList: View {
                 }
 
                 if #available(iOS 18.0, *) {
-                    list.withoutInvertedScrollEdgeEffect().onScrollPhaseChange { _, phase in
-                        if phase.isScrolling { onScroll?() }
-                    }
+                    list.withoutInvertedScrollEdgeEffect()
+                        .onScrollPhaseChange { _, phase in
+                            if phase.isScrolling { onScroll?() }
+                        }
                 } else {
                     list.simultaneousGesture(DragGesture().onChanged { _ in onScroll?() })
                 }
@@ -102,7 +103,9 @@ struct TimelineList: View {
     }
 
     private var availableScrollId: String? {
-        guard let request = scrollRequest, rows.contains(where: { $0.id == request.id }) else { return nil }
+        guard let request = scrollRequest, rows.contains(where: { $0.id == request.id }) else {
+            return nil
+        }
         return request.id
     }
 }

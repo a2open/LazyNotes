@@ -7,7 +7,11 @@ enum NoteTimeFormatter {
     ///   - createdAtMs: 笔记创建时间戳（Unix 毫秒）。
     ///   - now: 用于判定今天/昨天的当前时间。
     ///   - calendar: 本地日历与时区配置。
-    static func format(createdAtMs: Int64, now: Date = .now, calendar: Calendar = .current) -> String {
+    static func format(
+        createdAtMs: Int64,
+        now: Date = .now,
+        calendar: Calendar = .current
+    ) -> String {
         let date = Date(timeIntervalSince1970: TimeInterval(createdAtMs) / 1000.0)
         let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: date)
         let nowYear = calendar.component(.year, from: now)
@@ -19,7 +23,8 @@ enum NoteTimeFormatter {
             return time
         }
         if let yesterday = calendar.date(byAdding: .day, value: -1, to: now),
-           calendar.isDate(date, inSameDayAs: yesterday) {
+            calendar.isDate(date, inSameDayAs: yesterday)
+        {
             return "昨天 \(time)"
         }
         let month = components.month ?? 1

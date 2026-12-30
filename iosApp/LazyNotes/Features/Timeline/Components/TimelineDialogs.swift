@@ -1,5 +1,5 @@
-import SwiftUI
 import LazyNotesShared
+import SwiftUI
 
 /// 切换编辑目标前确认放弃当前输入。
 struct TimelineConfirmationDialogModifier: ViewModifier {

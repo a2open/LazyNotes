@@ -1,5 +1,5 @@
-import SwiftUI
 import LazyNotesShared
+import SwiftUI
 
 /// 仅在有重命名草稿时展示表单，空字符串表示用户正在编辑空名称。
 struct TagRenameSheetModifier: ViewModifier {
@@ -114,9 +114,15 @@ private struct TagRenamePreview: View {
 
     var body: some View {
         TagRenameSheet(
-            name: $name, writing: false, loading: false, readFailed: false,
-            error: conflict ? .nameConflict : nil, canConfirm: true,
-            onCancel: {}, onSave: {}, onRetryRead: {}
+            name: $name,
+            writing: false,
+            loading: false,
+            readFailed: false,
+            error: conflict ? .nameConflict : nil,
+            canConfirm: true,
+            onCancel: {},
+            onSave: {},
+            onRetryRead: {}
         )
     }
 }

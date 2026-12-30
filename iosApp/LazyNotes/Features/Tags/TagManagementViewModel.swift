@@ -1,5 +1,5 @@
-import Foundation
 import Combine
+import Foundation
 import LazyNotesShared
 
 /// 标签管理页视图模型：通过 SKIE 消费 `TagManagementStore.state`，由视图 `.task` 驱动状态收集，释放时关闭 Store。

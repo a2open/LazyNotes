@@ -1,5 +1,5 @@
-import SwiftUI
 import LazyNotesShared
+import SwiftUI
 
 /// 组合检索路由容器：首次显示时创建 [SearchViewModel]，响应前台恢复与系统时区变更以刷新本地日界，
 /// 选中结果后通过窗口回传总线投递 [SelectedNoteResult]。
@@ -13,7 +13,9 @@ struct SearchRoute: View {
     @Environment(\.accountStore) private var accountStore
 
     var body: some View {
-        ViewModelHost({ SearchViewModel(initialTagId: initialTagId, owner: accountStore?.state.value) }) { model in
+        ViewModelHost({
+            SearchViewModel(initialTagId: initialTagId, owner: accountStore?.state.value)
+        }) { model in
             SearchScreen(
                 state: model.state,
                 actions: SearchActions(

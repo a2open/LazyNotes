@@ -1,5 +1,5 @@
-import Foundation
 import Combine
+import Foundation
 import LazyNotesShared
 
 /// 组合检索页视图模型：独立持有 `SearchStore`，由视图 `.task` 驱动状态收集，页面销毁时关闭 Store。

@@ -31,7 +31,12 @@ struct FlowLayout: Layout {
         return CGSize(width: min(widest, maxWidth), height: totalHeight)
     }
 
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    func placeSubviews(
+        in bounds: CGRect,
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout ()
+    ) {
         var x = bounds.minX
         var y = bounds.minY
         var lineHeight: CGFloat = 0
@@ -46,7 +51,10 @@ struct FlowLayout: Layout {
             subview.place(
                 at: CGPoint(x: x, y: y),
                 anchor: .topLeading,
-                proposal: ProposedViewSize(width: min(size.width, bounds.width), height: size.height)
+                proposal: ProposedViewSize(
+                    width: min(size.width, bounds.width),
+                    height: size.height
+                )
             )
             x += size.width + horizontalSpacing
             lineHeight = max(lineHeight, size.height)

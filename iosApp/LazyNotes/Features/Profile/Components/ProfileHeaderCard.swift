@@ -1,5 +1,5 @@
-import SwiftUI
 import LazyNotesShared
+import SwiftUI
 
 /// 个人主页顶部身份与空间统计卡片：展示头像、名称、邮箱或游客说明以及实时笔记与标签数。
 /// 已登录态传入 `onOpenProfileInfo` 时，顶部身份行支持点击进入「个人信息」页并展示右侧箭头。

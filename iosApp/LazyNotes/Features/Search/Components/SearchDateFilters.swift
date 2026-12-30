@@ -1,5 +1,5 @@
-import SwiftUI
 import LazyNotesShared
+import SwiftUI
 
 /// 日期预设和自定义区间。未通过校验的日期仅保留在本地草稿中。
 struct SearchDateFilters: View {
@@ -37,7 +37,10 @@ struct SearchDateFilters: View {
                     preset("今天", .today)
                     preset("近 7 天", .lastWeek)
                     preset("近 30 天", .lastMonth)
-                    SearchFilterChip(label: "自定义", selected: customExpanded || dates.period == .custom) {
+                    SearchFilterChip(
+                        label: "自定义",
+                        selected: customExpanded || dates.period == .custom
+                    ) {
                         customExpanded = true
                         onUpdateDateFilter(.custom, draftStart, draftEnd)
                     }
@@ -100,7 +103,8 @@ struct SearchDateFilters: View {
         }
     }
 
-    private func dateButton(text: String, hasValue: Bool, action: @escaping () -> Void) -> some View {
+    private func dateButton(text: String, hasValue: Bool, action: @escaping () -> Void) -> some View
+    {
         Button(action: action) {
             Text(text)
                 .font(.system(size: 14))
@@ -155,13 +159,18 @@ private struct SearchDayPickerSheet: View {
         self.title = title
         self.onDismiss = onDismiss
         self.onConfirm = onConfirm
-        let initialDate: Date = if let initial {
-            Self.localGregorian.date(
-                from: DateComponents(year: Int(initial.year), month: Int(initial.month), day: Int(initial.day))
-            ) ?? .now
-        } else {
-            .now
-        }
+        let initialDate: Date =
+            if let initial {
+                Self.localGregorian.date(
+                    from: DateComponents(
+                        year: Int(initial.year),
+                        month: Int(initial.month),
+                        day: Int(initial.day)
+                    )
+                ) ?? .now
+            } else {
+                .now
+            }
         _selectedDate = State(initialValue: initialDate)
     }
 
@@ -176,9 +185,17 @@ private struct SearchDayPickerSheet: View {
                     .foregroundStyle(palette.ink)
                 Spacer()
                 Button("确定") {
-                    let comps = Self.localGregorian.dateComponents([.year, .month, .day], from: selectedDate)
-                    guard let year = comps.year, let month = comps.month, let dayOfMonth = comps.day else { return }
-                    let day = SearchDay(year: Int32(year), month: Int32(month), day: Int32(dayOfMonth))
+                    let comps = Self.localGregorian.dateComponents(
+                        [.year, .month, .day],
+                        from: selectedDate
+                    )
+                    guard let year = comps.year, let month = comps.month, let dayOfMonth = comps.day
+                    else { return }
+                    let day = SearchDay(
+                        year: Int32(year),
+                        month: Int32(month),
+                        day: Int32(dayOfMonth)
+                    )
                     onConfirm(day)
                 }
                 .fontWeight(.medium)
@@ -202,12 +219,22 @@ private struct SearchDayPickerSheet: View {
 
 #Preview("日期预设 · 浅色") {
     let state = SearchPreviewFixtures.shared.populated()
-    SearchDateFilters(dates: state.dates, invalidDates: state.invalidDates, resetVersion: 0, onUpdateDateFilter: { _, _, _ in })
-        .preferredColorScheme(.light)
+    SearchDateFilters(
+        dates: state.dates,
+        invalidDates: state.invalidDates,
+        resetVersion: 0,
+        onUpdateDateFilter: { _, _, _ in }
+    )
+    .preferredColorScheme(.light)
 }
 
 #Preview("日期无效 · 深色") {
     let state = SearchPreviewFixtures.shared.invalidDates()
-    SearchDateFilters(dates: state.dates, invalidDates: state.invalidDates, resetVersion: 0, onUpdateDateFilter: { _, _, _ in })
-        .preferredColorScheme(.dark)
+    SearchDateFilters(
+        dates: state.dates,
+        invalidDates: state.invalidDates,
+        resetVersion: 0,
+        onUpdateDateFilter: { _, _, _ in }
+    )
+    .preferredColorScheme(.dark)
 }
