@@ -149,7 +149,13 @@ private fun SearchResultRow(
 }
 
 @Preview(name = "检索结果 · 浅色", showBackground = true, widthDp = 390, heightDp = 360)
-@Preview(name = "检索结果 · 深色", showBackground = true, widthDp = 390, heightDp = 360, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "检索结果 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 360,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun SearchResultListPopulatedPreview() = ResultPreview(SearchPreviewFixtures.populated())
 
@@ -157,7 +163,13 @@ private fun SearchResultListPopulatedPreview() = ResultPreview(SearchPreviewFixt
 @Composable
 private fun SearchResultListEmptyPreview() = ResultPreview(SearchPreviewFixtures.empty())
 
-@Preview(name = "检索失败 · 深色", showBackground = true, widthDp = 390, heightDp = 260, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "检索失败 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 260,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun SearchResultListFailurePreview() = ResultPreview(SearchPreviewFixtures.readFailed())
 
@@ -165,7 +177,13 @@ private fun SearchResultListFailurePreview() = ResultPreview(SearchPreviewFixtur
 @Composable
 private fun SearchRefreshingPreview() = ResultPreview(SearchPreviewFixtures.refreshing())
 
-@Preview(name = "刷新失败 · 深色", showBackground = true, widthDp = 390, heightDp = 360, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "刷新失败 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 360,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun SearchRefreshFailedPreview() = ResultPreview(SearchPreviewFixtures.refreshFailed())
 

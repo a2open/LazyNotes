@@ -174,7 +174,12 @@ private fun VerificationCodeInputRow(
 }
 
 @Composable
-private fun PasswordField(title: String, value: String, enabled: Boolean, onChange: (String) -> Unit) {
+private fun PasswordField(
+    title: String,
+    value: String,
+    enabled: Boolean,
+    onChange: (String) -> Unit
+) {
     OutlinedTextField(
         modifier = Modifier.fillMaxWidth(),
         value = value,
@@ -207,7 +212,12 @@ private fun dialogFieldColors() = LocalTimelineColors.current.let { colors ->
 }
 
 @Preview(name = "修改密码 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "修改密码 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "修改密码 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun ChangePasswordPreview() {
     AppDialogPreviewHost {
@@ -221,7 +231,12 @@ private fun ChangePasswordPreview() {
 }
 
 @Preview(name = "密码已修改 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "密码已修改 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "密码已修改 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun ChangePasswordCompletedPreview() {
     AppDialogPreviewHost {

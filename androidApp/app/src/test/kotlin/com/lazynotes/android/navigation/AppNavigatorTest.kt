@@ -19,7 +19,10 @@ class AppNavigatorTest {
         navigator.navigate(TagManagementKey)
         navigator.navigate(SearchKey(initialTagId = "work"))
 
-        assertEquals(listOf(TimelineKey, ProfileKey, TagManagementKey, SearchKey("work")), stack.toList())
+        assertEquals(
+            listOf(TimelineKey, ProfileKey, TagManagementKey, SearchKey("work")),
+            stack.toList()
+        )
     }
 
     @Test

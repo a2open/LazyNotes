@@ -42,7 +42,11 @@ internal object AppImageCache {
 
     /** 将远程 HTTP(S) URL 规范化为去掉 query/fragment 的稳定缓存键；非远程 URL 返回 null。 */
     internal fun stableCacheKey(url: String): String? {
-        if (!url.startsWith("https://", ignoreCase = true) && !url.startsWith("http://", ignoreCase = true)) {
+        if (!url.startsWith("https://", ignoreCase = true) && !url.startsWith(
+                "http://",
+                ignoreCase = true
+            )
+        ) {
             return null
         }
         return url.substringBefore('#').substringBefore('?').takeIf { it.isNotEmpty() }

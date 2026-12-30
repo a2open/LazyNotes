@@ -87,7 +87,8 @@ internal fun DeleteAccountDialogCard(
     } else {
         dialog.canConfirmDelete
     }
-    val primaryColor = if (dialog.step == DeleteAccountStep.ConfirmImpact) colors.primary else colors.danger
+    val primaryColor =
+        if (dialog.step == DeleteAccountStep.ConfirmImpact) colors.primary else colors.danger
 
     AppDialogCard(
         title = "注销账号",
@@ -140,6 +141,7 @@ private fun DeleteAccountStepBody(
                 )
             }
         }
+
         DeleteAccountStep.VerifyEmail -> {
             Text(
                 text = "请输入发送至${dialog.email.ifBlank { "绑定邮箱" }}的验证码以确认永久注销。",
@@ -174,6 +176,7 @@ private fun DeleteAccountStepBody(
                 }
             }
         }
+
         DeleteAccountStep.RetryCleanup -> {
             Text(
                 text = "账号已在服务端冻结，但云端数据或头像清理中途失败。点击「重试清理」可从断点继续完成注销，无需重新验证邮箱。",
@@ -182,6 +185,7 @@ private fun DeleteAccountStepBody(
                 lineHeight = 20.sp,
             )
         }
+
         DeleteAccountStep.LocalCleanupRetry -> {
             Text(
                 text = "云端账号已注销。本机数据或登录凭据尚未清理完，请解锁设备后重试。",
@@ -203,7 +207,12 @@ private fun deleteAccountErrorMessage(error: DeleteAccountError): String = when 
 }
 
 @Preview(name = "退出登录弹窗 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "退出登录弹窗 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "退出登录弹窗 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun SignOutDialogPreview() {
     val dialog = requireNotNull(ProfilePreviewFixtures.confirmingSignOut().signOutDialog)
@@ -213,7 +222,12 @@ private fun SignOutDialogPreview() {
 }
 
 @Preview(name = "注销影响说明 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "注销影响说明 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "注销影响说明 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun DeleteAccountImpactPreview() {
     val dialog = requireNotNull(ProfilePreviewFixtures.deleteAccountImpact().deleteAccountDialog)
@@ -229,10 +243,16 @@ private fun DeleteAccountImpactPreview() {
 }
 
 @Preview(name = "注销验证码过期 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "注销验证码过期 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "注销验证码过期 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun DeleteAccountCodeExpiredPreview() {
-    val dialog = requireNotNull(ProfilePreviewFixtures.deleteAccountCodeExpired().deleteAccountDialog)
+    val dialog =
+        requireNotNull(ProfilePreviewFixtures.deleteAccountCodeExpired().deleteAccountDialog)
     AppDialogPreviewHost {
         DeleteAccountDialogCard(
             dialog = dialog,
@@ -245,10 +265,16 @@ private fun DeleteAccountCodeExpiredPreview() {
 }
 
 @Preview(name = "注销清理中断 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "注销清理中断 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "注销清理中断 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun DeleteAccountCleanupInterruptedPreview() {
-    val dialog = requireNotNull(ProfilePreviewFixtures.deleteAccountCleanupInterrupted().deleteAccountDialog)
+    val dialog =
+        requireNotNull(ProfilePreviewFixtures.deleteAccountCleanupInterrupted().deleteAccountDialog)
     AppDialogPreviewHost {
         DeleteAccountDialogCard(
             dialog = dialog,

@@ -62,7 +62,12 @@ internal fun GuestMergeDialogCard(
 }
 
 @Preview(name = "游客合并确认 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "游客合并确认 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "游客合并确认 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun GuestMergeConfirmPreview() {
     AppDialogPreviewHost {
@@ -75,16 +80,30 @@ private fun GuestMergeConfirmPreview() {
 }
 
 @Preview(name = "游客笔记待修正 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "游客笔记待修正 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "游客笔记待修正 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun GuestMergeInvalidInputPreview() {
     AppDialogPreviewHost {
-        GuestMergeDialogCard(AuthPreviewFixtures.guestMergeInvalidInput(), onDismiss = {}, onConfirm = {})
+        GuestMergeDialogCard(
+            AuthPreviewFixtures.guestMergeInvalidInput(),
+            onDismiss = {},
+            onConfirm = {}
+        )
     }
 }
 
 @Preview(name = "游客合并失败 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "游客合并失败 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "游客合并失败 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun GuestMergeFailedPreview() {
     AppDialogPreviewHost {

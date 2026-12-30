@@ -223,7 +223,13 @@ internal fun ReadErrorBanner(
 }
 
 @Preview(name = "加载态 · 浅色", showBackground = true, widthDp = 390, heightDp = 260)
-@Preview(name = "加载态 · 深色", showBackground = true, widthDp = 390, heightDp = 260, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "加载态 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 260,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun StateLayoutLoadingPreview() {
     LazyNotesTheme {
@@ -234,18 +240,34 @@ private fun StateLayoutLoadingPreview() {
 }
 
 @Preview(name = "失败态 · 浅色", showBackground = true, widthDp = 390, heightDp = 260)
-@Preview(name = "失败态 · 深色", showBackground = true, widthDp = 390, heightDp = 260, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "失败态 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 260,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun StateLayoutFailurePreview() {
     LazyNotesTheme {
         ComponentPreviewSurface {
-            StateLayout(state = ViewState.Failure, modifier = Modifier.fillMaxSize(), onRetry = {}) {}
+            StateLayout(
+                state = ViewState.Failure,
+                modifier = Modifier.fillMaxSize(),
+                onRetry = {}
+            ) {}
         }
     }
 }
 
 @Preview(name = "空态 · 浅色", showBackground = true, widthDp = 390, heightDp = 260)
-@Preview(name = "空态 · 深色", showBackground = true, widthDp = 390, heightDp = 260, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "空态 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 260,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun StateLayoutEmptyPreview() {
     LazyNotesTheme {
@@ -267,14 +289,23 @@ private fun StateLayoutEmptyPreview() {
 }
 
 @Preview(name = "成功态与重试横幅 · 浅色", showBackground = true, widthDp = 390, heightDp = 260)
-@Preview(name = "成功态与重试横幅 · 深色", showBackground = true, widthDp = 390, heightDp = 260, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "成功态与重试横幅 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 260,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun StateLayoutSuccessWithBannerPreview() {
     LazyNotesTheme {
         ComponentPreviewSurface {
             Column(modifier = Modifier.fillMaxSize()) {
                 ReadErrorBanner(onRetry = {})
-                StateLayout(state = ViewState.Success, modifier = Modifier.weight(1f).fillMaxWidth()) {
+                StateLayout(
+                    state = ViewState.Success,
+                    modifier = Modifier.weight(1f).fillMaxWidth()
+                ) {
                     Text(
                         text = "正常内容区域",
                         color = LocalTimelineColors.current.ink,

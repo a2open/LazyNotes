@@ -96,7 +96,10 @@ internal fun NoteRowItem(
                 onDelete = onDelete,
                 onCopy = onCopy,
                 {
-                    BubbleTail(modifier = Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = 14.dp))
+                    BubbleTail(
+                        modifier = Modifier.align(Alignment.TopEnd)
+                            .offset(x = 4.dp, y = 14.dp)
+                    )
                     NoteBubbleBody(row, onTagClick)
                 },
             )
@@ -208,7 +211,12 @@ private fun RowStatusIndicator(
         ) {
             Canvas(Modifier.size(21.dp)) {
                 drawCircle(colors.danger)
-                drawLine(Color.White, center.copy(y = size.height * .22f), center.copy(y = size.height * .58f), 2.dp.toPx())
+                drawLine(
+                    Color.White,
+                    center.copy(y = size.height * .22f),
+                    center.copy(y = size.height * .58f),
+                    2.dp.toPx()
+                )
                 drawCircle(Color.White, 1.2.dp.toPx(), center.copy(y = size.height * .74f))
             }
         }
@@ -222,6 +230,7 @@ private fun RowStatusIndicator(
         ) {
             Canvas(Modifier.size(21.dp)) { drawRetryArrow(colors.danger) }
         }
+
         SaveStatus.Saving -> Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
             CircularProgressIndicator(
                 modifier = Modifier.size(17.dp).semantics { contentDescription = "保存中" },
@@ -229,12 +238,18 @@ private fun RowStatusIndicator(
                 strokeWidth = 2.dp,
             )
         }
+
         SaveStatus.Pending, SaveStatus.Saved -> Unit
     }
 }
 
 @Preview(name = "带标签笔记气泡 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "带标签笔记气泡 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "带标签笔记气泡 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun NoteRowItemPreview() {
     val rows = TimelinePreviewFixtures.populated().rows
@@ -255,7 +270,12 @@ private fun NoteRowItemPreview() {
 }
 
 @Preview(name = "笔记气泡定位高亮 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "笔记气泡定位高亮 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "笔记气泡定位高亮 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun NoteRowItemHighlightedPreview() {
     val row = TimelinePreviewFixtures.highlighted().rows[1]
@@ -274,7 +294,12 @@ private fun NoteRowItemHighlightedPreview() {
 }
 
 @Preview(name = "保存与同步状态 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "保存与同步状态 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "保存与同步状态 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun NoteSaveStatusPreview() {
     LazyNotesTheme {

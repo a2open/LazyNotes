@@ -66,7 +66,10 @@ dependencies {
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.lifecycle.viewmodel.ktx)
     // 设备测试的运行时依赖独立解析，两个配置都需要 Compose 版本约束。
-    listOf(configurations.implementation, configurations.androidTestImplementation).forEach { configuration ->
+    listOf(
+        configurations.implementation,
+        configurations.androidTestImplementation
+    ).forEach { configuration ->
         add(configuration.name, platform(libs.compose.bom))
     }
     implementation(libs.compose.foundation)

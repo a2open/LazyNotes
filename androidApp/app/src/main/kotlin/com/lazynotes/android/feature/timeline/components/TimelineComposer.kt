@@ -104,7 +104,12 @@ private fun ComposerEditingBar(enabled: Boolean, onCancelEdit: () -> Unit) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = "正在编辑", color = colors.highlight, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+        Text(
+            text = "正在编辑",
+            color = colors.highlight,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium
+        )
         Text(
             text = "取消",
             color = colors.muted,
@@ -151,7 +156,12 @@ private fun InputCounter(summary: String, warning: Boolean) {
 }
 
 @Preview(name = "输入栏超限 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "输入栏超限 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "输入栏超限 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun TimelineComposerOverLimitPreview() {
     LazyNotesTheme {
@@ -167,7 +177,12 @@ private fun TimelineComposerOverLimitPreview() {
 }
 
 @Preview(name = "标签达到上限 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "标签达到上限 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "标签达到上限 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun TimelineComposerTagLimitReachedPreview() {
     LazyNotesTheme {
@@ -193,7 +208,14 @@ private fun TimelineComposerTagLimitReachedPreview() {
 private fun TimelineComposerHeightPreview() {
     LazyNotesTheme {
         Column {
-            for (sample in listOf("", "字", "#仅标签", "第一行\n第二行", "正文 #wo\uFEFFrk", " \uFEFF")) {
+            for (sample in listOf(
+                "",
+                "字",
+                "#仅标签",
+                "第一行\n第二行",
+                "正文 #wo\uFEFFrk",
+                " \uFEFF"
+            )) {
                 TimelineComposer(
                     isEditing = false, writing = false, confirming = false, canWrite = true,
                     draft = remember(sample) { TimelineDraft(TextFieldState(sample)) },

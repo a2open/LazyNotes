@@ -61,7 +61,12 @@ internal fun SearchKeywordField(keyword: String, onUpdateKeyword: (String) -> Un
 }
 
 @Preview(name = "关键词 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "关键词 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "关键词 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun SearchKeywordFieldPreview() {
     LazyNotesTheme {

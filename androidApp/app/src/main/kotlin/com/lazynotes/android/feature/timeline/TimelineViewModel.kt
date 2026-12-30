@@ -34,11 +34,12 @@ class TimelineViewModel(application: Application) : AndroidViewModel(application
     internal val uiEvents = eventChannel.receiveAsFlow()
 
     private val account = application.findAccountStore()
-    private val store: TimelineStore = createTimelineStore(application, viewModelScope, account?.state?.value) { text ->
-        draft.replace(text)
-        // 重选同一笔记时 editingId 不变，仍需再次唤起键盘。
-        if (text.isNotBlank()) eventChannel.trySend(TimelineUiEvent.RequestInputFocus)
-    }
+    private val store: TimelineStore =
+        createTimelineStore(application, viewModelScope, account?.state?.value) { text ->
+            draft.replace(text)
+            // 重选同一笔记时 editingId 不变，仍需再次唤起键盘。
+            if (text.isNotBlank()) eventChannel.trySend(TimelineUiEvent.RequestInputFocus)
+        }
 
     /** 供 Compose 按生命周期收集的只读时间线状态流。 */
     val state: StateFlow<TimelineState> = store.state
@@ -47,11 +48,14 @@ class TimelineViewModel(application: Application) : AndroidViewModel(application
     val accountState: StateFlow<AccountState?> =
         account?.state ?: MutableStateFlow(null)
     private val _editingTagNoteId = MutableStateFlow<String?>(null)
+
     /** 当前正在编辑标签的笔记 ID，为 `null` 时关闭标签编辑面板。 */
     val editingTagNoteId: StateFlow<String?> = _editingTagNoteId.asStateFlow()
 
     /** 唤醒当前账号队列，不走本地保存分支。 */
-    fun retrySync() { account?.requestNoteSync() }
+    fun retrySync() {
+        account?.requestNoteSync()
+    }
 
     /** 重试本地保存，保留原生草稿及光标。 */
     fun retrySave(id: String) = store.retrySave(id)

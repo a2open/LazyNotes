@@ -18,7 +18,12 @@ internal fun cacheAvatarThumbnail(context: Context, uri: Uri): String? {
     var output: File? = null
     return try {
         val bitmap = if (Build.VERSION.SDK_INT >= 28) {
-            ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri)) { decoder, info, _ ->
+            ImageDecoder.decodeBitmap(
+                ImageDecoder.createSource(
+                    resolver,
+                    uri
+                )
+            ) { decoder, info, _ ->
                 val size = info.size
                 val scale = MAX_EDGE.toFloat() / maxOf(size.width, size.height)
                 if (scale < 1f) {
@@ -37,7 +42,8 @@ internal fun cacheAvatarThumbnail(context: Context, uri: Uri): String? {
             while (maxOf(options.outWidth, options.outHeight) / options.inSampleSize > MAX_EDGE) {
                 options.inSampleSize *= 2
             }
-            resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) } ?: return null
+            resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+                ?: return null
         }
         dir.mkdirs()
         output = File.createTempFile("avatar_", ".jpg", dir)

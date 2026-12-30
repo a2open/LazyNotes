@@ -20,7 +20,8 @@ import org.junit.Rule
 import org.junit.Test
 
 class TimelineScreenTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule
+    val compose = createComposeRule()
 
     private fun show(
         state: TimelineState,
@@ -101,7 +102,10 @@ class TimelineScreenTest {
         val events = mutableListOf<String>()
         show(
             TimelinePreviewFixtures.editing(),
-            TimelineActions(onCancelEdit = { events += "取消" }, onSubmitNote = { events += "保存" }),
+            TimelineActions(
+                onCancelEdit = { events += "取消" },
+                onSubmitNote = { events += "保存" }
+            ),
         )
         compose.onNodeWithContentDescription("笔记输入框").performTextInput("更新计划")
         compose.onNodeWithText("取消").performClick()
@@ -113,10 +117,13 @@ class TimelineScreenTest {
     fun retryTargetsFailedRowOnly() {
         val retries = mutableListOf<String>()
         val state = TimelinePreviewFixtures.savingAndFailed()
-        show(state, TimelineActions(
-            onRetrySave = { retries += it },
-            onRetrySync = { retries += "cloud" },
-        ))
+        show(
+            state,
+            TimelineActions(
+                onRetrySave = { retries += it },
+                onRetrySync = { retries += "cloud" },
+            )
+        )
         compose.onNodeWithContentDescription("保存失败，点击重试").performClick()
         compose.runOnIdle { assertEquals(listOf("failed"), retries) }
         compose.onNodeWithContentDescription("同步失败，点击重试").performClick()

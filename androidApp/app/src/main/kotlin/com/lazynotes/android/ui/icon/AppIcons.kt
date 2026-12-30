@@ -99,7 +99,11 @@ internal fun TagIcon(color: Color, modifier: Modifier = Modifier.size(18.dp)) {
             close()
         }
         drawPath(path, color = color, style = stroke)
-        drawCircle(color, radius = 1.5.dp.toPx(), center = Offset(size.width * 0.34f, size.height * 0.34f))
+        drawCircle(
+            color,
+            radius = 1.5.dp.toPx(),
+            center = Offset(size.width * 0.34f, size.height * 0.34f)
+        )
     }
 }
 

@@ -97,7 +97,10 @@ internal fun AccountSecurityScreen(
     }
 
     deleteAccountDialog?.let { dialog ->
-        AppDialogHost(canDismiss = dialog.canDismiss, onDismiss = actions.onDismissDeleteAccountDialog) {
+        AppDialogHost(
+            canDismiss = dialog.canDismiss,
+            onDismiss = actions.onDismissDeleteAccountDialog
+        ) {
             DeleteAccountDialogCard(
                 dialog = dialog,
                 onSendCode = actions.onSendDeleteCode,
@@ -144,7 +147,13 @@ private fun AccountSecurityLightPreview() {
     }
 }
 
-@Preview(name = "账号与安全 · 深色", showBackground = true, widthDp = 390, heightDp = 844, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "账号与安全 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 844,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun AccountSecurityDarkPreview() {
     LazyNotesTheme(darkTheme = true) {

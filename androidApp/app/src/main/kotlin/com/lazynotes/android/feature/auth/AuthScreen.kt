@@ -210,7 +210,13 @@ private fun AuthLoginLightPreview() {
     LazyNotesTheme(darkTheme = false) { AuthScreen(AuthPreviewFixtures.loginFilled()) }
 }
 
-@Preview(name = "登录 · 深色", showBackground = true, widthDp = 390, heightDp = 844, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "登录 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 844,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun AuthLoginDarkPreview() {
     LazyNotesTheme(darkTheme = true) { AuthScreen(AuthPreviewFixtures.loginInvalidCredentials()) }
@@ -222,7 +228,13 @@ private fun AuthRegisterLightPreview() {
     LazyNotesTheme(darkTheme = false) { AuthScreen(AuthPreviewFixtures.registerCodeSent()) }
 }
 
-@Preview(name = "注册昵称超限 · 深色", showBackground = true, widthDp = 390, heightDp = 844, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "注册昵称超限 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 844,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun AuthRegisterOverLimitDarkPreview() {
     LazyNotesTheme(darkTheme = true) { AuthScreen(AuthPreviewFixtures.registerNicknameTooLong()) }

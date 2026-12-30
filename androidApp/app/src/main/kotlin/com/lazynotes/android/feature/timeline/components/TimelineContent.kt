@@ -59,10 +59,12 @@ internal fun TimelineContent(
         modifier = modifier
             .fillMaxWidth()
             .pointerInput(focusManager) {
-                detectTapGestures(onTap = {
-                    menuRowId = null
-                    focusManager.clearFocus()
-                })
+                detectTapGestures(
+                    onTap = {
+                        menuRowId = null
+                        focusManager.clearFocus()
+                    }
+                )
             },
         onRetry = actions.onRetryRead,
         empty = { EmptyTimelineState() },
@@ -100,21 +102,53 @@ private fun EmptyTimelineBubbleIcon() {
         val bubble = Path().apply {
             moveTo(size.width * 0.22f, size.height * 0.2f)
             lineTo(size.width * 0.78f, size.height * 0.2f)
-            quadraticTo(size.width * 0.9f, size.height * 0.2f, size.width * 0.9f, size.height * 0.34f)
+            quadraticTo(
+                size.width * 0.9f,
+                size.height * 0.2f,
+                size.width * 0.9f,
+                size.height * 0.34f
+            )
             lineTo(size.width * 0.9f, size.height * 0.66f)
-            quadraticTo(size.width * 0.9f, size.height * 0.8f, size.width * 0.78f, size.height * 0.8f)
+            quadraticTo(
+                size.width * 0.9f,
+                size.height * 0.8f,
+                size.width * 0.78f,
+                size.height * 0.8f
+            )
             lineTo(size.width * 0.42f, size.height * 0.8f)
             lineTo(size.width * 0.22f, size.height * 0.92f)
             lineTo(size.width * 0.26f, size.height * 0.8f)
             lineTo(size.width * 0.22f, size.height * 0.8f)
-            quadraticTo(size.width * 0.1f, size.height * 0.8f, size.width * 0.1f, size.height * 0.66f)
+            quadraticTo(
+                size.width * 0.1f,
+                size.height * 0.8f,
+                size.width * 0.1f,
+                size.height * 0.66f
+            )
             lineTo(size.width * 0.1f, size.height * 0.34f)
-            quadraticTo(size.width * 0.1f, size.height * 0.2f, size.width * 0.22f, size.height * 0.2f)
+            quadraticTo(
+                size.width * 0.1f,
+                size.height * 0.2f,
+                size.width * 0.22f,
+                size.height * 0.2f
+            )
             close()
         }
         drawPath(bubble, color = colors.muted, style = stroke)
-        drawLine(colors.muted, Offset(size.width * 0.3f, size.height * 0.44f), Offset(size.width * 0.7f, size.height * 0.44f), stroke.width, StrokeCap.Round)
-        drawLine(colors.muted, Offset(size.width * 0.3f, size.height * 0.6f), Offset(size.width * 0.56f, size.height * 0.6f), stroke.width, StrokeCap.Round)
+        drawLine(
+            colors.muted,
+            Offset(size.width * 0.3f, size.height * 0.44f),
+            Offset(size.width * 0.7f, size.height * 0.44f),
+            stroke.width,
+            StrokeCap.Round
+        )
+        drawLine(
+            colors.muted,
+            Offset(size.width * 0.3f, size.height * 0.6f),
+            Offset(size.width * 0.56f, size.height * 0.6f),
+            stroke.width,
+            StrokeCap.Round
+        )
     }
 }
 

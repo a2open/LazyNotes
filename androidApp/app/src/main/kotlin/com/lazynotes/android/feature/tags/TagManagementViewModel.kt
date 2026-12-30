@@ -13,7 +13,11 @@ import kotlinx.coroutines.flow.StateFlow
  * 标签管理页生命周期持有者，绑定到当前导航条目的 [viewModelScope]，出栈清理时关闭 [store]。
  */
 class TagManagementViewModel(application: Application) : AndroidViewModel(application) {
-    private val store: TagManagementStore = createTagManagementStore(application, viewModelScope, application.findAccountStore()?.state?.value)
+    private val store: TagManagementStore = createTagManagementStore(
+        application,
+        viewModelScope,
+        application.findAccountStore()?.state?.value
+    )
 
     val state: StateFlow<TagManagementState> = store.state
 

@@ -24,7 +24,11 @@ internal fun SearchRoute(
     initialTagId: String?,
     onBack: () -> Unit,
     onFinishToTimeline: () -> Unit,
-    viewModel: SearchViewModel = viewModel(factory = remember(initialTagId) { SearchViewModel.factory(initialTagId) }),
+    viewModel: SearchViewModel = viewModel(
+        factory = remember(initialTagId) {
+            SearchViewModel.factory(initialTagId)
+        }
+    ),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val resultEventBus = LocalResultEventBus.current

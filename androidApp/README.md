@@ -11,6 +11,12 @@
 - 每个页面通过 `ViewModelStoreNavEntryDecorator` 按导航条目作用域获取专属 `AndroidViewModel`（出栈自动调用 `onCleared()` 关闭 KMP Store）；检索结果点击通过 `LocalResultEventBus` 回传 `SelectedNoteResult` 给首页定位并高亮。
 - [Gradle 设置](settings.gradle.kts) 通过 `includeBuild("../shared")` 引入共享源码。Gradle 按组名和模块名将 `com.lazynotes:shared` 解析为本地项目。
 
+## 代码格式
+
+Android Studio 使用项目的 [.editorconfig](.editorconfig) 格式化 Kotlin、Compose 和 Gradle Kotlin 脚本。以 [Android Kotlin 风格指南](https://developer.android.com/kotlin/style-guide) 为基准，使用 4 空格缩进、100 字符行宽和显式导入。多行声明和调用沿用项目的尾逗号习惯。
+
+在编辑器中执行 Reformat Code（macOS 默认 `⌘⌥L`）。长字符串和部分条件表达式可能不会自动折行，提交前检查可读性。
+
 ## 构建与检查
 
 保留相邻的 `shared/` 目录，在 `androidApp/` 执行：

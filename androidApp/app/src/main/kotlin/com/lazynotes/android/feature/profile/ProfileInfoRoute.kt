@@ -16,7 +16,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 internal fun ProfileInfoRoute(
     onBack: () -> Unit,
     viewModel: ProfileViewModel = viewModel(
-        factory = remember { ProfileViewModel.factory(observeStats = false, observeExitDialogs = false) },
+        factory = remember {
+            ProfileViewModel.factory(
+                observeStats = false,
+                observeExitDialogs = false
+            )
+        },
     ),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()

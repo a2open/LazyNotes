@@ -91,7 +91,8 @@ internal fun TimelineRoute(
             onRetryRead = viewModel::retryRead,
             onAcknowledgeScroll = viewModel::acknowledgeScroll,
             onCopyFullText = { body ->
-                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                val clipboard =
+                    context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 clipboard.setPrimaryClip(ClipData.newPlainText("note", body))
                 Toast.makeText(context, "已复制", Toast.LENGTH_SHORT).show()
             },

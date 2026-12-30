@@ -84,7 +84,12 @@ internal fun PageTopBar(
 }
 
 @Preview(name = "二级顶栏 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "二级顶栏 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "二级顶栏 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun PageTopBarPreview() {
     LazyNotesTheme {

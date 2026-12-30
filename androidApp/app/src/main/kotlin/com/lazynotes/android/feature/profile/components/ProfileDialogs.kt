@@ -71,7 +71,12 @@ internal fun NicknameEditorDialogCard(
 }
 
 @Preview(name = "修改昵称弹窗 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "修改昵称弹窗 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "修改昵称弹窗 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun NicknameEditorDialogPreview() {
     val state = ProfilePreviewFixtures.editingNickname()
@@ -89,7 +94,12 @@ private fun NicknameEditorDialogPreview() {
 }
 
 @Preview(name = "修改昵称超限 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "修改昵称超限 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "修改昵称超限 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun NicknameEditorDialogTooLongPreview() {
     val state = ProfilePreviewFixtures.editingNicknameTooLong()

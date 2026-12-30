@@ -103,7 +103,8 @@ internal fun TagSelectionContent(
 ) {
     val colors = LocalTimelineColors.current
     val newTags = remember(state.selectedTags) { state.selectedTags.filter { it.id == null } }
-    val selectedIds = remember(state.selectedTags) { state.selectedTags.mapNotNull { it.id }.toSet() }
+    val selectedIds =
+        remember(state.selectedTags) { state.selectedTags.mapNotNull { it.id }.toSet() }
 
     StateLayout(
         state = state.viewState,
@@ -170,7 +171,12 @@ internal fun TagSelectionContent(
 }
 
 @Preview(name = "标签超限 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "标签超限 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "标签超限 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun NoteTagEditorOverLimitPreview() {
     LazyNotesTheme {
@@ -189,7 +195,12 @@ private fun NoteTagEditorOverLimitPreview() {
 }
 
 @Preview(name = "标签编辑面板 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "标签编辑面板 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "标签编辑面板 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun NoteTagEditorPopulatedPreview() {
     LazyNotesTheme {
@@ -208,7 +219,12 @@ private fun NoteTagEditorPopulatedPreview() {
 }
 
 @Preview(name = "非法名称 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "非法名称 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "非法名称 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun NoteTagEditorInvalidNamePreview() {
     LazyNotesTheme {
@@ -227,7 +243,12 @@ private fun NoteTagEditorInvalidNamePreview() {
 }
 
 @Preview(name = "保存中 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "保存中 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "保存中 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun NoteTagEditorWritingPreview() {
     LazyNotesTheme {
@@ -246,7 +267,12 @@ private fun NoteTagEditorWritingPreview() {
 }
 
 @Preview(name = "加载中 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "加载中 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "加载中 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun NoteTagEditorLoadingPreview() {
     LazyNotesTheme {
@@ -265,7 +291,12 @@ private fun NoteTagEditorLoadingPreview() {
 }
 
 @Preview(name = "读取失败 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "读取失败 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "读取失败 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun NoteTagEditorReadFailedPreview() {
     LazyNotesTheme {
@@ -284,7 +315,12 @@ private fun NoteTagEditorReadFailedPreview() {
 }
 
 @Preview(name = "暂无可选标签 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "暂无可选标签 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "暂无可选标签 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun NoteTagEditorEmptyPreview() {
     LazyNotesTheme {
@@ -303,7 +339,12 @@ private fun NoteTagEditorEmptyPreview() {
 }
 
 @Preview(name = "笔记已不存在 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "笔记已不存在 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "笔记已不存在 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun NoteTagEditorMissingNotePreview() {
     LazyNotesTheme {

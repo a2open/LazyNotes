@@ -21,7 +21,12 @@ import com.lazynotes.android.feature.profile.ProfileViewModel
 internal fun AccountSecurityRoute(
     onBack: () -> Unit,
     viewModel: ProfileViewModel = viewModel(
-        factory = remember { ProfileViewModel.factory(observeStats = false, observeExitDialogs = true) },
+        factory = remember {
+            ProfileViewModel.factory(
+                observeStats = false,
+                observeExitDialogs = true
+            )
+        },
     ),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -31,7 +36,11 @@ internal fun AccountSecurityRoute(
     val actions = remember(viewModel, onBack, account) {
         AccountSecurityActions(
             onBack = onBack,
-            onOpenChangePassword = account?.let { owner -> { passwordStore = owner.createChangePassword() } },
+            onOpenChangePassword = account?.let { owner ->
+                {
+                    passwordStore = owner.createChangePassword()
+                }
+            },
             onRequestDeleteAccount = viewModel::requestDeleteAccount,
             onDismissDeleteAccountDialog = viewModel::dismissDeleteAccountDialog,
             onSendDeleteCode = viewModel::sendDeleteCode,

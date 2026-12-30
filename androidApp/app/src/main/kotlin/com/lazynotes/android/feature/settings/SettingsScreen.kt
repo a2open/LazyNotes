@@ -145,7 +145,13 @@ private fun SettingsSignedInLightPreview() {
     }
 }
 
-@Preview(name = "设置 · 已登录深色", showBackground = true, widthDp = 390, heightDp = 844, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "设置 · 已登录深色",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 844,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun SettingsSignedInDarkPreview() {
     LazyNotesTheme(darkTheme = true) {
@@ -165,7 +171,13 @@ private fun SettingsGuestLightPreview() {
     }
 }
 
-@Preview(name = "设置 · 游客深色", showBackground = true, widthDp = 390, heightDp = 844, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "设置 · 游客深色",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 844,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun SettingsGuestDarkPreview() {
     LazyNotesTheme(darkTheme = true) {

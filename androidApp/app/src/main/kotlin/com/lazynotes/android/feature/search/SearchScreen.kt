@@ -106,7 +106,12 @@ internal fun SearchScreen(
                 Column(Modifier.fillMaxSize()) {
                     SearchFilterPanel(Modifier.heightIn(max = filterLimit)) {
                         SearchKeywordField(state.keyword, actions.onUpdateKeyword)
-                        SearchDateFilters(state.dates, state.invalidDates, resetVersion, actions.onUpdateDateFilter)
+                        SearchDateFilters(
+                            state.dates,
+                            state.invalidDates,
+                            resetVersion,
+                            actions.onUpdateDateFilter
+                        )
                         SearchTagFilters(
                             availableTags = state.availableTags,
                             selectedIds = state.selectedIds,
@@ -173,24 +178,42 @@ private fun SearchScreenPreviewHost(state: SearchState, darkTheme: Boolean) {
 
 @Preview(name = "检索结果 · 浅色", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
-private fun SearchPopulatedLightPreview() = SearchScreenPreviewHost(SearchPreviewFixtures.populated(), darkTheme = false)
+private fun SearchPopulatedLightPreview() =
+    SearchScreenPreviewHost(SearchPreviewFixtures.populated(), darkTheme = false)
 
-@Preview(name = "检索结果 · 深色", showBackground = true, widthDp = 390, heightDp = 844, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "检索结果 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 844,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
-private fun SearchPopulatedDarkPreview() = SearchScreenPreviewHost(SearchPreviewFixtures.populated(), darkTheme = true)
+private fun SearchPopulatedDarkPreview() =
+    SearchScreenPreviewHost(SearchPreviewFixtures.populated(), darkTheme = true)
 
 @Preview(name = "检索无结果 · 浅色", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
-private fun SearchEmptyPreview() = SearchScreenPreviewHost(SearchPreviewFixtures.empty(), darkTheme = false)
+private fun SearchEmptyPreview() =
+    SearchScreenPreviewHost(SearchPreviewFixtures.empty(), darkTheme = false)
 
-@Preview(name = "检索未分类 · 深色", showBackground = true, widthDp = 390, heightDp = 844, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "检索未分类 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 844,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
-private fun SearchUntaggedPreview() = SearchScreenPreviewHost(SearchPreviewFixtures.untagged(), darkTheme = true)
+private fun SearchUntaggedPreview() =
+    SearchScreenPreviewHost(SearchPreviewFixtures.untagged(), darkTheme = true)
 
 @Preview(name = "检索日期无效 · 浅色", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
-private fun SearchInvalidDatesPreview() = SearchScreenPreviewHost(SearchPreviewFixtures.invalidDates(), darkTheme = false)
+private fun SearchInvalidDatesPreview() =
+    SearchScreenPreviewHost(SearchPreviewFixtures.invalidDates(), darkTheme = false)
 
 @Preview(name = "检索读取失败 · 浅色", showBackground = true, widthDp = 390, heightDp = 844)
 @Composable
-private fun SearchReadFailedPreview() = SearchScreenPreviewHost(SearchPreviewFixtures.readFailed(), darkTheme = false)
+private fun SearchReadFailedPreview() =
+    SearchScreenPreviewHost(SearchPreviewFixtures.readFailed(), darkTheme = false)

@@ -89,6 +89,7 @@ internal fun TagManagementScreen(
                     onConfirm = onConfirmRename,
                     onRetryRead = onRetryRead,
                 )
+
                 TagDialogKind.Delete -> TagDeleteDialogCard(
                     tag = dialog.tag,
                     state = state,
@@ -179,7 +180,13 @@ private fun TagManagementPreviewHost(state: TagManagementState, darkTheme: Boole
 private fun TagManagementPopulatedLightPreview() =
     TagManagementPreviewHost(TagPreviewFixtures.managementPopulated(), darkTheme = false)
 
-@Preview(name = "标签管理列表 · 深色", showBackground = true, widthDp = 390, heightDp = 844, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "标签管理列表 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 844,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun TagManagementPopulatedDarkPreview() =
     TagManagementPreviewHost(TagPreviewFixtures.managementPopulated(), darkTheme = true)

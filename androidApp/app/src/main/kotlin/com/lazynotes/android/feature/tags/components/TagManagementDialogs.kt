@@ -210,7 +210,12 @@ private fun TagDialogPreviewHost(content: @Composable () -> Unit) {
 }
 
 @Preview(name = "重命名冲突弹窗 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "重命名冲突弹窗 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "重命名冲突弹窗 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun TagRenameDialogConflictPreview() {
     val state = TagPreviewFixtures.managementRenameConflict()
@@ -224,7 +229,12 @@ private fun TagRenameDialogConflictPreview() {
 }
 
 @Preview(name = "删除标签弹窗 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "删除标签弹窗 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "删除标签弹窗 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun TagDeleteDialogPreview() {
     val state = TagPreviewFixtures.managementDeleteConfirmation()

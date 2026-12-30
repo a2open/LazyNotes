@@ -63,7 +63,12 @@ internal fun SearchTagFilters(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text("标签加载失败，点击重试", color = colors.danger, fontSize = 13.sp)
-                Text("重试", color = colors.primary, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+                Text(
+                    "重试",
+                    color = colors.primary,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium
+                )
             }
         }
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
@@ -72,10 +77,12 @@ internal fun SearchTagFilters(
                 onToggleUntagged()
             }
             if (availableTags.isNotEmpty()) {
-                TextButton(onClick = {
-                    focusManager.clearFocus()
-                    expanded = true
-                }) {
+                TextButton(
+                    onClick = {
+                        focusManager.clearFocus()
+                        expanded = true
+                    }
+                ) {
                     Text("全部标签（已选 ${selected.size}）", color = colors.link)
                 }
             }
@@ -93,7 +100,13 @@ internal fun SearchTagFilters(
     }
     if (expanded) {
         ModalBottomSheet(onDismissRequest = { expanded = false }, containerColor = colors.surface) {
-            SearchTagSheetContent(availableTags, selected, untagged, onToggleTag, onToggleUntagged) {
+            SearchTagSheetContent(
+                availableTags,
+                selected,
+                untagged,
+                onToggleTag,
+                onToggleUntagged
+            ) {
                 expanded = false
             }
         }
@@ -101,7 +114,12 @@ internal fun SearchTagFilters(
 }
 
 @Preview(name = "标签筛选 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "标签筛选 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "标签筛选 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun SearchTagFiltersPreview() {
     LazyNotesTheme {

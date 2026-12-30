@@ -12,7 +12,8 @@ import org.junit.Rule
 import org.junit.Test
 
 class ProfileScreenTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule
+    val compose = createComposeRule()
 
     // 02.4：游客态展示默认称呼「懒人」、本地统计、内容入口与设置入口，不直接暴露已登录资料与注销项。
     @Test

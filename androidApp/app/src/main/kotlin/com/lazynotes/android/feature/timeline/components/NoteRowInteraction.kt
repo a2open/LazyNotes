@@ -60,7 +60,13 @@ internal fun NoteRowInteraction(
             onDrawBehind {
                 val alpha = highlightAlpha.value
                 if (alpha > 0.01f) {
-                    drawRoundRect(colors.highlight.copy(alpha = alpha), origin, bounds, radius, style = stroke)
+                    drawRoundRect(
+                        colors.highlight.copy(alpha = alpha),
+                        origin,
+                        bounds,
+                        radius,
+                        style = stroke
+                    )
                 }
             }
         }
@@ -100,7 +106,11 @@ private fun NoteRowInteractionPreview() {
                 menuExpanded = false,
                 modifier = Modifier.padding(8.dp),
                 content = {
-                    Text(row.body, modifier = Modifier.padding(12.dp), color = LocalTimelineColors.current.ink)
+                    Text(
+                        row.body,
+                        modifier = Modifier.padding(12.dp),
+                        color = LocalTimelineColors.current.ink
+                    )
                 },
             )
         }

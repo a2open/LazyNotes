@@ -29,7 +29,8 @@ import org.junit.Rule
 import org.junit.Test
 
 class SearchNavigationTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule
+    val compose = createComposeRule()
 
     private val keyword = UUID.randomUUID().toString()
     private val target = "定位目标 $keyword"
@@ -81,7 +82,12 @@ class SearchNavigationTest {
             }
         }
         compose.onNodeWithText(target).assertIsDisplayed()
-        compose.runOnIdle { assertEquals(listOf(state.rows.single { it.body == target }.id), receipts) }
+        compose.runOnIdle {
+            assertEquals(
+                listOf(state.rows.single { it.body == target }.id),
+                receipts
+            )
+        }
     }
 
     @Test

@@ -44,13 +44,17 @@ fun AccountSyncEffect(accountStore: AccountStore?) {
             }
 
             override fun onAvailable(network: Network) {
-                val validated = manager.getNetworkCapabilities(network)?.isValidatedInternet() == true
+                val validated =
+                    manager.getNetworkCapabilities(network)?.isValidatedInternet() == true
                 if (!wasUnavailable || !validated) return
                 wasUnavailable = false
                 mainHandler.post { accountStore.requestSync() }
             }
 
-            override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
+            override fun onCapabilitiesChanged(
+                network: Network,
+                networkCapabilities: NetworkCapabilities
+            ) {
                 val validated = networkCapabilities.isValidatedInternet()
                 if (!validated) {
                     wasUnavailable = true

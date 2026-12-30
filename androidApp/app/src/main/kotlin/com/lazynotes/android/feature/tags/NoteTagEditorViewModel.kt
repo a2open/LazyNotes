@@ -30,7 +30,12 @@ class NoteTagEditorViewModel(application: Application) : AndroidViewModel(applic
     fun open(noteId: String) {
         if (activeNoteId == noteId && store != null) return
         closeSession()
-        val created = createNoteTagEditorStore(getApplication(), viewModelScope, noteId, getApplication<Application>().findAccountStore()?.state?.value)
+        val created = createNoteTagEditorStore(
+            getApplication(),
+            viewModelScope,
+            noteId,
+            getApplication<Application>().findAccountStore()?.state?.value
+        )
         activeNoteId = noteId
         store = created
         stateJob = viewModelScope.launch {
@@ -48,11 +53,22 @@ class NoteTagEditorViewModel(application: Application) : AndroidViewModel(applic
         mutableState.value = null
     }
 
-    fun toggleTag(id: String) { store?.toggleTag(id) }
+    fun toggleTag(id: String) {
+        store?.toggleTag(id)
+    }
+
     fun addNewTag(name: String): Boolean = store?.addTag(name) ?: false
-    fun removeNewTag(name: String) { store?.removeNewTag(name) }
-    fun save() { store?.save() }
-    fun retryRead() { store?.retryRead() }
+    fun removeNewTag(name: String) {
+        store?.removeNewTag(name)
+    }
+
+    fun save() {
+        store?.save()
+    }
+
+    fun retryRead() {
+        store?.retryRead()
+    }
 
     override fun onCleared() {
         closeSession()

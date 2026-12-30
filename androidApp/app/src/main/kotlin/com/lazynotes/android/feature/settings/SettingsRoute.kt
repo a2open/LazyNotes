@@ -18,7 +18,12 @@ internal fun SettingsRoute(
     onBack: () -> Unit,
     onOpenAccountSecurity: () -> Unit = {},
     viewModel: ProfileViewModel = viewModel(
-        factory = remember { ProfileViewModel.factory(observeStats = false, observeExitDialogs = true) },
+        factory = remember {
+            ProfileViewModel.factory(
+                observeStats = false,
+                observeExitDialogs = true
+            )
+        },
     ),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()

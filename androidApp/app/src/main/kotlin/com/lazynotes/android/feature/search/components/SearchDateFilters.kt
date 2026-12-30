@@ -199,7 +199,10 @@ private fun SearchDayPickerDialog(
     onSelect: (SearchDay) -> Unit,
 ) {
     val colors = LocalTimelineColors.current
-    val initialMillis = initial?.toUtcMillis() ?: LocalDate.now().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    val initialMillis = initial?.toUtcMillis() ?: LocalDate.now()
+        .atStartOfDay(ZoneOffset.UTC)
+        .toInstant()
+        .toEpochMilli()
     val pickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
     DatePickerDialog(
         onDismissRequest = onDismiss,
@@ -236,7 +239,12 @@ private fun SearchDay.toUtcMillis(): Long =
     LocalDate.of(year, month, day).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
 
 @Preview(name = "日期与无效范围 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "日期与无效范围 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "日期与无效范围 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun SearchDateFiltersPreview() {
     LazyNotesTheme {
@@ -257,7 +265,15 @@ private fun SearchDateFiltersPreview() {
 private fun SearchDayPickerPreview() {
     LazyNotesTheme {
         ComponentPreviewSurface {
-            SearchDayPickerContent(rememberDatePickerState(initialSelectedDateMillis = SearchDay(2026, 12, 21).toUtcMillis()))
+            SearchDayPickerContent(
+                rememberDatePickerState(
+                    initialSelectedDateMillis = SearchDay(
+                        2026,
+                        12,
+                        21
+                    ).toUtcMillis()
+                )
+            )
         }
     }
 }

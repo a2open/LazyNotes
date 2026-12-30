@@ -9,7 +9,8 @@ import org.junit.Rule
 import org.junit.Test
 
 class SessionNavigationHostTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule
+    val compose = createComposeRule()
 
     // 记录实际挂载与释放顺序，避免只断言最终画面而漏掉短暂的游客导航。
     @Test

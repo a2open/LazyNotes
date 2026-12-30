@@ -74,10 +74,17 @@ internal fun AppImage(
 }
 
 private fun isRemoteImageUrl(source: String): Boolean =
-    source.startsWith("https://", ignoreCase = true) || source.startsWith("http://", ignoreCase = true)
+    source.startsWith("https://", ignoreCase = true) || source.startsWith(
+        "http://",
+        ignoreCase = true
+    )
 
 @Preview(name = "通用图片占位 · 浅色", showBackground = true)
-@Preview(name = "通用图片占位 · 深色", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "通用图片占位 · 深色",
+    showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun AppImageFallbackPreview() {
     LazyNotesTheme {

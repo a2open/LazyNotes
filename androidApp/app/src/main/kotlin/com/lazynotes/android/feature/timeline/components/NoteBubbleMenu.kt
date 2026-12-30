@@ -60,11 +60,20 @@ internal fun NoteBubbleMenu(
             popupContentSize: IntSize,
         ): IntOffset {
             val centeredX = anchorBounds.center.x - popupContentSize.width / 2
-            val x = centeredX.coerceIn(marginPx, (windowSize.width - popupContentSize.width - marginPx).coerceAtLeast(marginPx))
+            val x = centeredX.coerceIn(
+                marginPx,
+                (windowSize.width - popupContentSize.width - marginPx).coerceAtLeast(marginPx)
+            )
             val aboveY = anchorBounds.top - popupContentSize.height - gapPx
             // 气泡靠近顶栏时优先翻到气泡下方，避免被状态栏或标题栏遮挡。
             val y = if (aboveY < topSafePx) anchorBounds.bottom + gapPx else aboveY
-            return IntOffset(x, y.coerceIn(marginPx, (windowSize.height - popupContentSize.height - marginPx).coerceAtLeast(marginPx)))
+            return IntOffset(
+                x,
+                y.coerceIn(
+                    marginPx,
+                    (windowSize.height - popupContentSize.height - marginPx).coerceAtLeast(marginPx)
+                )
+            )
         }
     }
 
@@ -77,7 +86,11 @@ internal fun NoteBubbleMenu(
     Popup(
         popupPositionProvider = positionProvider,
         onDismissRequest = onDismiss,
-        properties = PopupProperties(focusable = true, dismissOnBackPress = true, dismissOnClickOutside = true),
+        properties = PopupProperties(
+            focusable = true,
+            dismissOnBackPress = true,
+            dismissOnClickOutside = true
+        ),
     ) {
         MenuContent(
             failed = failed,
@@ -139,7 +152,11 @@ private fun MenuAction(
         verticalArrangement = Arrangement.spacedBy(5.dp),
     ) {
         Canvas(Modifier.size(16.dp)) {
-            val stroke = Stroke(width = size.minDimension * 0.11f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+            val stroke = Stroke(
+                width = size.minDimension * 0.11f,
+                cap = StrokeCap.Round,
+                join = StrokeJoin.Round
+            )
             when (icon) {
                 MenuIcon.Copy -> {
                     drawRoundRect(
@@ -158,6 +175,7 @@ private fun MenuAction(
                     }
                     drawPath(back, color = tint, style = stroke)
                 }
+
                 MenuIcon.Retry -> drawRetryArrow(tint)
                 MenuIcon.Edit -> {
                     val pencil = Path().apply {
@@ -170,6 +188,7 @@ private fun MenuAction(
                     }
                     drawPath(pencil, color = tint, style = stroke)
                 }
+
                 MenuIcon.Tag -> {
                     val tag = Path().apply {
                         moveTo(size.width * 0.14f, size.height * 0.48f)
@@ -180,11 +199,28 @@ private fun MenuAction(
                         close()
                     }
                     drawPath(tag, color = tint, style = stroke)
-                    drawCircle(tint, radius = size.minDimension * 0.08f, center = Offset(size.width * 0.34f, size.height * 0.34f))
+                    drawCircle(
+                        tint,
+                        radius = size.minDimension * 0.08f,
+                        center = Offset(size.width * 0.34f, size.height * 0.34f)
+                    )
                 }
+
                 MenuIcon.Delete -> {
-                    drawLine(tint, Offset(size.width * 0.16f, size.height * 0.26f), Offset(size.width * 0.84f, size.height * 0.26f), stroke.width, StrokeCap.Round)
-                    drawLine(tint, Offset(size.width * 0.38f, size.height * 0.14f), Offset(size.width * 0.62f, size.height * 0.14f), stroke.width, StrokeCap.Round)
+                    drawLine(
+                        tint,
+                        Offset(size.width * 0.16f, size.height * 0.26f),
+                        Offset(size.width * 0.84f, size.height * 0.26f),
+                        stroke.width,
+                        StrokeCap.Round
+                    )
+                    drawLine(
+                        tint,
+                        Offset(size.width * 0.38f, size.height * 0.14f),
+                        Offset(size.width * 0.62f, size.height * 0.14f),
+                        stroke.width,
+                        StrokeCap.Round
+                    )
                     val bin = Path().apply {
                         moveTo(size.width * 0.26f, size.height * 0.26f)
                         lineTo(size.width * 0.32f, size.height * 0.86f)
@@ -203,7 +239,15 @@ private fun MenuAction(
 internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawRetryArrow(tint: Color) {
     val d = size.minDimension
     val stroke = Stroke(d * 0.1f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-    drawArc(tint, 0f, 315f, false, Offset(d * 0.13f, d * 0.13f), Size(d * 0.74f, d * 0.74f), style = stroke)
+    drawArc(
+        tint,
+        0f,
+        315f,
+        false,
+        Offset(d * 0.13f, d * 0.13f),
+        Size(d * 0.74f, d * 0.74f),
+        style = stroke
+    )
     val head = Path().apply {
         moveTo(d * 0.51f, d * 0.24f)
         lineTo(d * 0.76f, d * 0.24f)
@@ -219,9 +263,27 @@ internal fun androidx.compose.ui.graphics.drawscope.DrawScope.drawRetryArrow(tin
 private fun NoteBubbleMenuPreview() {
     LazyNotesTheme {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            MenuContent(failed = false, onCopy = {}, onEditOrRetry = {}, onEditTags = {}, onDelete = {})
-            MenuContent(failed = true, onCopy = {}, onEditOrRetry = {}, onEditTags = null, onDelete = {})
-            MenuContent(failed = true, onCopy = {}, onEditOrRetry = null, onEditTags = null, onDelete = {})
+            MenuContent(
+                failed = false,
+                onCopy = {},
+                onEditOrRetry = {},
+                onEditTags = {},
+                onDelete = {}
+            )
+            MenuContent(
+                failed = true,
+                onCopy = {},
+                onEditOrRetry = {},
+                onEditTags = null,
+                onDelete = {}
+            )
+            MenuContent(
+                failed = true,
+                onCopy = {},
+                onEditOrRetry = null,
+                onEditTags = null,
+                onDelete = {}
+            )
         }
     }
 }

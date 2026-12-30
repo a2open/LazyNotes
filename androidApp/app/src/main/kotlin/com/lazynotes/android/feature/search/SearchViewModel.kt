@@ -34,7 +34,9 @@ class SearchViewModel(
     fun updateKeyword(keyword: String) = store.updateKeyword(keyword)
     fun toggleTag(id: String) = store.toggleTag(id)
     fun toggleUntagged() = store.toggleUntagged()
-    fun updateDateFilter(period: SearchPeriod, start: SearchDay?, end: SearchDay?) = store.setDates(period, start, end)
+    fun updateDateFilter(period: SearchPeriod, start: SearchDay?, end: SearchDay?) =
+        store.setDates(period, start, end)
+
     fun resetFilters() = store.reset()
     fun retryRead() = store.retryRead()
     fun refreshTime() = store.refreshTime()

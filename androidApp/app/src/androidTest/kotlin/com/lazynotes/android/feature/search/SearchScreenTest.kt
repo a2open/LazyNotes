@@ -18,7 +18,8 @@ import org.junit.Rule
 import org.junit.Test
 
 class SearchScreenTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule
+    val compose = createComposeRule()
 
     @Test
     fun clearingKeepsFocusAndSearchOnlyDismissesKeyboard() {
@@ -26,7 +27,11 @@ class SearchScreenTest {
         val state = SearchPreviewFixtures.populated()
         compose.setContent {
             LazyNotesTheme {
-                SearchScreen(NoteTimeFormatter(), state, SearchActions(onUpdateKeyword = { updates += it }))
+                SearchScreen(
+                    NoteTimeFormatter(),
+                    state,
+                    SearchActions(onUpdateKeyword = { updates += it })
+                )
             }
         }
         val field = compose.onNodeWithContentDescription("搜索输入框")
@@ -70,7 +75,11 @@ class SearchScreenTest {
         val selections = mutableListOf<String>()
         compose.setContent {
             LazyNotesTheme {
-                SearchScreen(NoteTimeFormatter(), state, SearchActions(onSelectNote = { selections += it }))
+                SearchScreen(
+                    NoteTimeFormatter(),
+                    state,
+                    SearchActions(onSelectNote = { selections += it })
+                )
             }
         }
         compose.onNodeWithText(target.body).performClick()

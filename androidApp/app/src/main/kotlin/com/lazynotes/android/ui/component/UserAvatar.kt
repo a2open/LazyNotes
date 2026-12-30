@@ -112,7 +112,11 @@ private class DefaultAvatarPainter(
 }
 
 @Preview(name = "用户头像尺寸 · 浅色", showBackground = true)
-@Preview(name = "用户头像尺寸 · 深色", showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "用户头像尺寸 · 深色",
+    showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun UserAvatarPreview() {
     LazyNotesTheme {

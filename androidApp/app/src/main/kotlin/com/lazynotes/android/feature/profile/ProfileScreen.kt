@@ -93,7 +93,10 @@ internal fun ProfileScreen(
     }
 
     deleteAccountDialog?.let { dialog ->
-        AppDialogHost(canDismiss = dialog.canDismiss, onDismiss = actions.onDismissDeleteAccountDialog) {
+        AppDialogHost(
+            canDismiss = dialog.canDismiss,
+            onDismiss = actions.onDismissDeleteAccountDialog
+        ) {
             DeleteAccountDialogCard(
                 dialog = dialog,
                 onSendCode = actions.onSendDeleteCode,
@@ -201,12 +204,23 @@ private fun ProfilePreviewHost(
 private fun ProfileGuestLightPreview() =
     ProfilePreviewHost(ProfilePreviewFixtures.guest(), darkTheme = false)
 
-@Preview(name = "个人主页 · 游客深色", showBackground = true, widthDp = 390, heightDp = 844, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "个人主页 · 游客深色",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 844,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun ProfileGuestDarkPreview() =
     ProfilePreviewHost(ProfilePreviewFixtures.guest(), darkTheme = true)
 
-@Preview(name = "个人主页 · 已登录未设昵称浅色", showBackground = true, widthDp = 390, heightDp = 844)
+@Preview(
+    name = "个人主页 · 已登录未设昵称浅色",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 844
+)
 @Composable
 private fun ProfileSignedInDefaultLightPreview() =
     ProfilePreviewHost(ProfilePreviewFixtures.signedInDefaultNickname(), darkTheme = false)
@@ -216,7 +230,13 @@ private fun ProfileSignedInDefaultLightPreview() =
 private fun ProfileSignedInNamedLightPreview() =
     ProfilePreviewHost(ProfilePreviewFixtures.signedInNamed(), darkTheme = false)
 
-@Preview(name = "个人主页 · 已登录小满深色", showBackground = true, widthDp = 390, heightDp = 844, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "个人主页 · 已登录小满深色",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 844,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun ProfileSignedInNamedDarkPreview() =
     ProfilePreviewHost(ProfilePreviewFixtures.signedInNamed(), darkTheme = true)
@@ -226,7 +246,13 @@ private fun ProfileSignedInNamedDarkPreview() =
 private fun ProfileSyncFailedLightPreview() =
     ProfilePreviewHost(ProfilePreviewFixtures.syncFailedWithAvatarError(), darkTheme = false)
 
-@Preview(name = "个人主页 · 同步失败深色", showBackground = true, widthDp = 390, heightDp = 844, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "个人主页 · 同步失败深色",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 844,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun ProfileSyncFailedDarkPreview() =
     ProfilePreviewHost(ProfilePreviewFixtures.syncFailedWithAvatarError(), darkTheme = true)
@@ -241,7 +267,13 @@ private fun ProfileCleanupPostponedPreview() =
 private fun ProfileReauthRequiredLightPreview() =
     ProfilePreviewHost(ProfilePreviewFixtures.reauthenticationRequired(), darkTheme = false)
 
-@Preview(name = "个人主页 · 会话失效深色", showBackground = true, widthDp = 390, heightDp = 844, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "个人主页 · 会话失效深色",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 844,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun ProfileReauthRequiredDarkPreview() =
     ProfilePreviewHost(ProfilePreviewFixtures.reauthenticationRequired(), darkTheme = true)
@@ -251,7 +283,13 @@ private fun ProfileReauthRequiredDarkPreview() =
 private fun ProfileContentRejectedPreview() =
     ProfilePreviewHost(ProfilePreviewFixtures.syncRejected(conflict = false), darkTheme = false)
 
-@Preview(name = "个人主页 · 操作冲突", showBackground = true, widthDp = 390, heightDp = 844, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "个人主页 · 操作冲突",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 844,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun ProfileConflictPreview() =
     ProfilePreviewHost(ProfilePreviewFixtures.syncRejected(conflict = true), darkTheme = true)

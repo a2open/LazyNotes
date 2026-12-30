@@ -20,7 +20,8 @@ import org.junit.Rule
 import org.junit.Test
 
 class NoteTagEditorTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule
+    val compose = createComposeRule()
 
     private fun show(onAdd: (String) -> Boolean): StateRestorationTester {
         val restoration = StateRestorationTester(compose)
@@ -54,7 +55,12 @@ class NoteTagEditorTest {
         input.assertTextEquals("户外")
         compose.onNodeWithText("添加").performClick()
         // 清空后占位符也在合并语义中，只检查可编辑内容。
-        input.assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("")))
+        input.assert(
+            SemanticsMatcher.expectValue(
+                SemanticsProperties.EditableText,
+                AnnotatedString("")
+            )
+        )
         compose.runOnIdle { assertEquals(listOf("户外", "户外"), attempts) }
     }
 

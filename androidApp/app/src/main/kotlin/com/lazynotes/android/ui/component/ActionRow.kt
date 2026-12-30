@@ -97,7 +97,12 @@ internal fun ActionRow(
 }
 
 @Preview(name = "通用入口行 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "通用入口行 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "通用入口行 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun ActionRowPreview() {
     LazyNotesTheme {

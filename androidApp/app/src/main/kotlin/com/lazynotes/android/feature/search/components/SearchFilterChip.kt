@@ -32,7 +32,8 @@ internal fun SearchFilterChip(
     val colors = LocalTimelineColors.current
     val bg = if (selected) colors.chipBackground else colors.surface
     val fg = if (selected) colors.link else colors.ink
-    val borderMod = if (selected) Modifier.border(1.dp, colors.link, RoundedCornerShape(7.dp)) else Modifier
+    val borderMod =
+        if (selected) Modifier.border(1.dp, colors.link, RoundedCornerShape(7.dp)) else Modifier
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(7.dp))
@@ -41,12 +42,24 @@ internal fun SearchFilterChip(
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 7.dp),
     ) {
-        Text(text = label, color = fg, fontSize = 14.sp, modifier = Modifier.widthIn(max = 210.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            text = label,
+            color = fg,
+            fontSize = 14.sp,
+            modifier = Modifier.widthIn(max = 210.dp),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
 @Preview(name = "筛选项 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "筛选项 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "筛选项 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun SearchFilterChipPreview() {
     LazyNotesTheme {

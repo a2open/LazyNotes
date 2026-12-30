@@ -102,7 +102,10 @@ internal fun ProfileInfoScreen(
     }
 
     state.nicknameDraft?.let { draft ->
-        AppDialogHost(canDismiss = !state.savingNickname, onDismiss = actions.onDismissNicknameEditor) {
+        AppDialogHost(
+            canDismiss = !state.savingNickname,
+            onDismiss = actions.onDismissNicknameEditor
+        ) {
             NicknameEditorDialogCard(
                 draft = draft,
                 saving = state.savingNickname,
@@ -187,6 +190,7 @@ private fun ProfileInfoFeedback(state: ProfileState) {
     val (message, color) = when {
         state.error == ProfileError.AvatarUploadFailed ->
             "头像更新失败，已保留原头像" to colors.danger
+
         !state.canEditProfile && !state.uploadingAvatar && !state.savingNickname -> {
             val reason = if (state.syncStatus == ProfileSyncStatus.ReauthenticationRequired) {
                 "会话已失效，请重新登录后修改资料"
@@ -195,6 +199,7 @@ private fun ProfileInfoFeedback(state: ProfileState) {
             }
             reason to colors.muted
         }
+
         else -> return
     }
     Text(
@@ -222,7 +227,13 @@ private fun ProfileInfoNamedLightPreview() {
     }
 }
 
-@Preview(name = "个人信息 · 已设昵称深色", showBackground = true, widthDp = 390, heightDp = 844, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "个人信息 · 已设昵称深色",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 844,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun ProfileInfoNamedDarkPreview() {
     LazyNotesTheme(darkTheme = true) {
@@ -254,7 +265,13 @@ private fun ProfileInfoOfflineLightPreview() {
     }
 }
 
-@Preview(name = "个人信息 · 离线只读深色", showBackground = true, widthDp = 390, heightDp = 844, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "个人信息 · 离线只读深色",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 844,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun ProfileInfoOfflineDarkPreview() {
     LazyNotesTheme(darkTheme = true) {

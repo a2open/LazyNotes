@@ -125,9 +125,11 @@ private fun ProfileStatsRow(
                     Text(text = "重试", color = colors.primary, fontSize = 14.sp)
                 }
             }
+
             stats.loading -> {
                 Text(text = "统计加载中…", color = colors.muted, fontSize = 14.sp)
             }
+
             else -> {
                 Text(text = "${stats.noteCount} 条笔记", color = colors.ink, fontSize = 14.sp)
                 Text(text = "${stats.tagCount} 个标签", color = colors.ink, fontSize = 14.sp)

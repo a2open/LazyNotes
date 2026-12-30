@@ -92,7 +92,12 @@ private fun TimelineConfirmationDialogCard(
 }
 
 @Preview(name = "放弃草稿弹窗 · 浅色", showBackground = true, widthDp = 390)
-@Preview(name = "放弃草稿弹窗 · 深色", showBackground = true, widthDp = 390, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "放弃草稿弹窗 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun TimelineDiscardConfirmationDialogPreview() {
     LazyNotesTheme {

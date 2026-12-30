@@ -125,7 +125,8 @@ internal fun NoteTagEditor(
 ) {
     val colors = LocalTimelineColors.current
     var newTagName by rememberSaveable { mutableStateOf("") }
-    val canEdit = !state.loading && !state.readFailed && !locked && state.error != TagError.MissingNote
+    val canEdit =
+        !state.loading && !state.readFailed && !locked && state.error != TagError.MissingNote
 
     fun submitNewTag() {
         if (!canEdit || newTagName.isBlank()) return

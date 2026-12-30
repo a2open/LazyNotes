@@ -15,7 +15,8 @@ import org.junit.Rule
 import org.junit.Test
 
 class AuthScreenTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule
+    val compose = createComposeRule()
 
     @Test
     fun loginScreenRoutesSubmitAndSwitchMode() {

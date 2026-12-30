@@ -17,7 +17,11 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 internal fun AuthRoute(
     register: Boolean,
     onBack: () -> Unit,
-    viewModel: AuthViewModel = viewModel(factory = remember(register) { AuthViewModel.factory(register) }),
+    viewModel: AuthViewModel = viewModel(
+        factory = remember(register) {
+            AuthViewModel.factory(register)
+        },
+    ),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val avatarPicker = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->

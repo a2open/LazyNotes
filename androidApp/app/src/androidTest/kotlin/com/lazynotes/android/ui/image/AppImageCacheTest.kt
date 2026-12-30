@@ -19,7 +19,8 @@ import org.junit.Rule
 import org.junit.Test
 
 class AppImageCacheTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule
+    val compose = createComposeRule()
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 

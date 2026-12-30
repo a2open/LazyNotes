@@ -34,7 +34,11 @@ internal fun SearchTagSheetContent(
 ) {
     val colors = LocalTimelineColors.current
     Column {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            Arrangement.SpaceBetween,
+            Alignment.CenterVertically
+        ) {
             Text("全部标签（已选 ${selected.size}）", color = colors.ink)
             TextButton(onClick = onDone) { Text("完成", color = colors.link) }
         }
@@ -48,13 +52,26 @@ internal fun SearchTagSheetContent(
 }
 
 @Preview(name = "全部标签 · 浅色", showBackground = true, widthDp = 390, heightDp = 300)
-@Preview(name = "全部标签 · 深色", showBackground = true, widthDp = 390, heightDp = 300, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Preview(
+    name = "全部标签 · 深色",
+    showBackground = true,
+    widthDp = 390,
+    heightDp = 300,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
 @Composable
 private fun SearchTagSheetContentPreview() {
     LazyNotesTheme {
         ComponentPreviewSurface {
             val sample = SearchPreviewFixtures.populated()
-            SearchTagSheetContent(sample.availableTags, sample.selectedIds.toSet(), false, {}, {}, {})
+            SearchTagSheetContent(
+                sample.availableTags,
+                sample.selectedIds.toSet(),
+                false,
+                {},
+                {},
+                {}
+            )
         }
     }
 }
