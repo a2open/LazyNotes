@@ -44,7 +44,7 @@ internal fun TimelineRoute(
     CollectEventEffect(viewModel.uiEvents) { event ->
         when (event) {
             TimelineUiEvent.RequestInputFocus -> {
-                // 回填事件早于编辑状态发布，下一帧再聚焦，让确认框先退出。
+                // 回填时确认框可能仍在退场，下一帧再聚焦，让确认框先退出。
                 awaitFrame()
                 inputFocus.requestFocus()
                 keyboard?.show()

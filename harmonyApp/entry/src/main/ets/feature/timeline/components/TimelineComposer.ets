@@ -36,7 +36,7 @@ export struct TimelineComposer {
         onIdle: () => {
         },
         onFrame: () => {
-          if (!this.editingId || this.locked) {
+          if (this.locked) {
             return;
           }
           this.focusInput();

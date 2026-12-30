@@ -16,7 +16,7 @@ Android 和 iOS 的 `TimelineViewModel` 持有独立的 `TimelineDraft`，仅输
 仅在 [ohosShared](../ohosShared/README.md) 构建中，[OhosTimeline](shared/src/ohosMain/kotlin/com/lazynotes/shared/timeline/OhosTimeline.kt) 通过 `libkn.so` 导出以下接口。每个页面在 ArkUI 主线程创建和使用一个会话。AKInterop 以 `compact` 模式生成 ArkTS 声明，宿主和共享库需一起更新。
 
 - `createTimelineStore(dir, replaceDraft)` 用应用持久目录和 `replaceDraft: (text: string) => void` 创建会话，数据空间固定为游客。每个页面独占返回的 `TimelineStore`，共用进程数据库。默认导出公开成员，通过 `@KNHide` 排除 `state`、`snapshot` 和 `locateNote`。
-  - `replaceDraft(text: string): void` 在主线程同步替换输入，空串表示清空。Store 先替换草稿再发布状态，重选同一条笔记时可能只收到草稿回调。
+  - `replaceDraft(text: string): void` 在主线程同步替换输入，空串表示清空。Store 先更新状态快照再替换草稿，重选同一条笔记时可能只收到草稿回调。
   - 草稿回调持续到会话关闭。页面隐藏期间保存成功会立即清空对应的编辑草稿，恢复订阅时不重放。只有前台回填非空白的编辑正文时才请求焦点。
 - `refreshTime()` 按当前时区重算时间标签并重新安排午夜刷新。新会话已初始化日历，恢复已有会话时在订阅前调用，前台时区变化时直接调用。单独调用 `observeTimeline` 不会刷新时间。
 - `observeTimeline(store: TimelineStore, observer: (state: TimelineState) => void): FlowSubscription` 每次创建独立的状态订阅。同一会话可同时订阅多次。主线程可能在 `observeTimeline` 或同步操作返回前收到状态。

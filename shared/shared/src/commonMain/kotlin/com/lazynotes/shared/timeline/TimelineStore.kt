@@ -85,9 +85,9 @@ class TimelineStore internal constructor(
 
     private fun publish(next: TimelineState, newDraft: String? = null) {
         if (!lifetime.isActive) return
-        // 重选同一条笔记时快照可能相等，直接通知输入框，避免依赖 StateFlow 再次发射。
-        if (newDraft != null) draftCallback?.invoke(newDraft)
         mutable.value = next
+        // 先更新快照，再同步回填。重选同一条笔记时快照可能相等，仍需通知输入框。
+        if (newDraft != null) draftCallback?.invoke(newDraft)
     }
 
     private fun observe() {
