@@ -2,7 +2,7 @@ import { NoteRow } from '../TimelineModels';
 import { sampleRows, savingRows } from '../TimelinePreviewFixtures';
 import { NoteRowItem } from './NoteRowItem';
 
-/** 首屏和发送时靠底对齐。编辑和后台刷新保留滚动位置。 */
+/** 短列表靠顶，超过一屏时首屏和发送定位到最新笔记。 */
 @ComponentV2
 export struct TimelineList {
   @Param rows: NoteRow[] = [];
@@ -22,12 +22,6 @@ export struct TimelineList {
   /** 定位到目标行后通知页面。 */
   @Event onAcknowledgeScroll: (id: string) => void;
   private scroller: Scroller = new Scroller();
-  private timer: number = -1;
-  private atEnd: boolean = true;
-
-  aboutToDisappear(): void {
-    clearTimeout(this.timer);
-  }
 
   @Monitor('scroll')
   onScrollChange(): void {
@@ -35,35 +29,25 @@ export struct TimelineList {
   }
 
   private scrollToNote(): void {
-    clearTimeout(this.timer);
     if (!this.scroll) {
       return;
     }
-    // 等待本轮列表布局完成，合并连续发送产生的定位请求。
-    this.timer = setTimeout(() => {
-      const index = this.rows.findIndex((item: NoteRow) => item.id === this.scroll);
-      if (index < 0) {
-        return;
+    // 下一帧按最新目标和行顺序定位。
+    this.getUIContext().postFrameCallback({
+      onIdle: () => {},
+      onFrame: () => {
+        const id = this.scroll;
+        const index = this.rows.findIndex((item: NoteRow): boolean => item.id === id);
+        if (index >= 0) {
+          this.scroller.scrollToIndex(index, false, ScrollAlign.END);
+          this.onAcknowledgeScroll(id);
+        }
       }
-      this.scroller.scrollToIndex(index, false, ScrollAlign.END);
-      this.onAcknowledgeScroll(this.scroll);
-    }, 16);
-  }
-
-  private keepVisible(): void {
-    // 键盘和多行输入压缩列表时，优先保留正在编辑的气泡。浏览旧笔记时不跳回尾部。
-    if (this.editingId) {
-      const index = this.rows.findIndex((item: NoteRow) => item.id === this.editingId);
-      if (index >= 0) {
-        this.scroller.scrollToIndex(index, false, ScrollAlign.AUTO);
-      }
-    } else if (this.atEnd) {
-      this.scroller.scrollEdge(Edge.Bottom);
-    }
+    });
   }
 
   build() {
-    Stack() {
+    Stack({ alignContent: this.rows.length > 0 ? Alignment.Top : Alignment.Center }) {
       if (this.rows.length) {
         List({ scroller: this.scroller }) {
           // 懒加载模式下 Repeat 追踪数组项引用变化，按笔记 ID 稳定复用节点并在内容变更时同步更新。
@@ -81,23 +65,15 @@ export struct TimelineList {
               }
             })
             .key((note: NoteRow): string => note.id)
-            .virtualScroll({ totalCount: this.rows.length })
+            .virtualScroll()
         }
         .width('100%')
-        .height('100%')
+        // 短列表由外层靠顶摆放，超过可用高度后从末尾布局。
+        .height(LayoutPolicy.wrapContent)
+        .stackFromEnd(true)
         .contentStartOffset(10)
         .contentEndOffset(10)
         .onAppear(() => this.scrollToNote())
-        .onDidScroll((offset: number) => {
-          if (offset !== 0) {
-            this.atEnd = this.scroller.isAtEnd();
-          }
-        })
-        .onSizeChange((before, after) => {
-          if (Number(after.height) < Number(before.height)) {
-            this.keepVisible();
-          }
-        })
       } else if (this.loading) {
         LoadingProgress()
           .width(32)
@@ -139,18 +115,20 @@ export struct TimelineList {
   }
 }
 
-@Preview({ title: '时间分组与只读菜单', colorMode: 'light' })
+@Preview({ title: '短列表靠顶与时间分组', colorMode: 'light' })
 @ComponentV2
 struct TimelineListLightPreview {
   build() {
     TimelineList({ rows: sampleRows })
+      .height(560)
   }
 }
 
-@Preview({ title: '保存进度与失败重试', colorMode: 'dark' })
+@Preview({ title: '受限高度下显示最新笔记', colorMode: 'dark' })
 @ComponentV2
 struct TimelineListDarkPreview {
   build() {
     TimelineList({ rows: savingRows, canWrite: true })
+      .height(200)
   }
 }

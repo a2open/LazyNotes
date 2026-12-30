@@ -13,7 +13,7 @@
 | 页面 | 首次显示时通过 `createTimelineStore(dir, replaceDraft)` 创建会话。隐藏后保留未提交的草稿、编辑目标和阅读位置。销毁时关闭会话。 |
 | 状态订阅 | 页面模型保存 `observeTimeline(store, observer)` 返回的 `FlowSubscription`，隐藏或销毁时调用 `cancel()`。会话关闭时取消剩余订阅。 |
 | 时间标签 | 新建 Store 时初始化日历。页面恢复时先调用 `refreshTime()` 再订阅。页面可见时由 [TimeZoneObserver](entry/src/main/ets/core/time/TimeZoneObserver.ets) 监听系统时区变化并通知模型刷新，跨午夜由 Store 自动刷新。 |
-| 组件 | 输入栏独立观察页面草稿，自行管理聚焦与 `TextAreaController` 光标定位。列表自行管理滚动位置和定位定时器，气泡管理长按菜单。 |
+| 组件 | 输入栏独立观察页面草稿，自行管理聚焦与 `TextAreaController` 光标定位。短列表按内容高度靠顶显示，超过一屏后通过 `stackFromEnd(true)` 从末尾布局，首屏和发送时按笔记 ID 定位。气泡管理长按菜单。 |
 
 - [TimelineBridge](entry/src/main/ets/feature/timeline/TimelineBridge.ts) 将 AKInterop 的页面字段和输入反馈各读一次，转为本地值。页面采用 ArkUI 状态管理 V2（`@ComponentV2`、`@ObservedV2`/`@Trace`、`@Param`/`@Event`/`@Local`/`@Monitor`/`@Computed`）：[TimelineViewModel](entry/src/main/ets/feature/timeline/TimelineViewModel.ets) 自身为 `@ObservedV2`，通过 `@Trace` 发布只读 [TimelineUiState](entry/src/main/ets/feature/timeline/TimelineModels.ts) 与 `rows`，字段相同时复用原对象。列表和草稿独立更新。`Index` 将展示所需的字段和 [TimelineActions](entry/src/main/ets/feature/timeline/TimelineActions.ts) 直接传给 `TimelineScreen`。
 - [时间线会话](../shared/API.md#v05-鸿蒙游客时间线)通过 `observer(state)` 直接交付 `TimelineState`。模型保存上一次快照，先调用 `sharesRowsWith` 判断是否能复用本地数组。首帧和列表引用改变时才读取 `state.rows`，空数组清空列表。[TimelineList](entry/src/main/ets/feature/timeline/components/TimelineList.ets) 使用 `Repeat` 懒加载模式，以笔记 `id` 为稳定键复用节点并在数据项变化时同步刷新气泡。
