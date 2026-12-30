@@ -60,16 +60,10 @@ export class TimelineViewModel {
     this.rows = [];
   }
 
-  /** 逐字校验和页面高亮共用编辑目标，避免每次输入都读取原生属性。 */
-  @Computed
-  get editingId(): string | null {
-    return this.state?.editingId ?? null;
-  }
-
   /** 更新输入正文并按当前编辑模式重新计算校验反馈。 */
   updateDraft(text: string): void {
     this.draft.text = text;
-    this.draft.feedback = kn.composerFeedback(text, this.editingId !== null);
+    this.draft.feedback = kn.composerFeedback(text, this.state?.editingId != null);
   }
 
   /** 页面恢复或前台时区变化时刷新时间标签。 */

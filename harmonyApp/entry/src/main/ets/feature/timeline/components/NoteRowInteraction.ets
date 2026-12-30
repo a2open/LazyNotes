@@ -1,4 +1,5 @@
-import { pasteboard } from '@kit.BasicServicesKit';
+import { BusinessError, pasteboard } from '@kit.BasicServicesKit';
+import { hilog } from '@kit.PerformanceAnalysisKit';
 import { SaveStatus } from '../../../core/generated/SharedEnums';
 import { NoteBubbleMenu } from './NoteBubbleMenu';
 
@@ -15,38 +16,23 @@ export struct NoteRowInteraction {
   @Event onRetrySave: () => void;
   @Require @BuilderParam content: () => void;
   @Local private menuVisible: boolean = false;
-  /** 本轮菜单选中的回调，只在浮层关闭后消费一次。 */
-  private pendingAction?: () => void;
 
   private async copyBody(): Promise<void> {
     let message = '已复制';
     try {
       await pasteboard.getSystemPasteboard()
         .setData(pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, this.body));
-    } catch {
+    } catch (error) {
       message = '复制失败';
+      hilog.warn(0, 'LazyNotes', '剪贴板写入失败，错误码 %{public}d', (error as BusinessError).code);
     }
     try {
       this.getUIContext()
         .getPromptAction()
-        .showToast({ message: message });
-    } catch {
-      // 页面可能已随异步复制完成而退出。
-      return;
+        .showToast({ message });
+    } catch (error) {
+      hilog.warn(0, 'LazyNotes', '复制结果提示失败，错误码 %{public}d', (error as BusinessError).code);
     }
-  }
-
-  private closeWith(action: () => void): void {
-    this.pendingAction = action;
-    this.menuVisible = false;
-  }
-
-  private dismissMenu(): void {
-    // 浮层退场后再交给确认框或输入法，点空白关闭时没有待执行动作。
-    this.menuVisible = false;
-    const action = this.pendingAction;
-    this.pendingAction = undefined;
-    action?.();
   }
 
   @Builder
@@ -54,22 +40,22 @@ export struct NoteRowInteraction {
     NoteBubbleMenu({
       failed: this.status === SaveStatus.Failed,
       canWrite: this.canWrite,
-      onCopy: () => this.closeWith(() => this.copyBody()),
-      onEditOrRetry: () => this.closeWith(() => {
-        if (!this.canWrite) {
-          return;
-        }
+      onCopy: () => {
+        this.menuVisible = false;
+        this.copyBody();
+      },
+      onEditOrRetry: () => {
+        this.menuVisible = false;
         if (this.status === SaveStatus.Failed) {
           this.onRetrySave();
         } else {
           this.onRequestEdit();
         }
-      }),
-      onDelete: () => this.closeWith(() => {
-        if (this.canWrite) {
-          this.onDeleteNote();
-        }
-      })
+      },
+      onDelete: () => {
+        this.menuVisible = false;
+        this.onDeleteNote();
+      }
     })
   }
 
@@ -90,7 +76,8 @@ export struct NoteRowInteraction {
           if (this.canShowMenu) {
             this.menuVisible = true;
           }
-        }))
+        })
+    )
     .bindPopup(this.menuVisible, {
       builder: this.menu,
       placement: Placement.Top,
@@ -102,9 +89,7 @@ export struct NoteRowInteraction {
       autoCancel: true,
       focusable: true,
       onStateChange: (event) => {
-        if (!event.isVisible) {
-          this.dismissMenu();
-        }
+        this.menuVisible = event.isVisible;
       }
     })
   }

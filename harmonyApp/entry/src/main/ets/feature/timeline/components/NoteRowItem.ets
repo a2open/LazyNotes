@@ -11,23 +11,12 @@ export struct NoteRowItem {
   @Require @Param note: NoteRow;
   @Param editing: boolean = false;
   @Param canWrite: boolean = false;
-  /** 菜单关闭后请求编辑当前笔记。 */
+  /** 点击菜单项时请求编辑当前笔记。 */
   @Event onRequestEdit: (id: string) => void;
-  /** 菜单关闭后请求删除当前笔记。 */
+  /** 点击菜单项时请求删除当前笔记。 */
   @Event onDeleteNote: (id: string) => void;
   /** 菜单和错误图标共用当前笔记的重试入口。 */
   @Event onRetrySave: (id: string) => void;
-
-  // 共享行不可变。缓存被多处使用的原生属性，行替换时由 ArkUI 重新计算。
-  @Computed
-  get body(): string {
-    return this.note.body;
-  }
-
-  @Computed
-  get timeLabel(): string {
-    return this.note.timeLabel ?? '';
-  }
 
   @Computed
   get status(): SaveStatus {
@@ -42,7 +31,7 @@ export struct NoteRowItem {
   @Builder
   bubble() {
     NoteRowInteraction({
-      body: this.body,
+      body: this.note.body,
       status: this.status,
       canShowMenu: this.note.canShowMenu,
       editing: this.editing,
@@ -52,7 +41,7 @@ export struct NoteRowItem {
       onRetrySave: () => this.onRetrySave(this.note.id)
     }) {
       Column({ space: 6 }) {
-        Text(this.body)
+        Text(this.note.body)
           .fontSize(16)
           .lineHeight(23)
           .fontColor('#111111')
@@ -108,8 +97,8 @@ export struct NoteRowItem {
 
   build() {
     Column() {
-      if (this.timeLabel) {
-        Text(this.timeLabel)
+      if (this.note.timeLabel) {
+        Text(this.note.timeLabel)
           .fontSize(12)
           .lineHeight(16)
           .fontColor($r('app.color.muted'))

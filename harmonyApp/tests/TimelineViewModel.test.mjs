@@ -256,7 +256,10 @@ test('直接发布共享快照，不预读展示字段，不遍历行，列表�
 test('采用共享展示状态，重试时保留旧列表和读取错误横幅', () => {
   const f = createFixture();
   assert.equal(f.model.viewState, ViewState.Loading);
-  assert.equal(f.model.editingId, null);
+  assert.equal(f.model.state, null);
+  // 首帧尚未到达时按新建模式校验，不能把 undefined 当成编辑目标。
+  f.model.updateDraft('#标签');
+  assert.equal(f.draft.feedback.tagsOnly, true);
   for (const viewState of [ViewState.Failure, ViewState.Loading, ViewState.Empty]) {
     f.push({ viewState });
     assert.equal(f.model.viewState, viewState);

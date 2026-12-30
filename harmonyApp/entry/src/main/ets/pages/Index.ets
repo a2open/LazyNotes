@@ -56,7 +56,7 @@ struct Index {
         showReadErrorBanner: this.model.state?.showReadErrorBanner ?? false,
         loading: this.model.state?.loading ?? true,
         error: this.model.error,
-        editingId: this.model.editingId,
+        editingId: this.model.state?.editingId ?? null,
         confirming: this.model.state?.confirmation != null,
         scroll: this.model.state?.readyScrollRequest?.id ?? null,
         draft: this.model.draft,

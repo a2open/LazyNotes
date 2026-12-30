@@ -21,12 +21,6 @@ export struct TimelineComposer {
   /** 独立管理输入框文本与光标位置，不与焦点请求耦合。 */
   private readonly textAreaController: TextAreaController = new TextAreaController();
 
-  /** 计数提示由条件和正文共用，避免重复读取原生属性。 */
-  @Computed
-  get counter(): string {
-    return this.draft.feedback.counter ?? '';
-  }
-
   @Monitor('draft.focusToken')
   onFocusTokenChange(): void {
     if (this.draft.focusToken === 0) {
@@ -42,7 +36,9 @@ export struct TimelineComposer {
             return;
           }
           try {
-            this.getUIContext().getFocusController().requestFocus(this.inputId);
+            this.getUIContext()
+              .getFocusController()
+              .requestFocus(this.inputId);
           } catch {
             // 节点暂不可聚焦时等待用户手动点击输入。
             return;
@@ -91,12 +87,10 @@ export struct TimelineComposer {
             bottom: 5
           })
       }
-      if (this.counter) {
-        Text(this.counter)
-          .fontSize(12)
-          .fontColor(this.draft.feedback.warning ? $r('app.color.error') : $r('app.color.muted'))
-          .padding({ top: 5, left: 14, right: 14 })
-      }
+      ComposerCounter({
+        counter: this.draft.feedback.counter,
+        warning: this.draft.feedback.warning
+      })
       Row({ space: 10 }) {
         TextArea({
           text: this.draft.text,
@@ -144,6 +138,21 @@ export struct TimelineComposer {
     .width('100%')
     .alignItems(HorizontalAlign.Start)
     .backgroundColor($r('app.color.surface'))
+  }
+}
+
+@ComponentV2
+struct ComposerCounter {
+  @Require @Param counter: string | null;
+  @Require @Param warning: boolean;
+
+  build() {
+    if (this.counter) {
+      Text(this.counter)
+        .fontSize(12)
+        .fontColor(this.warning ? $r('app.color.error') : $r('app.color.muted'))
+        .padding({ top: 5, left: 14, right: 14 })
+    }
   }
 }
 
