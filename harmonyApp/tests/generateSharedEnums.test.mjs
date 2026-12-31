@@ -1,12 +1,18 @@
 import assert from 'node:assert/strict';
+import { stripTypeScriptTypes } from 'node:module';
 import { test } from 'node:test';
 import { renderSharedEnums } from '../hvigor/generateSharedEnums.ts';
-import './arktsLoader.mjs';
+// 直接执行本次生成的枚举，避免工作区里上次构建的产物掩盖生成器回归。
+function loadEnums(declarations) {
+  const source = stripTypeScriptTypes(renderSharedEnums(declarations), { mode: 'transform' });
+  return import('data:text/javascript,' + encodeURIComponent(source));
+}
 
-const { ScrollMode, parseScrollMode } = await import('../entry/src/main/ets/core/generated/SharedEnums');
+const { ScrollMode, parseScrollMode } = await loadEnums(declaration('ScrollMode', 'Tail', 'Locate'));
 
 test('转换原生枚举时拒绝其他枚举的名称和原型属性', () => {
   assert.equal(parseScrollMode({ name: 'Tail' }), ScrollMode.Tail);
+  assert.equal(parseScrollMode({ name: 'Locate' }), ScrollMode.Locate);
   assert.throws(() => parseScrollMode({ name: 'Saved' }), /未知的ScrollMode：Saved/);
   assert.throws(() => parseScrollMode({ name: 'constructor' }), /未知的ScrollMode：constructor/);
 });
@@ -26,27 +32,35 @@ function declaration(name, ...members) {
   }`;
 }
 
-test('自动发现新类型，改名和删除后不再生成原枚举', () => {
+test('自动发现新类型，改名和删除后不再导出原枚举', async () => {
   const existing = declaration('ViewState', 'Loading');
-  const render = name => renderSharedEnums(existing + '\r\n' + declaration(name, 'Tail', 'Locate'));
-  assert.match(render('ScrollMode'), /export enum ScrollMode/);
-  const renamed = render('PositionMode');
-  assert.match(renamed, /export enum PositionMode/);
-  assert.match(renamed, /import type \* as Shared from/);
-  assert.ok(renamed.includes('export function parsePositionMode(value: Shared.PositionMode): PositionMode;'));
-  assert.ok(renamed.includes('parsePositionMode(value: Shared.PositionMode | null | undefined): PositionMode | null;'));
-  assert.ok(renamed.includes("readEnumName(PositionMode, value.name, 'PositionMode')"));
-  assert.match(renamed, /export enum ViewState/);
-  assert.doesNotMatch(renamed, /ScrollMode/);
-  assert.doesNotMatch(renderSharedEnums(existing), /PositionMode/);
+  const renamed = existing + '\r\n' + declaration('PositionMode', 'Tail', 'Locate');
+  const exports = await loadEnums(renamed);
+  assert.deepEqual(Object.values(exports.ViewState), ['Loading']);
+  assert.equal(exports.parsePositionMode({ name: 'Locate' }), 'Locate');
+  assert.equal(exports.parsePositionMode(null), null);
+  assert.equal(exports.ScrollMode, undefined);
+  assert.equal(exports.parseScrollMode, undefined);
+  const remaining = await loadEnums(existing);
+  assert.equal(remaining.PositionMode, undefined);
+  assert.equal(remaining.parsePositionMode, undefined);
 });
 
-test('共享枚举增删成员后按声明顺序生成', () => {
-  const render = (...members) => renderSharedEnums(declaration('SaveStatus', ...members));
-  assert.match(render('Saved', 'Pending'), /Saved = 'Saved',\n  Pending = 'Pending'/);
-  const updated = render('Pending', 'Retrying');
-  assert.match(updated, /Pending = 'Pending',\n  Retrying = 'Retrying'/);
-  assert.doesNotMatch(updated, /Saved/);
+test('保留原生类型与可空重载，非空重载优先', () => {
+  // 类型会在执行前擦除，单独核对公开签名，忽略换行和缩进。
+  const source = renderSharedEnums(declaration('PositionMode', 'Tail')).replace(/\s+/g, '');
+  assert.ok(source.includes('importtype*asSharedfrom'));
+  const required = source.indexOf('exportfunctionparsePositionMode(value:Shared.PositionMode):PositionMode;');
+  const optional = source.indexOf('exportfunctionparsePositionMode(value:Shared.PositionMode|null|undefined):PositionMode|null;');
+  assert.ok(required >= 0 && optional > required);
+});
+
+test('共享枚举增删成员后按声明顺序导出', async () => {
+  const initial = await loadEnums(declaration('SaveStatus', 'Saved', 'Pending'));
+  assert.deepEqual(Object.values(initial.SaveStatus), ['Saved', 'Pending']);
+  const updated = await loadEnums(declaration('SaveStatus', 'Pending', 'Retrying'));
+  assert.deepEqual(Object.values(updated.SaveStatus), ['Pending', 'Retrying']);
+  assert.throws(() => updated.parseSaveStatus({ name: 'Saved' }), /未知的SaveStatus/);
 });
 
 test('跳过注释中的示例和只具备部分枚举特征的普通类', () => {
