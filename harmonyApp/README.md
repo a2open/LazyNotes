@@ -6,7 +6,7 @@
 
 [pages/Index.ets](entry/src/main/ets/pages/Index.ets) 配置键盘避让和 `Navigation` 导航栈。[TimelineRoute](entry/src/main/ets/feature/timeline/TimelineRoute.ets) 是首个目的页，持有唯一的 [TimelineViewModel](entry/src/main/ets/feature/timeline/TimelineViewModel.ets)。v0.4 的验证页和专用读写接口已移除，已有游客笔记沿用原数据库。
 
-时间线、个人主页和标签管理共用 [PageTopBar](entry/src/main/ets/ui/component/PageTopBar.ets)。`NavDestination` 隐藏系统标题栏，页面直接指定标题、返回回调和右侧操作。顶栏背景延伸到状态栏。顶栏先测量两侧操作区，再按较宽一侧对称留白，标题单行居中，超长时显示省略号。
+时间线、个人主页、搜索和标签管理共用 [PageTopBar](entry/src/main/ets/ui/component/PageTopBar.ets)。`NavDestination` 隐藏系统标题栏，页面直接指定标题、返回回调和右侧操作。顶栏背景延伸到状态栏。顶栏先测量两侧操作区，再按较宽一侧对称留白，标题单行居中，超长时显示省略号。
 
 | 范围 | 状态归属和释放时机 |
 | --- | --- |
@@ -44,6 +44,16 @@
 在 DevEco Studio 打开 [ProfileScreen.ets](entry/src/main/ets/feature/profile/ProfileScreen.ets)，可查看浅色、深色和零计数预览。[ProfileHeaderCard](entry/src/main/ets/feature/profile/components/ProfileHeaderCard.ets) 复用默认头像，展示游客称呼、笔记数与标签数。[ActionRow](entry/src/main/ets/ui/component/ActionRow.ets) 提供带图标或纯文字的操作行。
 
 主页只展示 [ProfileActions](entry/src/main/ets/feature/profile/ProfileActions.ts) 中提供了回调的入口。搜索和标签管理共用一个分组，两项都可用时才显示分隔线。浅色和深色预览用虚构统计和空回调展示完整菜单，零计数预览仅显示身份卡片。卡片另有加载和读取失败预览，均不创建原生会话。
+
+## 游客组合检索
+
+顶栏搜索、个人主页「查看聊天记录」、气泡标签和标签管理共用 [SearchRoute](entry/src/main/ets/feature/search/SearchRoute.ets)。[SearchViewModel](entry/src/main/ets/feature/search/SearchViewModel.ets) 首次显示时创建游客会话，隐藏时退订，出栈时关闭。[共享层](../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/search/OhosSearch.kt) 观察本地已保存笔记，输入停顿 250 毫秒后查询，清空关键词立即按其余条件查询。条件变化取消旧查询，回调按序号排除迟到结果。
+
+[SearchScreen](entry/src/main/ets/feature/search/SearchScreen.ets) 使用共享层的 `viewState` 和 `showReadErrorBanner`。刷新保留上次结果，读取失败时有旧结果则显示重试横幅，否则显示失败页。空态可清除条件，重试保留关键词。候选标签、已选 ID 和结果数组仅在引用变化时重新读取。[SearchResultList](entry/src/main/ets/feature/search/components/SearchResultList.ets) 按创建时间倒序展示正文、时间和标签。页面预览覆盖浅色、深色、加载、空态和失败，均使用虚构数据。
+
+点击已保存气泡的标签或标签管理行时，通过导航参数传递稳定 ID，首轮查询即预选标签。[SearchTagFilters](entry/src/main/ets/feature/search/components/SearchTagFilters.ets) 的快捷行与[全部标签面板](entry/src/main/ets/feature/search/components/SearchTagSheetContent.ets)共用选择，多个标签取交集，未分类与标签互斥。保存前没有 ID 的标签不可点击。
+
+[SearchDateFilters](entry/src/main/ets/feature/search/components/SearchDateFilters.ets) 提供全部日期、今天、近 7 天、近 30 天和自定义日期。原生日期选择器确认后提交年月日。未填全或倒置时保留草稿，查询沿用上次有效范围。切换预设保留草稿，重置或清除条件时才清空。[本地日历](../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/platform/OhosCalendar.kt) 按当地零点计算起日和止日次日的边界。共享层刷新午夜日界，页面可见时订阅时区变化，前台恢复时重新校准。
 
 ## 游客标签管理
 
@@ -113,7 +123,7 @@ hvigorw.bat --mode module -p product=default -p module=entry@default -p buildMod
 
 在本目录用 DevEco Studio 自带的 Node.js 24 运行 `node --test tests/*.test.mjs`。构建测试使用临时 Wrapper 验证参数、环境变量和失败处理。页面模型测试覆盖重复提交、编辑校验切换、保存重试、草稿保留、整表替换、数组复用、读取失败恢复和退出页面。打开 `TimelineScreen.ets` 可预览浅色列表、深色编辑和错误恢复，`NoteBubbleTags.ets` 可预览短标签和窄屏折行。预览不打开数据库。
 
-[应用启动测试](tests/EntryAbility.test.mjs)验证加载首页前已向共享层传入持久目录。[导航生命周期测试](tests/NavigationLifecycle.test.mjs)在 Node.js 中触发三个 Route 实际注册的显示、隐藏和销毁回调。往返个人主页、标签管理和切换前后台时，检查时间线会话复用、可见页订阅数、时区监听和出栈释放。测试模拟系统事件和原生库，实际转场仍需在设备上验证。
+[应用启动测试](tests/EntryAbility.test.mjs)验证加载首页前已向共享层传入持久目录。[导航生命周期测试](tests/NavigationLifecycle.test.mjs)在 Node.js 中触发四个 Route 实际注册的显示、隐藏和销毁回调。往返个人主页、标签管理和切换前后台时，检查时间线会话复用、可见页订阅数、时区监听和出栈释放。测试模拟系统事件和原生库，实际转场仍需在设备上验证。
 
 [标签管理测试](tests/TagManagementViewModel.test.mjs)覆盖读取失败与恢复、数组复用、计数刷新、改名冲突、删除数量变化和列表清空。[通用弹窗宿主测试](tests/AppDialogHost.test.mjs)与[标签弹窗测试](tests/TagManagementDialogs.test.mjs)验证单窗口复用、动态关闭拦截、响应式卡片分发、打开失败回退及分拆卡片的错误文案边界。[鸿蒙 Room 测试](../shared/shared/src/ohosTest/kotlin/com/lazynotes/shared/notes/OhosNotesTest.kt)验证账号隔离、写入回滚、去重计数和最后一个关联消失后的空态。
 
