@@ -17,6 +17,38 @@ export function parseViewState(value: Shared.ViewState | null | undefined): View
   return value == null ? null : readEnumName(ViewState, value.name, 'ViewState');
 }
 
+/** 共享层 TagError 的原生枚举名。 */
+export enum TagError {
+  InvalidName = 'InvalidName',
+  NameConflict = 'NameConflict',
+  MissingTag = 'MissingTag',
+  MissingNote = 'MissingNote',
+  CountChanged = 'CountChanged',
+  WriteFailed = 'WriteFailed'
+}
+
+/** 按名称转换原生 TagError，未知名称会抛出异常。 */
+export function parseTagError(value: Shared.TagError): TagError;
+/** null 和 undefined 均返回 null，默认展示值由调用方决定。 */
+export function parseTagError(value: Shared.TagError | null | undefined): TagError | null;
+export function parseTagError(value: Shared.TagError | null | undefined): TagError | null {
+  return value == null ? null : readEnumName(TagError, value.name, 'TagError');
+}
+
+/** 共享层 TagDialogKind 的原生枚举名。 */
+export enum TagDialogKind {
+  Rename = 'Rename',
+  Delete = 'Delete'
+}
+
+/** 按名称转换原生 TagDialogKind，未知名称会抛出异常。 */
+export function parseTagDialogKind(value: Shared.TagDialogKind): TagDialogKind;
+/** null 和 undefined 均返回 null，默认展示值由调用方决定。 */
+export function parseTagDialogKind(value: Shared.TagDialogKind | null | undefined): TagDialogKind | null;
+export function parseTagDialogKind(value: Shared.TagDialogKind | null | undefined): TagDialogKind | null {
+  return value == null ? null : readEnumName(TagDialogKind, value.name, 'TagDialogKind');
+}
+
 /** 共享层 TimelineError 的原生枚举名。 */
 export enum TimelineError {
   ReadFailed = 'ReadFailed',

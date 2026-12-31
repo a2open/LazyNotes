@@ -12,6 +12,7 @@ import org.cpf.kotlin.akinterop.annotation.KNExportField
 import org.cpf.kotlin.akinterop.annotation.KNExportFunction
 
 /** 标签管理弹窗类型；使用枚举确保 Kotlin 与 SKIE 均可进行穷尽分支检查。 */
+@KNExportClass(exportAll = true)
 enum class TagDialogKind { Rename, Delete }
 
 /**
@@ -19,6 +20,7 @@ enum class TagDialogKind { Rename, Delete }
  * [TagDialogKind.Rename] 使用 [renameInput] 保存输入草稿；
  * [TagDialogKind.Delete] 使用 [tag] 固定确认时的受影响笔记数，避免列表刷新静默替换。
  */
+@KNExportClass(exportAll = true)
 class TagManagementDialog internal constructor(
     /** 弹窗类型。 */
     val kind: TagDialogKind,
@@ -42,15 +44,20 @@ data class TagManagementState internal constructor(
     @KNExportField
     val loading: Boolean = true,
     /** 标签列表订阅失败；恢复读取期间保留已有 [tags] 和已打开的 [dialog]。 */
+    @KNExportField
     val readFailed: Boolean = false,
     /** 当前打开的重命名或删除确认弹窗，为空表示无弹窗。 */
+    @KNExportField
     val dialog: TagManagementDialog? = null,
     /** 正在提交改名或删除事务；为 true 时禁止再次确认。 */
+    @KNExportField
     val writing: Boolean = false,
     /** 最近一次改名或删除操作失败原因；与 [readFailed] 相互独立。 */
+    @KNExportField
     val error: TagError? = null,
 ) {
     /** 弹窗显示期间读失败时保留输入，恢复读取后才允许确认。 */
+    @KNExportField
     val canConfirm: Boolean get() = !loading && !readFailed && !writing && dialog != null
 
     /** 仅在加载完成且读取成功时，空列表才视为真正的空态。 */
@@ -70,7 +77,7 @@ data class TagManagementState internal constructor(
     @KNExportField
     val showReadErrorBanner: Boolean get() = readFailed && tags.isNotEmpty()
 
-    /** 读取失败或重试期间标签未变时，允许 ArkTS 复用已转换的数组。 */
+    /** 列表未变时复用已转换的数组，避免弹窗输入和读取重试重复传输标签。 */
     @KNExportFunction
     fun sharesTagsWith(previous: TagManagementState): Boolean = tags === previous.tags
 }
@@ -110,6 +117,7 @@ class TagManagementStore internal constructor(
     }
 
     /** 以当前名称开始编辑。 */
+    @KNExportFunction
     fun requestRename(id: String) {
         if (!editable) return
         val tag = current.tags.find { it.id == id } ?: return
@@ -120,6 +128,7 @@ class TagManagementStore internal constructor(
     }
 
     /** 保留未提交文本，冲突后可继续修改。 */
+    @KNExportFunction
     fun updateName(name: String) {
         val dialog = current.dialog ?: return
         if (editable && dialog.kind == TagDialogKind.Rename) {
@@ -131,6 +140,7 @@ class TagManagementStore internal constructor(
     }
 
     /** 记录本次确认的影响数量。 */
+    @KNExportFunction
     fun requestDelete(id: String) {
         if (!editable) return
         val tag = current.tags.find { it.id == id } ?: return
@@ -141,11 +151,13 @@ class TagManagementStore internal constructor(
     }
 
     /** 取消当前操作，不提交。 */
+    @KNExportFunction
     fun dismiss() {
         if (editable) mutable.value = current.copy(dialog = null, error = null)
     }
 
     /** 提交重命名；名称非法时就地提示 [TagError.InvalidName]。 */
+    @KNExportFunction
     fun confirmRename() {
         val old = current
         if (!session.scope.isActive || !old.canConfirm) return
@@ -161,6 +173,7 @@ class TagManagementStore internal constructor(
     }
 
     /** 提交删除；关联数量变化时保留弹窗并更新最新数量供再次确认。 */
+    @KNExportFunction
     fun confirmDelete() {
         val old = current
         if (!session.scope.isActive || !old.canConfirm) return

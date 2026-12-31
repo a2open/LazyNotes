@@ -243,9 +243,50 @@ class TagStoreTest {
         assertEquals(0, tags.items.subscriptionCount.value)
     }
 
-    // ST03：列表刷新不改变用户确认过的数量，仓储返回最新数量后必须再次确认。
+    // 改名失败后保留原输入。重试时不能切换目标，目标已被删除则退出弹窗并提示。
     @Test
-    fun management() = runTest {
+    fun renameRetryAfterWriteFailure() = runTest {
+        val tags = FakeTags()
+        val writes = mutableListOf<Pair<String, String>>()
+        val repo = object : TagRepository by tags {
+            override suspend fun renameTag(id: String, name: String): TagResult {
+                writes += id to name
+                if (writes.size == 1) error("写入失败")
+                return TagResult.MissingTag
+            }
+        }
+        val store = TagManagementStore(backgroundScope) { repo }
+        val state = store.state
+        runCurrent()
+        val loaded = state.value
+        store.requestRename("a")
+        assertEquals("Work", state.value.dialog?.renameInput)
+        store.updateName(" 项目 ")
+        store.confirmRename()
+        runCurrent()
+        assertEquals(TagError.WriteFailed, state.value.error)
+        assertEquals(" 项目 ", state.value.dialog?.renameInput)
+        assertTrue(state.value.canConfirm)
+        assertTrue(state.value.sharesTagsWith(loaded))
+
+        store.confirmRename()
+        store.confirmRename()
+        store.dismiss()
+        store.requestDelete("b")
+        assertTrue(state.value.writing)
+        assertEquals(TagDialogKind.Rename, state.value.dialog?.kind)
+        runCurrent()
+        assertEquals(listOf("a" to "项目", "a" to "项目"), writes)
+        assertNull(state.value.dialog)
+        assertEquals(TagError.MissingTag, state.value.error)
+        store.requestDelete("b")
+        assertNull(state.value.error)
+        store.close()
+    }
+
+    // ST03：本地校验与仓储重名冲突都应保留输入，允许修改后重试。
+    @Test
+    fun renameKeepsInvalidOrConflictingInput() = runTest {
         val tags = FakeTags()
         val store = TagManagementStore(backgroundScope) { tags }
         runCurrent()
@@ -261,10 +302,32 @@ class TagStoreTest {
         assertEquals(TagError.NameConflict, store.state.value.error)
         assertEquals("WORK", store.state.value.dialog?.renameInput)
         store.dismiss()
+        assertNull(store.state.value.dialog)
+        assertNull(store.state.value.error)
+        store.close()
+    }
+
+    @Test
+    fun dismissedDeletionIgnoresLateConfirmation() = runTest {
+        val tags = FakeTags()
+        val store = TagManagementStore(backgroundScope) { tags }
+        runCurrent()
         store.requestDelete("a")
+        assertEquals(TagDialogKind.Delete, store.state.value.dialog?.kind)
         store.dismiss()
         store.confirmDelete()
+        runCurrent()
         assertTrue(tags.counts.isEmpty())
+        assertNull(store.state.value.dialog)
+        store.close()
+    }
+
+    // ST03：列表刷新不改变用户确认过的数量，仓储返回最新数量后必须再次确认。
+    @Test
+    fun deletionRequiresReconfirmationAfterCountChange() = runTest {
+        val tags = FakeTags()
+        val store = TagManagementStore(backgroundScope) { tags }
+        runCurrent()
         store.requestDelete("a")
         tags.items.value = listOf(TagCount("a", "Work", 4))
         runCurrent()
@@ -273,7 +336,9 @@ class TagStoreTest {
         store.confirmDelete()
         runCurrent()
         assertEquals(listOf(1), tags.counts)
+        assertEquals(TagError.CountChanged, store.state.value.error)
         assertEquals(4, store.state.value.dialog?.tag?.count)
+        assertTrue(store.state.value.canConfirm)
         tags.result = TagResult.Saved
         store.confirmDelete()
         runCurrent()

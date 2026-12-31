@@ -23,6 +23,7 @@ import org.cpf.kotlin.akinterop.annotation.KNExportClass
 data class TagItem internal constructor(val id: String, val name: String, val count: Int)
 
 /** 用户操作失败的原因。读取故障另由 readFailed 表示。 */
+@KNExportClass(exportAll = true)
 enum class TagError { InvalidName, NameConflict, MissingTag, MissingNote, CountChanged, WriteFailed }
 
 /** 每个页面独占一个观察任务，写入与观察随页面一同取消。 */

@@ -2,6 +2,7 @@
 
 ## v0.5（开发中 · 鸿蒙功能对齐）
 
+- 向鸿蒙导出 `TagManagementStore` 的重命名、删除和取消操作，以及弹窗快照、写入状态、确认权限与错误类型。三端复用相同的改名校验与删除数量检查。
 - 鸿蒙改为启动时调用 `initialize(filesDir)` 绑定应用持久目录。时间线和个人主页的 Store 创建接口移除 `dir` 参数，沿用原数据库路径。
 - 鸿蒙新增 `createTagManagementStore()` 与 `observeTagManagement(store, observer)`，支持订阅游客标签及关联的已保存笔记数，读取失败后可重试。
 - 个人主页重试统计时，三端统一显示「统计加载中…」并隐藏重试按钮。再次读取失败后可继续重试。
