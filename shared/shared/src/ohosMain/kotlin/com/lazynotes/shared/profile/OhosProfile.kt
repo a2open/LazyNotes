@@ -8,11 +8,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.cpf.kotlin.akinterop.annotation.KNExportFunction
 
-/** 主线程为游客个人主页创建会话，与时间线共用持久目录 [dir] 的进程库，退出时关闭。 */
+/** 主线程为游客个人主页创建会话，与时间线共用进程库，退出时关闭。 */
 @KNExportFunction
-fun createProfileStore(dir: String): ProfileStore = ProfileStore(
+fun createProfileStore(): ProfileStore = ProfileStore(
     parent = CoroutineScope(Dispatchers.Main.immediate),
-    statsRepository = { notesRepository(dir, NoteSpace.Guest) },
+    statsRepository = { notesRepository(NoteSpace.Guest) },
     session = null,
 )
 

@@ -10,8 +10,8 @@
 | --- | --- | --- | --- | --- |
 | [androidApp](androidApp/README.md) | Kotlin、Jetpack Compose、Navigation 3 | `0.3.0`（核心功能完成） | Android 8.0（API 26），compileSdk 37.1 | Android Studio 打开 `androidApp/` |
 | [iosApp](iosApp/README.md) | Swift 6、SwiftUI、NavigationStack | `0.3.0`（核心功能完成） | iOS 16.0+，Xcode 26+（SKIE 0.10.17） | Xcode 打开 `iosApp/LazyNotes.xcodeproj` |
-| [harmonyApp](harmonyApp/README.md) | ArkTS（状态管理 V2）、ArkUI | `0.4.0` 已验收，`v0.5` 已完成 02.2 游客主页导航与统计 | HarmonyOS 6.0.0（API 20），targetSdk 26.0.1 | DevEco Studio 打开 `harmonyApp/` |
-| [shared](shared/README.md) | KMP、Room KMP（v1）、Ktor、Coroutines | `0.3.0` + 鸿蒙游客时间线与主页统计接口 | JDK 25、Gradle 9.7.0、Kotlin 2.4.21 | Android Studio 打开 `shared/` |
+| [harmonyApp](harmonyApp/README.md) | ArkTS（状态管理 V2）、ArkUI | `0.4.0` 已验收，`v0.5` 已完成 02.3 游客标签管理列表 | HarmonyOS 6.0.0（API 20），targetSdk 26.0.1 | DevEco Studio 打开 `harmonyApp/` |
+| [shared](shared/README.md) | KMP、Room KMP（v1）、Ktor、Coroutines | `0.3.0` + 鸿蒙游客时间线、主页统计与标签列表接口 | JDK 25、Gradle 9.7.0、Kotlin 2.4.21 | Android Studio 打开 `shared/` |
 | [ohosShared](ohosShared/README.md) | CPF Kotlin 2.4.21-0.1.0、AKInterop 1.3.0 | 供 `harmonyApp` 同步动态库与声明 | DevEco SDK + JDK 25 | Android Studio 另开窗口打开 `ohosShared/` |
 | [cloudfunctions](cloudfunctions/README.md) | Node.js 20（CloudBase 事件函数） | 已实现会话核验、同步推拉、资料与注销编排 | Node.js 20+、`tcb` CLI | 根目录运行测试或部署 |
 

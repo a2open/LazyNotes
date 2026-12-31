@@ -32,7 +32,7 @@ export struct TimelineRoute {
   };
 
   private show(): void {
-    this.model.open(this.getUIContext().getHostContext()?.filesDir ?? '');
+    this.model.open();
     this.timeZoneObserver.start(() => this.model.refreshTime());
   }
 

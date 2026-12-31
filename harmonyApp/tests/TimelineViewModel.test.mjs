@@ -59,17 +59,15 @@ function sharedState(fields = {}, rows = [], editingId = null) {
 }
 
 function createFixture(validate = feedback, autoOpen = true) {
-  const opened = [];
   const calls = [];
   const instances = [];
 
   class FakeStore {
-    constructor(dir, replaceDraft) {
+    constructor(replaceDraft) {
       this.replaceDraft = replaceDraft;
       this.observer = undefined;
       this.rows = [];
       this.editingId = null;
-      opened.push(dir);
       instances.push(this);
     }
 
@@ -113,17 +111,16 @@ function createFixture(validate = feedback, autoOpen = true) {
   }
 
   Object.assign(kn, {
-    createTimelineStore: (dir, callback) => new FakeStore(dir, callback),
+    createTimelineStore: callback => new FakeStore(callback),
     observeTimeline: (store, observer) => store.observe(observer),
     composerFeedback: validate
   });
   const model = new TimelineViewModel();
   const draft = model.draft;
-  if (autoOpen) model.open('/sandbox');
+  if (autoOpen) model.open();
   return {
     model,
     draft,
-    opened,
     calls,
     instances,
     get focusRequests() { return draft.focusToken; },
@@ -134,13 +131,14 @@ function createFixture(validate = feedback, autoOpen = true) {
 
 test('生命周期：首次打开建会话，隐藏保留会话和草稿，恢复先刷新时间再订阅，关闭幂等', () => {
   const f = createFixture();
-  assert.deepEqual(f.opened, ['/sandbox']);
+  assert.equal(f.instances.length, 1);
+  assert.equal(typeof f.instances[0].replaceDraft, 'function');
   assert.equal(f.model.state, null);
   assert.equal(f.model.viewState, ViewState.Loading);
   assert.equal(f.model.error, null);
 
   // 已订阅期间重复 open 不产生多余订阅。
-  f.model.open('/sandbox');
+  f.model.open();
   assert.deepEqual(f.calls, ['observe']);
 
   f.push({ rows: [noteRow('a', '第一条')] });
@@ -153,7 +151,7 @@ test('生命周期：首次打开建会话，隐藏保留会话和草稿，恢�
   assert.deepEqual(f.calls, ['observe', 'cancel']);
 
   // 重新显示复用原会话，先刷新时间标签再重新订阅。
-  f.model.open('/sandbox');
+  f.model.open();
   assert.equal(f.instances.length, 1);
   assert.deepEqual(f.calls, ['observe', 'cancel', ['refreshTime'], 'observe']);
 
@@ -173,8 +171,8 @@ test('编辑中往返个人主页，保留草稿、编辑目标和列表，不�
   f.model.updateDraft('尚未提交的修改');
   for (let visit = 0; visit < 3; visit++) {
     f.model.hide();
-    f.model.open('/sandbox');
-    f.model.open('/sandbox');
+    f.model.open();
+    f.model.open();
     f.push();
     assert.equal(f.model.rows, rows);
     assert.equal(f.model.state.editingId, 'a');
@@ -404,7 +402,7 @@ test('隐藏期间异步编辑保存成功立即清空草稿，恢复订阅后�
   assert.equal(f.focusRequests, 1);
 
   // 返回前台收到退出编辑的新状态，反馈同步为新建空草稿。
-  f.model.open('/sandbox');
+  f.model.open();
   f.push({ rows: [noteRow('a', '修改后')], editingId: null });
   assert.equal(f.draft.text, '');
   assert.deepEqual(f.draft.feedback, EMPTY_FEEDBACK);
@@ -422,7 +420,7 @@ test('动作直接透传给会话（对齐 iOS），未打开或已关闭时为�
   f.model.refreshTime();
   assert.deepEqual(f.calls, []);
 
-  f.model.open('/sandbox');
+  f.model.open();
   f.model.updateDraft('   ');
   f.model.requestEdit('a');
   f.model.submitNote();

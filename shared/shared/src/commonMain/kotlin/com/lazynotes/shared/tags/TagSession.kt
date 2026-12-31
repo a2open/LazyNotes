@@ -10,8 +10,15 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
+import org.cpf.kotlin.akinterop.annotation.KNExportClass
 
-/** 可选标签与关联笔记数，始终按 ID 选择。 */
+/**
+ * 当前空间仍被使用的标签。
+ * @property id 标签的稳定标识，用于选择与列表复用。
+ * @property name 不含前缀井号的展示名称。
+ * @property count 关联的已保存笔记数。
+ */
+@KNExportClass(exportAll = true)
 @ConsistentCopyVisibility
 data class TagItem internal constructor(val id: String, val name: String, val count: Int)
 

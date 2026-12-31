@@ -4,6 +4,7 @@ import { TimelineDraft } from './TimelineDraft';
 import type { NoteRow } from '../../../cpp/types/libkn/ffi_export';
 import { TimelineError, ViewState } from '../../core/generated/SharedEnums';
 import { PageTopBar } from '../../ui/component/PageTopBar';
+import { ReadErrorBanner, StateEmptyView, StateLayout } from '../../ui/layout/StateLayout';
 import { sampleRows, savingRows } from './TimelinePreviewFixtures';
 import { TimelineList } from './components/TimelineList';
 import { TimelineComposer } from './components/TimelineComposer';
@@ -58,13 +59,7 @@ export struct TimelineScreen {
   @Builder
   timelineError() {
     if (this.showReadErrorBanner) {
-      Button('加载失败，点击重试', { type: ButtonType.Normal })
-        .width('100%')
-        .fontSize(14)
-        .fontColor($r('app.color.error'))
-        .backgroundColor($r('app.color.field'))
-        .enabled(!this.loading)
-        .onClick(this.actions.onRetryRead)
+      ReadErrorBanner({ loading: this.loading, onRetry: this.actions.onRetryRead })
     } else if (this.error && this.error !== TimelineError.ReadFailed) {
       Text(this.error === TimelineError.MissingNote ? '笔记已不存在' : '保存失败，请重试')
         .fontSize(14)
@@ -73,24 +68,43 @@ export struct TimelineScreen {
     }
   }
 
+  @LocalBuilder
+  private emptyTimelineState() {
+    StateEmptyView({
+      title: '记录此刻的想法',
+      description: '像给自己发消息一样，随手记下生活。',
+      icon: $r('app.media.timeline_empty')
+    })
+  }
+
+  @LocalBuilder
+  private timelineList() {
+    TimelineList({
+      rows: this.rows,
+      canWrite: this.canWrite,
+      editingId: this.editingId,
+      scroll: this.scroll,
+      onOpenProfile: this.actions.onOpenProfile,
+      onRequestEdit: this.actions.onRequestEdit,
+      onDeleteNote: this.actions.onDeleteNote,
+      onRetrySave: this.actions.onRetrySave,
+      onAcknowledgeScroll: this.actions.onAcknowledgeScroll
+    })
+  }
+
   build() {
     Column() {
       this.timelineTopBar()
       this.timelineError()
-      TimelineList({
-        rows: this.rows,
-        viewState: this.viewState,
-        canWrite: this.canWrite,
-        editingId: this.editingId,
-        scroll: this.scroll,
-        onOpenProfile: this.actions.onOpenProfile,
-        onRequestEdit: this.actions.onRequestEdit,
-        onDeleteNote: this.actions.onDeleteNote,
-        onRetrySave: this.actions.onRetrySave,
-        onRetryRead: this.actions.onRetryRead,
-        onAcknowledgeScroll: this.actions.onAcknowledgeScroll
+      StateLayout({
+        state: this.viewState,
+        onRetry: this.actions.onRetryRead,
+        empty: this.emptyTimelineState,
+        content: this.timelineList
       })
         .layoutWeight(1)
+        .padding({ left: 13, right: 13 })
+        .backgroundColor($r('app.color.background'))
       TimelineComposer({
         draft: this.draft,
         editing: this.editingId !== null,

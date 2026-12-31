@@ -2,14 +2,19 @@ import { ProfileScreen } from './ProfileScreen';
 import type { ProfileActions } from './ProfileActions';
 import { ProfileViewModel } from './ProfileViewModel';
 
-/** 游客个人主页只开放返回入口，统计订阅跟随目的页可见性。 */
+/** 游客个人主页的统计订阅跟随目的页可见性。 */
 @ComponentV2
 export struct ProfileRoute {
   /** 和系统返回共用导航栈。 */
   @Event onBack: () => void;
+  /** 从主页进入标签管理列表。 */
+  @Event onOpenTagManagement: () => void;
 
   private readonly model: ProfileViewModel = new ProfileViewModel();
-  private readonly actions: ProfileActions = { onBack: () => this.onBack() };
+  private readonly actions: ProfileActions = {
+    onBack: () => this.onBack(),
+    onOpenTagManagement: () => this.onOpenTagManagement()
+  };
 
   aboutToDisappear(): void {
     this.model.close();
@@ -24,7 +29,7 @@ export struct ProfileRoute {
       })
     }
     .hideTitleBar(true)
-    .onShown(() => this.model.open(this.getUIContext().getHostContext()?.filesDir ?? ''))
+    .onShown(() => this.model.open())
     .onHidden(() => this.model.hide())
   }
 }

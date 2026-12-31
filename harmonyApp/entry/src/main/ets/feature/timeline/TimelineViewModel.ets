@@ -31,13 +31,13 @@ export class TimelineViewModel {
   }
 
   /** 首次显示创建 Store 并订阅，重新显示时复用 Store、刷新时间标签并恢复订阅。 */
-  open(dir: string): void {
+  open(): void {
     if (this.subscription) {
       return;
     }
     if (!this.store) {
       // Store 在主线程同步载入或清空正文，页面隐藏期间也能收到异步写入的清空结果。
-      this.store = kn.createTimelineStore(dir, (text: string): void => this.replaceDraft(text));
+      this.store = kn.createTimelineStore((text: string): void => this.replaceDraft(text));
     } else {
       this.store.refreshTime();
     }

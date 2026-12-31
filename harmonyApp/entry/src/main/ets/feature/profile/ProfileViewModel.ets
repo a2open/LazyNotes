@@ -10,12 +10,12 @@ export class ProfileViewModel {
   private subscription?: FlowSubscription;
 
   /** 首次显示时创建会话，恢复时只重新订阅当前统计。 */
-  open(dir: string): void {
+  open(): void {
     if (this.subscription) {
       return;
     }
     if (!this.store) {
-      this.store = kn.createProfileStore(dir);
+      this.store = kn.createProfileStore();
     }
     this.subscription = kn.observeProfileStats(this.store, (stats: ProfileStats): void => {
       this.stats = stats;

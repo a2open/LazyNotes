@@ -1,11 +1,13 @@
 import { ConfigurationConstant, UIAbility } from '@kit.AbilityKit';
 import { window } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
+import kn from 'libkn.so';
 import { AppImageCache } from '../core/image/AppImageCache';
 
-/** 初始化图片缓存，让时间线跟随系统深浅色。 */
+/** 加载页面前配置共享层持久目录、图片缓存和系统深浅色。 */
 export default class EntryAbility extends UIAbility {
   onCreate(): void {
+    kn.initialize(this.context.filesDir);
     AppImageCache.initialize(this.context);
     try {
       this.context.getApplicationContext()

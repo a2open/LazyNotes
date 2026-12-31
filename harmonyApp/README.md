@@ -6,13 +6,13 @@
 
 [pages/Index.ets](entry/src/main/ets/pages/Index.ets) 配置键盘避让和 `Navigation` 导航栈。[TimelineRoute](entry/src/main/ets/feature/timeline/TimelineRoute.ets) 是首个目的页，持有唯一的 [TimelineViewModel](entry/src/main/ets/feature/timeline/TimelineViewModel.ets)。v0.4 的验证页和专用读写接口已移除，已有游客笔记沿用原数据库。
 
-时间线和个人主页共用 [PageTopBar](entry/src/main/ets/ui/component/PageTopBar.ets)。`NavDestination` 隐藏系统标题栏，页面直接指定标题、返回回调和右侧操作。顶栏背景延伸到状态栏。顶栏先测量两侧操作区，再按较宽一侧对称留白，标题单行居中，超长时显示省略号。
+时间线、个人主页和标签管理共用 [PageTopBar](entry/src/main/ets/ui/component/PageTopBar.ets)。`NavDestination` 隐藏系统标题栏，页面直接指定标题、返回回调和右侧操作。顶栏背景延伸到状态栏。顶栏先测量两侧操作区，再按较宽一侧对称留白，标题单行居中，超长时显示省略号。
 
 | 范围 | 状态归属和释放时机 |
 | --- | --- |
-| 应用进程 | [EntryAbility](entry/src/main/ets/entryability/EntryAbility.ets) 初始化图片缓存。共享层的 `ProcessNotes` 在首次使用时打开数据库，页面关闭后继续复用。 |
+| 应用进程 | [EntryAbility](entry/src/main/ets/entryability/EntryAbility.ets) 在 `onCreate` 调用 `kn.initialize(this.context.filesDir)` 绑定应用持久目录，并初始化图片缓存。共享层的 `ProcessNotes` 在首次使用时打开数据库，页面关闭后继续复用。 |
 | 数据空间 | [Kotlin 会话入口](../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/timeline/OhosTimeline.kt) 创建时固定游客空间。后续接入账号时由共享层 `AccountStore` 提供身份，切换空间需新建页面会话。 |
-| 页面 | 首次显示时通过 `createTimelineStore(dir, replaceDraft)` 创建会话。隐藏后保留未提交的草稿、编辑目标和阅读位置。销毁时关闭会话。 |
+| 页面 | 首次显示时通过 `createTimelineStore(replaceDraft)` 创建会话。隐藏后保留未提交的草稿、编辑目标和阅读位置。销毁时关闭会话。 |
 | 状态订阅 | 页面模型保存 `observeTimeline(store, observer)` 返回的 `FlowSubscription`，隐藏或销毁时调用 `cancel()`。会话关闭时取消剩余订阅。 |
 | 时间标签 | 新建 Store 时初始化日历。页面恢复时先调用 `refreshTime()` 再订阅。页面可见时由 [TimeZoneObserver](entry/src/main/ets/core/time/TimeZoneObserver.ets) 监听系统时区变化并通知模型刷新，跨午夜由 Store 自动刷新。 |
 | 组件 | 输入栏独立观察页面草稿，自行管理聚焦与 `TextAreaController` 光标定位。短列表按内容高度靠顶显示，超过一屏后通过 `stackFromEnd(true)` 从末尾布局，首屏和发送时按笔记 ID 定位。气泡管理长按菜单。 |
@@ -29,13 +29,19 @@
 
 首页顶栏「更多」和气泡头像共用 `onOpenProfile`。`TimelineRoute` 在跳转前清除输入焦点，避免返回时键盘自动弹出。`Index` 使用 `LaunchMode.MOVE_TO_TOP_SINGLETON` 复用栈中已有的个人主页。
 
-[ProfileRoute](entry/src/main/ets/feature/profile/ProfileRoute.ets) 与时间线都是 `NavDestination`。两个页面在 `onShown` 时订阅，在 `onHidden` 时退订，出栈时关闭自己的会话。返回按钮与系统返回共用同一个栈，时间线保留原有草稿、编辑目标和列表位置。
+[ProfileRoute](entry/src/main/ets/feature/profile/ProfileRoute.ets)、时间线与标签管理都是 `NavDestination`。各页面在 `onShown` 时订阅，在 `onHidden` 时退订，出栈时关闭自己的会话。返回按钮与系统返回共用同一个栈，时间线保留原有草稿、编辑目标和列表位置。
 
 [ProfileViewModel](entry/src/main/ets/feature/profile/ProfileViewModel.ets) 通过 [OhosProfile.kt](../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/profile/OhosProfile.kt) 订阅游客空间统计。只计算已入库的笔记和仍有关联的标签。首次读取和重试期间均显示「统计加载中…」，只有读取失败时才显示「重试」按钮。重试沿用原会话。未接入的菜单入口保持隐藏。
 
 在 DevEco Studio 打开 [ProfileScreen.ets](entry/src/main/ets/feature/profile/ProfileScreen.ets)，可查看浅色、深色和零计数预览。[ProfileHeaderCard](entry/src/main/ets/feature/profile/components/ProfileHeaderCard.ets) 复用默认头像，展示游客称呼、笔记数与标签数。[ActionRow](entry/src/main/ets/ui/component/ActionRow.ets) 提供带图标或纯文字的操作行。
 
 主页只展示 [ProfileActions](entry/src/main/ets/feature/profile/ProfileActions.ts) 中提供了回调的入口。搜索和标签管理共用一个分组，两项都可用时才显示分隔线。浅色和深色预览用虚构统计和空回调展示完整菜单，零计数预览仅显示身份卡片。卡片另有加载和读取失败预览，均不创建原生会话。
+
+## 游客标签管理
+
+从个人主页进入[标签管理](entry/src/main/ets/feature/tags/TagManagementRoute.ets)。[TagManagementViewModel](entry/src/main/ets/feature/tags/TagManagementViewModel.ets) 通过 [OhosTags.kt](../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/tags/OhosTags.kt) 订阅游客空间的标签。Room 按已保存的笔记去重计数，草稿和保存失败的气泡不计入。重试时通过 `sharesTagsWith` 复用未变化的数组。
+
+[TagManagementScreen](entry/src/main/ets/feature/tags/TagManagementScreen.ets) 按标签 ID 懒加载列表。与时间线共用[加载、空态、失败占位和重试横幅](entry/src/main/ets/ui/layout/StateLayout.ets)。首次读取失败时整页提示重试，已有标签时保留列表，在上方显示重试横幅。页面提供浅色、深色窄屏和各读取状态的虚构预览。
 
 ## 图片与头像
 
@@ -95,7 +101,9 @@ hvigorw.bat --mode module -p product=default -p module=entry@default -p buildMod
 
 在本目录用 DevEco Studio 自带的 Node.js 24 运行 `node --test tests/*.test.mjs`。构建测试使用临时 Wrapper 验证参数、环境变量和失败处理。页面模型测试覆盖重复提交、编辑校验切换、保存重试、草稿保留、整表替换、数组复用、读取失败恢复和退出页面。打开 `TimelineScreen.ets` 可预览浅色列表、深色编辑和错误恢复，`NoteBubbleTags.ets` 可预览短标签和窄屏折行。预览不打开数据库。
 
-[导航生命周期测试](tests/NavigationLifecycle.test.mjs)在 Node.js 中触发两个 Route 实际注册的显示、隐藏和销毁回调。往返个人主页和切换前后台时，检查时间线会话复用、可见页订阅数、时区监听和出栈释放。测试模拟系统事件和原生库，实际转场仍需在设备上验证。
+[应用启动测试](tests/EntryAbility.test.mjs)验证加载首页前已向共享层传入持久目录。[导航生命周期测试](tests/NavigationLifecycle.test.mjs)在 Node.js 中触发三个 Route 实际注册的显示、隐藏和销毁回调。往返个人主页、标签管理和切换前后台时，检查时间线会话复用、可见页订阅数、时区监听和出栈释放。测试模拟系统事件和原生库，实际转场仍需在设备上验证。
+
+[标签管理测试](tests/TagManagementViewModel.test.mjs)覆盖读取失败与恢复、数组复用、计数刷新和列表清空。[鸿蒙 Room 测试](../shared/shared/src/ohosTest/kotlin/com/lazynotes/shared/notes/OhosNotesTest.kt)验证账号隔离、写入回滚、去重计数和最后一个关联消失后的空态。
 
 [游客统计测试](tests/ProfileViewModel.test.mjs)覆盖隐藏、恢复、失败重试与出栈释放。[游客主页菜单测试](tests/ProfileActions.test.mjs)覆盖四个可选入口的 16 种组合，检查内容分组、分隔线，以及替换或移除回调后旧操作行的点击行为。单独运行 `node --test tests/ProfileActions.test.mjs` 即可，无需启动模拟器。
 

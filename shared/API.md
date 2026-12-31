@@ -1,25 +1,25 @@
 # LazyNotesShared 公开 API 手册
 
-共享层包根为 `com.lazynotes.shared`。Android 直接引用源码；iOS 通过 SKIE 0.10.17 导出为无包名前缀的 `LazyNotesShared` 模块；鸿蒙仅在 `ohosShared/` 中通过 AKInterop 1.3.0 导出标记了 `@KNExportFunction` / `@KNExportClass` 的接口。
+共享层包根为 `com.lazynotes.shared`。Android 直接引用源码；iOS 通过 SKIE 0.10.17 导出为无包名前缀的 `LazyNotesShared` 模块；鸿蒙仅在 `ohosShared/` 中通过 AKInterop 1.3.0 导出标记了 `@KNExportFunction`、`@KNExportClass` 或 `@KNExportField` 的接口。
 
-本文按**业务模块**列出当前代码的最新公开签名与使用契约（已整合 v0.1–v0.5 阶段 02.2 的全部演进）。
+本文按**业务模块**列出当前代码的最新公开签名与使用契约（已整合 v0.1–v0.5 阶段 02.3 的全部演进）。
 
 ---
 
 ## 1. 三端工厂入口速查
 
-除 `AccountStore` 为进程级单例外，其余 Store 均为页面或弹窗独占，必须在主线程创建与调用，离页时调用 `close()`。传入 `account: AccountState?`（或 `accountStore`）为 `null` 时进入本机游客空间。
+除 `AccountStore` 为进程级单例外，其余 Store 均为页面或弹窗独占，必须在主线程创建与调用，离页时调用 `close()`。传入 `account: AccountState?`（或 `accountStore`）为 `null` 时进入本机游客空间。鸿蒙在创建首个 Store 前调用一次 `kn.initialize(this.context.filesDir)`，详见[鸿蒙专用导出接口](#8-鸿蒙专用导出接口ohosmain)。
 
 | 模块 | Android 工厂（`com.lazynotes.shared.*`） | Swift 入口（`LazyNotesShared`） | 鸿蒙导出入口（`libkn.so`） |
 | --- | --- | --- | --- |
-| 时间线 | `timeline.createTimelineStore(context, parent, account = null, replaceDraft)` | `IosTimeline.shared.create(account:replaceDraft:)` | `createTimelineStore(dir, replaceDraft)` *(固定游客空间)* |
+| 时间线 | `timeline.createTimelineStore(context, parent, account = null, replaceDraft)` | `IosTimeline.shared.create(account:replaceDraft:)` | `createTimelineStore(replaceDraft)` *(固定游客空间)* |
 | 标签编辑 | `tags.createNoteTagEditorStore(context, parent, noteId, account = null)` | `IosTags.shared.createEditor(noteId:account:)` | 留待 v0.5 阶段 02 |
-| 标签管理 | `tags.createTagManagementStore(context, parent, account = null)` | `IosTags.shared.createManagement(account:)` | 留待 v0.5 阶段 02 |
+| 标签管理 | `tags.createTagManagementStore(context, parent, account = null)` | `IosTags.shared.createManagement(account:)` | `createTagManagementStore()`、`observeTagManagement(store, observer)`（游客，只读） |
 | 组合检索 | `search.createSearchStore(context, parent, initialTagId = null, account = null)` | `IosSearch.shared.create(initialTagId:account:)` | 留待 v0.5 阶段 02 |
 | 账号会话 | `account.createAccountStore(context, parent, environment = DEVELOPMENT_ENVIRONMENT)` | `IosAccount.shared.createDevelopmentStore()` / `create(environment:)` | 留待 v0.5 阶段 03 |
 | 登录/注册 | `account.createAuthStore(context, parent, accountStore, initialMode = AuthMode.Login)` | `IosAccount.shared.createAuth(accountStore:initialMode:)` | 留待 v0.5 阶段 03 |
 | 修改密码 | `accountStore.createChangePassword()` | `accountStore.createChangePassword()` | 留待 v0.5 阶段 03 |
-| 个人主页 | `profile.createProfileStore(context, parent, accountStore = null, onRequestSync = ..., observeStats = true, observeExitDialogs = true)` | `IosProfile.shared.create(accountStore:observeStats:observeExitDialogs:onRequestSync:)` | `createProfileStore(dir)`、`observeProfileStats(store, observer)`（游客） |
+| 个人主页 | `profile.createProfileStore(context, parent, accountStore = null, onRequestSync = ..., observeStats = true, observeExitDialogs = true)` | `IosProfile.shared.create(accountStore:observeStats:observeExitDialogs:onRequestSync:)` | `createProfileStore()`、`observeProfileStats(store, observer)`（游客） |
 
 ---
 
@@ -92,7 +92,7 @@
 
 - 状态流：`state: StateFlow<TagManagementState>`
 - 方法：`requestRename(id: String)`、`updateName(name: String)`、`requestDelete(id: String)`、`dismiss()`、`confirmRename()`、`confirmDelete()`、`retryRead()`、`close()`
-- **`TagManagementState`**：`tags: List<TagItem>`、`loading: Boolean`、`readFailed: Boolean`、`dialog: TagManagementDialog?`、`writing: Boolean`、`error: TagError?`、`canConfirm: Boolean`、`isEmpty: Boolean`、`viewState: ViewState`、`showReadErrorBanner: Boolean`。
+- **`TagManagementState`**：`tags: List<TagItem>`、`loading: Boolean`、`readFailed: Boolean`、`dialog: TagManagementDialog?`、`writing: Boolean`、`error: TagError?`、`canConfirm: Boolean`、`isEmpty: Boolean`、`viewState: ViewState`、`showReadErrorBanner: Boolean`、`sharesTagsWith(previous: TagManagementState): Boolean`。
 - **`TagManagementDialog`**：`kind: TagDialogKind`（`Rename` / `Delete`）、`tag: TagItem`、`renameInput: String`。
 
 ### 公共模型与 Fixtures
@@ -171,14 +171,18 @@
 
 ## 8. 鸿蒙专用导出接口（`ohosMain`）
 
-在 `ohosShared/` 构建中，[OhosTimeline.kt](shared/src/ohosMain/kotlin/com/lazynotes/shared/timeline/OhosTimeline.kt)、[OhosProfile.kt](shared/src/ohosMain/kotlin/com/lazynotes/shared/profile/OhosProfile.kt) 与 [TimelineFeedback.kt](shared/src/commonMain/kotlin/com/lazynotes/shared/timeline/TimelineFeedback.kt) 通过 `libkn.so` 向 ArkTS 提供以下接口。
+在 `ohosShared/` 构建中，[OhosTimeline.kt](shared/src/ohosMain/kotlin/com/lazynotes/shared/timeline/OhosTimeline.kt)、[OhosProfile.kt](shared/src/ohosMain/kotlin/com/lazynotes/shared/profile/OhosProfile.kt)、[OhosTags.kt](shared/src/ohosMain/kotlin/com/lazynotes/shared/tags/OhosTags.kt) 与 [TimelineFeedback.kt](shared/src/commonMain/kotlin/com/lazynotes/shared/timeline/TimelineFeedback.kt) 通过 `libkn.so` 向 ArkTS 提供以下接口。
 
-- `createTimelineStore(dir: string, replaceDraft: (text: string) => void): TimelineStore`：固定绑定游客空间并打开进程库。
+- [`initialize(filesDir: string): void`](shared/src/ohosMain/kotlin/com/lazynotes/shared/platform/OhosEnvironment.kt) 由 `EntryAbility.onCreate` 在主线程调用。传入应用持久目录的绝对路径，同一进程允许重复设置相同目录，拒绝更换目录。首次访问仓储时才打开数据库。
+- `createTimelineStore(replaceDraft: (text: string) => void): TimelineStore` 在主线程创建游客时间线会话。
 - `observeTimeline(store: TimelineStore, observer: (state: TimelineState) => void): FlowSubscription`：每次调用创建独立主线程订阅（首帧可能同步到达），页面隐藏时调用 `subscription.cancel()`，销毁时调用 `store.close()`。
 - `composerFeedback(text: string, editing: boolean): ComposerFeedback`。
-- `createProfileStore(dir: string): ProfileStore` 在主线程创建游客个人主页会话，使用和时间线相同的 `filesDir`。鸿蒙端只开放 `retryStats()` 和 `close()`。
+- `createProfileStore(): ProfileStore` 在主线程创建游客个人主页会话，与时间线共用进程库。鸿蒙端只开放 `retryStats()` 和 `close()`。
 - `observeProfileStats(store: ProfileStore, observer: (stats: ProfileStats) => void): FlowSubscription` 在主线程交付最新统计及其变化，首帧可能同步到达。隐藏时取消句柄，退出时关闭会话。
 - `ProfileStats` 提供 `noteCount`、`tagCount`、`loading` 和 `readFailed`。前两项分别统计已保存笔记和有关联的标签。读取失败时可向原会话请求重试。
+- `createTagManagementStore(): TagManagementStore` 在主线程创建游客标签会话，与时间线共用持久目录。鸿蒙端只开放 `retryRead()` 和 `close()`。
+- `observeTagManagement(store: TagManagementStore, observer: (state: TagManagementState) => void): FlowSubscription` 在主线程交付快照，首帧可能同步到达。隐藏时取消订阅，出栈时关闭会话。
+- 鸿蒙端读取 `tags`、`viewState`、`loading` 和 `showReadErrorBanner`。每个 `TagItem` 提供稳定的 `id`、不含井号的 `name` 和已保存笔记数 `count`。当 `sharesTagsWith(previous)` 返回真时可复用上次的数组。
 - **ArkTS 使用约束**：
   - 每次新订阅首帧读取完整 `state.rows`，后续通过 `state.sharesRowsWith(previous)` 判断是否复用原数组引用。
   - AKInterop 可能为同一枚举返回不同包装对象，应使用 `harmonyApp` 自动生成的 [SharedEnums.ts](../harmonyApp/entry/src/main/ets/core/generated/SharedEnums.ts) 中的 `parseViewState` / `parseSaveStatus` / `parseTimelineError` 转成字符串枚举比较，勿用 `===` 比较原生包装对象。

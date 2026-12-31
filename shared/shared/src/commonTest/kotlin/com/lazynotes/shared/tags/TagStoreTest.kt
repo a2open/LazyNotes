@@ -2,9 +2,12 @@
 
 package com.lazynotes.shared.tags
 
+import com.lazynotes.shared.ViewState
 import com.lazynotes.shared.notes.*
 import com.lazynotes.shared.timeline.FakeNotes
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.*
@@ -22,6 +25,52 @@ internal class FakeTags : TagRepository {
 }
 
 class TagStoreTest {
+    // 首次失败用整页重试，已有内容时保留原列表，恢复后允许最后一个标签消失。
+    @Test
+    fun managementListReadRecovery() = runTest {
+        val tags = FakeTags()
+        val interruption = CompletableDeferred<Unit>()
+        var attempts = 0
+        val repo = object : TagRepository by tags {
+            override fun observeTags() = flow {
+                attempts++
+                if (attempts == 1) error("首次读取失败")
+                emit(tags.items.value)
+                interruption.await()
+                if (attempts == 2) error("订阅中断")
+            }
+        }
+        val store = TagManagementStore(backgroundScope) { repo }
+        val state = store.state
+        assertEquals(ViewState.Loading, state.value.viewState)
+        runCurrent()
+        assertEquals(ViewState.Failure, state.value.viewState)
+        assertFalse(state.value.showReadErrorBanner)
+        store.retryRead()
+        store.retryRead()
+        assertEquals(ViewState.Loading, state.value.viewState)
+        runCurrent()
+        val loaded = state.value
+        assertEquals(2, attempts)
+        assertEquals(ViewState.Success, loaded.viewState)
+        assertEquals(listOf(TagItem("a", "Work", 1), TagItem("b", "灵感", 2)), loaded.tags)
+
+        interruption.complete(Unit)
+        runCurrent()
+        assertEquals(ViewState.Success, state.value.viewState)
+        assertTrue(state.value.showReadErrorBanner)
+        assertTrue(state.value.sharesTagsWith(loaded))
+        tags.items.value = emptyList()
+        store.retryRead()
+        assertTrue(state.value.loading)
+        assertTrue(state.value.sharesTagsWith(loaded))
+        runCurrent()
+        assertEquals(ViewState.Empty, state.value.viewState)
+        assertFalse(state.value.showReadErrorBanner)
+        assertFalse(state.value.sharesTagsWith(loaded))
+        store.close()
+    }
+
     // L01：去重后第十个标签可见，移除后才允许一次事务。
     @Test
     fun oversizedSelection() = runTest {
@@ -54,10 +103,10 @@ class TagStoreTest {
     fun confirmAfterReadRecovery() = runTest {
         for (rename in listOf(true, false)) {
             val tags = FakeTags()
-            val fail = kotlinx.coroutines.CompletableDeferred<Unit>()
+            val fail = CompletableDeferred<Unit>()
             var first = true
             val repo = object : TagRepository by tags {
-                override fun observeTags() = kotlinx.coroutines.flow.flow {
+                override fun observeTags() = flow {
                     emit(tags.items.value)
                     if (first) {
                         first = false

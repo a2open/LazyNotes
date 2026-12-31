@@ -29,13 +29,14 @@ async function loadRoutes() {
     const { commonEventManager } = await import(kits);
     const { kn, TimelineRoute } = await loadWithNativeStub('../entry/src/main/ets/feature/timeline/TimelineRoute');
     const { ProfileRoute } = await loadWithNativeStub('../entry/src/main/ets/feature/profile/ProfileRoute');
-    return { kn, TimelineRoute, ProfileRoute, commonEventManager };
+    const { TagManagementRoute } = await loadWithNativeStub('../entry/src/main/ets/feature/tags/TagManagementRoute');
+    return { kn, TimelineRoute, ProfileRoute, TagManagementRoute, commonEventManager };
   } finally {
     hook.deregister();
   }
 }
 
-const { kn, TimelineRoute, ProfileRoute, commonEventManager } = await loadRoutes();
+const { kn, TimelineRoute, ProfileRoute, TagManagementRoute, commonEventManager } = await loadRoutes();
 
 function mount(Route) {
   const route = new Route();
@@ -45,7 +46,6 @@ function mount(Route) {
     onHidden(callback) { this.hide = callback; return this; },
     destroy() { route.aboutToDisappear(); }
   };
-  route.getUIContext = () => ({ getHostContext: () => ({ filesDir: '/guest' }) });
   route.destination = events;
   route.build();
   assert.equal(events.titleBarHidden, true, Route.name + ' 使用自定义顶栏时应隐藏系统标题栏');
@@ -57,8 +57,8 @@ function mount(Route) {
 // 在原生边界分别跟踪会话与订阅，避免隐藏时误关闭会话也通过检查。
 function trackSessions() {
   const sessions = [];
-  function create(dir) {
-    assert.equal(dir, '/guest');
+  function create(...args) {
+    assert.deepEqual(args, [], '页面创建会话时不应传入持久目录');
     const store = {
       active: 0, closed: false,
       refreshTime() {},
@@ -88,11 +88,17 @@ function createFixture() {
   });
   const timeline = trackSessions();
   const profile = trackSessions();
-  kn.createTimelineStore = timeline.create;
+  const tags = trackSessions();
+  kn.createTimelineStore = (replaceDraft, ...args) => {
+    assert.equal(typeof replaceDraft, 'function');
+    return timeline.create(...args);
+  };
   kn.observeTimeline = timeline.observe;
   kn.createProfileStore = profile.create;
   kn.observeProfileStats = profile.observe;
-  return { timeline: timeline.sessions, profile: profile.sessions, listeners };
+  kn.createTagManagementStore = tags.create;
+  kn.observeTagManagement = tags.observe;
+  return { timeline: timeline.sessions, profile: profile.sessions, tags: tags.sessions, listeners };
 }
 
 test('首页在请求打开个人主页前清除输入焦点', () => {
@@ -169,4 +175,31 @@ test('时间线切换前后台不重复订阅，可见时直接销毁也会释�
   assert.equal(store.active, 0);
   assert.equal(store.closed, true);
   assert.equal(listeners.size, 0);
+});
+
+test('从个人主页进入标签管理，切换前后台后仍复用同一会话，返回时释放', () => {
+  const { profile, tags } = createFixture();
+  const guest = mount(ProfileRoute);
+  guest.show();
+  guest.hide();
+  const page = mount(TagManagementRoute);
+  assert.equal(tags.length, 0);
+  page.show();
+  page.show();
+  const [store] = tags;
+  assert.equal(store.active, 1);
+  assert.equal(profile[0].active, 0);
+  page.hide();
+  assert.equal(store.active, 0);
+  assert.equal(store.closed, false);
+  page.show();
+  assert.equal(tags.length, 1);
+  assert.equal(store.active, 1);
+  page.hide();
+  guest.show();
+  page.destroy();
+  assert.equal(store.closed, true);
+  assert.equal(profile.length, 1);
+  assert.equal(profile[0].active, 1);
+  guest.destroy();
 });

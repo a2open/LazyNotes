@@ -7,6 +7,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
+import org.cpf.kotlin.akinterop.annotation.KNExportClass
+import org.cpf.kotlin.akinterop.annotation.KNExportField
+import org.cpf.kotlin.akinterop.annotation.KNExportFunction
 
 /** 标签管理弹窗类型；使用枚举确保 Kotlin 与 SKIE 均可进行穷尽分支检查。 */
 enum class TagDialogKind { Rename, Delete }
@@ -29,11 +32,14 @@ class TagManagementDialog internal constructor(
  * 标签管理页的不可变快照。
  * 主列表区展示优先使用 [viewState] 与 [showReadErrorBanner]。
  */
+@KNExportClass
 @ConsistentCopyVisibility
 data class TagManagementState internal constructor(
     /** 当前仍在使用的全库标签及关联笔记数。 */
+    @KNExportField
     val tags: List<TagItem> = emptyList(),
     /** 首次加载或手动重试读取中。 */
+    @KNExportField
     val loading: Boolean = true,
     /** 标签列表订阅失败；恢复读取期间保留已有 [tags] 和已打开的 [dialog]。 */
     val readFailed: Boolean = false,
@@ -51,6 +57,7 @@ data class TagManagementState internal constructor(
     val isEmpty: Boolean get() = tags.isEmpty() && !loading && !readFailed
 
     /** 标签管理列表展示状态：已有标签时，重试中或读取异常仍保留当前列表。 */
+    @KNExportField
     val viewState: ViewState
         get() = when {
             loading && tags.isEmpty() -> ViewState.Loading
@@ -60,16 +67,25 @@ data class TagManagementState internal constructor(
         }
 
     /** 已有旧标签但读取异常时，在列表上方展示重试横幅。 */
+    @KNExportField
     val showReadErrorBanner: Boolean get() = readFailed && tags.isNotEmpty()
+
+    /** 读取失败或重试期间标签未变时，允许 ArkTS 复用已转换的数组。 */
+    @KNExportFunction
+    fun sharesTagsWith(previous: TagManagementState): Boolean = tags === previous.tags
 }
 
 /** 标签管理页在主线程创建并调用，退出时关闭。 */
+@KNExportClass
 class TagManagementStore internal constructor(
     parent: CoroutineScope,
     private val repository: suspend () -> TagRepository,
 ) {
     private val session = TagSession(parent, repository)
     private val mutable = MutableStateFlow(TagManagementState())
+
+    /** 鸿蒙的页面订阅与标签会话共用生命周期。 */
+    internal val scope get() = session.scope
 
     /** 页面只读状态，原生收集任务由页面取消。 */
     val state = mutable.asStateFlow()
@@ -86,6 +102,7 @@ class TagManagementStore internal constructor(
     }
 
     /** 读取失败后保留输入并重新订阅。 */
+    @KNExportFunction
     fun retryRead() {
         if (!session.scope.isActive || !current.readFailed || current.loading) return
         mutable.value = current.copy(loading = true)
@@ -186,5 +203,6 @@ class TagManagementStore internal constructor(
     }
 
     /** 终止订阅和写入。 */
+    @KNExportFunction
     fun close() = session.close()
 }
