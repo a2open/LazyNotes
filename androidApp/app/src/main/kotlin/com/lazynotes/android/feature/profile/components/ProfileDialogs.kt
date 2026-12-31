@@ -20,7 +20,14 @@ import com.lazynotes.shared.profile.NICKNAME_LIMIT
 import com.lazynotes.shared.profile.ProfileError
 import com.lazynotes.shared.profile.ProfilePreviewFixtures
 
-/** 修改昵称纯 UI 卡片，脱离 Dialog 窗口便于独立预览；留空保存可恢复默认标题。 */
+/**
+ * 修改昵称纯 UI 卡片，脱离 Dialog 窗口便于独立预览；留空保存可恢复默认标题。
+ *
+ * @param draft 昵称输入框当前文本。
+ * @param saving 是否正在保存昵称，为 true 时禁用输入与取消操作。
+ * @param canSave 是否满足保存条件，控制确认按钮可用态。
+ * @param error 昵称校验或保存失败原因，为空时不展示错误文案。
+ */
 @Composable
 internal fun NicknameEditorDialogCard(
     draft: String,

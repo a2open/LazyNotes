@@ -35,7 +35,13 @@ import com.lazynotes.shared.tags.TagItem
 import com.lazynotes.shared.tags.TagManagementState
 import com.lazynotes.shared.tags.TagPreviewFixtures
 
-/** 标签管理纯展示页面：展示标签名称与关联笔记数，支持点击预选检索、重命名与删除确认。 */
+/**
+ * 标签管理纯展示页面：展示标签名称与关联笔记数，支持点击预选检索、重命名与删除确认。
+ *
+ * @param onSelectTag 点击标签主区域进入该标签检索页的回调，参数为标签 ID。
+ * @param onRequestRename 点击某行“重命名”打开弹窗的回调，参数为标签 ID。
+ * @param onRequestDelete 点击某行“删除”打开确认弹窗的回调，参数为标签 ID。
+ */
 @Composable
 internal fun TagManagementScreen(
     state: TagManagementState,

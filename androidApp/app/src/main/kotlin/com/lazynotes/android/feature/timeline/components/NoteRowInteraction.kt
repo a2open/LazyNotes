@@ -27,7 +27,14 @@ import com.lazynotes.shared.timeline.NoteRow
 import com.lazynotes.shared.timeline.SaveStatus
 import com.lazynotes.shared.timeline.TimelinePreviewFixtures
 
-/** 仅包裹可交互的笔记内容，头像和重试按钮位于长按区域外。 */
+/**
+ * 笔记气泡交互包裹层：仅包裹可交互的笔记内容（头像和重试按钮位于长按区域外），
+ * 负责外描边高亮动画、长按唤起与悬浮菜单定位。
+ *
+ * @param showHighlight 是否展示外描边高亮（正在编辑或检索定位命中）。
+ * @param onEditOrRetry 菜单中“编辑”或“重试”回调；为空时隐藏写操作项。
+ * @param onEditTags 菜单中“标签”回调；为空时隐藏标签入口。
+ */
 @Composable
 internal fun NoteRowInteraction(
     row: NoteRow,

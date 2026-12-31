@@ -5,6 +5,7 @@ import SwiftUI
 /// 仅在从本页唤起「继续清理注销账号」时展示注销弹层，避免与导航栈上方的账号安全页重叠弹窗。
 struct ProfileRoute: View {
     var onOpenProfileInfo: () -> Void = {}
+    /// 导航至登录或注册页回调，参数为是否默认进入注册模式，默认空操作。
     var onOpenAuth: (Bool) -> Void = { _ in }
     var onOpenSearch: () -> Void = {}
     var onOpenTagManagement: () -> Void = {}

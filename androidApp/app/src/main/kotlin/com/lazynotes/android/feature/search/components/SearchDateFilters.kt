@@ -45,7 +45,14 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-/** 仅提交日期选择，未完成的范围与当前弹窗由日期区持有。 */
+/**
+ * 组合检索日期筛选区：仅向外提交日期选择，未完成的范围草稿与日期选择弹窗由本组件持有。
+ *
+ * @param dates 当前生效的日期预设及自定义起止日。
+ * @param invalidDates 自定义起止日期是否不完整或起止倒挂，为 true 时展示校验提示。
+ * @param resetVersion 外部重置版本号，递增时收起自定义日期区并清空草稿起止日。
+ * @param onUpdateDateFilter 切换日期预设或确认自定义起止日时的回调；非自定义预设时起止日均为 null。
+ */
 @Composable
 internal fun SearchDateFilters(
     dates: SearchDates,

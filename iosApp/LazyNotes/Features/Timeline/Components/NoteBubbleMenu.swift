@@ -3,10 +3,14 @@ import SwiftUI
 
 /// 长按气泡后弹出的深灰悬浮菜单（失败时将编辑替换为重试；已落库且标签齐全时提供标签入口），按真实测量尺寸锚定定位。
 struct NoteBubbleMenu: View {
+    /// 目标笔记气泡在容器坐标系中的边界框，用于就近锚定并在顶部空间不足时下翻。
     let anchorFrame: CGRect
     let onCopy: () -> Void
+    /// 该条笔记是否处于保存失败态；为 `true` 时将「编辑」替换为「重试」并隐藏「标签」。
     var failed = false
+    /// 当前空间是否允许写操作；为 `false` 时仅保留「复制」按钮。
     var canWrite = true
+    /// 该条笔记是否允许打开标签编辑面板（需已落库且标签数据完整）。
     var canEditTags = false
     let onEditOrRetry: () -> Void
     var onEditTags: () -> Void = {}

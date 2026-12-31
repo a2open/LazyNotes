@@ -4,6 +4,7 @@ import SwiftUI
 /// 首页持有时间线模型，离开页面时暂停观察并保留草稿。
 struct TimelineRoute: View {
     let onOpenProfile: () -> Void
+    /// 打开组合检索页的导航回调；传入标签 ID 时预选该标签，传入 `nil` 时打开无预选检索。
     let onOpenSearch: (String?) -> Void
 
     @Environment(\.accountStore) private var accountStore

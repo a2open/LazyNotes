@@ -34,7 +34,15 @@ import com.lazynotes.android.ui.theme.LocalTimelineColors
 import com.lazynotes.shared.search.SearchPreviewFixtures
 import com.lazynotes.shared.tags.TagItem
 
-/** 快捷栏和全部标签面板共享同一份选择，展开状态只在本组件内使用。 */
+/**
+ * 组合检索标签筛选区：快捷横栏与全部标签底部弹层共享同一份选中状态，展开状态仅在本组件内维护。
+ *
+ * @param availableTags 当前空间可选标签列表；为空时隐藏“全部标签”入口与横滑栏。
+ * @param selectedIds 当前已选中的标签 ID 列表。
+ * @param untagged 是否选中“未分类”筛选条件。
+ * @param tagsFailed 标签列表读取是否失败，为 true 时展示顶部失败重试条。
+ * @param onToggleTag 切换指定标签选中态的回调，参数为标签 ID。
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SearchTagFilters(

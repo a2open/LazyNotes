@@ -44,7 +44,16 @@ import com.lazynotes.shared.timeline.NoteTag
 import com.lazynotes.shared.timeline.SaveStatus
 import com.lazynotes.shared.timeline.TimelinePreviewFixtures
 
-/** 展示时间头、笔记气泡（正文与标签区分离）、编辑/定位高亮与头像。 */
+/**
+ * 时间线单条笔记行：展示时间头、左侧保存/同步状态指示器、笔记气泡（正文与标签区分离）、编辑/定位高亮与右侧头像。
+ *
+ * @param isHighlighted 该条笔记是否因检索定位命中而处于临时高亮态。
+ * @param onEditOrRetry 编辑或重试本地保存失败笔记回调；为空时隐藏写操作项并禁用重试按钮。
+ * @param onEditTags 打开单条笔记标签编辑面板回调；为空时隐藏菜单标签入口。
+ * @param onTagClick 点击气泡内已落库标签胶囊回调，参数为标签 ID。
+ * @param avatarPath 右侧用户头像路径或 URL；为空时显示默认占位头像。
+ * @param onAvatarClick 点击右侧用户头像（无障碍描述“个人主页”）回调。
+ */
 @Composable
 internal fun NoteRowItem(
     row: NoteRow,

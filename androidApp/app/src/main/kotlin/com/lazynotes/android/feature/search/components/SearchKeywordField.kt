@@ -24,7 +24,11 @@ import com.lazynotes.android.ui.theme.ComponentPreviewSurface
 import com.lazynotes.android.ui.theme.LazyNotesTheme
 import com.lazynotes.android.ui.theme.LocalTimelineColors
 
-/** 关键词随输入即时回显，查询时机由共享层控制。 */
+/**
+ * 组合检索关键词输入框：随输入即时回显，查询节流由共享层控制；无障碍语义标记为“搜索输入框”。
+ *
+ * @param keyword 当前关键词文本；非空时在右侧显示“清除”按钮。
+ */
 @Composable
 internal fun SearchKeywordField(keyword: String, onUpdateKeyword: (String) -> Unit) {
     val colors = LocalTimelineColors.current

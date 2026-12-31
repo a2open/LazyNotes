@@ -39,7 +39,12 @@ import com.lazynotes.android.ui.theme.LocalTimelineColors
 import com.lazynotes.shared.tags.NoteTagEditorState
 import com.lazynotes.shared.tags.TagPreviewFixtures
 
-/** 单条笔记标签编辑中的新标签输入与添加行。 */
+/**
+ * 单条笔记标签编辑中的新标签输入与添加行。
+ *
+ * @param canEdit 是否允许输入与提交；加载中、失败或写入锁定时为 false。
+ * @param onSubmit 点击“添加”按钮或软键盘完成键提交新标签的回调。
+ */
 @Composable
 internal fun TagInputRow(
     value: String,
@@ -91,7 +96,13 @@ internal fun TagInputRow(
     }
 }
 
-/** 单条笔记标签编辑中的待新建与可选标签列表区域（含加载与失败占位）。 */
+/**
+ * 单条笔记标签编辑中的待新建与可选标签列表区域（含加载与失败占位）。
+ *
+ * @param canEdit 标签胶囊是否可交互。
+ * @param onToggleTag 点击已有标签切换选中态的回调，参数为标签 ID。
+ * @param onRemoveNewTag 点击待新建标签移除的回调，参数为待新建标签名称。
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TagSelectionContent(

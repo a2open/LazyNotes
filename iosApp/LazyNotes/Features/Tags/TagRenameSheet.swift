@@ -3,11 +3,17 @@ import SwiftUI
 
 /// 仅在有重命名草稿时展示表单，空字符串表示用户正在编辑空名称。
 struct TagRenameSheetModifier: ViewModifier {
+    /// 当前重命名输入框草稿；为 `nil` 时不展示表单，空字符串仍保持表单打开。
     let draft: String?
+    /// 是否正在提交重命名写入；为 `true` 时禁用输入、取消与下拉关闭。
     let writing: Bool
+    /// 是否正在重新加载标签列表。
     let loading: Bool
+    /// 名称校验、重名冲突或写入失败错误；为 `nil` 时无错误提示。
     let error: TagError?
+    /// 标签列表读取是否失败；为 `true` 时在表单内提供重试入口。
     let readFailed: Bool
+    /// 当前输入是否允许提交保存。
     let canConfirm: Bool
     let onUpdateRenameInput: (String) -> Void
     let onCancel: () -> Void

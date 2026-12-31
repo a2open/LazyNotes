@@ -19,6 +19,8 @@ struct ActionRow<LeadingIcon: View>: View {
 
     @Environment(\.timelineColors) private var palette
 
+    /// 创建支持自定义左侧图标插槽的通用入口行。
+    /// - Parameter leadingIcon: 自定义左侧图标视图构造器。
     init(
         title: String,
         trailingText: String? = nil,
@@ -114,6 +116,7 @@ extension ActionRow where LeadingIcon == EmptyView {
 
 extension ActionRow where LeadingIcon == ActionRowSymbolIcon {
     /// 使用 SF Symbol 作为左侧图标的便捷构造器。
+    /// - Parameter systemImage: 左侧展示的 SF Symbol 图标名称。
     init(
         title: String,
         systemImage: String,

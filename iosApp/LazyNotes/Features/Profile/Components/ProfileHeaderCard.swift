@@ -7,6 +7,7 @@ struct ProfileHeaderCard: View {
     let identity: ProfileIdentity
     let stats: ProfileStats
     let onRetryStats: () -> Void
+    /// 点击顶部身份行进入「个人信息」页回调；为 `nil` 时身份行不可点击且隐藏右箭头。
     var onOpenProfileInfo: (() -> Void)? = nil
 
     @Environment(\.timelineColors) private var palette

@@ -51,6 +51,8 @@ internal class SettingsActions(
 /**
  * 设置纯 UI 页面：仅接收登录状态、退出弹层状态与版本号，不依赖完整页面状态。
  * 游客态隐藏「账号与安全」及「退出登录」，始终保留「关于懒人笔记」。
+ *
+ * @param signOutDialog 退出登录二次确认弹窗状态；为空时不展示弹窗。
  */
 @Composable
 internal fun SettingsScreen(

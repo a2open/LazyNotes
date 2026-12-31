@@ -12,6 +12,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 /**
  * 登录与注册路由容器：绑定 [AuthViewModel] 与系统相册选图器。
  * 登录或注册成功后应用级 `sessionKey` 变化会自动重建根导航回到首页。
+ *
+ * @param register 初始模式是否为注册；为 false 时默认进入登录模式。
  */
 @Composable
 internal fun AuthRoute(

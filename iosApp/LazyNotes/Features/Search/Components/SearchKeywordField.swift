@@ -3,7 +3,9 @@ import SwiftUI
 
 /// 输入关键词或一键清空，文本由检索页持有。
 struct SearchKeywordField: View {
+    /// 当前搜索关键词文本；非空时显示右侧清除按钮（辅助标签「清除关键词」）。
     let keyword: String
+    /// 与父页面共享的输入框焦点绑定，供点击空白或滚动时收起键盘。
     let isFocused: FocusState<Bool>.Binding
     let onUpdateKeyword: (String) -> Void
 

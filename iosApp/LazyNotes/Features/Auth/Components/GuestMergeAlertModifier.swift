@@ -4,8 +4,10 @@ import SwiftUI
 /// 游客笔记合并确认弹窗修饰器：使用 `.sheet` 承载确认与失败重试状态，
 /// 避免原生 `.alert` 点击确认后被系统立即关闭而误触发取消或丢失后续重试界面。
 struct GuestMergeAlertModifier: ViewModifier {
+    /// 当前待确认的游客合并弹窗状态；为 `nil` 时不展示弹层。
     let dialog: GuestMergeDialogState?
     let onDismiss: () -> Void
+    /// 点击「合并」或失败后「重试合并」时的回调。
     let onConfirm: () -> Void
 
     func body(content: Content) -> some View {

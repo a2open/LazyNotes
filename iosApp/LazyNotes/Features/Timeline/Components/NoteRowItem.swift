@@ -4,13 +4,20 @@ import SwiftUI
 /// 单条时间线记录视图（含可选居中时间头、右侧绿色气泡、可点击标签区、高亮框与默认方形圆角头像）。
 struct NoteRowItem: View {
     let row: NoteRow
+    /// 该条笔记是否正处于编辑态（触发高亮描边）。
     let isEditing: Bool
+    /// 该条笔记是否正处于检索定位高亮态（触发高亮描边），默认 `false`。
     var isHighlighted: Bool = false
+    /// 保存失败图标点击重试回调；为 `nil` 时禁用失败重试按钮。
     let onRetrySave: ((String) -> Void)?
     var onRetrySync: () -> Void = {}
+    /// 长按气泡或辅助功能「更多操作」触发回调，参数为笔记稳定 ID。
     let onLongPress: (String) -> Void
+    /// 点击已落库标签胶囊的回调，参数为标签 ID，默认空操作。
     var onTagClick: (String) -> Void = { _ in }
+    /// 右侧头像图片路径；为 `nil` 时回退默认人像占位图。
     var avatarPath: String? = nil
+    /// 点击右侧头像进入个人主页的回调（辅助标签「个人主页」），默认空操作。
     var onAvatarClick: () -> Void = {}
 
     @Environment(\.timelineColors) private var palette

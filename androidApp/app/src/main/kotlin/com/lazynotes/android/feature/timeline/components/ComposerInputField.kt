@@ -36,7 +36,13 @@ import com.lazynotes.android.ui.theme.LocalTimelineColors
 // 编辑保存、删除或确认期间冻结正文并保留键盘会话，新增和重试不冻结。
 private val freezeInput = InputTransformation { revertAllChanges() }
 
-/** 多行笔记输入框，冻结时保留焦点并拦截正文修改。 */
+/**
+ * 多行笔记输入框：冻结时保留焦点并拦截正文修改；无障碍语义标记为“笔记输入框”。
+ *
+ * @param inputFocus 输入框焦点请求器，用于外部主动请求聚焦。
+ * @param isFrozen 是否冻结输入（写入期间拦截正文改动但保留键盘会话）。
+ * @param enabled 是否启用输入控件（待确认弹窗展示期间禁用）。
+ */
 @Composable
 internal fun ComposerInputField(
     input: TextFieldState,

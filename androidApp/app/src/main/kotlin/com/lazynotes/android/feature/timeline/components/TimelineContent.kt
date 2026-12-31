@@ -34,7 +34,11 @@ import com.lazynotes.shared.ViewState
 import com.lazynotes.shared.timeline.TimelineState
 import kotlinx.coroutines.flow.first
 
-/** 保留列表位置，协调内容区的加载、重试、菜单和空白处点击。 */
+/**
+ * 首页时间线主内容区：保留列表滚动位置，统一协调加载/失败/空态切换、悬浮菜单自动收起与空白区轻点收键盘。
+ *
+ * @param avatarPath 气泡右侧展示的用户头像路径或 URL；为空时显示默认占位头像。
+ */
 @Composable
 internal fun TimelineContent(
     state: TimelineState,

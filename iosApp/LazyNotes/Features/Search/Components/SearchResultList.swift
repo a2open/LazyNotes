@@ -5,8 +5,11 @@ import SwiftUI
 struct SearchResultList: View {
     let results: [SearchResult]
     let viewState: ViewState
+    /// 已有上次结果但刷新失败时，是否展示顶部重试横幅。
     let showReadErrorBanner: Bool
+    /// 是否允许点击检索结果跳回时间线定位。
     let canSelectResult: Bool
+    /// 选中某条结果笔记时的回调，参数为笔记稳定 ID。
     let onSelectNote: (String) -> Void
     let onResetFilters: () -> Void
     let onRetryRead: () -> Void

@@ -3,9 +3,13 @@ import SwiftUI
 
 /// 日期预设和自定义区间。未通过校验的日期仅保留在本地草稿中。
 struct SearchDateFilters: View {
+    /// 当前已生效的日期筛选预设及自定义起止日期。
     let dates: SearchDates
+    /// 自定义日期区间是否不完整或起始晚于结束，为 `true` 时显示错误提示。
     let invalidDates: Bool
+    /// 外部重置版本号，每次递增时收起自定义日期区并清空本地草稿。
     let resetVersion: Int
+    /// 日期筛选变更回调；非自定义预设时起止日期传 `nil`，自定义区间未选全时对应日期为 `nil`。
     let onUpdateDateFilter: (SearchPeriod, SearchDay?, SearchDay?) -> Void
 
     @Environment(\.timelineColors) private var palette

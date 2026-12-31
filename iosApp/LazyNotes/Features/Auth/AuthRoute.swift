@@ -5,6 +5,7 @@ import SwiftUI
 /// 登录与注册路由容器：首次显示时创建 `AuthViewModel`，绑定系统相册选图器。
 /// 登录或注册成功后应用级 `sessionKey` 变化会自动重建根导航回到首页。
 struct AuthRoute: View {
+    /// 是否默认以注册模式进入；为 `false` 时展示登录表单。
     let register: Bool
 
     @Environment(\.accountStore) private var accountStore

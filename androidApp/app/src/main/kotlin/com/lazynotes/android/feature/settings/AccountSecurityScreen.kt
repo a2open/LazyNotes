@@ -52,6 +52,8 @@ internal class AccountSecurityActions(
 
 /**
  * 账号与安全纯 UI 页面：展示只读登录邮箱、提供修改密码入口并将不可逆的「注销账号」收纳至更深层级。
+ *
+ * @param deleteAccountDialog 注销账号二次确认与清理续跑弹窗状态；为空时不展示弹窗。
  */
 @Composable
 internal fun AccountSecurityScreen(

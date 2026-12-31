@@ -32,8 +32,11 @@ struct NoteTagEditorSheet: View {
 /// 单条笔记标签编辑纯 UI 视图：独立管理输入焦点，支持多选已有标签、新建标签与失败重试。
 struct NoteTagEditor: View {
     let state: NoteTagEditorState
+    /// 切换指定 ID 已有标签选中态的回调。
     let onToggleTag: (String) -> Void
+    /// 添加新标签名称回调；返回 `true` 时清空新标签输入框。
     let onAddNewTag: (String) -> Bool
+    /// 移除指定名称待新建标签的回调。
     let onRemoveNewTag: (String) -> Void
     let onSave: () -> Void
     let onRetryRead: () -> Void

@@ -9,7 +9,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.lazynotes.shared.tags.TagError
 
-/** 标签管理路由容器：由当前导航条目作用域提供 [TagManagementViewModel]，按生命周期收集状态。 */
+/**
+ * 标签管理路由容器：由当前导航条目作用域提供 [TagManagementViewModel]，按生命周期收集状态。
+ *
+ * @param onOpenTagSearch 点击某标签行进入组合检索页的回调，参数为选中标签 ID。
+ */
 @Composable
 internal fun TagManagementRoute(
     onBack: () -> Unit,

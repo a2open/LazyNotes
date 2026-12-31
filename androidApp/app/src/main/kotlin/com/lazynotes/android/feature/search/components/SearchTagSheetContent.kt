@@ -22,7 +22,13 @@ import com.lazynotes.android.ui.theme.LocalTimelineColors
 import com.lazynotes.shared.search.SearchPreviewFixtures
 import com.lazynotes.shared.tags.TagItem
 
-/** 全部标签面板内容，选择立即生效，完成按钮仅收起面板。 */
+/**
+ * 全部标签底部面板纯 UI 内容：标签勾选即时生效，“完成”按钮仅负责收起面板。
+ *
+ * @param selected 当前已选中的标签 ID 集合。
+ * @param untagged 是否已选中“未分类”筛选条件。
+ * @param onToggleTag 切换指定标签选中态的回调，参数为标签 ID。
+ */
 @Composable
 internal fun SearchTagSheetContent(
     availableTags: List<TagItem>,

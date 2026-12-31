@@ -45,7 +45,12 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** 本地空间确定后才创建导航和页面模型。切号时一并释放旧页面的作用域。 */
+/**
+ * 会话级导航宿主：本地空间确定后才创建导航和页面模型，切号时一并释放旧页面的作用域。
+ *
+ * @param isSessionReady 当前账号会话与本地空间是否已就绪；为 false 时仅渲染底色占位。
+ * @param sessionKey 会话隔离键，变更时重建子树导航与 `ViewModelStore`。
+ */
 @Composable
 internal fun SessionNavigationHost(
     isSessionReady: Boolean,

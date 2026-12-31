@@ -3,7 +3,9 @@ import SwiftUI
 
 /// 切换编辑目标前确认放弃当前输入。
 struct TimelineConfirmationDialogModifier: ViewModifier {
+    /// 待确认的放弃草稿弹窗数据；为 `nil` 时不展示弹窗。
     let confirmation: Confirmation?
+    /// 点击「继续编辑」放弃当前输入并切换编辑目标的回调。
     let onConfirm: () -> Void
     let onDismiss: () -> Void
 

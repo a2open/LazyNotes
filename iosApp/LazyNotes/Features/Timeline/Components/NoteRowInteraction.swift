@@ -15,8 +15,10 @@ struct NoteBubbleAnchorKey: PreferenceKey {
 
 /// 将高亮、菜单锚点与长按手势限定在样式提供的笔记内容上。
 struct NoteRowInteraction<Content: View>: View {
+    /// 对应笔记行数据，用于暴露锚点键、正文无障碍值及是否允许弹出长按菜单。
     let row: NoteRow
     let showHighlight: Bool
+    /// 长按手势或辅助功能「更多操作」触发时的回调，参数为笔记稳定 ID。
     let onLongPress: (String) -> Void
     @ViewBuilder let content: () -> Content
 

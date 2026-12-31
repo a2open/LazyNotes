@@ -34,7 +34,11 @@ import com.lazynotes.android.ui.component.AppDialogPreviewHost
 import com.lazynotes.android.ui.theme.LocalTimelineColors
 import com.lazynotes.shared.account.ChangePasswordState
 
-/** 独立窗口只管理关闭行为，输入内容不会写入可恢复状态。 */
+/**
+ * 修改密码弹窗宿主：独立窗口仅管理提交期间的关闭锁定，密码输入不会写入可恢复状态。
+ *
+ * @param onSubmit 提交修改密码回调，参数依次为当前密码、新密码、确认新密码与邮箱验证码。
+ */
 @Composable
 internal fun ChangePasswordDialog(
     state: ChangePasswordState,
@@ -47,7 +51,11 @@ internal fun ChangePasswordDialog(
     }
 }
 
-/** 修改密码纯展示卡片，脱离窗口宿主以便复用统一宽度约束与独立预览。 */
+/**
+ * 修改密码纯展示卡片，脱离窗口宿主以便复用统一宽度约束与独立预览。
+ *
+ * @param onSubmit 点击确认修改或键盘完成键时的提交回调，参数依次为当前密码、新密码、确认新密码与邮箱验证码。
+ */
 @Composable
 internal fun ChangePasswordCard(
     state: ChangePasswordState,

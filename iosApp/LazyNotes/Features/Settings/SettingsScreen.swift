@@ -19,6 +19,7 @@ struct SettingsActions {
 /// 游客态隐藏「账号与安全」及「退出登录」，始终保留「关于懒人笔记」。
 struct SettingsScreen: View {
     let signedIn: Bool
+    /// 退出登录确认弹窗状态；为 `nil` 时不展示弹窗。
     let signOutDialog: SignOutDialogState?
     let actions: SettingsActions
     let versionName: String

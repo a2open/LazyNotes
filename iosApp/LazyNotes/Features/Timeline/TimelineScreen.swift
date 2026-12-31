@@ -6,8 +6,11 @@ import UIKit
 struct TimelineScreen: View {
     let state: TimelineState
     let rows: [NoteRow]
+    /// 底部输入栏独立观察的草稿对象，隔离逐字输入引起的列表重绘。
     let draft: TimelineDraft
+    /// 顶栏标题；为 `nil` 时回退默认标题「懒人笔记」。
     var title: String? = nil
+    /// 气泡旁头像路径；为 `nil` 时展示默认人像占位图。
     var avatarPath: String? = nil
     let actions: TimelineActions
 

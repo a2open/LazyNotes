@@ -27,6 +27,8 @@ import kotlinx.coroutines.android.awaitFrame
 /**
  * 首页路由容器：由当前导航条目作用域提供 [TimelineViewModel]，
  * 负责前台/时区刷新、消费检索定位结果、剪贴板、标签编辑面板与导航回调。
+ *
+ * @param onOpenSearch 打开组合检索页回调，参数为预选标签 ID，为空时无预选条件。
  */
 @Composable
 internal fun TimelineRoute(

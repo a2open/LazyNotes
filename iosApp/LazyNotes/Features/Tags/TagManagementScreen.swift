@@ -4,9 +4,12 @@ import SwiftUI
 /// 标签管理纯 UI 视图：展示标签与笔记数量、支持重名冲突保留与删除数量变化二次确认。
 struct TagManagementScreen: View {
     let state: TagManagementState
+    /// 点击标签行查看该标签下笔记的回调，参数为标签 ID。
     let onSelectTag: (String) -> Void
+    /// 点击「重命名」打开重命名弹层的回调，参数为标签 ID。
     let onRequestRename: (String) -> Void
     let onUpdateRenameInput: (String) -> Void
+    /// 点击「删除」发起删除确认的回调，参数为标签 ID。
     let onRequestDelete: (String) -> Void
     let onDismissDialog: () -> Void
     let onConfirmRename: () -> Void

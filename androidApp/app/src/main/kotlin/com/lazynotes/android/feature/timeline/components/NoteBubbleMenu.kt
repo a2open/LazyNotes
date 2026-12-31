@@ -38,7 +38,14 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.lazynotes.android.ui.theme.LocalTimelineColors
 
-/** 长按气泡后弹出的深灰悬浮菜单（失败时将编辑替换为重试；已落库且标签齐全时提供标签入口），空间不足时自动翻到气泡下方。 */
+/**
+ * 长按气泡后弹出的深灰悬浮菜单（失败时将编辑替换为重试；已落库且标签齐全时提供标签入口），空间不足时自动翻到气泡下方。
+ *
+ * @param failed 目标笔记是否处于本地保存失败态，决定展示“重试”还是“编辑/标签”。
+ * @param onEditOrRetry 点击“编辑”或“重试”的回调；为空时仅展示“复制”，隐藏其余写操作项。
+ * @param onEditTags 点击“标签”打开单条笔记标签编辑面板的回调；为空时隐藏“标签”入口。
+ * @param onDismiss 收起悬浮菜单的回调（执行菜单动作前会自动先调用）。
+ */
 @Composable
 internal fun NoteBubbleMenu(
     onCopy: () -> Unit,

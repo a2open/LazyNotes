@@ -44,7 +44,12 @@ import com.lazynotes.shared.timeline.TimelinePreviewFixtures
 import com.lazynotes.shared.timeline.TimelineState
 
 /**
- * 首页独立接收账号标题和头像，[title] 为空时展示游客默认标题。
+ * 首页时间线纯 UI 页面：独立接收账号标题和头像，[title] 为空时展示游客默认标题。
+ *
+ * @param draft 输入栏持有的原生文本草稿与实时字数/标签反馈。
+ * @param inputFocus 底部输入框焦点请求器，用于切换编辑态时唤起键盘。
+ * @param title 顶栏标题；为空时回退展示 [DEFAULT_TIMELINE_TITLE]。
+ * @param avatarPath 气泡右侧展示的用户头像路径或 URL；为空时显示默认占位头像。
  */
 @Composable
 internal fun TimelineScreen(

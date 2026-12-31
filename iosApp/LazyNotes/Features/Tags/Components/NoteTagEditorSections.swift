@@ -4,7 +4,9 @@ import SwiftUI
 /// 单条笔记标签编辑中的新标签输入与添加行。
 struct NoteTagInputRow: View {
     @Binding var newTagName: String
+    /// 当前是否允许输入与添加新标签。
     let canEdit: Bool
+    /// 点击「添加」按钮或键盘提交时的回调。
     let onSubmit: () -> Void
 
     @Environment(\.timelineColors) private var palette
@@ -45,8 +47,11 @@ struct NoteTagInputRow: View {
 /// 单条笔记标签编辑中的待新建与可选标签列表区域（含加载与失败占位）。
 struct NoteTagSelectionSection: View {
     let state: NoteTagEditorState
+    /// 当前是否允许切换已有标签或移除待新建标签。
     let canEdit: Bool
+    /// 切换指定 ID 已有标签选中态回调。
     let onToggleTag: (String) -> Void
+    /// 移除指定名称待新建标签回调。
     let onRemoveNewTag: (String) -> Void
     let onRetryRead: () -> Void
 

@@ -20,6 +20,12 @@ struct StateLayout<
     private let empty: () -> Empty
     private let content: () -> Content
 
+    /// 创建自定义全部状态插槽的多状态容器。
+    /// - Parameters:
+    ///   - loading: 加载态视图插槽。
+    ///   - failure: 失败态视图插槽。
+    ///   - empty: 空态视图插槽。
+    ///   - content: 正常内容视图插槽。
     init(
         state: ViewState,
         fillsAvailableSpace: Bool = true,
@@ -59,6 +65,7 @@ struct StateLayout<
 
 extension StateLayout where Loading == StateLoadingView, Failure == StateFailureView {
     /// 复用默认加载与失败视图，按页面定制空态与正常内容。
+    /// - Parameter onRetry: 失败态重试回调；为 `nil` 时隐藏重试按钮。
     init(
         state: ViewState,
         fillsAvailableSpace: Bool = true,
@@ -80,6 +87,7 @@ extension StateLayout where Loading == StateLoadingView, Failure == StateFailure
 extension StateLayout
 where Loading == StateLoadingView, Failure == StateFailureView, Empty == StateEmptyView<EmptyView> {
     /// 全部采用默认占位视图的便捷构造器。
+    /// - Parameter onRetry: 失败态重试回调；为 `nil` 时隐藏重试按钮。
     init(
         state: ViewState,
         fillsAvailableSpace: Bool = true,
@@ -178,6 +186,8 @@ struct StateEmptyView<Icon: View>: View {
 
     @Environment(\.timelineColors) private var palette
 
+    /// 创建带可选顶部图标插槽的空态视图。
+    /// - Parameter icon: 顶部装饰图标视图插槽。
     init(
         title: String? = nil,
         description: String? = nil,

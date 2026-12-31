@@ -18,6 +18,9 @@ import com.lazynotes.android.ui.format.NoteTimeFormatter
 /**
  * 组合检索路由容器：由当前导航条目作用域提供 [SearchViewModel]，
  * 负责响应前台/时区刷新，以及将选中的笔记 ID 通过 [LocalResultEventBus] 回传给首页。
+ *
+ * @param initialTagId 进入页面时预选的标签 ID，为空时默认不筛选标签。
+ * @param onFinishToTimeline 选中某条笔记并投递结果后退回首页时间线的回调。
  */
 @Composable
 internal fun SearchRoute(

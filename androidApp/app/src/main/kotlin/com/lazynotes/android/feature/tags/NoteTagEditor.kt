@@ -45,6 +45,8 @@ import kotlinx.coroutines.launch
 /**
  * 单条笔记标签编辑宿主：只需传入 [noteId]，通过 [NoteTagEditorViewModel] 跨配置变更保留会话，
  * 关闭时释放底层 Store，不影响首页草稿。
+ *
+ * @param onDismiss 面板退场并释放会话后的关闭回调。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -111,7 +113,14 @@ internal fun NoteTagEditorSheet(
     }
 }
 
-/** 单条笔记标签编辑纯 UI 面板：支持勾选已有标签、新建标签、移除未保存标签与失败重试。 */
+/**
+ * 单条笔记标签编辑纯 UI 面板：支持勾选已有标签、新建标签、移除未保存标签与失败重试。
+ *
+ * @param onToggleTag 切换已有标签选中态的回调，参数为标签 ID。
+ * @param onAddNewTag 提交待新建标签名回调，返回 true 表示校验通过并已加入待新建列表（用于清空输入框）。
+ * @param onRemoveNewTag 移除待新建标签的回调，参数为待新建标签名称。
+ * @param locked 是否锁定全部编辑与取消交互（写入中、已保存或正在收起），默认取写入或已保存态。
+ */
 @Composable
 internal fun NoteTagEditor(
     state: NoteTagEditorState,

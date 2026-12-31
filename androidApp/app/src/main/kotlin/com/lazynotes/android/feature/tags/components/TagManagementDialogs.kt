@@ -34,7 +34,11 @@ import com.lazynotes.shared.tags.TagManagementDialog
 import com.lazynotes.shared.tags.TagManagementState
 import com.lazynotes.shared.tags.TagPreviewFixtures
 
-/** 标签管理弹窗宿主：统一控制返回键与点击遮罩关闭策略。 */
+/**
+ * 标签管理弹窗宿主：统一控制返回键与点击遮罩关闭策略。
+ *
+ * @param canDismiss 是否允许通过返回键或点击遮罩关闭弹窗（写入期间为 false）。
+ */
 @Composable
 internal fun TagDialogHost(
     canDismiss: Boolean,

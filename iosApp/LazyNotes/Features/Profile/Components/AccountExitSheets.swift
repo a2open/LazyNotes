@@ -3,8 +3,10 @@ import SwiftUI
 
 /// 退出登录二次确认弹窗修饰器：明示保留云端与未同步数据，并支持存储清理失败后重试。
 struct SignOutAlertModifier: ViewModifier {
+    /// 退出登录确认弹窗状态；为 `nil` 时不展示弹窗。
     let dialog: SignOutDialogState?
     let onDismiss: () -> Void
+    /// 点击「退出」或失败后「重试退出」回调。
     let onConfirm: () -> Void
 
     func body(content: Content) -> some View {
@@ -36,10 +38,12 @@ struct SignOutAlertModifier: ViewModifier {
 
 /// 注销账号二次确认与邮箱复核表单修饰器，清理进行中禁用下拉关闭。
 struct DeleteAccountSheetModifier: ViewModifier {
+    /// 注销账号流程弹窗状态；为 `nil` 时不展示弹层。
     let dialog: DeleteAccountDialogState?
     let onSendCode: () -> Void
     let onUpdateCode: (String) -> Void
     let onDismiss: () -> Void
+    /// 点击「确认注销」或在清理中断后重试续跑回调。
     let onConfirm: () -> Void
 
     func body(content: Content) -> some View {
