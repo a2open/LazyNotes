@@ -38,7 +38,18 @@ class AuthScreenTest {
     }
 
     @Test
-    fun registerScreenShowsCountdownAndBlocksLongNickname() {
+    fun registerScreenDisablesResendDuringCountdown() {
+        compose.setContent {
+            LazyNotesTheme {
+                AuthScreen(state = AuthPreviewFixtures.registerCodeSent())
+            }
+        }
+        compose.onNodeWithText("45s 后重发").assertIsNotEnabled()
+        compose.onNodeWithText("完成注册").assertIsEnabled()
+    }
+
+    @Test
+    fun registerScreenBlocksLongNickname() {
         compose.setContent {
             LazyNotesTheme {
                 AuthScreen(state = AuthPreviewFixtures.registerNicknameTooLong())
