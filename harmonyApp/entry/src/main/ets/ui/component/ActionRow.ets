@@ -1,0 +1,56 @@
+/** 整行可点击的导航入口。标题作为按钮的无障碍名称，图标不单独朗读。 */
+@ComponentV2
+export struct ActionRow {
+  /** 必填的入口名称，过长时单行省略，读屏保留全文。 */
+  @Require @Param title: string;
+  /** 可选的单色图标，未传时标题直接靠左，不预留图标位置。 */
+  @Param leadingIcon: Resource | undefined = undefined;
+  /** 点击整行或通过读屏激活时触发，未传时不执行操作。 */
+  @Event onAction: () => void;
+
+  build() {
+    Button({ type: ButtonType.Normal }) {
+      Row() {
+        if (this.leadingIcon) {
+          Image(this.leadingIcon)
+            .width(22)
+            .height(22)
+            .fillColor($r('app.color.ink'))
+            .margin({ right: 14 })
+        }
+        Text(this.title)
+          .layoutWeight(1)
+          .fontSize(16)
+          .fontColor($r('app.color.ink'))
+          .maxLines(1)
+          .textOverflow({ overflow: TextOverflow.Ellipsis })
+        SymbolGlyph($r('sys.symbol.chevron_right'))
+          .fontSize(16)
+          .fontColor([$r('app.color.muted')])
+          .margin({ left: 8 })
+      }
+      .width('100%')
+      .padding({ left: 17, right: 17, top: 15, bottom: 15 })
+    }
+    .width('100%')
+    .backgroundColor($r('app.color.field'))
+    .accessibilityText(this.title)
+    .onClick(this.onAction)
+  }
+}
+
+@Preview({ title: '带图标的入口', colorMode: 'light' })
+@ComponentV2
+struct ActionRowLightPreview {
+  build() {
+    ActionRow({ title: '查看聊天记录', leadingIcon: $r('app.media.search') })
+  }
+}
+
+@Preview({ title: '纯文字入口', colorMode: 'dark' })
+@ComponentV2
+struct ActionRowDarkPreview {
+  build() {
+    ActionRow({ title: '设置' })
+  }
+}

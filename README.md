@@ -10,7 +10,7 @@
 | --- | --- | --- | --- | --- |
 | [androidApp](androidApp/README.md) | Kotlin、Jetpack Compose、Navigation 3 | `0.3.0`（核心功能完成） | Android 8.0（API 26），compileSdk 37.1 | Android Studio 打开 `androidApp/` |
 | [iosApp](iosApp/README.md) | Swift 6、SwiftUI、NavigationStack | `0.3.0`（核心功能完成） | iOS 16.0+，Xcode 26+（SKIE 0.10.17） | Xcode 打开 `iosApp/LazyNotes.xcodeproj` |
-| [harmonyApp](harmonyApp/README.md) | ArkTS（状态管理 V2）、ArkUI | `0.4.0` 已验收；`v0.5` 开发中（阶段 01 游客时间线已完成） | HarmonyOS 6.0.0（API 20），targetSdk 26.0.1 | DevEco Studio 打开 `harmonyApp/` |
+| [harmonyApp](harmonyApp/README.md) | ArkTS（状态管理 V2）、ArkUI | `0.4.0` 已验收，`v0.5` 已完成 02.1 游客主页布局 | HarmonyOS 6.0.0（API 20），targetSdk 26.0.1 | DevEco Studio 打开 `harmonyApp/` |
 | [shared](shared/README.md) | KMP、Room KMP（v1）、Ktor、Coroutines | `0.3.0` + 鸿蒙 `v0.5` 阶段 01 接口 | JDK 25、Gradle 9.7.0、Kotlin 2.4.21 | Android Studio 打开 `shared/` |
 | [ohosShared](ohosShared/README.md) | CPF Kotlin 2.4.21-0.1.0、AKInterop 1.3.0 | 供 `harmonyApp` 同步动态库与声明 | DevEco SDK + JDK 25 | Android Studio 另开窗口打开 `ohosShared/` |
 | [cloudfunctions](cloudfunctions/README.md) | Node.js 20（CloudBase 事件函数） | 已实现会话核验、同步推拉、资料与注销编排 | Node.js 20+、`tcb` CLI | 根目录运行测试或部署 |
@@ -39,7 +39,7 @@ LazyNotes/
 - **全局输入规则**：双端与云端共享 Unicode 17 扩展字素簇计数，单条正文上限 1,000 字、去重标签上限 9 个（编辑正文保留字面 `#词`），拒绝含 `U+FEFF` 的异常标签或纯不可见正文。
 - **标签管理与组合检索**：新建自动提取空格分隔的 `#标签`（忽略大小写去重），长按气泡增删标签；个人主页「标签管理」支持统计、重命名冲突校验与安全删除；支持关键词（250 ms 防抖）、本地日期区间、多标签交集与「未分类」离线筛选，点击结果返回并高亮原气泡。
 - **账号、资料与跨端同步**：配置 CloudBase 后支持邮箱验证码注册、密码登录、Keystore/Keychain 凭据持久化与冷启动无阻塞恢复；登录后确认合并游客笔记（单事务迁入）；单库 `space_id` 隔离 + 事务发件箱（Outbox）驱动增量推拉，并发编辑按云端成功顺序收敛、删除优先，支持同步失败气泡红叹号标记、内容拒绝隔离与账号注销断点续跑。
-- **鸿蒙进度**：已完成 v0.4 本地持久化验证及 v0.5 阶段 01 游客时间线（与 Android/iOS 共用输入反馈与状态订阅契约）；个人主页、标签管理、检索、账号与同步正在按 [v0.5 任务清单](docs/specs/v0.5/tasks.md) 推进。
+- **鸿蒙进度**　已完成本地持久化验证和游客时间线。可在 DevEco Studio 查看[游客个人主页预览](harmonyApp/README.md#游客个人主页预览)。首页导航、真实统计及后续功能按 [v0.5 任务清单](docs/specs/v0.5/tasks.md) 接入。
 
 ## 本地运行与构建
 

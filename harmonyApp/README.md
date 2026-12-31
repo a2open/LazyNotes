@@ -23,6 +23,12 @@
 - 动作调用（发送、编辑、删除、重试等）直接调用共享层 `TimelineStore` 的方法。页面隐藏期间编辑保存成功会立即清空草稿，恢复订阅后同步更新校验反馈。
 - [TimelinePreviewFixtures](entry/src/main/ets/feature/timeline/TimelinePreviewFixtures.ts) 提供跨日、标签、保存中及失败示例。屏幕预览覆盖放弃草稿确认，笔记行预览覆盖编辑高亮和长按交互。
 
+## 游客个人主页预览
+
+在 DevEco Studio 打开 [ProfileScreen.ets](entry/src/main/ets/feature/profile/ProfileScreen.ets)，可查看浅色、深色和零计数预览。[ProfileHeaderCard](entry/src/main/ets/feature/profile/components/ProfileHeaderCard.ets) 复用默认头像，展示游客称呼、笔记数与标签数。[ActionRow](entry/src/main/ets/ui/component/ActionRow.ets) 提供带图标或纯文字的操作行。
+
+[resolveProfileMenu](entry/src/main/ets/feature/profile/ProfileActions.ts) 根据可用回调决定入口和分隔线的显隐。操作行复用时，点击会读取最新回调。预览用虚构统计和空回调展示完整菜单，不创建原生会话。正式首页的入口与真实统计留到 [02.2](../docs/specs/v0.5/tasks.md#02-个人主页标签与检索) 接入。
+
 ## 图片与头像
 
 - [UserAvatar](entry/src/main/ets/ui/component/UserAvatar.ets) 默认边长 39 vp、圆角 6 vp。传入 `avatarPath` 可显示本地头像或云端签名头像。空地址、加载中和加载失败均显示默认人像。账号资料接入留到 v0.5 阶段 03。
@@ -80,6 +86,8 @@ hvigorw.bat --mode module -p product=default -p module=entry@default -p buildMod
 ## 测试
 
 在本目录用 DevEco Studio 自带的 Node.js 24 运行 `node --test tests/*.test.mjs`。构建测试使用临时 Wrapper 验证参数、环境变量和失败处理。页面模型测试覆盖重复提交、编辑校验切换、保存重试、草稿保留、整表替换、数组复用、读取失败恢复和退出页面。打开 `TimelineScreen.ets` 可预览浅色列表、深色编辑和错误恢复，`NoteBubbleTags.ets` 可预览短标签和窄屏折行。预览不打开数据库。
+
+[游客主页菜单测试](tests/ProfileActions.test.mjs)覆盖四个可选入口的 16 种组合，检查内容分组、分隔线，以及替换或移除回调后旧操作行的点击行为。单独运行 `node --test tests/ProfileActions.test.mjs` 即可，无需启动模拟器。
 
 在 `ohosShared/` 下使用 JDK 25 构建独立的 Room 测试程序（macOS / Linux 使用 `./gradlew`，Windows PowerShell 使用 `.\gradlew.bat`）：
 
