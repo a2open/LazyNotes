@@ -6,9 +6,14 @@ import { NoteRowItem } from './NoteRowItem';
 @ComponentV2
 export struct TimelineList {
   @Param rows: NoteRow[] = [];
+  /** 当前正在编辑的笔记 ID，用于高亮对应行；为 null 时不高亮。 */
   @Param editingId: string | null = null;
+  /** 是否允许写入操作，透传至每条笔记行的重试按钮与菜单，默认 false。 */
   @Param canWrite: boolean = false;
+  /** 待定位的目标笔记 ID；非 null 时在下一帧滚动至对应行并回调确认。 */
   @Param scroll: string | null = null;
+  /** 仅已入库标签可按 ID 检索。 */
+  @Event onTagClick: (id: string) => void;
   /** 头像与顶栏更多进入同一主页。 */
   @Event onOpenProfile: () => void;
   /** 请求编辑对应的笔记。 */
@@ -63,6 +68,7 @@ export struct TimelineList {
               note: ri.item,
               editing: ri.item.id === this.editingId,
               canWrite: this.canWrite,
+              onTagClick: this.onTagClick,
               onAvatarClick: this.onOpenProfile,
               onRequestEdit: this.onRequestEdit,
               onEditTags: this.onEditTags,
@@ -80,6 +86,7 @@ export struct TimelineList {
     .stackFromEnd(true)
     .contentStartOffset(10)
     .contentEndOffset(10)
+    .onScrollStart(() => this.getUIContext().getFocusController().clearFocus())
     .onAppear(() => this.scrollToNote())
   }
 }

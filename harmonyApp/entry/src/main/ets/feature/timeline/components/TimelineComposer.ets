@@ -5,7 +5,7 @@ import { TimelineDraft } from '../TimelineDraft';
 export struct TimelineComposer {
   /** 只观察草稿，空串显示占位文案。输入由 onChange 上报，组件不改写草稿。 */
   @Require @Param draft: TimelineDraft;
-  /** 共享层写入权限已包含编辑写入和确认期间的限制。 */
+  /** 共享层写入权限已包含编辑写入和确认期间的限制；默认 false 时禁用提交按钮。 */
   @Param canSave: boolean = false;
   /** 锁定期间不可更改正文或取消编辑。 */
   @Param locked: boolean = false;

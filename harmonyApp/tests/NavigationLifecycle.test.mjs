@@ -18,9 +18,9 @@ async function loadRoutes() {
       if (!url.endsWith('Route.ets')) return result;
       const source = result.source
         .replace(/@ComponentV2\s+export\s+struct\b/, 'export class')
-        .replace(/@(?:Event|Local|Builder)\b/g, '')
+        .replace(/@(?:Event|Local|Param|Builder)\b/g, '')
         .replace(/^import\s*\{\s*(?:\w+Screen|NoteTagEditor)\s*\}\s*from .*$/gm, '')
-        .replace(/\b(?:Timeline|Profile|TagManagement)Screen\(/g, 'this.onRenderScreen?.(')
+        .replace(/\b(?:Timeline|Profile|Search|TagManagement)Screen\(/g, 'this.onRenderScreen?.(')
         .replace(/NoteTagEditor\(/g, 'this.onRenderSheet?.(')
         // 以同级的右括号为边界，执行向 Screen 传参的求值并替换为 destination 桩对象。
         .replace(/^([ \t]*)NavDestination\(\)\s*\{([\s\S]*?)^\1\}/m, '$1{$2}\n$1this.destination');
@@ -31,20 +31,21 @@ async function loadRoutes() {
     const { commonEventManager } = await import(kits);
     const { kn, TimelineRoute } = await loadWithNativeStub('../entry/src/main/ets/feature/timeline/TimelineRoute');
     const { ProfileRoute } = await loadWithNativeStub('../entry/src/main/ets/feature/profile/ProfileRoute');
+    const { SearchRoute } = await loadWithNativeStub('../entry/src/main/ets/feature/search/SearchRoute');
     const { TagManagementRoute } = await loadWithNativeStub('../entry/src/main/ets/feature/tags/TagManagementRoute');
-    return { kn, TimelineRoute, ProfileRoute, TagManagementRoute, commonEventManager };
+    return { kn, TimelineRoute, ProfileRoute, SearchRoute, TagManagementRoute, commonEventManager };
   } finally {
     hook.deregister();
   }
 }
 
-const { kn, TimelineRoute, ProfileRoute, TagManagementRoute, commonEventManager } = await loadRoutes();
+const { kn, TimelineRoute, ProfileRoute, SearchRoute, TagManagementRoute, commonEventManager } = await loadRoutes();
 globalThis.SheetSize = { FIT_CONTENT: 2 };
 globalThis.SheetKeyboardAvoidMode = { NONE: 0, TRANSLATE_AND_SCROLL: 3 };
 globalThis.$r = key => key;
 
-function mount(Route, context) {
-  const route = new Route();
+function mount(Route, context, params = {}) {
+  const route = Object.assign(new Route(), params);
   route.getUIContext = () => context;
   let screenProps;
   route.onRenderScreen = props => { screenProps = props; };
@@ -117,7 +118,7 @@ function createFixture() {
   return { timeline: timeline.sessions, profile: profile.sessions, tags: tags.sessions, listeners };
 }
 
-test('首页在请求打开个人主页前清除输入焦点', () => {
+test('首页在打开个人主页或搜索前清除输入焦点', () => {
   const home = new TimelineRoute();
   const calls = [];
   home.getUIContext = () => ({
@@ -125,8 +126,10 @@ test('首页在请求打开个人主页前清除输入焦点', () => {
   });
   home.onOpenProfile = () => calls.push('openProfile');
 
+  home.onOpenSearch = () => calls.push('openSearch');
   home.actions.onOpenProfile();
-  assert.deepEqual(calls, ['clearFocus', 'openProfile']);
+  home.actions.onOpenSearch();
+  assert.deepEqual(calls, ['clearFocus', 'openProfile', 'clearFocus', 'openSearch']);
 });
 
 test('时间线往返个人主页，只有可见页面订阅，出栈释放会话', () => {
@@ -346,4 +349,159 @@ test('标签面板自适应高度显示，关闭半模态自带键盘避让由 K
   assert.equal(home.options.height, SheetSize.FIT_CONTENT);
   assert.equal(home.options.keyboardAvoidMode, SheetKeyboardAvoidMode.NONE);
   home.destroy();
+});
+
+test('搜索页隐藏后复用会话，出栈先退订再关闭', () => {
+  const search = trackSessions();
+  const { listeners } = createFixture();
+  kn.createSearchStore = id => {
+    assert.equal(id, null);
+    return search.create();
+  };
+  kn.observeSearch = search.observe;
+  const page = mount(SearchRoute);
+  assert.equal(search.sessions.length, 0);
+  page.show();
+  page.show();
+  const [store] = search.sessions;
+  assert.equal(listeners.size, 1);
+  assert.equal(store.active, 1);
+  page.hide();
+  assert.equal(store.active, 0);
+  assert.equal(store.closed, false);
+  page.show();
+  assert.equal(store.active, 1);
+  assert.equal(search.sessions.length, 1);
+  assert.equal(listeners.size, 1);
+  page.destroy();
+  assert.equal(listeners.size, 0);
+  assert.equal(store.closed, true);
+});
+
+test('刷新沿用共享结果状态，已有结果时提示重试，首次失败展示失败页', () => {
+  let publish;
+  const calls = [];
+  kn.createSearchStore = () => ({
+    updateKeyword: text => calls.push(text),
+    retryRead: () => calls.push('retry'),
+    reset: () => calls.push('reset'),
+    close() {}
+  });
+  const results = [{ id: '2' }, { id: '1' }];
+  const filters = { dates: { period: { name: 'All' } }, availableTags: [], sharesTagsWith: () => true, sharesSelectionWith: () => true };
+  const initial = { keyword: '', results, selectedIds: [], viewState: { name: 'Success' } };
+  kn.observeSearch = (_, observer) => {
+    publish = state => observer(Object.assign(state, filters));
+    publish(initial);
+    return { cancel() {} };
+  };
+  const page = mount(SearchRoute);
+  assert.equal(page.screenProps.viewState, 'Loading');
+  page.show();
+  assert.equal(page.render().viewState, 'Success');
+  assert.equal(page.screenProps.results, results);
+  page.screenProps.onUpdateKeyword('湖');
+  page.screenProps.onUpdateKeyword('湖边');
+  // 原生层只更新条件时不应再次跨语言取出旧数组。
+  const pending = {
+    keyword: '湖边', loading: true, viewState: initial.viewState, sharesResultsWith: () => true,
+    get selectedIds() { assert.fail('重复读取已选标签'); },
+    get results() { assert.fail('旧数组被重复读取'); }
+  };
+  publish(pending);
+  assert.equal(page.render().keyword, '湖边');
+  assert.equal(page.screenProps.viewState, 'Success');
+  assert.equal(page.screenProps.results, results);
+  publish({ keyword: '湖边', readFailed: true, viewState: initial.viewState,
+    showReadErrorBanner: true, sharesResultsWith: () => true });
+  assert.equal(page.render().viewState, 'Success');
+  assert.equal(page.screenProps.showReadErrorBanner, true);
+  assert.equal(page.screenProps.results, results);
+  page.screenProps.onRetryRead();
+  assert.equal(page.render().keyword, '湖边');
+  publish({ keyword: '湖边', tagsFailed: true, viewState: initial.viewState, results: [], sharesResultsWith: () => false });
+  assert.equal(page.render().viewState, 'Success', '标签读取中断不能误报零匹配');
+  assert.equal(page.screenProps.tagsFailed, true);
+  assert.equal(page.screenProps.showReadErrorBanner, false);
+  publish({ keyword: '湖边', viewState: { name: 'Failure' }, readFailed: true, sharesResultsWith: () => true });
+  assert.equal(page.render().viewState, 'Failure');
+  assert.equal(page.screenProps.showReadErrorBanner, false);
+  publish({ keyword: '湖边', viewState: { name: 'Empty' }, results: [], sharesResultsWith: () => false });
+  assert.equal(page.render().viewState, 'Empty');
+  page.screenProps.onResetFilters();
+  publish({ ...initial, sharesResultsWith: () => false });
+  assert.equal(page.render().keyword, '');
+  assert.deepEqual(page.screenProps.results.map(row => row.id), ['2', '1']);
+  assert.deepEqual(calls, ['湖', '湖边', 'retry', 'reset']);
+  page.destroy();
+});
+
+test('气泡标签和管理行传递稳定 ID，普通搜索不带预选', () => {
+  const calls = [];
+  const home = new TimelineRoute();
+  home.getUIContext = () => ({ getFocusController: () => ({ clearFocus() {} }) });
+  home.onOpenSearch = id => calls.push(id);
+  home.actions.onOpenTagSearch('tag-1');
+  home.actions.onOpenSearch();
+  const tags = new TagManagementRoute();
+  tags.onOpenTagSearch = id => calls.push(id);
+  tags.actions.onSelectTag('tag-2');
+  assert.deepEqual(calls, ['tag-1', null, 'tag-2']);
+});
+
+test('标签预选仅在创建时传入，日期按公历分量提交，切换时区和恢复均刷新', () => {
+  const { listeners } = createFixture();
+  const calls = [];
+  let notify;
+  let publish;
+  commonEventManager.subscribe = (subscriber, callback) => {
+    listeners.add(subscriber);
+    notify = callback;
+  };
+  kn.SearchPeriod = { Custom: { name: 'Custom' }, Today: { name: 'Today' } };
+  kn.searchDay = (year, month, day) => ({ year, month, day });
+  kn.createSearchStore = id => {
+    calls.push(id);
+    return {
+      toggleTag: id => calls.push(id),
+      toggleUntagged: () => calls.push('untagged'),
+      setDates: (...args) => calls.push(args),
+      refreshTime: () => calls.push('refresh'),
+      close() {}
+    };
+  };
+  const availableTags = [{ id: 'work', name: '工作', count: 2 }];
+  const initial = {
+    availableTags, selectedIds: ['work'], results: [], dates: { period: kn.SearchPeriod.Today },
+    sharesResultsWith: () => true, sharesTagsWith: () => true, sharesSelectionWith: () => true
+  };
+  kn.observeSearch = (_, observer) => {
+    publish = observer;
+    publish(initial);
+    return { cancel() {} };
+  };
+  const page = mount(SearchRoute, undefined, { initialTagId: 'work' });
+  page.show();
+  const screen = page.render();
+  assert.equal(screen.period, 'Today');
+  assert.deepEqual(screen.selectedIds, ['work']);
+  screen.onToggleTag('idea');
+  screen.onToggleUntagged();
+  const start = { year: 2026, month: 12, day: 31 };
+  const end = { year: 2027, month: 1, day: 1 };
+  screen.onUpdateDateFilter('Custom', start, null);
+  publish({ ...initial, invalidDates: true, get availableTags() { assert.fail('重复读取候选标签'); } });
+  assert.equal(page.render().period, 'Custom');
+  assert.equal(page.screenProps.availableTags, availableTags);
+  publish({ ...initial, selectedIds: ['idea'], sharesSelectionWith: () => false });
+  assert.deepEqual(page.render().selectedIds, ['idea']);
+  screen.onUpdateDateFilter('Custom', start, end);
+  notify();
+  page.hide();
+  assert.equal(listeners.size, 0);
+  notify();
+  page.show();
+  page.destroy();
+  assert.deepEqual(calls, ['work', 'idea', 'untagged', [kn.SearchPeriod.Custom, start, null],
+    [kn.SearchPeriod.Custom, start, end], 'refresh', 'refresh']);
 });

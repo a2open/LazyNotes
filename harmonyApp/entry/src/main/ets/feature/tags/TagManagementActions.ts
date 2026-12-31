@@ -1,5 +1,7 @@
 /** 页面入口绑定标签管理事件，预览使用无副作用的默认操作。 */
 export class TagManagementActions {
+  /** 按稳定标签 ID 打开检索。 */
+  onSelectTag: (id: string) => void = () => {};
   /** 返回个人主页。 */
   onBack: () => void = () => {};
   /** 重新订阅标签列表，保留已打开弹窗中的输入草稿。 */

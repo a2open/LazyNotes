@@ -1,5 +1,9 @@
 /** 页面入口绑定时间线事件，预览使用无副作用的默认操作。 */
 export class TimelineActions {
+  /** 从顶栏进入搜索。 */
+  onOpenSearch: () => void = () => {};
+  /** 按已保存的标签 ID 进入检索。 */
+  onOpenTagSearch: (id: string) => void = () => {};
   /** 从顶栏更多或气泡头像打开个人主页。 */
   onOpenProfile: () => void = () => {};
   /** 原样上报输入框文本。 */

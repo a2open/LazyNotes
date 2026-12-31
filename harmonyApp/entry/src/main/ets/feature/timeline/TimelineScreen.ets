@@ -14,14 +14,23 @@ import { TimelineComposer } from './components/TimelineComposer';
 export struct TimelineScreen {
   @Param rows: NoteRow[] = [];
   @Require @Param viewState: ViewState;
+  /** 已有列表数据时读取中断，在列表上方显示重试横幅，默认 false。 */
   @Param showReadErrorBanner: boolean = false;
+  /** 读取或重试进行中，用于禁用顶部重试横幅，默认 false。 */
   @Param loading: boolean = false;
+  /** 最近一次非读取失败错误（如保存失败、笔记已不存在），为 null 时不显示提示。 */
   @Param error: TimelineError | null = null;
+  /** 当前正在编辑的笔记 ID，用于高亮对应气泡并切换输入区编辑态；为 null 表示新建模式。 */
   @Param editingId: string | null = null;
+  /** 是否处于放弃草稿确认态；为 true 时弹出原生确认框并锁定输入区，默认 false。 */
   @Param confirming: boolean = false;
+  /** 待定位的目标笔记 ID，为 null 时不触发滚动。 */
   @Param scroll: string | null = null;
+  /** 页面草稿对象，由底部输入区独立观察正文、校验反馈与聚焦令牌。 */
   @Require @Param draft: TimelineDraft;
+  /** 当前是否允许发送、编辑、删除及重试保存，默认 false（只读）。 */
   @Param canWrite: boolean = false;
+  /** 是否正在提交编辑写入；为 true 时锁定底部输入区，默认 false。 */
   @Param writing: boolean = false;
   @Param actions: TimelineActions = new TimelineActions();
 
@@ -39,20 +48,26 @@ export struct TimelineScreen {
   }
 
   @Builder
+  private topBarButton(icon: Resource, label: string, action: () => void) {
+    Button({ type: ButtonType.Normal }) {
+      Image(icon)
+        .width(20)
+        .height(20)
+        .fillColor($r('app.color.ink'))
+    }
+    .width(44)
+    .height(44)
+    .borderRadius(8)
+    .backgroundColor(Color.Transparent)
+    .accessibilityText(label)
+    .onClick(action)
+  }
+
+  @Builder
   timelineTopBar() {
     PageTopBar({ title: '懒人笔记' }) {
-      Button({ type: ButtonType.Normal }) {
-        Image($r('app.media.more'))
-          .width(20)
-          .height(20)
-          .fillColor($r('app.color.ink'))
-      }
-      .width(44)
-      .height(44)
-      .borderRadius(8)
-      .backgroundColor(Color.Transparent)
-      .accessibilityText('更多')
-      .onClick(() => this.actions.onOpenProfile())
+      this.topBarButton($r('app.media.search'), '搜索', this.actions.onOpenSearch)
+      this.topBarButton($r('app.media.more'), '更多', this.actions.onOpenProfile)
     }
   }
 
@@ -85,6 +100,7 @@ export struct TimelineScreen {
       editingId: this.editingId,
       scroll: this.scroll,
       onOpenProfile: this.actions.onOpenProfile,
+      onTagClick: this.actions.onOpenTagSearch,
       onRequestEdit: this.actions.onRequestEdit,
       onEditTags: this.actions.onEditTags,
       onDeleteNote: this.actions.onDeleteNote,

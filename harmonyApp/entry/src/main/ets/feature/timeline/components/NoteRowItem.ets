@@ -9,8 +9,12 @@ import { NoteBubbleTags } from './NoteBubbleTags';
 @ComponentV2
 export struct NoteRowItem {
   @Require @Param note: NoteRow;
+  /** 是否处于编辑中；为 true 时高亮气泡边框，默认 false。 */
   @Param editing: boolean = false;
+  /** 是否允许写入操作，控制失败重试按钮可用性与长按菜单写操作，默认 false。 */
   @Param canWrite: boolean = false;
+  /** 仅已入库标签可按 ID 检索。 */
+  @Event onTagClick: (id: string) => void;
   /** 点击头像进入个人主页，独立于气泡长按菜单。 */
   @Event onAvatarClick: () => void;
   /** 点击菜单项时请求编辑当前笔记。 */
@@ -28,8 +32,8 @@ export struct NoteRowItem {
   }
 
   @Computed
-  get tagNames(): string[] {
-    return this.note.tags.map((tag: NoteTag): string => tag.name);
+  get tags(): NoteTag[] {
+    return this.note.tags;
   }
 
   @Builder
@@ -52,8 +56,8 @@ export struct NoteRowItem {
           .lineHeight(23)
           .fontColor('#111111')
           .wordBreak(WordBreak.BREAK_WORD)
-        if (this.tagNames.length > 0) {
-          NoteBubbleTags({ tags: this.tagNames })
+        if (this.tags.length > 0) {
+          NoteBubbleTags({ tags: this.tags, onTagClick: this.onTagClick })
         }
       }
       .alignItems(HorizontalAlign.Start)

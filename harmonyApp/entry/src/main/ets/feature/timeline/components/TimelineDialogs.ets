@@ -1,6 +1,11 @@
 import { UIContext } from '@kit.ArkUI';
 
-/** 使用原生确认框，点取消、点遮罩和系统返回都保留原草稿。 */
+/**
+ * 弹出放弃草稿的原生确认框；点击取消、遮罩或系统返回均保留原草稿。
+ *
+ * @param onConfirmDiscardDraft 点击「继续编辑」确认放弃当前草稿时触发。
+ * @param onDismissDiscardConfirmation 点击「取消」、遮罩或系统返回保留草稿时触发。
+ */
 export function showTimelineConfirmationDialog(
   context: UIContext,
   onConfirmDiscardDraft: () => void,

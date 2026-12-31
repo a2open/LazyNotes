@@ -7,6 +7,8 @@ import { TimelineViewModel } from './TimelineViewModel';
 /** 时间线留在导航栈中，返回时沿用同一份草稿、列表和滚动位置。 */
 @ComponentV2
 export struct TimelineRoute {
+  /** 打开游客笔记搜索；传入标签 ID 时预选该标签，传 null 时不设筛选。 */
+  @Event onOpenSearch: (id: string | null) => void;
   /** 顶栏与气泡头像共用的个人主页入口。 */
   @Event onOpenProfile: () => void;
   /** 页面独占时间线模型，显示和隐藏时复用同一会话。 */
@@ -17,8 +19,15 @@ export struct TimelineRoute {
   private tagWriting: boolean = false;
   private readonly timeZoneObserver: TimeZoneObserver = new TimeZoneObserver();
 
+  private openSearch(id: string | null): void {
+    this.getUIContext().getFocusController().clearFocus();
+    this.onOpenSearch(id);
+  }
+
   /** 页面入口绑定 UI 事件，平台交互在调用业务方法前处理。 */
   private readonly actions: TimelineActions = {
+    onOpenSearch: () => this.openSearch(null),
+    onOpenTagSearch: (id: string) => this.openSearch(id),
     onOpenProfile: () => {
       // 跳转前清除输入焦点，避免返回时间线时键盘自动弹出。
       this.getUIContext().getFocusController().clearFocus();

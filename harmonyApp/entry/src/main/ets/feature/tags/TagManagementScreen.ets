@@ -110,6 +110,7 @@ export struct TagManagementScreen {
   private tagManagementList() {
     TagManagementList({
       tags: this.tags,
+      onSelectTag: this.actions.onSelectTag,
       onRequestRename: this.actions.onRequestRename,
       onRequestDelete: this.actions.onRequestDelete
     })
@@ -140,6 +141,8 @@ export struct TagManagementScreen {
 @ComponentV2
 struct TagManagementList {
   @Require @Param tags: TagItem[];
+  /** 点击标签名称或读屏激活时，按稳定 ID 打开搜索。 */
+  @Event onSelectTag: (id: string) => void;
   @Event onRequestRename: (id: string) => void;
   @Event onRequestDelete: (id: string) => void;
 
@@ -150,6 +153,7 @@ struct TagManagementList {
           ListItem() {
             TagManagementRow({
               tag: item.item,
+              onSelectTag: this.onSelectTag,
               onRequestRename: this.onRequestRename,
               onRequestDelete: this.onRequestDelete
             })
@@ -169,6 +173,8 @@ struct TagManagementList {
 @ComponentV2
 struct TagManagementRow {
   @Require @Param tag: TagItem;
+  /** 点击标签名称或读屏激活时，按稳定 ID 打开搜索。 */
+  @Event onSelectTag: (id: string) => void;
   @Event onRequestRename: (id: string) => void;
   @Event onRequestDelete: (id: string) => void;
 
@@ -186,6 +192,7 @@ struct TagManagementRow {
       .layoutWeight(1)
       .padding({ top: 5, bottom: 5 })
       .accessibilityGroup(true)
+      .onClick(() => this.onSelectTag(this.tag.id))
 
       Button('重命名')
         .height(44)

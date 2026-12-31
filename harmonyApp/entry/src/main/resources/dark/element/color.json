@@ -6,6 +6,7 @@
     { "name": "muted", "value": "#AAAAAA" },
     { "name": "bubble", "value": "#36A65E" },
     { "name": "link", "value": "#68D8A1" },
+    { "name": "chip_background", "value": "#214833" },
     { "name": "field", "value": "#232323" },
     { "name": "divider", "value": "#28FFFFFF" },
     { "name": "bubble_tag", "value": "#E4FFEF" },

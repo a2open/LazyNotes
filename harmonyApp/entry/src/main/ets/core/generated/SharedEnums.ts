@@ -49,6 +49,23 @@ export function parseTagDialogKind(value: Shared.TagDialogKind | null | undefine
   return value == null ? null : readEnumName(TagDialogKind, value.name, 'TagDialogKind');
 }
 
+/** 共享层 SearchPeriod 的原生枚举名。 */
+export enum SearchPeriod {
+  All = 'All',
+  Today = 'Today',
+  LastWeek = 'LastWeek',
+  LastMonth = 'LastMonth',
+  Custom = 'Custom'
+}
+
+/** 按名称转换原生 SearchPeriod，未知名称会抛出异常。 */
+export function parseSearchPeriod(value: Shared.SearchPeriod): SearchPeriod;
+/** null 和 undefined 均返回 null，默认展示值由调用方决定。 */
+export function parseSearchPeriod(value: Shared.SearchPeriod | null | undefined): SearchPeriod | null;
+export function parseSearchPeriod(value: Shared.SearchPeriod | null | undefined): SearchPeriod | null {
+  return value == null ? null : readEnumName(SearchPeriod, value.name, 'SearchPeriod');
+}
+
 /** 共享层 TimelineError 的原生枚举名。 */
 export enum TimelineError {
   ReadFailed = 'ReadFailed',

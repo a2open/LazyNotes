@@ -121,13 +121,15 @@ export struct StateEmptyView {
 /** 已有列表内容时在上方展示整行重试按钮。 */
 @ComponentV2
 export struct ReadErrorBanner {
+  /** 读屏和按钮共用的错误提示，默认提示加载失败并可点击重试。 */
+  @Param message: string = '加载失败，点击重试';
   /** 重试中禁止重复操作，默认允许点击。 */
   @Param loading: boolean = false;
   /** 点击或读屏激活横幅时触发，未传时不执行操作。 */
   @Event onRetry: () => void;
 
   build() {
-    Button('加载失败，点击重试', { type: ButtonType.Normal })
+    Button(this.message, { type: ButtonType.Normal })
       .width('100%')
       .fontSize(14)
       .fontColor($r('app.color.error'))

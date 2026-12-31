@@ -6,17 +6,24 @@ import { NoteBubbleMenu } from './NoteBubbleMenu';
 /** 仅包裹气泡内容，时间、头像和独立重试按钮不响应长按。 */
 @ComponentV2
 export struct NoteRowInteraction {
+  /** 笔记正文，供长按菜单「复制」写入系统剪贴板。 */
   @Require @Param body: string;
+  /** 保存状态，决定是否预留左侧状态图标宽度及菜单展示「编辑」或「重试」。 */
   @Require @Param status: SaveStatus;
+  /** 控制长按气泡是否弹出操作菜单。 */
   @Require @Param canShowMenu: boolean;
+  /** 控制长按菜单是否显示「标签」入口。 */
   @Require @Param canEditTags: boolean;
+  /** 是否为当前正在编辑的笔记；为 true 时绘制高亮描边，默认 false。 */
   @Param editing: boolean = false;
+  /** 是否允许写入类菜单操作；默认 false 时菜单仅保留「复制」。 */
   @Param canWrite: boolean = false;
   @Event onRequestEdit: () => void;
   /** 打开已保存笔记的标签面板。 */
   @Event onEditTags: () => void;
   @Event onDeleteNote: () => void;
   @Event onRetrySave: () => void;
+  /** 气泡主体内容插槽，长按交互与高亮描边仅作用于该区域。 */
   @Require @BuilderParam content: () => void;
   @Local private menuVisible: boolean = false;
 
