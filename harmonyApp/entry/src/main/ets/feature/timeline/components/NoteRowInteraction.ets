@@ -9,9 +9,12 @@ export struct NoteRowInteraction {
   @Require @Param body: string;
   @Require @Param status: SaveStatus;
   @Require @Param canShowMenu: boolean;
+  @Require @Param canEditTags: boolean;
   @Param editing: boolean = false;
   @Param canWrite: boolean = false;
   @Event onRequestEdit: () => void;
+  /** 打开已保存笔记的标签面板。 */
+  @Event onEditTags: () => void;
   @Event onDeleteNote: () => void;
   @Event onRetrySave: () => void;
   @Require @BuilderParam content: () => void;
@@ -40,6 +43,11 @@ export struct NoteRowInteraction {
     NoteBubbleMenu({
       failed: this.status === SaveStatus.Failed,
       canWrite: this.canWrite,
+      canEditTags: this.canEditTags,
+      onEditTags: () => {
+        this.menuVisible = false;
+        this.onEditTags();
+      },
       onCopy: () => {
         this.menuVisible = false;
         this.copyBody();

@@ -8,6 +8,8 @@ export class TimelineActions {
   onSubmitNote: () => void = () => {};
   /** 请求编辑指定笔记，是否需要确认由共享层决定。 */
   onRequestEdit: (id: string) => void = () => {};
+  /** 打开已保存笔记的标签面板。 */
+  onEditTags: (id: string) => void = () => {};
   /** 退出当前编辑。 */
   onCancelEdit: () => void = () => {};
   /** 删除指定笔记。 */

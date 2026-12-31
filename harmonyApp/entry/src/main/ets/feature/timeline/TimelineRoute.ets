@@ -1,3 +1,4 @@
+import { NoteTagEditor } from '../tags/NoteTagEditor';
 import { TimeZoneObserver } from '../../core/time/TimeZoneObserver';
 import { TimelineActions } from './TimelineActions';
 import { TimelineScreen } from './TimelineScreen';
@@ -10,6 +11,10 @@ export struct TimelineRoute {
   @Event onOpenProfile: () => void;
   /** 页面独占时间线模型，显示和隐藏时复用同一会话。 */
   private readonly model: TimelineViewModel = new TimelineViewModel();
+  /** 目标 ID 同时控制原生标签面板的显示。 */
+  @Local private tagNoteId: string | null = null;
+  /** 仅在请求关闭面板时读取，不参与页面渲染。 */
+  private tagWriting: boolean = false;
   private readonly timeZoneObserver: TimeZoneObserver = new TimeZoneObserver();
 
   /** 页面入口绑定 UI 事件，平台交互在调用业务方法前处理。 */
@@ -22,6 +27,12 @@ export struct TimelineRoute {
     onUpdateDraft: (text: string) => this.model.updateDraft(text),
     onSubmitNote: () => this.model.submitNote(),
     onRequestEdit: (id: string) => this.model.requestEdit(id),
+    onEditTags: (id: string) => {
+      this.getUIContext().getFocusController().clearFocus();
+      // 上次保存可能先触发退场，新面板从未写入状态开始。
+      this.tagWriting = false;
+      this.tagNoteId = id;
+    },
     onCancelEdit: () => this.model.cancelEdit(),
     onDeleteNote: (id: string) => this.model.deleteNote(id),
     onConfirmDiscardDraft: () => this.model.confirmDiscardDraft(),
@@ -46,6 +57,16 @@ export struct TimelineRoute {
     this.model.close();
   }
 
+  @Builder
+  private tagEditor() {
+    // bindSheet 仅在有目标时创建内容，退场动画期间由编辑器保留初始 ID。
+    NoteTagEditor({
+      noteId: this.tagNoteId!,
+      onWritingChange: (writing: boolean) => this.tagWriting = writing,
+      onDismiss: () => this.tagNoteId = null
+    })
+  }
+
   build() {
     NavDestination() {
       TimelineScreen({
@@ -64,6 +85,18 @@ export struct TimelineRoute {
       })
     }
     .hideTitleBar(true)
+    .bindSheet(this.tagNoteId !== null, this.tagEditor, {
+      height: SheetSize.FIT_CONTENT,
+      dragBar: false,
+      showClose: false,
+      keyboardAvoidMode: SheetKeyboardAvoidMode.NONE,
+      backgroundColor: $r('app.color.surface'),
+      onWillDismiss: () => {
+        if (!this.tagWriting) {
+          this.tagNoteId = null;
+        }
+      }
+    })
     .onShown(() => this.show())
     .onHidden(() => this.hide())
   }

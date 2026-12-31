@@ -86,6 +86,7 @@ export struct TimelineScreen {
       scroll: this.scroll,
       onOpenProfile: this.actions.onOpenProfile,
       onRequestEdit: this.actions.onRequestEdit,
+      onEditTags: this.actions.onEditTags,
       onDeleteNote: this.actions.onDeleteNote,
       onRetrySave: this.actions.onRetrySave,
       onAcknowledgeScroll: this.actions.onAcknowledgeScroll

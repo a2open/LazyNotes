@@ -1,6 +1,8 @@
 /** 气泡操作只包含本阶段已接入的动作。读取失败时仅保留复制。 */
 @ComponentV2
 export struct NoteBubbleMenu {
+  @Param canEditTags: boolean = false;
+  @Event onEditTags: () => void;
   @Param failed: boolean = false;
   @Param canWrite: boolean = false;
   /** 复制当前笔记的正文。 */
@@ -15,6 +17,7 @@ export struct NoteBubbleMenu {
     Button({ type: ButtonType.Normal }) {
       Column({ space: 5 }) {
         Image(icon)
+          .fillColor(Color.White)
           .width(16)
           .height(16)
         Text(label)
@@ -38,6 +41,9 @@ export struct NoteBubbleMenu {
           this.menuAction('重试', $r('app.media.note_retry'), this.onEditOrRetry)
         } else {
           this.menuAction('编辑', $r('app.media.note_edit'), this.onEditOrRetry)
+          if (this.canEditTags) {
+            this.menuAction('标签', $r('app.media.tag'), this.onEditTags)
+          }
         }
         this.menuAction('删除', $r('app.media.note_delete'), this.onDelete)
       }
@@ -57,7 +63,7 @@ export struct NoteBubbleMenu {
 @ComponentV2
 struct SavedMenuPreview {
   build() {
-    NoteBubbleMenu({ canWrite: true })
+    NoteBubbleMenu({ canWrite: true, canEditTags: true })
   }
 }
 

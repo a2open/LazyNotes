@@ -13,6 +13,8 @@ export struct TimelineList {
   @Event onOpenProfile: () => void;
   /** 请求编辑对应的笔记。 */
   @Event onRequestEdit: (id: string) => void;
+  /** 打开已保存笔记的标签面板。 */
+  @Event onEditTags: (id: string) => void;
   /** 请求删除对应的笔记。 */
   @Event onDeleteNote: (id: string) => void;
   /** 只重试指定失败项。 */
@@ -63,6 +65,7 @@ export struct TimelineList {
               canWrite: this.canWrite,
               onAvatarClick: this.onOpenProfile,
               onRequestEdit: this.onRequestEdit,
+              onEditTags: this.onEditTags,
               onDeleteNote: this.onDeleteNote,
               onRetrySave: this.onRetrySave
             })

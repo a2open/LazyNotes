@@ -15,6 +15,8 @@ export struct NoteRowItem {
   @Event onAvatarClick: () => void;
   /** 点击菜单项时请求编辑当前笔记。 */
   @Event onRequestEdit: (id: string) => void;
+  /** 打开已保存笔记的标签面板。 */
+  @Event onEditTags: (id: string) => void;
   /** 点击菜单项时请求删除当前笔记。 */
   @Event onDeleteNote: (id: string) => void;
   /** 菜单和错误图标共用当前笔记的重试入口。 */
@@ -38,7 +40,9 @@ export struct NoteRowItem {
       canShowMenu: this.note.canShowMenu,
       editing: this.editing,
       canWrite: this.canWrite,
+      canEditTags: this.note.canEditTags,
       onRequestEdit: () => this.onRequestEdit(this.note.id),
+      onEditTags: () => this.onEditTags(this.note.id),
       onDeleteNote: () => this.onDeleteNote(this.note.id),
       onRetrySave: () => this.onRetrySave(this.note.id)
     }) {

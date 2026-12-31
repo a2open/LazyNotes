@@ -5,10 +5,10 @@ import { loadWithNativeStub } from './arktsLoader.mjs';
 
 // Node 不渲染 ArkUI。替换目的页的内容区和系统 API，保留 Route 的修饰器链、销毁逻辑和时区监听。
 async function loadRoutes() {
-  const kits = 'data:text/javascript,export const commonEventManager = {}, BusinessError = null, hilog = {warn(){},error(){}}';
+  const kits = 'data:text/javascript,export const KeyboardAvoidMode = { OFFSET: "offset", RESIZE: "resize" }, commonEventManager = {}, BusinessError = null, hilog = {warn(){},error(){}}';
   const hook = registerHooks({
     resolve(specifier, context, nextResolve) {
-      if (specifier === '@kit.BasicServicesKit' || specifier === '@kit.PerformanceAnalysisKit') {
+      if (specifier === '@kit.ArkUI' || specifier === '@kit.BasicServicesKit' || specifier === '@kit.PerformanceAnalysisKit') {
         return { url: kits, shortCircuit: true };
       }
       return nextResolve(specifier, context);
@@ -18,11 +18,12 @@ async function loadRoutes() {
       if (!url.endsWith('Route.ets')) return result;
       const source = result.source
         .replace(/@ComponentV2\s+export\s+struct\b/, 'export class')
-        .replace(/@(?:Event|Local)\b/g, '')
-        .replace(/^import\s*\{\s*\w+Screen\s*\}\s*from .*$/gm, '')
+        .replace(/@(?:Event|Local|Builder)\b/g, '')
+        .replace(/^import\s*\{\s*(?:\w+Screen|NoteTagEditor)\s*\}\s*from .*$/gm, '')
         .replace(/\b(?:Timeline|Profile|TagManagement)Screen\(/g, 'this.onRenderScreen?.(')
+        .replace(/NoteTagEditor\(/g, 'this.onRenderSheet?.(')
         // 以同级的右括号为边界，执行向 Screen 传参的求值并替换为 destination 桩对象。
-        .replace(/^([ \t]*)NavDestination\(\)\s*\{([\s\S]*?)^\1\}/m, '$1(($2), this.destination)');
+        .replace(/^([ \t]*)NavDestination\(\)\s*\{([\s\S]*?)^\1\}/m, '$1{$2}\n$1this.destination');
       return { ...result, source };
     }
   });
@@ -38,6 +39,9 @@ async function loadRoutes() {
 }
 
 const { kn, TimelineRoute, ProfileRoute, TagManagementRoute, commonEventManager } = await loadRoutes();
+globalThis.SheetSize = { FIT_CONTENT: 2 };
+globalThis.SheetKeyboardAvoidMode = { NONE: 0, TRANSLATE_AND_SCROLL: 3 };
+globalThis.$r = key => key;
 
 function mount(Route, context) {
   const route = new Route();
@@ -45,14 +49,20 @@ function mount(Route, context) {
   let screenProps;
   route.onRenderScreen = props => { screenProps = props; };
   const events = {
+    bindSheet(visible, builder, options) {
+      this.options = options;
+      if (visible) builder.call(route);
+      return this;
+    },
     hideTitleBar(hidden) { this.titleBarHidden = hidden; return this; },
-    render() { route.build(); return screenProps; },
+    render() { this.sheet = undefined; route.build(); return screenProps; },
     get screenProps() { return screenProps; },
     onShown(callback) { this.show = callback; return this; },
     onHidden(callback) { this.hide = callback; return this; },
     destroy() { route.aboutToDisappear(); }
   };
   route.destination = events;
+  route.onRenderSheet = props => { events.sheet = props; };
   route.build();
   assert.equal(events.titleBarHidden, true, Route.name + ' 使用自定义顶栏时应隐藏系统标题栏');
   assert.equal(typeof events.show, 'function', Route.name + ' 未绑定 onShown');
@@ -285,4 +295,55 @@ test('标签管理目的页将弹窗快照、错误信息与全部交互动作�
     'confirmDelete',
     'close'
   ]);
+});
+
+test('写入期间拦截系统关闭，保存成功直接退场，新面板可独立关闭', () => {
+  createFixture();
+  let cleared = false;
+  const home = mount(TimelineRoute, {
+    getFocusController: () => ({ clearFocus: () => { cleared = true; } })
+  });
+  home.show();
+  assert.equal(home.sheet, undefined);
+  home.screenProps.actions.onEditTags('note-1');
+  home.render();
+  assert.equal(cleared, true);
+  assert.equal(home.options.height, SheetSize.FIT_CONTENT);
+  assert.equal(home.options.detents, undefined);
+  assert.equal(home.options.dragBar, false);
+  assert.equal(home.sheet.noteId, 'note-1');
+  home.sheet.onWritingChange(true);
+  home.options.onWillDismiss();
+  home.render();
+  assert.equal(home.sheet.noteId, 'note-1');
+  home.sheet.onDismiss();
+  home.render();
+  assert.equal(home.sheet, undefined);
+  home.screenProps.actions.onEditTags('note-2');
+  home.render();
+  assert.equal(home.sheet.noteId, 'note-2');
+  home.options.onWillDismiss();
+  home.render();
+  assert.equal(home.sheet, undefined);
+  home.screenProps.actions.onEditTags('note-3');
+  home.render();
+  home.sheet.onWritingChange(true);
+  home.sheet.onWritingChange(false);
+  home.options.onWillDismiss();
+  home.render();
+  assert.equal(home.sheet, undefined);
+  home.destroy();
+});
+
+test('标签面板自适应高度显示，关闭半模态自带键盘避让由 KeyboardPadding 接管', () => {
+  createFixture();
+  const home = mount(TimelineRoute, {
+    getFocusController: () => ({ clearFocus() {} })
+  });
+  home.show();
+  home.screenProps.actions.onEditTags('note-1');
+  home.render();
+  assert.equal(home.options.height, SheetSize.FIT_CONTENT);
+  assert.equal(home.options.keyboardAvoidMode, SheetKeyboardAvoidMode.NONE);
+  home.destroy();
 });
