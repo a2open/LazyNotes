@@ -1,24 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import './arktsLoader.mjs';
-import { registerHooks } from 'node:module';
-
-// 仅在加载页面模型时替换原生模块，避免 Node 尝试加载设备动态库。
-const nativeHook = registerHooks({
-  resolve(specifier, context, nextResolve) {
-    if (specifier === 'libkn.so') {
-      return { url: 'data:text/javascript,export default {}', shortCircuit: true };
-    }
-    return nextResolve(specifier, context);
-  }
-});
-const { default: kn } = await import('libkn.so');
+import { loadWithNativeStub } from './arktsLoader.mjs';
 
 const { EMPTY_FEEDBACK } = await import('../entry/src/main/ets/feature/timeline/TimelineDraft');
 const { parseSaveStatus, SaveStatus, TimelineError, ViewState } =
   await import('../entry/src/main/ets/core/generated/SharedEnums');
-const { TimelineViewModel } = await import('../entry/src/main/ets/feature/timeline/TimelineViewModel');
-nativeHook.deregister();
+const { kn, TimelineViewModel } = await loadWithNativeStub('../entry/src/main/ets/feature/timeline/TimelineViewModel');
 
 test('保存状态按枚举名转换，拒绝未知值和原型属性', () => {
   for (const status of Object.values(SaveStatus)) {
@@ -176,6 +163,28 @@ test('生命周期：首次打开建会话，隐藏保留会话和草稿，恢�
   assert.deepEqual(f.calls, ['observe', 'cancel', ['refreshTime'], 'observe', 'cancel', 'close']);
   assert.equal(f.model.state, null);
   assert.deepEqual(f.model.rows, []);
+});
+
+test('编辑中往返个人主页，保留草稿、编辑目标和列表，不重新聚焦或定位', () => {
+  const f = createFixture();
+  const rows = [noteRow('a', '原文')];
+  f.push({ rows, editingId: 'a' });
+  f.replace('原文');
+  f.model.updateDraft('尚未提交的修改');
+  for (let visit = 0; visit < 3; visit++) {
+    f.model.hide();
+    f.model.open('/sandbox');
+    f.model.open('/sandbox');
+    f.push();
+    assert.equal(f.model.rows, rows);
+    assert.equal(f.model.state.editingId, 'a');
+    assert.equal(f.model.draft.text, '尚未提交的修改');
+    assert.equal(f.focusRequests, 1);
+    assert.equal(f.model.state.readyScrollRequest, null);
+  }
+  assert.equal(f.instances.length, 1);
+  assert.equal(f.calls.filter(call => call === 'observe').length, 4);
+  assert.equal(f.calls.filter(call => call === 'cancel').length, 3);
 });
 
 test('直接发布共享快照，不预读展示字段，不遍历行，列表引用相同时跳过 rows', () => {

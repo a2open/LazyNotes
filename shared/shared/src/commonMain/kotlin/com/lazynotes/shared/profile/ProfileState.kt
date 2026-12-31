@@ -1,6 +1,7 @@
 package com.lazynotes.shared.profile
 
 import com.lazynotes.shared.tags.graphemeCount
+import org.cpf.kotlin.akinterop.annotation.KNExportClass
 
 /** 游客、跳过或清空自定义昵称时，首页顶栏显示的默认标题。 */
 const val DEFAULT_TIMELINE_TITLE = "懒人笔记"
@@ -99,8 +100,9 @@ data class ProfileIdentity internal constructor(
  * @property noteCount 当前空间已保存笔记数。
  * @property tagCount 当前空间仍有关联的标签数。
  * @property loading 统计数据是否正在加载或重试。
- * @property readFailed 统计读取是否失败。
+ * @property readFailed 统计读取失败且可重试，与 [loading] 互斥。
  */
+@KNExportClass(exportAll = true)
 @ConsistentCopyVisibility
 data class ProfileStats internal constructor(
     val noteCount: Int = 0,

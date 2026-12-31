@@ -23,12 +23,15 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import org.cpf.kotlin.akinterop.annotation.KNExportClass
+import org.cpf.kotlin.akinterop.annotation.KNExportFunction
 
 /**
  * 个人主页状态机，页面独占一个实例。
  * 平台需在主线程创建、调用并关闭；页面销毁时必须调用 [close]。
  * 统计订阅当前 Room 空间，账号资料与会话变化通过 [session] 同步，手动同步仅发出事件。
  */
+@KNExportClass
 class ProfileStore internal constructor(
     parent: CoroutineScope,
     private val statsRepository: suspend () -> ProfileStatsRepository,
@@ -42,7 +45,10 @@ class ProfileStore internal constructor(
     private val subscribeStats: Boolean = true,
 ) {
     private val lifetime = SupervisorJob(parent.coroutineContext[Job])
-    private val scope = CoroutineScope(parent.coroutineContext + lifetime)
+
+    /** 鸿蒙统计订阅随个人主页会话一起关闭。 */
+    internal val scope = CoroutineScope(parent.coroutineContext + lifetime)
+
     private val mutable = MutableStateFlow(ProfileState())
 
     /** 只读个人主页状态流；[close] 不会结束该流，调用方离开页面时需取消收集任务。 */
@@ -67,6 +73,7 @@ class ProfileStore internal constructor(
     }
 
     /** 关闭未提交的表单，已确认的退出和注销由应用继续执行。 */
+    @KNExportFunction
     fun close() {
         exitCoordinator?.leavePage()
         lifetime.cancel()
@@ -156,23 +163,24 @@ class ProfileStore internal constructor(
                 )
             }
             .onEach { counts ->
-                val old = snapshot
-                publish(
-                    old.copy(
-                        stats = ProfileStats(counts.noteCount, counts.tagCount, loading = false),
-                        error = old.error.takeUnless { it == ProfileError.StatsReadFailed },
-                    ),
-                )
+                val stats = ProfileStats(counts.noteCount, counts.tagCount, loading = false)
+                publish(snapshot.copy(stats = stats))
             }
             .launchIn(scope)
     }
 
-    /** 仅在开启统计订阅且读取失败、未在加载时重新订阅当前空间统计。 */
+    /** 统计失败后重新订阅，重试期间仅显示加载状态，保留上次的计数。 */
+    @KNExportFunction
     fun retryStats() {
-        if (!subscribeStats) return
-        val stats = snapshot.stats
-        if (!lifetime.isActive || !stats.readFailed || stats.loading) return
-        publish(snapshot.copy(stats = stats.copy(loading = true)))
+        val old = snapshot
+        if (!subscribeStats || !lifetime.isActive || !old.stats.readFailed) return
+        // 先退出失败态，避免重复重试，并保留其他操作产生的错误。
+        publish(
+            old.copy(
+                stats = old.stats.copy(loading = true, readFailed = false),
+                error = old.error.takeUnless { it == ProfileError.StatsReadFailed },
+            ),
+        )
         observeStats()
     }
 

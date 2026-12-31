@@ -1,22 +1,17 @@
+import type { ProfileStats } from '../../../cpp/types/libkn/ffi_export';
 import { ActionRow } from '../../ui/component/ActionRow';
 import { ProfileHeaderCard } from './components/ProfileHeaderCard';
-import { type ProfileActions, type ProfileMenu, resolveProfileMenu } from './ProfileActions';
+import type { ProfileActions } from './ProfileActions';
 
 /** 游客个人主页。只展示传入的本地统计，不创建会话或读取数据库。 */
 @ComponentV2
 export struct ProfileScreen {
-  /** 已保存的游客笔记数。 */
-  @Require @Param noteCount: number;
-  /** 游客笔记关联的标签数。 */
-  @Require @Param tagCount: number;
-  /** 返回与各个可用入口的回调。 */
+  /** 游客空间已保存笔记和关联标签的统计，首帧前为 null。 */
+  @Require @Param stats: ProfileStats | null;
+  /** 统计读取失败时手动重试。 */
+  @Event onRetryStats: () => void;
+  /** 未提供回调的入口隐藏。操作行复用时，点击再读取当前回调。 */
   @Require @Param actions: ProfileActions;
-
-  /** 仅在入口回调变化时重新生成菜单，统计刷新时复用。 */
-  @Computed
-  get menu(): ProfileMenu {
-    return resolveProfileMenu(() => this.actions);
-  }
 
   @Builder
   profileTopBar() {
@@ -38,7 +33,7 @@ export struct ProfileScreen {
       .borderRadius(8)
       .backgroundColor(Color.Transparent)
       .accessibilityText('返回')
-      .onClick(this.menu.onBack)
+      .onClick(() => this.actions.onBack())
     }
     .width('100%')
     // 用最小高度保留标题栏尺寸，避免固定高度限制背景向状态栏扩展。
@@ -54,24 +49,24 @@ export struct ProfileScreen {
   @Builder
   profileContentEntries() {
     Column() {
-      if (this.menu.onOpenSearch) {
+      if (this.actions.onOpenSearch) {
         ActionRow({
           title: '查看聊天记录',
           leadingIcon: $r('app.media.search'),
-          onAction: this.menu.onOpenSearch
+          onAction: () => this.actions.onOpenSearch?.()
         })
       }
-      if (this.menu.showContentDivider) {
+      if (this.actions.onOpenSearch && this.actions.onOpenTagManagement) {
         Divider()
           .strokeWidth(0.5)
           .color($r('app.color.divider'))
           .margin({ left: 53 })
       }
-      if (this.menu.onOpenTagManagement) {
+      if (this.actions.onOpenTagManagement) {
         ActionRow({
           title: '标签管理',
           leadingIcon: $r('app.media.tag'),
-          onAction: this.menu.onOpenTagManagement
+          onAction: () => this.actions.onOpenTagManagement?.()
         })
       }
     }
@@ -83,15 +78,15 @@ export struct ProfileScreen {
       this.profileTopBar()
       Scroll() {
         Column({ space: 12 }) {
-          ProfileHeaderCard({ noteCount: this.noteCount, tagCount: this.tagCount })
-          if (this.menu.onOpenAuth) {
-            ActionRow({ title: '登录/注册', onAction: this.menu.onOpenAuth })
+          ProfileHeaderCard({ stats: this.stats, onRetryStats: this.onRetryStats })
+          if (this.actions.onOpenAuth) {
+            ActionRow({ title: '登录/注册', onAction: () => this.actions.onOpenAuth?.() })
           }
-          if (this.menu.showContentEntries) {
+          if (this.actions.onOpenSearch || this.actions.onOpenTagManagement) {
             this.profileContentEntries()
           }
-          if (this.menu.onOpenSettings) {
-            ActionRow({ title: '设置', onAction: this.menu.onOpenSettings })
+          if (this.actions.onOpenSettings) {
+            ActionRow({ title: '设置', onAction: () => this.actions.onOpenSettings?.() })
           }
         }
         .width('100%')
@@ -108,6 +103,7 @@ export struct ProfileScreen {
 }
 
 // 只在预览中提供全部入口，便于和 Android、iOS 的游客主页对照。
+const previewStats: ProfileStats = { noteCount: 3, tagCount: 2, loading: false, readFailed: false };
 const previewActions: ProfileActions = {
   onBack: () => {
   },
@@ -125,7 +121,7 @@ const previewActions: ProfileActions = {
 @ComponentV2
 struct ProfileGuestLightPreview {
   build() {
-    ProfileScreen({ noteCount: 3, tagCount: 2, actions: previewActions })
+    ProfileScreen({ stats: previewStats, actions: previewActions })
   }
 }
 
@@ -133,7 +129,7 @@ struct ProfileGuestLightPreview {
 @ComponentV2
 struct ProfileGuestDarkPreview {
   build() {
-    ProfileScreen({ noteCount: 3, tagCount: 2, actions: previewActions })
+    ProfileScreen({ stats: previewStats, actions: previewActions })
   }
 }
 
@@ -141,6 +137,9 @@ struct ProfileGuestDarkPreview {
 @ComponentV2
 struct ProfileGuestZeroPreview {
   build() {
-    ProfileScreen({ noteCount: 0, tagCount: 0, actions: previewActions })
+    ProfileScreen({
+      stats: { noteCount: 0, tagCount: 0, loading: false, readFailed: false },
+      actions: { onBack: () => {} }
+    })
   }
 }

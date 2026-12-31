@@ -98,12 +98,14 @@ AKInterop 1.3.0 使用 `compact` 模式导出 `commonMain` 的数据类和枚举
 
 ## 3. 游客时间线如何调用 Kotlin
 
-[页面入口](../../harmonyApp/entry/src/main/ets/pages/Index.ets)持有唯一的 [TimelineViewModel](../../harmonyApp/entry/src/main/ets/feature/timeline/TimelineViewModel.ets)。页面模型直接导入 `libkn.so`，首次显示时用应用的 `filesDir` 打开会话，隐藏时暂停订阅，返回前台时复用会话并接收最新状态，销毁时关闭会话。`Index` 将展示所需的字段和 `TimelineActions` 直接传给 [TimelineScreen](../../harmonyApp/entry/src/main/ets/feature/timeline/TimelineScreen.ets)。预览只传入虚构数据。
+[页面入口](../../harmonyApp/entry/src/main/ets/pages/Index.ets)管理导航栈。[TimelineRoute](../../harmonyApp/entry/src/main/ets/feature/timeline/TimelineRoute.ets) 持有唯一的 [TimelineViewModel](../../harmonyApp/entry/src/main/ets/feature/timeline/TimelineViewModel.ets)。页面模型直接导入 `libkn.so`，首次显示时用应用的 `filesDir` 打开会话，隐藏时暂停订阅，返回前台时复用会话并接收最新状态，销毁时关闭会话。`TimelineRoute` 将展示所需的字段和 `TimelineActions` 直接传给 [TimelineScreen](../../harmonyApp/entry/src/main/ets/feature/timeline/TimelineScreen.ets)。预览只传入虚构数据。
 
 - **编译时**，[entry/oh-package.json5](../../harmonyApp/entry/oh-package.json5) 将 `libkn.so` 映射到本地类型包，[包内配置](../../harmonyApp/entry/src/main/cpp/types/libkn/oh-package.json5)再指向 `ffi_export.d.ts`。
-- **加载时**，AKInterop 根据 `ffi` 中的 `registerOnLoad=true` 和 `moduleName="entry"` 自动注册时间线会话、`composerFeedback` 和类型化模型。输入反馈复用[三端共享的计算逻辑](../../shared/shared/src/commonMain/kotlin/com/lazynotes/shared/timeline/TimelineFeedback.kt)。
+- **加载时**，AKInterop 根据 `ffi` 中的 `registerOnLoad=true` 和 `moduleName="entry"` 自动注册时间线和个人主页会话、`composerFeedback` 和类型化模型。输入反馈复用[三端共享的计算逻辑](../../shared/shared/src/commonMain/kotlin/com/lazynotes/shared/timeline/TimelineFeedback.kt)。
 
 鸿蒙共享层用 [`StateFlow<T>.observe(scope, receive)`](../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/platform/FlowSubscription.kt) 将当前值和后续状态交给主线程回调。每次调用都在传入的作用域中启动独立的收集任务，返回 `FlowSubscription`。同一条流可同时订阅多次。`cancel()` 只取消对应的任务，可重复调用。
+
+[个人主页](../../harmonyApp/entry/src/main/ets/feature/profile/ProfileRoute.ets)使用 [createProfileStore](../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/profile/OhosProfile.kt) 创建独立会话，通过 `observeProfileStats` 只接收 `ProfileStats`。两个页面共用进程数据库，统计由游客空间的 Room 查询提供。页面被遮挡或应用进入后台时取消各自的订阅，返回时接收最新快照。
 
 [createTimelineStore](../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/timeline/OhosTimeline.kt) 创建 `TimelineStore` 时传入草稿回调。`observeTimeline` 在 Store 的作用域内收集状态，关闭 Store 时结束所有剩余订阅。
 

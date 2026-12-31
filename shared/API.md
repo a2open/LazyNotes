@@ -2,7 +2,7 @@
 
 共享层包根为 `com.lazynotes.shared`。Android 直接引用源码；iOS 通过 SKIE 0.10.17 导出为无包名前缀的 `LazyNotesShared` 模块；鸿蒙仅在 `ohosShared/` 中通过 AKInterop 1.3.0 导出标记了 `@KNExportFunction` / `@KNExportClass` 的接口。
 
-本文按**业务模块**列出当前代码的最新公开签名与使用契约（已整合 v0.1–v0.5 阶段 01 的全部演进）。
+本文按**业务模块**列出当前代码的最新公开签名与使用契约（已整合 v0.1–v0.5 阶段 02.2 的全部演进）。
 
 ---
 
@@ -19,7 +19,7 @@
 | 账号会话 | `account.createAccountStore(context, parent, environment = DEVELOPMENT_ENVIRONMENT)` | `IosAccount.shared.createDevelopmentStore()` / `create(environment:)` | 留待 v0.5 阶段 03 |
 | 登录/注册 | `account.createAuthStore(context, parent, accountStore, initialMode = AuthMode.Login)` | `IosAccount.shared.createAuth(accountStore:initialMode:)` | 留待 v0.5 阶段 03 |
 | 修改密码 | `accountStore.createChangePassword()` | `accountStore.createChangePassword()` | 留待 v0.5 阶段 03 |
-| 个人主页 | `profile.createProfileStore(context, parent, accountStore = null, onRequestSync = ..., observeStats = true, observeExitDialogs = true)` | `IosProfile.shared.create(accountStore:observeStats:observeExitDialogs:onRequestSync:)` | 留待 v0.5 阶段 03 |
+| 个人主页 | `profile.createProfileStore(context, parent, accountStore = null, onRequestSync = ..., observeStats = true, observeExitDialogs = true)` | `IosProfile.shared.create(accountStore:observeStats:observeExitDialogs:onRequestSync:)` | `createProfileStore(dir)`、`observeProfileStats(store, observer)`（游客） |
 
 ---
 
@@ -157,6 +157,7 @@
 
 - 状态：`state: StateFlow<ProfileState>`、`snapshot: ProfileState`
 - 资料与同步方法：`openNicknameEditor()`、`updateNicknameDraft(input)`、`dismissNicknameEditor()`、`saveNickname()`、`replaceAvatar(sourcePath)`、`requestManualSync()`、`retryStats()`、`dismissError()`
+- `ProfileStats.loading` 与 `readFailed` 互斥。读取失败后，`retryStats()` 保留上次计数，立即进入加载态并清除统计错误。加载期间重复调用无效。成功后显示最新计数，再次失败时恢复重试入口。
 - 退出与注销方法：`requestSignOut()`、`dismissSignOutDialog()`、`confirmSignOut()`、`requestDeleteAccount()`、`dismissDeleteAccountDialog()`、`sendDeleteCode()`、`updateDeleteCode(input)`、`confirmDeleteAccount()`、`close()`
 
 ### 模型与常量
@@ -170,11 +171,14 @@
 
 ## 8. 鸿蒙专用导出接口（`ohosMain`）
 
-在 `ohosShared/` 构建中，[OhosTimeline.kt](shared/src/ohosMain/kotlin/com/lazynotes/shared/timeline/OhosTimeline.kt) 与 [TimelineFeedback.kt](shared/src/commonMain/kotlin/com/lazynotes/shared/timeline/TimelineFeedback.kt) 通过 `libkn.so` 导出：
+在 `ohosShared/` 构建中，[OhosTimeline.kt](shared/src/ohosMain/kotlin/com/lazynotes/shared/timeline/OhosTimeline.kt)、[OhosProfile.kt](shared/src/ohosMain/kotlin/com/lazynotes/shared/profile/OhosProfile.kt) 与 [TimelineFeedback.kt](shared/src/commonMain/kotlin/com/lazynotes/shared/timeline/TimelineFeedback.kt) 通过 `libkn.so` 向 ArkTS 提供以下接口。
 
 - `createTimelineStore(dir: string, replaceDraft: (text: string) => void): TimelineStore`：固定绑定游客空间并打开进程库。
 - `observeTimeline(store: TimelineStore, observer: (state: TimelineState) => void): FlowSubscription`：每次调用创建独立主线程订阅（首帧可能同步到达），页面隐藏时调用 `subscription.cancel()`，销毁时调用 `store.close()`。
 - `composerFeedback(text: string, editing: boolean): ComposerFeedback`。
+- `createProfileStore(dir: string): ProfileStore` 在主线程创建游客个人主页会话，使用和时间线相同的 `filesDir`。鸿蒙端只开放 `retryStats()` 和 `close()`。
+- `observeProfileStats(store: ProfileStore, observer: (stats: ProfileStats) => void): FlowSubscription` 在主线程交付最新统计及其变化，首帧可能同步到达。隐藏时取消句柄，退出时关闭会话。
+- `ProfileStats` 提供 `noteCount`、`tagCount`、`loading` 和 `readFailed`。前两项分别统计已保存笔记和有关联的标签。读取失败时可向原会话请求重试。
 - **ArkTS 使用约束**：
   - 每次新订阅首帧读取完整 `state.rows`，后续通过 `state.sharesRowsWith(previous)` 判断是否复用原数组引用。
   - AKInterop 可能为同一枚举返回不同包装对象，应使用 `harmonyApp` 自动生成的 [SharedEnums.ts](../harmonyApp/entry/src/main/ets/core/generated/SharedEnums.ts) 中的 `parseViewState` / `parseSaveStatus` / `parseTimelineError` 转成字符串枚举比较，勿用 `===` 比较原生包装对象。

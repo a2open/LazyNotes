@@ -4,7 +4,7 @@
 
 ## 游客时间线
 
-[pages/Index.ets](entry/src/main/ets/pages/Index.ets) 是时间线入口，负责配置键盘避让并持有唯一的 [TimelineViewModel](entry/src/main/ets/feature/timeline/TimelineViewModel.ets)。v0.4 的验证页和专用读写接口已移除，已有游客笔记沿用原数据库。
+[pages/Index.ets](entry/src/main/ets/pages/Index.ets) 配置键盘避让和 `Navigation` 导航栈。[TimelineRoute](entry/src/main/ets/feature/timeline/TimelineRoute.ets) 是首个目的页，持有唯一的 [TimelineViewModel](entry/src/main/ets/feature/timeline/TimelineViewModel.ets)。v0.4 的验证页和专用读写接口已移除，已有游客笔记沿用原数据库。
 
 | 范围 | 状态归属和释放时机 |
 | --- | --- |
@@ -15,19 +15,25 @@
 | 时间标签 | 新建 Store 时初始化日历。页面恢复时先调用 `refreshTime()` 再订阅。页面可见时由 [TimeZoneObserver](entry/src/main/ets/core/time/TimeZoneObserver.ets) 监听系统时区变化并通知模型刷新，跨午夜由 Store 自动刷新。 |
 | 组件 | 输入栏独立观察页面草稿，自行管理聚焦与 `TextAreaController` 光标定位。短列表按内容高度靠顶显示，超过一屏后通过 `stackFromEnd(true)` 从末尾布局，首屏和发送时按笔记 ID 定位。气泡管理长按菜单。 |
 
-- 页面模型直接调用 `libkn.so` 的会话、订阅和草稿校验函数，通过计算属性调用生成的 `parseViewState` 和 `parseTimelineError`，首帧前返回加载状态和空错误。草稿直接持有共享层的 `ComposerFeedback`，输入、回填、清空及编辑模式切换均调用共享层的 `composerFeedback`。页面采用 ArkUI 状态管理 V2（`@ComponentV2`、`@ObservedV2`/`@Trace`、`@Param`/`@Event`/`@Local`/`@Monitor`/`@Computed`）：[TimelineViewModel](entry/src/main/ets/feature/timeline/TimelineViewModel.ets) 自身为 `@ObservedV2`，通过 `@Trace` 直接发布共享层的 `TimelineState` 和列表数组。首次回调前状态为 `null`，显示加载中并禁止写入。列表和草稿独立更新。页面模型持有草稿并提供业务方法。`Index` 负责平台交互，将 [TimelineActions](entry/src/main/ets/feature/timeline/TimelineActions.ts) 绑定到页面模型的业务方法，并把事件和展示字段传给 `TimelineScreen`。
+- 页面模型直接调用 `libkn.so` 的会话、订阅和草稿校验函数，通过计算属性调用生成的 `parseViewState` 和 `parseTimelineError`，首帧前返回加载状态和空错误。草稿直接持有共享层的 `ComposerFeedback`，输入、回填、清空及编辑模式切换均调用共享层的 `composerFeedback`。页面采用 ArkUI 状态管理 V2（`@ComponentV2`、`@ObservedV2`/`@Trace`、`@Param`/`@Event`/`@Local`/`@Monitor`/`@Computed`）：[TimelineViewModel](entry/src/main/ets/feature/timeline/TimelineViewModel.ets) 自身为 `@ObservedV2`，通过 `@Trace` 直接发布共享层的 `TimelineState` 和列表数组。首次回调前状态为 `null`，显示加载中并禁止写入。列表和草稿独立更新。页面模型持有草稿并提供业务方法。`TimelineRoute` 负责平台交互，将 [TimelineActions](entry/src/main/ets/feature/timeline/TimelineActions.ts) 绑定到页面模型的业务方法，并把事件和展示字段传给 `TimelineScreen`。
 - 笔记行组件通过 `@Computed` 缓存 `parseSaveStatus(this.note.saveStatus)` 的转换结果。AKInterop 对同一枚举值可能返回不同的包装对象，不能用 `===` 比较其引用。组件使用 `SaveStatus.Failed` 等本地常量。
-- [时间线会话](../shared/API.md#v05-鸿蒙游客时间线)通过 `observer(state)` 直接交付 `TimelineState`。模型保存上一次快照，先调用 `sharesRowsWith` 判断是否能复用数组。首帧和列表引用改变时直接接收 `state.rows`，空数组清空列表。页面不再逐行转换，气泡按需读取共享 `NoteRow` 的正文、时间和标签，长按菜单由 `canShowMenu` 控制。[TimelineList](entry/src/main/ets/feature/timeline/components/TimelineList.ets) 使用 `Repeat` 懒加载模式，以笔记 `id` 为稳定键复用节点并在数据项变化时同步刷新气泡。
+- [时间线会话](../shared/API.md#8-鸿蒙专用导出接口ohosmain)通过 `observer(state)` 直接交付 `TimelineState`。模型保存上一次快照，先调用 `sharesRowsWith` 判断是否能复用数组。首帧和列表引用改变时直接接收 `state.rows`，空数组清空列表。页面不再逐行转换，气泡按需读取共享 `NoteRow` 的正文、时间和标签，长按菜单由 `canShowMenu` 控制。[TimelineList](entry/src/main/ets/feature/timeline/components/TimelineList.ets) 使用 `Repeat` 懒加载模式，以笔记 `id` 为稳定键复用节点并在数据项变化时同步刷新气泡。
 - [TimelineScreen](entry/src/main/ets/feature/timeline/TimelineScreen.ets) 组合顶栏、错误提示、列表、输入栏和原生确认框。[components](entry/src/main/ets/feature/timeline/components) 下的组件通过 `@Param` 接收数据、通过 `@Event` 上报事件。列表按共享层的 `viewState` 展示内容，`showReadErrorBanner` 控制读取失败横幅。编辑目标和滚动目标为空时保留 `null`。笔记行负责展示，只有气泡响应长按，点击菜单项时同步请求关闭浮窗并执行所选动作。
 - [TimelineDraft](entry/src/main/ets/feature/timeline/TimelineDraft.ets) 使用 `@ObservedV2` 与 `@Trace` 持有正文、校验反馈与 `focusToken`。[TimelineComposer](entry/src/main/ets/feature/timeline/components/TimelineComposer.ets) 通过 `@Param` 接收同一实例并独立观察其字段，内部独立维护 `TextAreaController` 与焦点请求。会话构造时传入的 `replaceDraft(text)` 同步回填或清空输入，前台回填非空白编辑正文时递增草稿上的 `@Trace focusToken`，由输入栏通过 `@Monitor('draft.focusToken')` 在下一帧聚焦并将光标移至文末，行为与 Android、iOS 对齐。
 - 动作调用（发送、编辑、删除、重试等）直接调用共享层 `TimelineStore` 的方法。页面隐藏期间编辑保存成功会立即清空草稿，恢复订阅后同步更新校验反馈。
 - [TimelinePreviewFixtures](entry/src/main/ets/feature/timeline/TimelinePreviewFixtures.ts) 提供跨日、标签、保存中及失败示例。屏幕预览覆盖放弃草稿确认，笔记行预览覆盖编辑高亮和长按交互。
 
-## 游客个人主页预览
+## 游客个人主页
+
+首页顶栏「更多」和气泡头像共用 `onOpenProfile`。`TimelineRoute` 在跳转前清除输入焦点，避免返回时键盘自动弹出。`Index` 使用 `LaunchMode.MOVE_TO_TOP_SINGLETON` 复用栈中已有的个人主页。
+
+[ProfileRoute](entry/src/main/ets/feature/profile/ProfileRoute.ets) 与时间线都是 `NavDestination`。两个页面在 `onShown` 时订阅，在 `onHidden` 时退订，出栈时关闭自己的会话。返回按钮与系统返回共用同一个栈，时间线保留原有草稿、编辑目标和列表位置。
+
+[ProfileViewModel](entry/src/main/ets/feature/profile/ProfileViewModel.ets) 通过 [OhosProfile.kt](../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/profile/OhosProfile.kt) 订阅游客空间统计。只计算已入库的笔记和仍有关联的标签。首次读取和重试期间均显示「统计加载中…」，只有读取失败时才显示「重试」按钮。重试沿用原会话。未接入的菜单入口保持隐藏。
 
 在 DevEco Studio 打开 [ProfileScreen.ets](entry/src/main/ets/feature/profile/ProfileScreen.ets)，可查看浅色、深色和零计数预览。[ProfileHeaderCard](entry/src/main/ets/feature/profile/components/ProfileHeaderCard.ets) 复用默认头像，展示游客称呼、笔记数与标签数。[ActionRow](entry/src/main/ets/ui/component/ActionRow.ets) 提供带图标或纯文字的操作行。
 
-[resolveProfileMenu](entry/src/main/ets/feature/profile/ProfileActions.ts) 根据可用回调决定入口和分隔线的显隐。操作行复用时，点击会读取最新回调。预览用虚构统计和空回调展示完整菜单，不创建原生会话。正式首页的入口与真实统计留到 [02.2](../docs/specs/v0.5/tasks.md#02-个人主页标签与检索) 接入。
+主页只展示 [ProfileActions](entry/src/main/ets/feature/profile/ProfileActions.ts) 中提供了回调的入口。搜索和标签管理共用一个分组，两项都可用时才显示分隔线。浅色和深色预览用虚构统计和空回调展示完整菜单，零计数预览仅显示身份卡片。卡片另有加载和读取失败预览，均不创建原生会话。
 
 ## 图片与头像
 
@@ -87,7 +93,9 @@ hvigorw.bat --mode module -p product=default -p module=entry@default -p buildMod
 
 在本目录用 DevEco Studio 自带的 Node.js 24 运行 `node --test tests/*.test.mjs`。构建测试使用临时 Wrapper 验证参数、环境变量和失败处理。页面模型测试覆盖重复提交、编辑校验切换、保存重试、草稿保留、整表替换、数组复用、读取失败恢复和退出页面。打开 `TimelineScreen.ets` 可预览浅色列表、深色编辑和错误恢复，`NoteBubbleTags.ets` 可预览短标签和窄屏折行。预览不打开数据库。
 
-[游客主页菜单测试](tests/ProfileActions.test.mjs)覆盖四个可选入口的 16 种组合，检查内容分组、分隔线，以及替换或移除回调后旧操作行的点击行为。单独运行 `node --test tests/ProfileActions.test.mjs` 即可，无需启动模拟器。
+[导航生命周期测试](tests/NavigationLifecycle.test.mjs)在 Node.js 中触发两个 Route 实际注册的显示、隐藏和销毁回调。往返个人主页和切换前后台时，检查时间线会话复用、可见页订阅数、时区监听和出栈释放。测试模拟系统事件和原生库，实际转场仍需在设备上验证。
+
+[游客统计测试](tests/ProfileViewModel.test.mjs)覆盖隐藏、恢复、失败重试与出栈释放。[游客主页菜单测试](tests/ProfileActions.test.mjs)覆盖四个可选入口的 16 种组合，检查内容分组、分隔线，以及替换或移除回调后旧操作行的点击行为。单独运行 `node --test tests/ProfileActions.test.mjs` 即可，无需启动模拟器。
 
 在 `ohosShared/` 下使用 JDK 25 构建独立的 Room 测试程序（macOS / Linux 使用 `./gradlew`，Windows PowerShell 使用 `.\gradlew.bat`）：
 

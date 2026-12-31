@@ -350,6 +350,8 @@ class ProfileStoreTest {
         stats.counts.value = SpaceCounts(noteCount = 7, tagCount = 3)
         store.retryStats()
         assertTrue(store.snapshot.stats.loading)
+        assertFalse(store.snapshot.stats.readFailed)
+        assertNull(store.snapshot.error)
         runCurrent()
         assertFalse(store.snapshot.stats.loading)
         assertFalse(store.snapshot.stats.readFailed)
@@ -365,6 +367,47 @@ class ProfileStoreTest {
         runCurrent()
         store.requestManualSync()
         assertEquals(1, syncRequests)
+        store.close()
+    }
+
+    // 已有计数后断流，重试期间保留计数，连续点击只发起一次读取，再次失败可继续重试。
+    @Test
+    fun retryKeepsLastCountsAndAllowsAnotherRetryAfterFailure() = runTest {
+        var reads = 0
+        val retryGate = CompletableDeferred<Unit>()
+        val repository = object : ProfileStatsRepository {
+            override fun observeCounts(): Flow<SpaceCounts> = flow {
+                reads++
+                if (reads == 1) emit(SpaceCounts(4, 2))
+                if (reads == 2) retryGate.await()
+                if (reads <= 2) error("统计读取中断")
+                emit(SpaceCounts(5, 3))
+            }
+        }
+        val store = ProfileStore(backgroundScope, { repository }, session = null)
+        runCurrent()
+        val failed = ProfileStats(4, 2, loading = false, readFailed = true)
+        assertEquals(failed, store.snapshot.stats)
+
+        store.retryStats()
+        assertEquals(ProfileStats(4, 2, loading = true), store.snapshot.stats)
+        assertNull(store.snapshot.error)
+        // 等重试已开始再点击，避免协程尚未调度就被取消，掩盖重复订阅。
+        runCurrent()
+        assertEquals(2, reads)
+        store.retryStats()
+        runCurrent()
+        assertEquals(2, reads)
+
+        retryGate.complete(Unit)
+        runCurrent()
+        assertEquals(failed, store.snapshot.stats)
+        assertEquals(ProfileError.StatsReadFailed, store.snapshot.error)
+
+        store.retryStats()
+        runCurrent()
+        assertEquals(ProfileStats(5, 3, loading = false), store.snapshot.stats)
+        assertNull(store.snapshot.error)
         store.close()
     }
 
@@ -462,6 +505,13 @@ class ProfileStoreTest {
         runCurrent()
         assertEquals(ProfileError.AvatarUploadFailed, store.snapshot.error)
         assertEquals(listOf("/cache/avatars/temp.jpg"), discarded)
+        // 重试和恢复统计都不能清掉头像上传错误。
+        store.retryStats()
+        assertTrue(store.snapshot.stats.loading)
+        assertEquals(ProfileError.AvatarUploadFailed, store.snapshot.error)
+        runCurrent()
+        assertEquals(ProfileStats(0, 0, loading = false), store.snapshot.stats)
+        assertEquals(ProfileError.AvatarUploadFailed, store.snapshot.error)
         store.close()
     }
 

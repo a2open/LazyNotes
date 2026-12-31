@@ -11,6 +11,8 @@ export struct TimelineList {
   @Require @Param viewState: ViewState;
   @Param canWrite: boolean = false;
   @Param scroll: string | null = null;
+  /** 头像与顶栏更多进入同一主页。 */
+  @Event onOpenProfile: () => void;
   /** 请求编辑对应的笔记。 */
   @Event onRequestEdit: (id: string) => void;
   /** 请求删除对应的笔记。 */
@@ -65,6 +67,7 @@ export struct TimelineList {
                   note: ri.item,
                   editing: ri.item.id === this.editingId,
                   canWrite: this.canWrite,
+                  onAvatarClick: this.onOpenProfile,
                   onRequestEdit: this.onRequestEdit,
                   onDeleteNote: this.onDeleteNote,
                   onRetrySave: this.onRetrySave

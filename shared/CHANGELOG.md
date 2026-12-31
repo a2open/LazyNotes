@@ -1,7 +1,9 @@
 # LazyNotesShared 变更记录
 
-## v0.5（开发中 · 鸿蒙时间线接入）
+## v0.5（开发中 · 鸿蒙功能对齐）
 
+- 个人主页重试统计时，三端统一显示「统计加载中…」并隐藏重试按钮。再次读取失败后可继续重试。
+- 鸿蒙新增 `createProfileStore(dir)` 与 `observeProfileStats(store, observer)`，复用游客空间的 Room 统计与共享层重试逻辑。仅向 ArkTS 开放 `ProfileStore.retryStats()` 和 `close()` 两个实例方法。
 - 三端输入栏共用 [composerFeedback](API.md#输入校验与反馈tags--timeline) 计算按钮显隐、提交权限、计数与校验提示。
 - 鸿蒙直接导出 `TimelineStore`，移除早期会话代理与 `TimelineUpdate` / `TimelineRow` 中间转换模型；ArkTS 与 iOS 共用 `TimelineState.sharesRowsWith` 复用列表数组。
 - 鸿蒙 `createTimelineStore(dir, replaceDraft)` 构造时注入草稿回调（隐藏期间仍同步清空已保存编辑的草稿），新增 `observeTimeline` 返回独立可取消的 `FlowSubscription`，并直接导出 `TimelineStore.refreshTime()`。

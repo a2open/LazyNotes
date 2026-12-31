@@ -11,6 +11,8 @@ export struct NoteRowItem {
   @Require @Param note: NoteRow;
   @Param editing: boolean = false;
   @Param canWrite: boolean = false;
+  /** 点击头像进入个人主页，独立于气泡长按菜单。 */
+  @Event onAvatarClick: () => void;
   /** 点击菜单项时请求编辑当前笔记。 */
   @Event onRequestEdit: (id: string) => void;
   /** 点击菜单项时请求删除当前笔记。 */
@@ -115,8 +117,17 @@ export struct NoteRowItem {
         .justifyContent(FlexAlign.End)
         .alignItems(VerticalAlign.Top)
 
-        UserAvatar()
-          .margin({ left: 11 })
+        Button({ type: ButtonType.Normal }) {
+          UserAvatar()
+        }
+        .width(39)
+        .height(39)
+        .padding(0)
+        .borderRadius(6)
+        .backgroundColor(Color.Transparent)
+        .margin({ left: 11 })
+        .accessibilityText('个人主页')
+        .onClick(this.onAvatarClick)
       }
       .width('100%')
       .alignItems(VerticalAlign.Top)

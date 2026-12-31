@@ -38,13 +38,29 @@ export struct TimelineScreen {
 
   @Builder
   timelineTopBar() {
-    Text('懒人笔记')
-      .fontSize(17)
-      .fontWeight(600)
-      .fontColor($r('app.color.ink'))
-      .height(54)
-      .width('100%')
-      .textAlign(TextAlign.Center)
+    Stack({ alignContent: Alignment.End }) {
+      Text('懒人笔记')
+        .fontSize(17)
+        .fontWeight(600)
+        .fontColor($r('app.color.ink'))
+        .width('100%')
+        .textAlign(TextAlign.Center)
+      Button({ type: ButtonType.Normal }) {
+        Image($r('app.media.more'))
+          .width(20)
+          .height(20)
+          .fillColor($r('app.color.ink'))
+      }
+      .width(44)
+      .height(44)
+      .margin({ right: 6 })
+      .borderRadius(8)
+      .backgroundColor(Color.Transparent)
+      .accessibilityText('更多')
+      .onClick(this.actions.onOpenProfile)
+    }
+    .width('100%')
+    .height(54)
     Divider()
       .strokeWidth(0.5)
       .color($r('app.color.divider'))
@@ -78,6 +94,7 @@ export struct TimelineScreen {
         canWrite: this.canWrite,
         editingId: this.editingId,
         scroll: this.scroll,
+        onOpenProfile: this.actions.onOpenProfile,
         onRequestEdit: this.actions.onRequestEdit,
         onDeleteNote: this.actions.onDeleteNote,
         onRetrySave: this.actions.onRetrySave,

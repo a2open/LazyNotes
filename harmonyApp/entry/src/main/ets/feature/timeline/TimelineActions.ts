@@ -1,5 +1,7 @@
 /** 页面入口绑定时间线事件，预览使用无副作用的默认操作。 */
 export class TimelineActions {
+  /** 从顶栏更多或气泡头像打开个人主页。 */
+  onOpenProfile: () => void = () => {};
   /** 原样上报输入框文本。 */
   onUpdateDraft: (text: string) => void = () => {};
   /** 发送或保存当前草稿。 */

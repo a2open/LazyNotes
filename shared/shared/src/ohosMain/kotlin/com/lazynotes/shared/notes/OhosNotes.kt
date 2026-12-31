@@ -14,7 +14,7 @@ internal fun ohosNotesBuilder(path: String): RoomDatabase.Builder<NotesDatabase>
 internal suspend fun notesRepository(
     filesDir: String,
     space: NoteSpace,
-): NoteRepository = withContext(Dispatchers.IO) {
+): RoomNoteRepository = withContext(Dispatchers.IO) {
     require(filesDir.startsWith('/') && filesDir.length > 1)
     ProcessNotes.notesRepository(space) {
         ohosNotesBuilder("$filesDir/$DATABASE_NAME")
