@@ -5,7 +5,7 @@ import { loadWithNativeStub } from './arktsLoader.mjs';
 
 // Node 不渲染 ArkUI。替换目的页的内容区和系统 API，保留 Route 的修饰器链、销毁逻辑和时区监听。
 async function loadRoutes() {
-  const kits = 'data:text/javascript,export const commonEventManager = {}, BusinessError = null, hilog = {}';
+  const kits = 'data:text/javascript,export const commonEventManager = {}, BusinessError = null, hilog = {warn(){},error(){}}';
   const hook = registerHooks({
     resolve(specifier, context, nextResolve) {
       if (specifier === '@kit.BasicServicesKit' || specifier === '@kit.PerformanceAnalysisKit') {
@@ -18,10 +18,11 @@ async function loadRoutes() {
       if (!url.endsWith('Route.ets')) return result;
       const source = result.source
         .replace(/@ComponentV2\s+export\s+struct\b/, 'export class')
-        .replace(/@Event\b/g, '')
+        .replace(/@(?:Event|Local)\b/g, '')
         .replace(/^import\s*\{\s*\w+Screen\s*\}\s*from .*$/gm, '')
-        // 以同级的右括号为边界，避免匹配到内容区内嵌组件的修饰器。
-        .replace(/^([ \t]*)NavDestination\(\)\s*\{[\s\S]*?^\1\}/m, '$1this.destination');
+        .replace(/\b(?:Timeline|Profile|TagManagement)Screen\(/g, 'this.onRenderScreen?.(')
+        // 以同级的右括号为边界，执行向 Screen 传参的求值并替换为 destination 桩对象。
+        .replace(/^([ \t]*)NavDestination\(\)\s*\{([\s\S]*?)^\1\}/m, '$1(($2), this.destination)');
       return { ...result, source };
     }
   });
@@ -38,10 +39,15 @@ async function loadRoutes() {
 
 const { kn, TimelineRoute, ProfileRoute, TagManagementRoute, commonEventManager } = await loadRoutes();
 
-function mount(Route) {
+function mount(Route, context) {
   const route = new Route();
+  route.getUIContext = () => context;
+  let screenProps;
+  route.onRenderScreen = props => { screenProps = props; };
   const events = {
     hideTitleBar(hidden) { this.titleBarHidden = hidden; return this; },
+    render() { route.build(); return screenProps; },
+    get screenProps() { return screenProps; },
     onShown(callback) { this.show = callback; return this; },
     onHidden(callback) { this.hide = callback; return this; },
     destroy() { route.aboutToDisappear(); }
@@ -202,4 +208,81 @@ test('从个人主页进入标签管理，切换前后台后仍复用同一会�
   assert.equal(profile.length, 1);
   assert.equal(profile[0].active, 1);
   guest.destroy();
+});
+
+test('标签管理目的页将弹窗快照、错误信息与全部交互动作透传给展示页', () => {
+  const calls = [];
+  let receive;
+  kn.createTagManagementStore = () => ({
+    retryRead() { calls.push('retry'); },
+    requestRename(id) { calls.push(['requestRename', id]); },
+    updateName(name) { calls.push(['updateName', name]); },
+    requestDelete(id) { calls.push(['requestDelete', id]); },
+    dismiss() { calls.push('dismiss'); },
+    confirmRename() { calls.push('confirmRename'); },
+    confirmDelete() { calls.push('confirmDelete'); },
+    close() { calls.push('close'); }
+  });
+  kn.observeTagManagement = (_, observer) => {
+    receive = observer;
+    return { cancel() { receive = undefined; } };
+  };
+
+  const route = new TagManagementRoute();
+  route.onBack = () => calls.push('back');
+  let screenProps;
+  route.onRenderScreen = props => { screenProps = props; };
+  route.destination = {
+    hideTitleBar() { return this; },
+    onShown(fn) { this.show = fn; return this; },
+    onHidden(fn) { this.hide = fn; return this; }
+  };
+  route.build();
+  route.destination.show();
+
+  const tag = { id: 'tag-1', name: '工作', count: 3 };
+  receive({
+    tags: [tag],
+    viewState: { name: 'Success' },
+    showReadErrorBanner: true,
+    loading: false,
+    readFailed: true,
+    writing: false,
+    canConfirm: false,
+    error: { name: 'NameConflict' },
+    dialog: { kind: { name: 'Rename' }, tag, renameInput: '灵感' }
+  });
+  route.build();
+
+  assert.deepEqual(screenProps.tags, [tag]);
+  assert.equal(screenProps.viewState, 'Success');
+  assert.equal(screenProps.showReadErrorBanner, true);
+  assert.equal(screenProps.loading, false);
+  assert.equal(screenProps.readFailed, true);
+  assert.equal(screenProps.dialogKind, 'Rename');
+  assert.equal(screenProps.renameInput, '灵感');
+  assert.equal(screenProps.deleteTarget, tag);
+  assert.equal(screenProps.error, 'NameConflict');
+
+  screenProps.actions.onBack();
+  screenProps.actions.onRetryRead();
+  screenProps.actions.onRequestRename('tag-1');
+  screenProps.actions.onUpdateRenameInput('新名字');
+  screenProps.actions.onRequestDelete('tag-1');
+  screenProps.actions.onDismissDialog();
+  screenProps.actions.onConfirmRename();
+  screenProps.actions.onConfirmDelete();
+  route.aboutToDisappear();
+
+  assert.deepEqual(calls, [
+    'back',
+    'retry',
+    ['requestRename', 'tag-1'],
+    ['updateName', '新名字'],
+    ['requestDelete', 'tag-1'],
+    'dismiss',
+    'confirmRename',
+    'confirmDelete',
+    'close'
+  ]);
 });

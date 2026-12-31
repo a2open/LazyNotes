@@ -1,9 +1,13 @@
+import { hilog } from '@kit.PerformanceAnalysisKit';
 import type { TagItem } from '../../../cpp/types/libkn/ffi_export';
-import { ViewState } from '../../core/generated/SharedEnums';
+import { TagDialogKind, TagError, ViewState } from '../../core/generated/SharedEnums';
+import { AppDialogHost } from '../../ui/component/AppDialogs';
 import { PageTopBar } from '../../ui/component/PageTopBar';
 import { ReadErrorBanner, StateEmptyView, StateLayout } from '../../ui/layout/StateLayout';
+import { TagDeleteDialogCard, TagRenameDialogCard } from './components/TagManagementDialogs';
+import { TagManagementActions } from './TagManagementActions';
 
-/** 标签管理只展示已保存的关联，重试期间保留上一次成功读取的列表。 */
+/** 标签管理展示页面：统一承载标签列表、缺失提示与重命名/删除原生弹窗。 */
 @ComponentV2
 export struct TagManagementScreen {
   /** 共享层排好序的标签与笔记数。 */
@@ -12,12 +16,90 @@ export struct TagManagementScreen {
   @Require @Param viewState: ViewState;
   /** 已有标签时读取中断，在列表上方提供重试。 */
   @Param showReadErrorBanner: boolean = false;
-  /** 重试期间禁用横幅。 */
+  /** 读取中禁用重试操作。 */
   @Param loading: boolean = false;
-  /** 返回个人主页。 */
-  @Event onBack: () => void;
-  /** 重新订阅标签。 */
-  @Event onRetryRead: () => void;
+  /** 标签订阅中断状态，透传给已打开的弹窗展示重试横幅。 */
+  @Param readFailed: boolean = false;
+  /** 改名或删除提交中，锁定弹窗输入与取消操作。 */
+  @Param writing: boolean = false;
+  /** 共享层判定当前弹窗能否提交确认。 */
+  @Param canConfirm: boolean = false;
+  /** 最近一次改名或删除错误；目标已不存在时在列表页提示，其余错误在弹窗内提示。 */
+  @Param error: TagError | null = null;
+  /** 当前打开的弹窗类型；为 null 时关闭原生弹窗。 */
+  @Param dialogKind: TagDialogKind | null = null;
+  /** 重命名弹窗的当前输入草稿。 */
+  @Param renameInput: string = '';
+  /** 删除确认弹窗固定的目标标签快照。 */
+  @Param deleteTarget: TagItem | null = null;
+  /** 页面入口绑定的用户交互回调，预览默认无副作用。 */
+  @Param actions: TagManagementActions = new TagManagementActions();
+
+  private readonly dialogHost: AppDialogHost = new AppDialogHost();
+
+  @Monitor('error')
+  onErrorChange(): void {
+    if (this.error !== TagError.MissingTag) {
+      return;
+    }
+    try {
+      this.getUIContext()
+        .getPromptAction()
+        .showToast({ message: '标签已不存在' });
+    } catch {
+      hilog.warn(0, 'LazyNotes', '无法显示标签已不存在的提示');
+    }
+  }
+
+  @Monitor('dialogKind', 'deleteTarget')
+  syncDialog(): void {
+    if (this.dialogKind === null || (this.dialogKind === TagDialogKind.Delete && this.deleteTarget === null)) {
+      this.dialogHost.close();
+      return;
+    }
+    this.dialogHost.open(
+      this.getUIContext(),
+      () => {
+        this.tagDialogContent();
+      },
+      this.actions.onDismissDialog,
+      () => !this.writing
+    );
+  }
+
+  aboutToDisappear(): void {
+    this.dialogHost.close();
+  }
+
+  @Builder
+  private tagDialogContent() {
+    if (this.dialogKind === TagDialogKind.Rename) {
+      TagRenameDialogCard({
+        renameInput: this.renameInput,
+        error: this.error,
+        writing: this.writing,
+        canConfirm: this.canConfirm,
+        readFailed: this.readFailed,
+        loading: this.loading,
+        onUpdateRenameInput: this.actions.onUpdateRenameInput,
+        onDismiss: this.actions.onDismissDialog,
+        onConfirm: this.actions.onConfirmRename,
+        onRetryRead: this.actions.onRetryRead
+      })
+    } else if (this.dialogKind === TagDialogKind.Delete && this.deleteTarget) {
+      TagDeleteDialogCard({
+        tag: this.deleteTarget,
+        error: this.error,
+        writing: this.writing,
+        canConfirm: this.canConfirm,
+        readFailed: this.readFailed,
+        loading: this.loading,
+        onDismiss: this.actions.onDismissDialog,
+        onConfirm: this.actions.onConfirmDelete,
+        onRetryRead: this.actions.onRetryRead
+      })
+    }
+  }
 
   @LocalBuilder
   private emptyTags() {
@@ -26,18 +108,22 @@ export struct TagManagementScreen {
 
   @LocalBuilder
   private tagManagementList() {
-    TagManagementList({ tags: this.tags })
+    TagManagementList({
+      tags: this.tags,
+      onRequestRename: this.actions.onRequestRename,
+      onRequestDelete: this.actions.onRequestDelete
+    })
   }
 
   build() {
     Column() {
-      PageTopBar({ title: '标签管理', onBack: this.onBack })
+      PageTopBar({ title: '标签管理', onBack: this.actions.onBack })
       if (this.showReadErrorBanner) {
-        ReadErrorBanner({ loading: this.loading, onRetry: this.onRetryRead })
+        ReadErrorBanner({ loading: this.loading, onRetry: this.actions.onRetryRead })
       }
       StateLayout({
         state: this.viewState,
-        onRetry: this.onRetryRead,
+        onRetry: this.actions.onRetryRead,
         empty: this.emptyTags,
         content: this.tagManagementList
       })
@@ -47,19 +133,26 @@ export struct TagManagementScreen {
     .height('100%')
     .backgroundColor($r('app.color.background'))
     .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
+    .onAppear(() => this.syncDialog())
   }
 }
 
 @ComponentV2
 struct TagManagementList {
   @Require @Param tags: TagItem[];
+  @Event onRequestRename: (id: string) => void;
+  @Event onRequestDelete: (id: string) => void;
 
   build() {
     List() {
       Repeat<TagItem>(this.tags)
         .each((item: RepeatItem<TagItem>) => {
           ListItem() {
-            TagManagementRow({ tag: item.item })
+            TagManagementRow({
+              tag: item.item,
+              onRequestRename: this.onRequestRename,
+              onRequestDelete: this.onRequestDelete
+            })
           }
         })
         .key((tag: TagItem): string => tag.id)
@@ -76,21 +169,50 @@ struct TagManagementList {
 @ComponentV2
 struct TagManagementRow {
   @Require @Param tag: TagItem;
+  @Event onRequestRename: (id: string) => void;
+  @Event onRequestDelete: (id: string) => void;
 
   build() {
-    Column({ space: 3 }) {
-      Text(`#${this.tag.name}`)
-        .fontSize(16)
-        .fontColor($r('app.color.ink'))
-      Text(`${this.tag.count} 条笔记`)
-        .fontSize(13)
-        .fontColor($r('app.color.muted'))
+    Row() {
+      Column({ space: 3 }) {
+        Text(`#${this.tag.name}`)
+          .fontSize(16)
+          .fontColor($r('app.color.ink'))
+        Text(`${this.tag.count} 条笔记`)
+          .fontSize(13)
+          .fontColor($r('app.color.muted'))
+      }
+      .alignItems(HorizontalAlign.Start)
+      .layoutWeight(1)
+      .padding({ top: 5, bottom: 5 })
+      .accessibilityGroup(true)
+
+      Button('重命名')
+        .height(44)
+        .padding({ left: 10, right: 10 })
+        .fontSize(14)
+        .fontColor($r('app.color.link'))
+        .backgroundColor(Color.Transparent)
+        .accessibilityText(`重命名标签${this.tag.name}`)
+        .onClick(() => this.onRequestRename(this.tag.id))
+      Button('删除')
+        .height(44)
+        .padding({ left: 10, right: 10 })
+        .fontSize(14)
+        .fontColor($r('app.color.error'))
+        .backgroundColor(Color.Transparent)
+        .accessibilityText(`删除标签${this.tag.name}`)
+        .onClick(() => this.onRequestDelete(this.tag.id))
     }
-    .alignItems(HorizontalAlign.Start)
     .width('100%')
-    .padding({ left: 16, right: 16, top: 13, bottom: 13 })
+    .padding(
+      {
+        left: 16,
+        right: 6,
+        top: 8,
+        bottom: 8
+      })
     .backgroundColor($r('app.color.surface'))
-    .accessibilityGroup(true)
   }
 }
 

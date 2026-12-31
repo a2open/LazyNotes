@@ -1,12 +1,24 @@
+import { TagManagementActions } from './TagManagementActions';
 import { TagManagementScreen } from './TagManagementScreen';
 import { TagManagementViewModel } from './TagManagementViewModel';
 
-/** 标签管理目的页，订阅随页面可见性启停。 */
+/** 标签管理目的页，负责绑定会话生命周期与页面交互事件。 */
 @ComponentV2
 export struct TagManagementRoute {
   /** 与系统返回共用导航栈，回到个人主页。 */
   @Event onBack: () => void;
+  /** 目的页独占同一个会话模型。 */
   private readonly model: TagManagementViewModel = new TagManagementViewModel();
+  private readonly actions: TagManagementActions = {
+    onBack: () => this.onBack(),
+    onRetryRead: () => this.model.retryRead(),
+    onRequestRename: (id: string) => this.model.requestRename(id),
+    onUpdateRenameInput: (name: string) => this.model.updateRenameInput(name),
+    onRequestDelete: (id: string) => this.model.requestDelete(id),
+    onDismissDialog: () => this.model.dismissDialog(),
+    onConfirmRename: () => this.model.confirmRename(),
+    onConfirmDelete: () => this.model.confirmDelete()
+  };
 
   aboutToDisappear(): void {
     this.model.close();
@@ -19,8 +31,14 @@ export struct TagManagementRoute {
         viewState: this.model.viewState,
         showReadErrorBanner: this.model.state?.showReadErrorBanner ?? false,
         loading: this.model.state?.loading ?? true,
-        onBack: this.onBack,
-        onRetryRead: () => this.model.retryRead()
+        readFailed: this.model.state?.readFailed ?? false,
+        writing: this.model.state?.writing ?? false,
+        canConfirm: this.model.state?.canConfirm ?? false,
+        error: this.model.error,
+        dialogKind: this.model.dialogKind,
+        renameInput: this.model.dialog?.renameInput ?? '',
+        deleteTarget: this.model.dialog?.tag ?? null,
+        actions: this.actions
       })
     }
     .hideTitleBar(true)
