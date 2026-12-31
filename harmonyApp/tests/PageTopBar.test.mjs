@@ -6,8 +6,8 @@ import { runInNewContext } from 'node:vm';
 
 // Node 不渲染 ArkUI，直接执行顶栏的测量和定位方法，用模拟节点记录布局结果。
 const source = readFileSync(new URL('../entry/src/main/ets/ui/component/PageTopBar.ets', import.meta.url), 'utf8');
-const padding = source.match(/^const SIDE_PADDING = .*;$/m)[0];
-const methods = source.match(/^  onMeasureSize\([\s\S]*?^}/m)[0];
+const padding = source.match(/^\s*const\s+SIDE_PADDING\s*=\s*[^;]+;/m)[0];
+const methods = source.match(/^\s*onMeasureSize\s*\([\s\S]*?^}/m)[0];
 const bar = runInNewContext(stripTypeScriptTypes(`${padding}\nnew class {\n${methods}`));
 
 function node(width, height) {
