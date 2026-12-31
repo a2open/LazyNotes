@@ -12,11 +12,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import org.cpf.kotlin.akinterop.annotation.KNExportClass
+import org.cpf.kotlin.akinterop.annotation.KNExportFunction
 
 /**
  * 单条笔记标签编辑器的不可变快照。
  * 主内容区展示优先使用 [viewState]；`selectedTags` 中 `id == null` 表示尚未保存的新标签名。
  */
+@KNExportClass(exportAll = true)
 @ConsistentCopyVisibility
 data class NoteTagEditorState internal constructor(
     /** 当前面板中已勾选的标签；`id == null` 为待新建名称，保存成功后才分配 ID。 */
@@ -37,6 +40,10 @@ data class NoteTagEditorState internal constructor(
     /** 已选标签在加入与候选刷新时完成去重，超限只阻止保存。 */
     val tooManyTags get() = selectedTags.size > tagLimit
 
+    /** 选择变化时复用鸿蒙端已读取的候选数组。 */
+    fun sharesAvailableTagsWith(previous: NoteTagEditorState): Boolean =
+        availableTags === previous.availableTags
+
     /** 单条笔记的标签上限。 */
     val tagLimit get() = MAX_NOTE_TAGS
 
@@ -50,6 +57,7 @@ data class NoteTagEditorState internal constructor(
 }
 
 /** 按 [noteId] 打开的标签编辑会话，主线程调用，不依赖首页列表行对象或首页草稿。 */
+@KNExportClass
 class NoteTagEditorStore internal constructor(
     parent: CoroutineScope,
     private val noteId: String,
@@ -57,6 +65,7 @@ class NoteTagEditorStore internal constructor(
     private val notes: suspend () -> NoteRepository,
 ) {
     private val session = TagSession(parent, tags)
+    internal val scope get() = session.scope
     private val mutable = MutableStateFlow(NoteTagEditorState(emptyList()))
 
     /** 保存完成后由页面关闭弹窗，首页以数据库观察结果为准。 */
@@ -131,6 +140,7 @@ class NoteTagEditorStore internal constructor(
     }
 
     /** 保留当前选择并恢复读取。 */
+    @KNExportFunction
     fun retryRead() {
         if (!session.scope.isActive || !current.readFailed || current.loading) return
         mutable.value = current.copy(loading = true)
@@ -138,6 +148,7 @@ class NoteTagEditorStore internal constructor(
     }
 
     /** 切换已有标签。 */
+    @KNExportFunction
     fun toggleTag(id: String) {
         if (!editable) return
         val tag = current.availableTags.find { it.id == id } ?: return
@@ -151,6 +162,7 @@ class NoteTagEditorStore internal constructor(
      * 添加手动名称，优先复用已有标签。
      * 返回 true 表示名称合法并已被接纳（含已在选中列表中的去重场景），调用方可据此清空输入。
      */
+    @KNExportFunction
     fun addTag(name: String): Boolean {
         if (!editable) return false
         if (tagNameError(name) != null) {
@@ -169,6 +181,7 @@ class NoteTagEditorStore internal constructor(
     }
 
     /** 移除尚未保存的新名称。 */
+    @KNExportFunction
     fun removeNewTag(name: String) {
         if (editable) mutable.value = current.copy(
             selectedTags = current.selectedTags.filterNot { it.id == null && it.name == name },
@@ -177,6 +190,7 @@ class NoteTagEditorStore internal constructor(
     }
 
     /** 原子替换，失败保留选择供重试。 */
+    @KNExportFunction
     fun save() {
         if (!editable || current.tooManyTags) return
         val choices = current.selectedTags.map { tag ->
@@ -193,5 +207,6 @@ class NoteTagEditorStore internal constructor(
     }
 
     /** 取消时直接关闭，不额外写入。 */
+    @KNExportFunction
     fun close() = session.close()
 }

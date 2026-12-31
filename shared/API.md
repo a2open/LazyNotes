@@ -13,7 +13,7 @@
 | 模块 | Android 工厂（`com.lazynotes.shared.*`） | Swift 入口（`LazyNotesShared`） | 鸿蒙导出入口（`libkn.so`） |
 | --- | --- | --- | --- |
 | 时间线 | `timeline.createTimelineStore(context, parent, account = null, replaceDraft)` | `IosTimeline.shared.create(account:replaceDraft:)` | `createTimelineStore(replaceDraft)` *(固定游客空间)* |
-| 标签编辑 | `tags.createNoteTagEditorStore(context, parent, noteId, account = null)` | `IosTags.shared.createEditor(noteId:account:)` | 留待 v0.5 阶段 02 |
+| 标签编辑 | `tags.createNoteTagEditorStore(context, parent, noteId, account = null)` | `IosTags.shared.createEditor(noteId:account:)` | `createNoteTagEditorStore(noteId)`、`observeNoteTagEditor(store, observer)`（游客） |
 | 标签管理 | `tags.createTagManagementStore(context, parent, account = null)` | `IosTags.shared.createManagement(account:)` | `createTagManagementStore()`、`observeTagManagement(store, observer)`（游客，支持重命名和删除） |
 | 组合检索 | `search.createSearchStore(context, parent, initialTagId = null, account = null)` | `IosSearch.shared.create(initialTagId:account:)` | 留待 v0.5 阶段 02 |
 | 账号会话 | `account.createAccountStore(context, parent, environment = DEVELOPMENT_ENVIRONMENT)` | `IosAccount.shared.createDevelopmentStore()` / `create(environment:)` | 留待 v0.5 阶段 03 |
@@ -180,6 +180,8 @@
 - `createProfileStore(): ProfileStore` 在主线程创建游客个人主页会话，与时间线共用进程库。鸿蒙端只开放 `retryStats()` 和 `close()`。
 - `observeProfileStats(store: ProfileStore, observer: (stats: ProfileStats) => void): FlowSubscription` 在主线程交付最新统计及其变化，首帧可能同步到达。隐藏时取消句柄，退出时关闭会话。
 - `ProfileStats` 提供 `noteCount`、`tagCount`、`loading` 和 `readFailed`。前两项分别统计已保存笔记和有关联的标签。读取失败时可向原会话请求重试。
+- `createNoteTagEditorStore(noteId: string): NoteTagEditorStore` 在主线程为 `canEditTags` 为真的笔记创建独立会话。取消时直接关闭，写入期间禁止关闭，收到 `saved` 后关闭并由时间线观察更新。
+- `observeNoteTagEditor(store: NoteTagEditorStore, observer: (state: NoteTagEditorState) => void): FlowSubscription` 在主线程交付快照，首帧可能同步到达。编辑器销毁时先取消订阅，再关闭会话。`sharesAvailableTagsWith(previous)` 为真时复用候选数组。
 - `createTagManagementStore(): TagManagementStore` 在主线程创建游客标签会话，与时间线共用持久目录。调用 `requestRename(id)`、`updateName(name)`、`confirmRename()` 重命名，调用 `requestDelete(id)`、`confirmDelete()` 删除。两种弹窗共用 `dismiss()`，读取失败用 `retryRead()`，离页用 `close()`。
 - `observeTagManagement(store: TagManagementStore, observer: (state: TagManagementState) => void): FlowSubscription` 在主线程交付快照，首帧可能同步到达。隐藏时取消订阅，出栈时关闭会话。
 - 列表读取 `tags`、`viewState`、`loading` 和 `showReadErrorBanner`。每个 `TagItem` 提供稳定的 `id`、不含井号的 `name` 和已保存笔记数 `count`。当 `sharesTagsWith(previous)` 返回真时可复用上次的数组。

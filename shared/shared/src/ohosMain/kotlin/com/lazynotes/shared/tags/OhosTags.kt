@@ -21,3 +21,20 @@ fun observeTagManagement(
     store: TagManagementStore,
     observer: (TagManagementState) -> Unit,
 ): FlowSubscription = store.state.observe(store.scope, observer)
+
+/** 主线程按已保存笔记 ID 创建独立编辑会话，取消时关闭即可丢弃选择。 */
+@KNExportFunction
+fun createNoteTagEditorStore(noteId: String): NoteTagEditorStore =
+    NoteTagEditorStore(
+        CoroutineScope(Dispatchers.Main.immediate),
+        noteId,
+        tags = { notesRepository(NoteSpace.Guest) },
+        notes = { notesRepository(NoteSpace.Guest) },
+    )
+
+/** 主线程交付编辑快照，恢复订阅时可能同步收到保存成功状态。 */
+@KNExportFunction
+fun observeNoteTagEditor(
+    store: NoteTagEditorStore,
+    observer: (NoteTagEditorState) -> Unit,
+): FlowSubscription = store.state.observe(store.scope, observer)
