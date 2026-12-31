@@ -14,7 +14,8 @@ export struct UserAvatar {
 
   build() {
     AppImage({
-      source: this.avatarPath, placeholder: $r('app.media.avatar_default'),
+      source: this.avatarPath,
+      placeholder: $r('app.media.avatar_default'),
       contentDescription: this.contentDescription
     })
       .width(this.avatarSize)
