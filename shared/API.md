@@ -15,7 +15,7 @@
 | 时间线 | `timeline.createTimelineStore(context, parent, account = null, replaceDraft)` | `IosTimeline.shared.create(account:replaceDraft:)` | `createTimelineStore(replaceDraft)` *(固定游客空间)* |
 | 标签编辑 | `tags.createNoteTagEditorStore(context, parent, noteId, account = null)` | `IosTags.shared.createEditor(noteId:account:)` | `createNoteTagEditorStore(noteId)`、`observeNoteTagEditor(store, observer)`（游客） |
 | 标签管理 | `tags.createTagManagementStore(context, parent, account = null)` | `IosTags.shared.createManagement(account:)` | `createTagManagementStore()`、`observeTagManagement(store, observer)`（游客，支持重命名和删除） |
-| 组合检索 | `search.createSearchStore(context, parent, initialTagId = null, account = null)` | `IosSearch.shared.create(initialTagId:account:)` | 留待 v0.5 阶段 02 |
+| 组合检索 | `search.createSearchStore(context, parent, initialTagId = null, account = null)` | `IosSearch.shared.create(initialTagId:account:)` | `createSearchStore(initialTagId)` |
 | 账号会话 | `account.createAccountStore(context, parent, environment = DEVELOPMENT_ENVIRONMENT)` | `IosAccount.shared.createDevelopmentStore()` / `create(environment:)` | 留待 v0.5 阶段 03 |
 | 登录/注册 | `account.createAuthStore(context, parent, accountStore, initialMode = AuthMode.Login)` | `IosAccount.shared.createAuth(accountStore:initialMode:)` | 留待 v0.5 阶段 03 |
 | 修改密码 | `accountStore.createChangePassword()` | `accountStore.createChangePassword()` | 留待 v0.5 阶段 03 |
@@ -182,6 +182,9 @@
 - `ProfileStats` 提供 `noteCount`、`tagCount`、`loading` 和 `readFailed`。前两项分别统计已保存笔记和有关联的标签。读取失败时可向原会话请求重试。
 - `createNoteTagEditorStore(noteId: string): NoteTagEditorStore` 在主线程为 `canEditTags` 为真的笔记创建独立会话。取消时直接关闭，写入期间禁止关闭，收到 `saved` 后关闭并由时间线观察更新。
 - `observeNoteTagEditor(store: NoteTagEditorStore, observer: (state: NoteTagEditorState) => void): FlowSubscription` 在主线程交付快照，首帧可能同步到达。编辑器销毁时先取消订阅，再关闭会话。`sharesAvailableTagsWith(previous)` 为真时复用候选数组。
+- `createSearchStore(initialTagId: string | null): SearchStore` 在主线程创建游客检索会话，普通入口传 `null`，标签入口传稳定 ID。用 `updateKeyword(keyword)` 更新输入，`toggleTag(id)` 切换标签交集，`toggleUntagged()` 切换未分类，`reset()` 清除全部条件，`retryRead()` 恢复失败的订阅。出栈调用 `close()`。
+- `searchDay(year, month, day): SearchDay` 从本地公历分量构造日期，月份从 1 开始。`setDates(period, start, end)` 使用原生 `SearchPeriod`，预设传两个 `null`，自定义区间包含首尾。前台恢复或时区变化时调用 `refreshTime()`。
+- `observeSearch(store: SearchStore, observer: (state: SearchState) => void): FlowSubscription` 在主线程交付快照，首帧可能同步到达。隐藏时取消订阅。鸿蒙读取 `keyword`、`dates`、`invalidDates`、`availableTags`、`selectedIds`、`untagged`、`loading`、`readFailed`、`tagsFailed` 和 `results`。展示沿用 `viewState` 和 `showReadErrorBanner`。通过 `sharesTagsWith(previous)`、`sharesSelectionWith(previous)` 和 `sharesResultsWith(previous)` 分别复用候选标签、已选 ID 和结果数组。
 - `createTagManagementStore(): TagManagementStore` 在主线程创建游客标签会话，与时间线共用持久目录。调用 `requestRename(id)`、`updateName(name)`、`confirmRename()` 重命名，调用 `requestDelete(id)`、`confirmDelete()` 删除。两种弹窗共用 `dismiss()`，读取失败用 `retryRead()`，离页用 `close()`。
 - `observeTagManagement(store: TagManagementStore, observer: (state: TagManagementState) => void): FlowSubscription` 在主线程交付快照，首帧可能同步到达。隐藏时取消订阅，出栈时关闭会话。
 - 列表读取 `tags`、`viewState`、`loading` 和 `showReadErrorBanner`。每个 `TagItem` 提供稳定的 `id`、不含井号的 `name` 和已保存笔记数 `count`。当 `sharesTagsWith(previous)` 返回真时可复用上次的数组。

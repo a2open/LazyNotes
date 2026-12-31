@@ -93,6 +93,27 @@ class SearchStoreTest {
         }
     }
 
+    // S01：预选与追加标签取交集，时区变化只更新日界，不丢关键词和标签。
+    @Test
+    fun combinedFiltersSurviveTimeZoneChange() = runTest {
+        with(SearchFixture(this)) {
+            last()
+            store.toggleTag("b")
+            store.updateKeyword("设计")
+            store.setDates(SearchPeriod.Custom, SearchDay(2026, 1, 1), SearchDay(2026, 1, 2))
+            val query = NoteQuery("设计", 0L, 2 * DAY, setOf("a", "b"))
+            assertEquals(query, last())
+            offset = 3_600_000L
+            store.refreshTime()
+            assertEquals(query.copy(fromMs = -offset, untilMs = 2 * DAY - offset), last())
+            store.toggleUntagged()
+            assertEquals(NoteQuery("设计", -offset, 2 * DAY - offset, untagged = true), last())
+            store.reset()
+            assertEquals(NoteQuery(), last())
+            store.close()
+        }
+    }
+
     // 连续输入立即回显并取消旧订阅，只在最后一次输入满 250 毫秒后访问仓储。
     @Test
     fun debounceKeyword() = runTest {
