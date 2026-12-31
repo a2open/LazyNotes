@@ -98,27 +98,18 @@ class ProfileStoreTest {
         }
     }
 
-    // 02.4：验证游客、跳过、空白、清空、主动填写「懒人」、保存「小满」与退出时首页标题和个人主页名称。
+    // 02.4：游客和跳过昵称的账号共用默认称呼，退出时清除自定义标题与编辑权限。
     @Test
-    fun nicknameRulesAcrossAllTransitions() = runTest {
+    fun loginAndSignOutUpdateProfileIdentity() = runTest {
         val session = AccountSession()
-        val stats = FakeStatsRepository()
-        val service = FakeProfileService()
-        val store = ProfileStore(
-            parent = backgroundScope,
-            statsRepository = { stats },
-            session = session,
-            service = service,
-        )
+        val store =
+            ProfileStore(backgroundScope, { FakeStatsRepository() }, session, FakeProfileService())
         runCurrent()
-
-        // 1. 游客态：首页「懒人笔记」，个人主页「懒人」。
         assertFalse(store.snapshot.identity.signedIn)
         assertEquals("懒人笔记", store.snapshot.identity.timelineTitle)
         assertEquals("懒人", store.snapshot.identity.displayName)
         assertEquals("游客 · 仅在本机记录", store.snapshot.identity.subtitle)
 
-        // 2. 登录后跳过昵称：首页「懒人笔记」，个人主页「懒人」。
         val scope = session.start("u-1", email = "demo@example.com")
         session.onAccessChecked(scope, AccountAccess.Active, "u-1")
         runCurrent()
@@ -128,43 +119,7 @@ class ProfileStoreTest {
         assertEquals("懒人", store.snapshot.identity.displayName)
         assertEquals("未设置", store.snapshot.identity.nicknameSummary)
 
-        // 3. 保存「小满」：两处同时更新为「小满」，并发布回 AccountSession。
-        store.openNicknameEditor()
-        store.updateNicknameDraft("  小满  ")
-        store.saveNickname()
-        runCurrent()
-        assertEquals("小满", store.snapshot.identity.customNickname)
-        assertEquals("小满", store.snapshot.identity.timelineTitle)
-        assertEquals("小满", store.snapshot.identity.displayName)
-        assertEquals("小满", session.state.value?.timelineTitle)
-        assertNull(store.snapshot.nicknameDraft)
-
-        // 4. 主动填写「懒人」：两处都显示「懒人」，且昵称行显示「懒人」而非「未设置」。
-        store.openNicknameEditor()
-        store.updateNicknameDraft("懒人")
-        store.saveNickname()
-        runCurrent()
-        assertEquals("懒人", store.snapshot.identity.customNickname)
-        assertEquals("懒人", store.snapshot.identity.timelineTitle)
-        assertEquals("懒人", store.snapshot.identity.displayName)
-        assertEquals("懒人", store.snapshot.identity.nicknameSummary)
-        assertEquals("懒人", session.state.value?.timelineTitle)
-
-        // 5. 输入纯空白清空：恢复默认首页标题「懒人笔记」与默认称呼「懒人」。
-        store.openNicknameEditor()
-        store.updateNicknameDraft("   ")
-        store.saveNickname()
-        runCurrent()
-        assertNull(store.snapshot.identity.customNickname)
-        assertEquals("懒人笔记", store.snapshot.identity.timelineTitle)
-        assertEquals("懒人", store.snapshot.identity.displayName)
-        assertEquals("未设置", store.snapshot.identity.nicknameSummary)
-        assertEquals("懒人笔记", session.state.value?.timelineTitle)
-
-        // 6. 再次保存「小满」后退出账号：两处恢复默认，且不能编辑资料。
-        store.openNicknameEditor()
-        store.updateNicknameDraft("小满")
-        store.saveNickname()
+        session.publishNickname(scope, "小满")
         runCurrent()
         assertEquals("小满", store.snapshot.identity.timelineTitle)
         session.signOut(scope)
@@ -173,6 +128,36 @@ class ProfileStoreTest {
         assertEquals("懒人笔记", store.snapshot.identity.timelineTitle)
         assertEquals("懒人", store.snapshot.identity.displayName)
         assertFalse(store.snapshot.canEditProfile)
+        store.close()
+    }
+
+    // 主动填写「懒人」与清空昵称的展示结果不同，两处标题均须跟随保存结果。
+    @Test
+    fun savingNicknameUpdatesProfileAndSession() = runTest {
+        val session = AccountSession()
+        val scope = session.start("u-1")
+        session.onAccessChecked(scope, AccountAccess.Active, "u-1")
+        val store =
+            ProfileStore(backgroundScope, { FakeStatsRepository() }, session, FakeProfileService())
+        runCurrent()
+
+        fun saveAndCheck(input: String, saved: String?, title: String) {
+            store.openNicknameEditor()
+            store.updateNicknameDraft(input)
+            store.saveNickname()
+            runCurrent()
+            val identity = store.snapshot.identity
+            assertEquals(saved, identity.customNickname)
+            assertEquals(title, identity.timelineTitle)
+            assertEquals(saved ?: "懒人", identity.displayName)
+            assertEquals(saved ?: "未设置", identity.nicknameSummary)
+            assertEquals(title, session.state.value?.timelineTitle)
+            assertNull(store.snapshot.nicknameDraft)
+        }
+
+        saveAndCheck("  小满  ", "小满", "小满")
+        saveAndCheck("懒人", "懒人", "懒人")
+        saveAndCheck("   ", null, "懒人笔记")
         store.close()
     }
 
