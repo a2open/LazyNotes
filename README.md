@@ -16,7 +16,7 @@
 | [cloudfunctions](cloudfunctions/README.md) | Node.js 20（CloudBase 事件函数） | 已实现会话核验、同步推拉、资料与注销编排 | Node.js 20+、`tcb` CLI | 根目录运行测试或部署 |
 
 > [!NOTE]
-> `v0.4.0` 是包含 Android `0.3.0` 候选产物与鸿蒙本地读写验证的仓库发布标签，可在 [GitHub Releases](https://github.com/a2open/LazyNotes/releases) 查看；[v0.5 任务清单](docs/specs/v0.5/tasks.md) 正在推进鸿蒙端对齐 `v0.3` 完整能力，图片（v0.6）与批量整理（v0.7）依次顺延。
+> `v0.4.0` 是包含 Android `0.3.0` 候选产物与鸿蒙本地读写验证的仓库发布标签，可在 [GitHub Releases](https://github.com/a2open/LazyNotes/releases) 查看。当前按 [v0.5 任务清单](docs/specs/v0.5/tasks.md) 推进鸿蒙端对齐 `v0.3` 完整能力。后续依次规划 v0.6 图片、v0.7 系统智能助手接入和 v0.8 批量整理。
 
 ## 仓库结构与构建边界
 
@@ -86,6 +86,6 @@ xcodebuild -project LazyNotes.xcodeproj -scheme LazyNotes -configuration Debug \
 ## 文档索引
 
 - **开发与接口**：[领域术语](CONTEXT.md) · [共享层结构](shared/shared/README.md) · [共享层 API 手册](shared/API.md) · [共享层变更记录](shared/CHANGELOG.md) · [Gradle 与鸿蒙接入](docs/architecture/gradle-ohos.md)
-- **需求与规划**：[产品需求文档 (PRD)](docs/PRD.md) · [产品决策](docs/product-decisions.md) · [版本规划](docs/roadmap.md) · [批量整理规格 (v0.7)](docs/specs/note-selection-and-merge.md) · [交互原型 (HTML)](docs/LazyNotes.html)
+- **需求与规划**　[产品需求文档 (PRD)](docs/PRD.md) · [产品决策](docs/product-decisions.md) · [版本规划](docs/roadmap.md) · [系统智能助手规格 (v0.7)](docs/specs/system-assistant.md) · [批量整理规格 (v0.8)](docs/specs/note-selection-and-merge.md) · [交互原型 (HTML)](docs/LazyNotes.html)
 - **架构与存储**：[ADR 决策记录](docs/adr/) · [v0.3 架构](docs/architecture/v0.3.md) · [v0.3 工具链迁移](docs/architecture/v0.3-toolchain.md) · [v0.4 鸿蒙评估](docs/architecture/v0.4.md) · [v1 SQL 验证](docs/architecture/schema-v1.sql)（根目录运行 `python3 docs/architecture/test_schema.py`）
 - **界面参考**：[时间线](docs/screenshots/timeline.jpg) · [搜索](docs/screenshots/search.jpg) · [个人主页](docs/screenshots/profile.jpg) · [设置](docs/screenshots/settings.jpg)
