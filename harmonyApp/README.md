@@ -6,6 +6,8 @@
 
 [pages/Index.ets](entry/src/main/ets/pages/Index.ets) 配置键盘避让和 `Navigation` 导航栈。[TimelineRoute](entry/src/main/ets/feature/timeline/TimelineRoute.ets) 是首个目的页，持有唯一的 [TimelineViewModel](entry/src/main/ets/feature/timeline/TimelineViewModel.ets)。v0.4 的验证页和专用读写接口已移除，已有游客笔记沿用原数据库。
 
+时间线和个人主页共用 [PageTopBar](entry/src/main/ets/ui/component/PageTopBar.ets)。`NavDestination` 隐藏系统标题栏，页面直接指定标题、返回回调和右侧操作。顶栏背景延伸到状态栏。顶栏先测量两侧操作区，再按较宽一侧对称留白，标题单行居中，超长时显示省略号。
+
 | 范围 | 状态归属和释放时机 |
 | --- | --- |
 | 应用进程 | [EntryAbility](entry/src/main/ets/entryability/EntryAbility.ets) 初始化图片缓存。共享层的 `ProcessNotes` 在首次使用时打开数据库，页面关闭后继续复用。 |

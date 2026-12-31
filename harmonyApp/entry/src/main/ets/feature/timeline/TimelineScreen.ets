@@ -3,6 +3,7 @@ import { showTimelineConfirmationDialog } from './components/TimelineDialogs';
 import { TimelineDraft } from './TimelineDraft';
 import type { NoteRow } from '../../../cpp/types/libkn/ffi_export';
 import { TimelineError, ViewState } from '../../core/generated/SharedEnums';
+import { PageTopBar } from '../../ui/component/PageTopBar';
 import { sampleRows, savingRows } from './TimelinePreviewFixtures';
 import { TimelineList } from './components/TimelineList';
 import { TimelineComposer } from './components/TimelineComposer';
@@ -38,13 +39,7 @@ export struct TimelineScreen {
 
   @Builder
   timelineTopBar() {
-    Stack({ alignContent: Alignment.End }) {
-      Text('懒人笔记')
-        .fontSize(17)
-        .fontWeight(600)
-        .fontColor($r('app.color.ink'))
-        .width('100%')
-        .textAlign(TextAlign.Center)
+    PageTopBar({ title: '懒人笔记' }) {
       Button({ type: ButtonType.Normal }) {
         Image($r('app.media.more'))
           .width(20)
@@ -53,17 +48,11 @@ export struct TimelineScreen {
       }
       .width(44)
       .height(44)
-      .margin({ right: 6 })
       .borderRadius(8)
       .backgroundColor(Color.Transparent)
       .accessibilityText('更多')
-      .onClick(this.actions.onOpenProfile)
+      .onClick(() => this.actions.onOpenProfile())
     }
-    .width('100%')
-    .height(54)
-    Divider()
-      .strokeWidth(0.5)
-      .color($r('app.color.divider'))
   }
 
   @Builder
@@ -115,7 +104,7 @@ export struct TimelineScreen {
     .width('100%')
     .height('100%')
     .backgroundColor($r('app.color.surface'))
-    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP, SafeAreaEdge.BOTTOM])
+    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.BOTTOM])
     .onAppear(() => this.showConfirmation())
   }
 }

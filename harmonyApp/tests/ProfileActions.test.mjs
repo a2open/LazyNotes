@@ -8,19 +8,21 @@ const screen = new URL('../entry/src/main/ets/feature/profile/ProfileScreen.ets'
 // Node 不渲染 ArkUI。保留页面的条件分支和事件绑定，去掉容器语法与样式。
 const builders = readFileSync(screen, 'utf8').match(/@Builder[\s\S]*?(?=^})/m)[0]
   .replaceAll('@Builder', '')
-  .replace(/^\s*(Stack|Button|Scroll|Column)\(.*\) \{/gm, '$1(); {')
-  .replace(/^\s*\.(?!onClick\b).*$/gm, '')
-  .replace('.onClick(', 'onClick(');
+  .replace(/^\s*(Scroll|Column)\(.*\) \{/gm, '$1(); {')
+  .replace(/^\s*\..*$/gm, '');
 
 function render(actions) {
   const entries = [];
   const clicks = [];
   const page = runInNewContext(`new class { ${builders} }`, {
-    Stack: noop, Button: noop, Scroll: noop, Text: noop, SymbolGlyph: noop, $r: noop,
-    onClick: callback => clicks.push(callback),
+    Scroll: noop, $r: noop,
+    PageTopBar({ title, onBack }) {
+      assert.equal(title, '个人主页');
+      clicks.push(onBack);
+    },
     Column: () => entries.push('分组'),
     Divider: () => entries.push('分隔线'),
-    // 菜单从身份卡片之后开始，排除页面容器和顶栏分隔线。
+    // 菜单从身份卡片之后开始，排除页面容器。
     ProfileHeaderCard: () => { entries.length = 0; },
     ActionRow({ title, onAction }) {
       entries.push(title);

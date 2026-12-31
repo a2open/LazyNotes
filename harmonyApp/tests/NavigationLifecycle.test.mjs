@@ -40,7 +40,7 @@ const { kn, TimelineRoute, ProfileRoute, commonEventManager } = await loadRoutes
 function mount(Route) {
   const route = new Route();
   const events = {
-    hideTitleBar() { return this; },
+    hideTitleBar(hidden) { this.titleBarHidden = hidden; return this; },
     onShown(callback) { this.show = callback; return this; },
     onHidden(callback) { this.hide = callback; return this; },
     destroy() { route.aboutToDisappear(); }
@@ -48,6 +48,7 @@ function mount(Route) {
   route.getUIContext = () => ({ getHostContext: () => ({ filesDir: '/guest' }) });
   route.destination = events;
   route.build();
+  assert.equal(events.titleBarHidden, true, Route.name + ' 使用自定义顶栏时应隐藏系统标题栏');
   assert.equal(typeof events.show, 'function', Route.name + ' 未绑定 onShown');
   assert.equal(typeof events.hide, 'function', Route.name + ' 未绑定 onHidden');
   return events;

@@ -1,5 +1,6 @@
 import type { ProfileStats } from '../../../cpp/types/libkn/ffi_export';
 import { ActionRow } from '../../ui/component/ActionRow';
+import { PageTopBar } from '../../ui/component/PageTopBar';
 import { ProfileHeaderCard } from './components/ProfileHeaderCard';
 import type { ProfileActions } from './ProfileActions';
 
@@ -12,39 +13,6 @@ export struct ProfileScreen {
   @Event onRetryStats: () => void;
   /** 未提供回调的入口隐藏。操作行复用时，点击再读取当前回调。 */
   @Require @Param actions: ProfileActions;
-
-  @Builder
-  profileTopBar() {
-    Stack({ alignContent: Alignment.Start }) {
-      Text('个人主页')
-        .width('100%')
-        .textAlign(TextAlign.Center)
-        .fontColor($r('app.color.ink'))
-        .fontSize(17)
-        .fontWeight(600)
-      Button({ type: ButtonType.Normal }) {
-        SymbolGlyph($r('sys.symbol.chevron_left'))
-          .fontSize(20)
-          .fontColor([$r('app.color.ink')])
-      }
-      .width(44)
-      .height(44)
-      .margin({ left: 6 })
-      .borderRadius(8)
-      .backgroundColor(Color.Transparent)
-      .accessibilityText('返回')
-      .onClick(() => this.actions.onBack())
-    }
-    .width('100%')
-    // 用最小高度保留标题栏尺寸，避免固定高度限制背景向状态栏扩展。
-    .constraintSize({ minHeight: 54 })
-    .backgroundColor($r('app.color.surface'))
-    .expandSafeArea([SafeAreaType.SYSTEM], [SafeAreaEdge.TOP])
-
-    Divider()
-      .strokeWidth(0.5)
-      .color($r('app.color.divider'))
-  }
 
   @Builder
   profileContentEntries() {
@@ -75,7 +43,7 @@ export struct ProfileScreen {
 
   build() {
     Column() {
-      this.profileTopBar()
+      PageTopBar({ title: '个人主页', onBack: () => this.actions.onBack() })
       Scroll() {
         Column({ space: 12 }) {
           ProfileHeaderCard({ stats: this.stats, onRetryStats: this.onRetryStats })
