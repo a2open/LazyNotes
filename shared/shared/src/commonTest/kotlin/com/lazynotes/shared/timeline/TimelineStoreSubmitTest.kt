@@ -81,19 +81,36 @@ class TimelineStoreSubmitTest {
         }
     }
 
-    // 大列表发送立即追加新气泡，仅清空一次。
+    // 写入完成后只有新增气泡的状态变化，历史行与时间分组应保留，草稿只清空一次。
     @Test
     fun submitAppendsAndClearsOnce() = runTest {
         with(Fixture(this)) {
             show(*Array(10_000) { Note("id-$it", "正文", it.toLong()) })
             val initial = state
-            send("A")
-            assertEquals(10_001, state.rows.size)
+            val gate = CompletableDeferred<Unit>()
+            repo.gate = gate
+            time = 10_000
+            send("新增")
+            val pending = state
+            val inserted = repo.inserts.single()
+            assertEquals("新增", inserted.body)
+            assertEquals(10_001, pending.rows.size)
+            assertEquals(inserted.id, pending.rows.last().id)
+            assertFalse(pending.sharesRowsWith(initial))
+            assertSame(initial.rows.first(), pending.rows.first())
+            assertEquals(SaveStatus.Pending, pending.rows.last().saveStatus)
+            assertNull(pending.rows.last().timeLabel)
+
+            gate.complete(Unit)
+            flush()
+            assertFalse(state.sharesRowsWith(pending))
+            assertEquals(pending.rows.map { it.id }, state.rows.map { it.id })
             assertSame(initial.rows.first(), state.rows.first())
-            assertEquals("A", repo.inserts.single().body)
-            assertEquals(listOf(""), replacements)
+            assertEquals(SaveStatus.Saved, state.rows.last().saveStatus)
+            assertNull(state.rows.last().timeLabel)
             store.refreshTime()
             assertFalse(state.sharesRowsWith(initial))
+            assertEquals(listOf(""), replacements)
         }
     }
 

@@ -112,53 +112,28 @@ class OhosTimelineTest {
         assertEquals(3, states.size)
     }
 
+    // 仅状态变化可共享数组。仓储推送重排、内容更新和清空时，观察者必须收到完整的新列表。
     @Test
-    fun newListWithIdenticalElementsStillReturnsEveryRow() {
-        val state = TimelinePreviewFixtures.populated()
-        val copy = state.copy(rows = state.rows.toList())
-        assertFalse(copy.sharesRowsWith(state))
-        val rows = copy.rows
-        assertEquals(state.rows.map { it.body }, rows.map { it.body })
-    }
+    fun observedRowsFollowRepositoryUpdates() = withTimeline {
+        observe()
+        val initial = states.single()
+        assertTrue(initial.sharesRowsWith(initial.copy(loading = true)))
+        assertFalse(initial.sharesRowsWith(initial.copy(rows = initial.rows.toList())))
 
-    @Test
-    fun appendAndSaveReturnTheEntireList() {
-        val initial = TimelinePreviewFixtures.populated()
-        val pending = NoteRow("new", "新增", 0, null, SaveStatus.Pending)
-        val appended = initial.copy(rows = initial.rows + pending)
-        assertFalse(appended.sharesRowsWith(initial))
-        val rows = appended.rows
-        assertEquals(initial.rows.map { it.id } + pending.id, rows.map { it.id })
-        assertEquals(SaveStatus.Pending, rows.last().saveStatus)
-        val saved = initial.copy(rows = initial.rows + NoteRow("new", "新增", 0, null))
-        assertFalse(saved.sharesRowsWith(appended))
-        val result = saved.rows
-        assertEquals(rows.map { it.id }, result.map { it.id })
-        assertEquals(SaveStatus.Saved, result.last().saveStatus)
-        assertNull(result.last().timeLabel)
-    }
-
-    @Test
-    fun reorderedAndEditedRowsFollowLatestSnapshotIncludingEmptyList() {
-        val initial = TimelinePreviewFixtures.populated()
-        val first = initial.rows.first()
-        // 两次推送间删除中间行、调整顺序并更新正文、标签和时间头。
-        val latest = initial.copy(
-            rows = listOf(
-                initial.rows.last(),
-                NoteRow(first.id, "已修改", 0, "09:12", tags = listOf(NoteTag(null, "工作"))),
-            )
-        )
+        val edited = Note("a", "已修改", 600_000, tags = listOf(Tag("3", "工作")))
+        check(repo.changes.tryEmit(listOf(Note("b", "第二条", 1), edited)))
+        val latest = states.last()
         assertFalse(latest.sharesRowsWith(initial))
-        val rows = latest.rows
-        assertEquals(listOf(initial.rows.last().id, first.id), rows.map { it.id })
-        assertEquals("已修改", rows.last().body)
-        assertEquals("09:12", rows.last().timeLabel)
-        assertEquals(listOf("工作"), rows.last().tags.map { it.name })
-        val empty = TimelinePreviewFixtures.empty()
+        assertEquals(listOf("b", "a"), latest.rows.map { it.id })
+        val row = latest.rows.last()
+        assertEquals("已修改", row.body)
+        assertEquals(listOf("工作"), row.tags.map { it.name })
+        assertFalse(row.timeLabel.isNullOrBlank())
+
+        check(repo.changes.tryEmit(emptyList()))
+        val empty = states.last()
         assertFalse(empty.sharesRowsWith(latest))
         assertTrue(empty.rows.isEmpty())
-        assertTrue(empty.sharesRowsWith(empty.copy(loading = true)))
     }
 
     @Test
@@ -186,7 +161,7 @@ class OhosTimelineTest {
         val gate = CompletableDeferred<Unit>()
         val drafts = mutableListOf<String>()
         val states = mutableListOf<TimelineState>()
-        private val repo = FakeNotes().also {
+        val repo = FakeNotes().also {
             it.gate = gate
             val tags = listOf(Tag("1", "户外"), Tag("2", "灵感"))
             check(

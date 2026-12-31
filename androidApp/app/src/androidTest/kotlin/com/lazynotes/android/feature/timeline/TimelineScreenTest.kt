@@ -114,20 +114,27 @@ class TimelineScreenTest {
     }
 
     @Test
-    fun retryTargetsFailedRowOnly() {
-        val retries = mutableListOf<String>()
+    fun localAndCloudFailuresUseSeparateRetryActions() {
+        val saveRetries = mutableListOf<String>()
+        var syncRetries = 0
         val state = TimelinePreviewFixtures.savingAndFailed()
         show(
             state,
             TimelineActions(
-                onRetrySave = { retries += it },
-                onRetrySync = { retries += "cloud" },
+                onRetrySave = { saveRetries += it },
+                onRetrySync = { syncRetries++ },
             )
         )
         compose.onNodeWithContentDescription("保存失败，点击重试").performClick()
-        compose.runOnIdle { assertEquals(listOf("failed"), retries) }
+        compose.runOnIdle {
+            assertEquals(listOf("failed"), saveRetries)
+            assertEquals(0, syncRetries)
+        }
         compose.onNodeWithContentDescription("同步失败，点击重试").performClick()
-        compose.runOnIdle { assertEquals(listOf("failed", "cloud"), retries) }
+        compose.runOnIdle {
+            assertEquals(listOf("failed"), saveRetries)
+            assertEquals(1, syncRetries)
+        }
     }
 
     @Test

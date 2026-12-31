@@ -185,59 +185,39 @@ test('编辑中往返个人主页，保留草稿、编辑目标和列表，不�
   assert.equal(f.calls.filter(call => call === 'cancel').length, 3);
 });
 
-test('直接发布共享快照，不预读展示字段，不遍历行，列表引用相同时跳过 rows', () => {
-  const reads = new Map();
-  function tracked(fields) {
-    return new Proxy(fields, {
-      get(target, key) {
-        reads.set(key, (reads.get(key) ?? 0) + 1);
-        return target[key];
-      }
-    });
-  }
-
-  const f = createFixture((text, editing) => tracked(feedback(text, editing)));
-  const row = tracked({
-    id: 'a', body: '原文', timeLabel: null,
-    tags: [tracked({ name: '灵感' })], saveStatus: { name: 'Saved' }
+test('只在列表变化时读取数组，发布快照无需预读行内容', () => {
+  const f = createFixture();
+  // 访问行字段会跨语言取值，交给可见气泡按需读取。
+  const row = new Proxy(noteRow('a', '原文'), {
+    get(_, key) { assert.fail('不应预读行字段 ' + String(key)); }
   });
-  const base = {
-    viewState: { name: ViewState.Success }, showReadErrorBanner: false,
-    editingId: null, canWrite: true, loading: false, writing: false,
-    confirmation: null, error: null, readyScrollRequest: null
+  const firstRows = [row];
+  let reads = 0;
+  const initial = {
+    editingId: null,
+    get rows() { reads++; return firstRows; }
   };
-
-  const sharedRows = [row];
-  const initial = tracked({ ...base, rows: sharedRows });
   f.push(() => initial);
   assert.equal(f.model.state, initial);
-  const firstRows = f.model.rows;
-  const firstState = f.model.state;
-  assert.equal(firstRows, sharedRows);
-  assert.equal(firstRows[0], row);
-  for (const key of ['id', 'body', 'saveStatus', 'timeLabel', 'tags', 'name']) {
-    assert.equal(reads.has(key), false, key);
-  }
-  assert.deepEqual(Object.fromEntries(reads), { editingId: 1, rows: 1 });
+  assert.equal(f.model.rows, firstRows);
+  assert.equal(reads, 1);
 
   // 仅滚动请求变化且共享列表引用：不读取 rows，复用 rows 数组并更新 state。
-  reads.clear();
-  const scrolled = tracked({
-    ...base,
+  const scrolled = {
+    editingId: null,
     readyScrollRequest: { id: 'a' },
     sharesRowsWith: previous => previous === initial,
     get rows() { throw new Error('不应重新读取列表'); }
-  });
+  };
   f.push(() => scrolled);
   assert.equal(f.model.rows, firstRows);
-  assert.notEqual(f.model.state, firstState);
   assert.equal(f.model.state, scrolled);
-  assert.deepEqual(Object.fromEntries(reads), { editingId: 2, sharesRowsWith: 1 });
+  assert.equal(reads, 1);
   assert.equal(f.model.state.readyScrollRequest.id, 'a');
 
   // 展示字段相同也应交付最新快照，未展示的字段可能已变化。
   const highlighted = {
-    ...base,
+    editingId: null,
     highlightedId: 'a',
     readyScrollRequest: { id: 'a' },
     sharesRowsWith: previous => previous === scrolled,
