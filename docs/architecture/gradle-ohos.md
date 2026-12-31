@@ -110,7 +110,7 @@ AKInterop 1.3.0 使用 `compact` 模式导出 `commonMain` 的数据类和枚举
 页面模型在创建会话时传入 `replaceDraft: (text: string) => void`，显示时保存 `observeTimeline(store, observer)` 返回的句柄，隐藏时调用 `cancel()` 暂停订阅但保留会话和草稿。页面恢复时先调用 `refreshTime()` 按[本地日历](../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/platform/OhosCalendar.kt)刷新时间标签，再重新订阅。
 
 - `observer(state)` 直接推送页面状态。[鸿蒙页面模型](../../harmonyApp/entry/src/main/ets/feature/timeline/TimelineViewModel.ets)与 [iOS 页面模型](../../iosApp/LazyNotes/Features/Timeline/TimelineViewModel.swift)共用 `TimelineState.sharesRowsWith`。ArkTS 仅在首次收到状态或列表引用变化时读取整组 `NoteRow`，空数组清空列表，页面关闭时释放快照引用。
-- `replaceDraft(text)` 独立替换输入并在非空白回填时置位 `editFocusRequested`；输入栏在进入编辑且未锁定时消费聚焦并调用 `acknowledgeEditFocus()` 清除，重选同一条笔记无新状态时也能再次聚焦。编辑模式切换时，模型按新模式刷新输入校验反馈。隐藏期间编辑保存或删除成功会立即清空草稿，恢复后同步刷新反馈。
+- `replaceDraft(text)` 独立替换输入并在前台回填非空白编辑正文时递增草稿的 `@Trace focusToken`；输入栏（[TimelineComposer](../../harmonyApp/entry/src/main/ets/feature/timeline/components/TimelineComposer.ets)）通过 `@Monitor('draft.focusToken')` 在下一帧聚焦并将光标移至文末，重选同一条笔记无新状态时也能再次聚焦。编辑模式切换时，模型按新模式刷新输入校验反馈。隐藏期间编辑保存或删除成功会立即清空草稿，恢复后同步刷新反馈。
 
 [SharedEnums](../../harmonyApp/entry/src/main/ets/core/generated/SharedEnums.ts) 中的转换函数校验原生枚举名，遇到未知名称时抛出错误。AKInterop 可能为同一枚举值返回不同的包装对象，因此页面比较 `SaveStatus.Failed` 等字符串枚举值，避免依赖对象引用。
 

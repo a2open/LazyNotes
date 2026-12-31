@@ -25,9 +25,9 @@
 
 Android 主机 34 项、API 30 模拟器 52 项通过，应用 Debug 构建及 iOS Kotlin 编译通过。S03 另验证新建时拒绝携带已提交标签的笔记和非法标签名。
 
-[DB01 历史文件](../../../../shared/shared/src/androidDeviceTest/resources/notes-v1-3cfc9ef.db) 由基准提交 `3cfc9ef` 的 Android 共享层在临时库中生成，仅含虚构数据。复现时用旧版 Room 仓储在创建时间 10 ms 连续插入 7 条，保留第 3 条 a 和第 7 条 b（「同毫秒」），其余逐条插入后删除。将 a 编辑为「旧文」加换行和「#词」，更新时间 20 ms。关闭数据库后保留主文件。
+[DB01 历史文件](https://github.com/a2open/LazyNotes/blob/eaf243ce01805cfc2afe15135e19ea57391c262c/shared/shared/src/androidDeviceTest/resources/notes-v1-3cfc9ef.db) 由基准提交 `3cfc9ef` 的 Android 共享层在临时库中生成，仅含虚构数据。复现时用旧版 Room 仓储在创建时间 10 ms 连续插入 7 条，保留第 3 条 a 和第 7 条 b（「同毫秒」），其余逐条插入后删除。将 a 编辑为「旧文」加换行和「#词」，更新时间 20 ms。关闭数据库后保留主文件。
 
-设备测试每次复制样本，与手工建库场景共用 [verifyV1Upgrade](../../../../shared/shared/src/commonTest/kotlin/com/lazynotes/shared/notes/MigrationContract.kt)，验证中断回滚、重试、追加同毫秒笔记及重开后的序号。历史文件测试目前仅在 Android 运行。
+设备测试每次复制样本，与手工建库场景共用 [verifyV1Upgrade](https://github.com/a2open/LazyNotes/blob/eaf243ce01805cfc2afe15135e19ea57391c262c/shared/shared/src/commonTest/kotlin/com/lazynotes/shared/notes/MigrationContract.kt)（v0.3 重新定版六表 v1 后已归档移除），验证中断回滚、重试、追加同毫秒笔记及重开后的序号。历史文件测试目前仅在 Android 运行。
 
 ### 规模测量（优化前）
 

@@ -1,24 +1,49 @@
 # LazyNotes · 懒人笔记
 
-**像给自己发消息一样记笔记。** 打开就能写，用 `#标签` 整理，断网也能按关键词、日期和标签找回笔记；配置 CloudBase 后可以同步云端文字和标签。
+面向个人用户的本地优先（Local-First）跨端笔记项目。三端客户端全部采用原生 UI，业务逻辑、状态机与数据持久化层通过 Kotlin Multiplatform（KMP）+ Room KMP 共享，可选接入腾讯云 CloudBase 实现邮箱账号体系与跨端增量同步。
 
-[版本发布](https://github.com/a2open/LazyNotes/releases) · [快速开始](#快速开始) · [更新日志](CHANGELOG.md) · [反馈问题](https://github.com/a2open/LazyNotes/issues/new/choose) · [参与贡献](CONTRIBUTING.md) · [Apache-2.0](LICENSE)
+[架构决策](docs/adr/) · [版本规划](docs/roadmap.md) · [共享层 API](shared/API.md) · [更新日志](CHANGELOG.md) · [参与贡献](CONTRIBUTING.md)
 
-| 记录灵感 | 组合搜索 | 个人主页 | 设置 |
-| :---: | :---: | :---: | :---: |
-| ![时间线中的文字笔记和标签](docs/screenshots/timeline.jpg) | ![按关键词、日期和标签筛选笔记](docs/screenshots/search.jpg) | ![个人主页的笔记统计、同步与标签管理](docs/screenshots/profile.jpg) | ![账号安全与应用设置](docs/screenshots/settings.jpg) |
+## 平台与版本现状
 
-试着发送 `周六去看展 #周末 #清单`，再点气泡下方的标签，或在搜索中同时选中两个标签，点结果回到原笔记。
+| 子工程 | 技术栈 | 当前状态 | 最低系统 / 工具链 | 开发入口 |
+| --- | --- | --- | --- | --- |
+| [androidApp](androidApp/README.md) | Kotlin、Jetpack Compose、Navigation 3 | `0.3.0`（核心功能完成） | Android 8.0（API 26），compileSdk 37.1 | Android Studio 打开 `androidApp/` |
+| [iosApp](iosApp/README.md) | Swift 6、SwiftUI、NavigationStack | `0.3.0`（核心功能完成） | iOS 16.0+，Xcode 26+（SKIE 0.10.17） | Xcode 打开 `iosApp/LazyNotes.xcodeproj` |
+| [harmonyApp](harmonyApp/README.md) | ArkTS（状态管理 V2）、ArkUI | `0.4.0` 已验收；`v0.5` 开发中（阶段 01 游客时间线已完成） | HarmonyOS 6.0.0（API 20），targetSdk 26.0.1 | DevEco Studio 打开 `harmonyApp/` |
+| [shared](shared/README.md) | KMP、Room KMP（v1）、Ktor、Coroutines | `0.3.0` + 鸿蒙 `v0.5` 阶段 01 接口 | JDK 25、Gradle 9.7.0、Kotlin 2.4.21 | Android Studio 打开 `shared/` |
+| [ohosShared](ohosShared/README.md) | CPF Kotlin 2.4.21-0.1.0、AKInterop 1.3.0 | 供 `harmonyApp` 同步动态库与声明 | DevEco SDK + JDK 25 | Android Studio 另开窗口打开 `ohosShared/` |
+| [cloudfunctions](cloudfunctions/README.md) | Node.js 20（CloudBase 事件函数） | 已实现会话核验、同步推拉、资料与注销编排 | Node.js 20+、`tcb` CLI | 根目录运行测试或部署 |
 
-**v0.3.0 无需注册即可离线使用，游客笔记保存在本机；** 配置 CloudBase 后可注册登录并跨端同步文字和标签。本版本将本地数据库重新定版为 Room v1 初始基线（含多空间隔离与同步元数据）。
+> [!NOTE]
+> `v0.4.0` 是包含 Android `0.3.0` 候选产物与鸿蒙本地读写验证的仓库发布标签，可在 [GitHub Releases](https://github.com/a2open/LazyNotes/releases) 查看；[v0.5 任务清单](docs/specs/v0.5/tasks.md) 正在推进鸿蒙端对齐 `v0.3` 完整能力，图片（v0.6）与批量整理（v0.7）依次顺延。
 
-## 快速开始
+## 仓库结构与构建边界
 
-**Android 8.0 及以上**可在 [v0.4.0 Release](https://github.com/a2open/LazyNotes/releases/tag/v0.4.0) 下载 Android 安装包。v0.4.0 是仓库发布标签，配套 APK 的应用内版本为 0.3.0。如需自行构建或接入自己的 CloudBase 环境，请按下方步骤从源码运行。
+仓库根目录**没有**统一的 Gradle Wrapper。Android、iOS、鸿蒙与共享层各自维护构建入口和依赖目录，详见 [ADR 0006 独立构建决策](docs/adr/0006-independent-builds.md) 与 [Gradle 工程结构与鸿蒙接入流程](docs/architecture/gradle-ohos.md)：
 
-只想预览交互？下载 [HTML 原型](docs/LazyNotes.html) 后用浏览器打开。原型也展示了规划中的图片与批量整理功能，实际进度见[版本计划](docs/roadmap.md)。
+```text
+LazyNotes/
+├── androidApp/        # Android 原生应用，通过 includeBuild("../shared") 直连共享源码
+├── iosApp/            # iOS 原生工程，由 Xcode Run Script 调用 shared 生成 LazyNotesShared.framework
+├── harmonyApp/        # 鸿蒙原生工程，由 Hvigor 自动调用 ohosShared 同步 libkn.so 与声明
+├── shared/            # 标准 KMP 工程（Android + iOS），真实源码位于 shared/shared/src/
+├── ohosShared/        # 鸿蒙 KMP 工程入口（CPF + AKInterop），与 shared/ 共用同一份源码目录
+├── cloudfunctions/    # CloudBase 云函数与本地单元测试
+└── docs/              # PRD、架构设计、ADR、阶段规格与学习资料
+```
 
-从源码运行时请保留各子工程的相对路径。先克隆整个仓库，再任选一个平台。
+## 已实现的核心能力（Android / iOS）
+
+- **时间线与离线写入**：无账号游客态直接可用，Room v1 本地持久化；反向列表布局、5 分钟/跨日时间分组、长按复制/原位编辑/直接删除、本地保存失败单条重试。
+- **全局输入规则**：双端与云端共享 Unicode 17 扩展字素簇计数，单条正文上限 1,000 字、去重标签上限 9 个（编辑正文保留字面 `#词`），拒绝含 `U+FEFF` 的异常标签或纯不可见正文。
+- **标签管理与组合检索**：新建自动提取空格分隔的 `#标签`（忽略大小写去重），长按气泡增删标签；个人主页「标签管理」支持统计、重命名冲突校验与安全删除；支持关键词（250 ms 防抖）、本地日期区间、多标签交集与「未分类」离线筛选，点击结果返回并高亮原气泡。
+- **账号、资料与跨端同步**：配置 CloudBase 后支持邮箱验证码注册、密码登录、Keystore/Keychain 凭据持久化与冷启动无阻塞恢复；登录后确认合并游客笔记（单事务迁入）；单库 `space_id` 隔离 + 事务发件箱（Outbox）驱动增量推拉，并发编辑按云端成功顺序收敛、删除优先，支持同步失败气泡红叹号标记、内容拒绝隔离与账号注销断点续跑。
+- **鸿蒙进度**：已完成 v0.4 本地持久化验证及 v0.5 阶段 01 游客时间线（与 Android/iOS 共用输入反馈与状态订阅契约）；个人主页、标签管理、检索、账号与同步正在按 [v0.5 任务清单](docs/specs/v0.5/tasks.md) 推进。
+
+## 本地运行与构建
+
+克隆仓库时请保留各子工程的相对路径：
 
 ```sh
 git clone https://github.com/a2open/LazyNotes.git
@@ -27,82 +52,40 @@ cd LazyNotes
 
 ### Android
 
-安装 JDK 25 和 Android SDK Platform 37.1、37.0，设置 `ANDROID_HOME`。用 Android Studio 打开 `androidApp/`，选择 API 26 或更高版本的设备运行。也可以在仓库根目录执行以下命令通过共享源码生成调试包：
+需要 JDK 25、Android SDK Platform `37.1`（应用）和 `37.0`（共享库），配置 `ANDROID_HOME`。在 `androidApp/` 下运行或用 Android Studio 打开该目录：
 
 ```sh
 cd androidApp
-./gradlew :app:assembleDebug
+./gradlew :app:assembleDebug :app:testDebugUnitTest
 ```
-
-Windows PowerShell 下将最后一行换成 `.\gradlew.bat :app:assembleDebug`。生成的 APK 位于 `androidApp/app/build/outputs/apk/debug/app-debug.apk`（相对仓库根目录）。
 
 ### iOS
 
-在 Mac 上准备完整 Xcode、JDK 25 和 Android SDK。用 Xcode 打开 `iosApp/LazyNotes.xcodeproj`，选择 `LazyNotes` scheme 和 iOS 16 或更高版本的 arm64 模拟器运行。Xcode 会自动构建共享模块。真机签名和命令行构建见 [iOS 说明](iosApp/README.md)。
+需要完整 Xcode（Swift 6）、JDK 25 与 Android SDK（用于 Gradle 解析共享工程）。用 Xcode 打开 `iosApp/LazyNotes.xcodeproj`，选择 `LazyNotes` scheme 和 iOS 16+ arm64 模拟器运行；或执行：
 
-### 鸿蒙（v0.5 开发中）
+```sh
+cd iosApp
+xcodebuild -project LazyNotes.xcodeproj -scheme LazyNotes -configuration Debug \
+  -destination 'generic/platform=iOS Simulator' ARCHS=arm64 CODE_SIGN_ALLOWED=NO build
+```
 
-v0.5 最低安装版本为 HarmonyOS 6.0.0（API 20），目标 SDK 为 26.0.1。用 DevEco Studio 打开 `harmonyApp/`，安装依赖并配置签名后运行 `entry`。构建 Debug HAP 时，Hvigor 自动调用[ohosShared](ohosShared/README.md) 的 Gradle Wrapper 同步共享库。SDK 路径、签名和测试见[鸿蒙工程说明](harmonyApp/README.md)。[游客时间线](docs/specs/v0.5/tasks.md)支持本地发送、复制、编辑和删除，暂未接入账号与同步。
+### 鸿蒙
+
+最低支持 HarmonyOS 6.0.0（API 20），目标 SDK `26.0.1`。用 DevEco Studio 打开 `harmonyApp/`，安装依赖并配置签名后运行 `entry`。Hvigor 会自动调用 `ohosShared/` 同步 `libkn.so` 与 `ffi_export.d.ts`。详情与命令行构建见 [harmonyApp/README.md](harmonyApp/README.md)。
 
 ### CloudBase 开发环境（可选）
 
-本地游客模式无需配置 CloudBase。如需体验或联调登录注册、个人资料与跨端云同步，每位开发者都需要绑定自己的 CloudBase 开发环境。
+不配置 CloudBase 时，应用默认以本地游客模式运行，所有离线能力均可完整调试。如需联调登录、资料与跨端云同步：
 
-1. 在 CloudBase 控制台创建或选择自己的开发环境，复制完整的环境 ID（不要填写环境名称）。
-2. 在控制台 **身份认证 → Token 管理** 中将单用户「最大会话数」从默认值 `1` 调大（如 `5` 或 `10`），以支持 Android 与 iOS 同账号同时在线；默认值 `1` 会在第二台设备登录时自动吊销旧设备的刷新令牌（修改仅对新登录会话生效；注：免费体验版套餐受限锁定为 `1`，双端联调需错开登录或升级套餐）。
-3. 在仓库根目录将 [配置示例](.cloudbase/project.example.json) 复制为 `.cloudbase/project.json`。已有本地配置时跳过复制。
-4. 编辑 `.cloudbase/project.json`，将 `your-env-id` 替换为自己的环境 ID，并核对站点 `site` 和地域 `region`。示例使用国内站（`domestic`）和上海地域（`ap-shanghai`）。
+1. 在 CloudBase 控制台创建开发环境并复制环境 ID。
+2. 在控制台 **身份认证 → Token 管理** 将单用户「最大会话数」从默认值 `1` 调大（如 `5`–`10`），避免多端同账号登录相互吊销刷新令牌（免费体验版套餐受限锁定为 `1`，双端联调需错开登录或升级套餐）。
+3. 复制 [配置示例](.cloudbase/project.example.json) 为 `.cloudbase/project.json`（已被 Git 忽略，勿填写服务端密钥），将 `your-env-id` 替换为实际环境 ID 并核对 `site`（`domestic`）与 `region`。
+4. 按 [cloudfunctions/README.md](cloudfunctions/README.md) 部署云函数并配置数据库集合权限与索引。
+5. 修改 `.cloudbase/project.json` 后重新构建共享库（Gradle 会从中生成内部 `DEVELOPMENT_ENVIRONMENT` 常量）。
 
-Git 会忽略本地的 `.cloudbase/project.json`。请保留示例文件中的占位符，不要在这两个文件中填写服务端密钥。
+## 文档索引
 
-双端调试构建会从该文件提取国内站环境 ID，修改后需重新构建共享库。请先按[云函数说明](cloudfunctions/README.md)部署账号核验、增量同步、个人资料与账号注销相关云函数，并配置受限集合权限与索引。没有配置或没有本地凭据时，应用仍以游客身份运行；配置环境后可从首页气泡头像或顶栏「更多」进入个人主页登录注册。
-
-## 项目文档
-
-[产品需求](docs/PRD.md) · [交互原型](docs/LazyNotes.html) · [版本计划](docs/roadmap.md) · [v0.3 技术架构](docs/architecture/v0.3.md) · [v0.2 技术架构](docs/architecture/v0.2.md) · [v0.1 技术架构](docs/architecture/v0.1.md)
-
-## 工程布局
-
-Android、iOS 和鸿蒙客户端各自构建，复用同一个 KMP 共享工程。参见[Gradle 工程结构与鸿蒙接入流程](docs/architecture/gradle-ohos.md)，了解三端如何构建和调用共享库。云端配套函数位于 [cloudfunctions/](cloudfunctions/README.md)。
-
-| 工程 | 职责 | 版本与平台 | 开发入口 |
-| --- | --- | --- | --- |
-| [androidApp](androidApp/README.md) | Kotlin、Compose、Navigation 3 | `0.3.0`（API 26+） | Android Studio 打开 `androidApp/` |
-| [iosApp](iosApp/README.md) | Swift 6、SwiftUI、NavigationStack | `0.3.0`（iOS 16.0+） | Xcode 打开 `iosApp/LazyNotes.xcodeproj` |
-| [harmonyApp](harmonyApp/README.md) | ArkTS、ArkUI、游客时间线 | `0.4.0`（鸿蒙模拟器验收通过） | DevEco Studio 打开 `harmonyApp/` |
-| [shared](shared/README.md) | KMP 共享状态、认证与同步、标签解析、Room KMP（v1） | `0.3.0`（API 26+ / iOS 16.0+） | Android Studio 打开 `shared/` |
-
-## 当前候选版 · v0.3.0（账号、跨端同步与输入限制）
-
-已完成 [v0.1 本地文字](docs/specs/v0.1/04-native-timeline/tasks.md)、[v0.2 整理与检索](docs/specs/v0.2/04-native-ui/tasks.md) 与 [v0.3 账号与同步](docs/architecture/v0.3.md) 的双端核心能力开发：
-
-- **本地时间线**：游客空态启动、跟随系统深浅色、反向列表布局、多行输入与回车换行、5 分钟/跨日时间分组、长按复制正文、原位编辑与直接删除、发送失败重试。
-- **全局输入限制**：双端共享 Unicode 17 扩展字素簇计数，游客与已登录账号共用同一套规则；单条正文最多 1,000 字、去重后最多 9 个标签，超限时标红提示超出数量并阻止提交，同时保留输入内容。
-- **标签整理与管理**：发送时自动提取空白分隔的 `#标签`（忽略大小写去重，保留 `C#` 等字面文本，纯标签不可发送）；正文下方展示可点击标签；长按气泡可打开标签编辑面板增删或新建标签；经个人主页进入标签管理，支持查看关联笔记数、重名校验与安全删除（保留笔记正文）。
-- **离线组合检索与定位**：支持关键词（防抖实时匹配）、本地日期（全部/今天/近 7 天/近 30 天/自定义起止日）、多标签交集与未分类（与具体标签互斥）离线筛选；点击结果直接返回首页定位原气泡并短暂高亮，普通返回保留首页输入与列表位置。
-- **账号体系与个人主页**：配置 CloudBase 后支持邮箱验证码注册、邮箱密码登录、本地安全存储（Android Keystore / iOS Keychain）与冷启动自动会话恢复；点击首页气泡头像或顶栏「更多」进入个人主页，统一承载资料卡与统计、查看聊天记录、标签管理、个人信息（云端昵称与私有头像本地缓存）、设置、修改密码、退出登录（保留云端与本机未同步数据）及账号注销（邮箱二次验证、云端冻结与断点续跑清理）。
-- **游客合并与跨端同步**：登录后若存在游客笔记，展示目标账号与数量确认，同意后按单事务迁入并按比较键复用同名标签（拒绝则保留在本机）；底层采用单库多空间（Room v1）与持久化操作队列，支持离线写入、增量分页拉取、并发冲突收敛（编辑按云端成功顺序覆盖、删除优先）、同步失败气泡红叹号提示与个人主页手动重试。
-
-**v0.3 发布前计划**　iOS 已切换到 SKIE，已按[工具链计划](docs/architecture/v0.3-toolchain.md)将最低版本降到 16.0。下方构建说明对应当前可运行的候选工程，迁移进度见[验收清单](docs/specs/v0.3/05-release/tasks.md)。
-
-[v0.4 全部验收通过](docs/specs/v0.4/tasks.md)，包括鸿蒙游客笔记本地持久化、异常恢复和 iOS 16 兼容性复验。
-
-按[版本规划](docs/roadmap.md)，v0.5 正在鸿蒙端对齐 v0.3 功能。图片与图文顺延至 v0.6，[批量整理](docs/specs/note-selection-and-merge.md)顺延至 v0.7，v1.0 公开演示。
-
-## 环境与构建
-
-根目录没有 Gradle Wrapper，各子工程的 README 列出了对应的构建步骤。
-
-- **工具链**：Android Studio 自带 JBR 25（Java 编译目标 17）、Gradle 9.7.0、AGP 9.3.1、Kotlin 2.4.21、Android SDK Platform 37.1（应用）与 37.0（共享库）、完整 Xcode（Swift 6）。
-- **依赖管理**　[Android 应用](androidApp/gradle/libs.versions.toml)、[标准 KMP](shared/gradle/libs.versions.toml) 和 [OHOS](ohosShared/gradle/libs.versions.toml) 各自管理依赖及插件。
-- **跨端集成**：Android 通过[组合构建](androidApp/README.md)直接使用共享源码。iOS 通过 SKIE 0.10.17 生成 `LazyNotesShared` 模块（由 Xcode 构建脚本自动触发）。详见 [shared/API.md](shared/API.md) 与 [shared/CHANGELOG.md](shared/CHANGELOG.md)。
-
-## 原型与存储设计
-
-使用 Python 3 在根目录运行以下命令可验证 [v1 SQL 设计](docs/architecture/schema-v1.sql)。当前 Room v1 的验证方式见[共享层说明](shared/README.md)。
-
-```sh
-python3 docs/architecture/test_schema.py
-```
-
-[工程边界与依赖演进](docs/adr/0006-independent-builds.md) · [领域术语](CONTEXT.md)
+- **开发与接口**：[领域术语](CONTEXT.md) · [共享层结构](shared/shared/README.md) · [共享层 API 手册](shared/API.md) · [共享层变更记录](shared/CHANGELOG.md) · [Gradle 与鸿蒙接入](docs/architecture/gradle-ohos.md)
+- **需求与规划**：[产品需求文档 (PRD)](docs/PRD.md) · [产品决策](docs/product-decisions.md) · [版本规划](docs/roadmap.md) · [批量整理规格 (v0.7)](docs/specs/note-selection-and-merge.md) · [交互原型 (HTML)](docs/LazyNotes.html)
+- **架构与存储**：[ADR 决策记录](docs/adr/) · [v0.3 架构](docs/architecture/v0.3.md) · [v0.3 工具链迁移](docs/architecture/v0.3-toolchain.md) · [v0.4 鸿蒙评估](docs/architecture/v0.4.md) · [v1 SQL 验证](docs/architecture/schema-v1.sql)（根目录运行 `python3 docs/architecture/test_schema.py`）
+- **界面参考**：[时间线](docs/screenshots/timeline.jpg) · [搜索](docs/screenshots/search.jpg) · [个人主页](docs/screenshots/profile.jpg) · [设置](docs/screenshots/settings.jpg)

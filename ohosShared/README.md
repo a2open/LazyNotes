@@ -1,13 +1,19 @@
-# 鸿蒙共享层
+# 鸿蒙共享层（ohosShared）
 
-在 Android Studio 新窗口打开 `ohosShared/`。在 Project 视图展开外部模块分组下的 `shared → src`，可编辑 `commonMain`、`ohosMain` 和对应的测试。工程根目录下的 `shared/` 存放构建脚本和输出，源码在仓库的 [shared/shared/src](../shared/shared/src) 中。
+供鸿蒙工程使用的独立 Gradle 入口（CPF Kotlin 2.4.21-0.1.0 + AKInterop 1.3.0）。它与标准 KMP 工程 [shared](../shared/README.md) 共用同一份源码目录 [shared/shared/src/](../shared/shared/README.md)，通过独立的 [settings.gradle.kts](settings.gradle.kts) 与 [gradle/libs.versions.toml](gradle/libs.versions.toml) 隔离插件与依赖解析。
 
-[工程设置](settings.gradle.kts) 将模块目录固定到真实源码位置，并指定[鸿蒙模块脚本](shared/build.gradle.kts)。这样两个工程共用业务源码与 Room 基线，各自加载独立的编译器和[版本目录](gradle/libs.versions.toml)。Android 和 iOS 使用 [shared](../shared/README.md)，请分窗口打开，避免重复索引。
+> [!TIP]
+> 如需在 Android Studio 中同时查看 `shared/` 与 `ohosShared/`，请分窗口打开，避免同一源码目录被重复索引。
 
-日常构建由 Hvigor 自动同步。手动验证时按[鸿蒙工程说明](../harmonyApp/README.md)设置 `DEVECO_SDK_HOME`，在本目录运行：
+## 构建与同步
+
+日常开发无需手动运行本目录的 Gradle 命令——直接构建或运行 `harmonyApp/` 时，Hvigor 会自动触发 `:entry:syncOhosDebug` 完成双架构编译、Room v1 结构与类型声明校验，并将产物同步至鸿蒙工程。
+
+如需单独排查鸿蒙共享库编译或链接问题，请设置 `DEVECO_SDK_HOME` 后在本目录运行：
 
 ```sh
+# macOS / Linux（Windows PowerShell 使用 .\gradlew.bat）
 ./gradlew :shared:syncOhosDebug
 ```
 
-输出位于 `shared/build/ohos/`。同步任务先核对双架构数据库结构和 ArkTS 声明，再复制动态库和声明到鸿蒙应用。
+产物输出在 `shared/build/ohos/`（相对 `ohosShared/`），详见 [Gradle 工程结构与鸿蒙接入流程](../docs/architecture/gradle-ohos.md)。

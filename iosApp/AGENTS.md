@@ -2,7 +2,7 @@
 
 ## SwiftUI
 
-- 开发、重构或审核生产代码中的 SwiftUI 时，使用 `swiftui-performance-audit` 技能，避免过度优化。仅涉及测试或构建配置时无需使用。
+- 开发、重构或审核生产代码中的 SwiftUI 时，如当前环境已安装 `swiftui-performance-audit` 技能则优先使用，避免过度优化。仅涉及测试或构建配置时无需使用。
 - 具有独立职责的 UI 优先拆分为独立 `struct: View`。
 - `private func` 和计算属性适用于简单的局部视图。
 
@@ -13,6 +13,7 @@
 - `Core/UI/Theme`：应用主题与配色 token（如 `TimelineTheme`）。
 - `Core/UI/Components`：通用基础交互与展示组件（如 `ActionRow`、后续通用弹窗/按钮/胶囊等）。
 - `Core/UI/Layouts`：通用布局与状态容器（如 `StateLayout`、`FlowLayout`）。
+- `Core/UI/Image`：图片与头像缓存配置（如 `AppImageCache`）。
 - `Core/UI/Modifiers`：跨业务复用的通用 `ViewModifier`（如 `ToastModifier`）。
 - `Core/UI/Format`：展示层格式化工具（如 `NoteTimeFormatter`）。
 - `Core/State`：共享层订阅与通用状态支撑（如 `StoreObservation.swift` 中的 `StateFlow.observe` 与 `ViewModelHost`）。

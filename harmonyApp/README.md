@@ -44,9 +44,24 @@ v0.5 的[工程配置](build-profile.json5)将最低安装版本从 API 17 提�
 
 **共享枚举**　修改 Kotlin 导出的枚举后，重新构建 Debug HAP，核对并提交 [SharedEnums.ts](entry/src/main/ets/core/generated/SharedEnums.ts) 的变化。无需维护名单，请勿手改生成文件。单独运行 Gradle 不会更新该文件，详见[共享枚举如何生成](../docs/architecture/gradle-ohos.md#共享枚举如何生成)。
 
-**命令行构建**　在 `harmonyApp/` 下运行 `devecocli build --modules entry --build-mode debug`。也可以直接调用 Hvigor。以下示例在 Windows、DevEco Studio 26.0.1 及其自带的 JBR 25 上验证。在仓库根目录打开 PowerShell，将 `$studio` 换成实际安装目录。命令行启动 Hvigor 时要提供 `DEVECO_SDK_HOME`。
+**命令行构建**　在 `harmonyApp/` 下运行（macOS / Windows 均适用）：
+
+```sh
+devecocli build --modules entry --build-mode debug
+```
+
+也可以直接调用 Hvigor（需配置 `DEVECO_SDK_HOME` 与 DevEco 工具链）。以 macOS / Windows 为例：
+
+```sh
+# macOS（路径按实际 DevEco Studio 安装位置调整）
+export DEVECO_SDK_HOME="/Applications/DevEco-Studio.app/Contents/sdk"
+cd harmonyApp
+ohpm install
+hvigorw --mode module -p product=default -p module=entry@default -p buildMode=debug assembleHap
+```
 
 ```powershell
+# Windows PowerShell
 $studio = 'D:\devecostudio\DevEco Studio'
 $env:JAVA_HOME = "$studio\jbr"
 $env:DEVECO_SDK_HOME = "$studio\sdk"
@@ -66,10 +81,10 @@ hvigorw.bat --mode module -p product=default -p module=entry@default -p buildMod
 
 在本目录用 DevEco Studio 自带的 Node.js 24 运行 `node --test tests/*.test.mjs`。构建测试使用临时 Wrapper 验证参数、环境变量和失败处理。页面模型测试覆盖重复提交、编辑校验切换、保存重试、草稿保留、整表替换、数组复用、读取失败恢复和退出页面。打开 `TimelineScreen.ets` 可预览浅色列表、深色编辑和错误恢复，`NoteBubbleTags.ets` 可预览短标签和窄屏折行。预览不打开数据库。
 
-在 `ohosShared/` 下使用 JDK 25 构建独立的 Room 测试程序。
+在 `ohosShared/` 下使用 JDK 25 构建独立的 Room 测试程序（macOS / Linux 使用 `./gradlew`，Windows PowerShell 使用 `.\gradlew.bat`）：
 
-```powershell
-.\gradlew.bat :shared:linkDebugTestOhosArm64 :shared:linkDebugTestOhosX64
+```sh
+./gradlew :shared:linkDebugTestOhosArm64 :shared:linkDebugTestOhosX64
 ```
 
 测试程序位于 `shared/build/ohos/bin/ohosArm64/debugTest/test.kexe` 和 `shared/build/ohos/bin/ohosX64/debugTest/test.kexe`（相对 `ohosShared/`）。在允许执行测试程序的鸿蒙调试设备上，使用匹配架构的程序与 `libc++_shared.so`，将 `TMPDIR` 指向可写临时目录。每个用例独立建库并清理。若在 Mac 上链接时缺少 AKInterop 或 SQLite 符号，可先运行 `./gradlew :shared:compileTestKotlinOhosArm64 :shared:compileTestKotlinOhosX64` 检查两个架构的编译结果。编译结果与设备执行结果分别记录在 [v0.5 任务清单](../docs/specs/v0.5/tasks.md)。
