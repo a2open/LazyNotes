@@ -1,6 +1,6 @@
 # LazyNotes 鸿蒙工程
 
-[v0.5 游客时间线](../docs/specs/v0.5/tasks.md)复用 KMP TimelineStore，支持本地发送、复制、编辑和删除。应用包名为 `com.lazynotes.ohos`。游客使用内置头像，不请求网络图片。测试只使用虚构数据。历史验收见[v0.4 任务清单](../docs/specs/v0.4/tasks.md)。
+[v0.5 游客时间线](../docs/specs/v0.5/tasks.md)复用 KMP TimelineStore，支持本地发送、复制、编辑正文、编辑标签和删除。应用包名为 `com.lazynotes.ohos`。游客使用内置头像，不请求网络图片。测试只使用虚构数据。历史验收见[v0.4 任务清单](../docs/specs/v0.4/tasks.md)。
 
 ## 游客时间线
 
@@ -24,6 +24,14 @@
 - [TimelineDraft](entry/src/main/ets/feature/timeline/TimelineDraft.ets) 使用 `@ObservedV2` 与 `@Trace` 持有正文、校验反馈与 `focusToken`。[TimelineComposer](entry/src/main/ets/feature/timeline/components/TimelineComposer.ets) 通过 `@Param` 接收同一实例并独立观察其字段，内部独立维护 `TextAreaController` 与焦点请求。会话构造时传入的 `replaceDraft(text)` 同步回填或清空输入，前台回填非空白编辑正文时递增草稿上的 `@Trace focusToken`，由输入栏通过 `@Monitor('draft.focusToken')` 在下一帧聚焦并将光标移至文末，行为与 Android、iOS 对齐。
 - 动作调用（发送、编辑、删除、重试等）直接调用共享层 `TimelineStore` 的方法。页面隐藏期间编辑保存成功会立即清空草稿，恢复订阅后同步更新校验反馈。
 - [TimelinePreviewFixtures](entry/src/main/ets/feature/timeline/TimelinePreviewFixtures.ts) 提供跨日、标签、保存中及失败示例。屏幕预览覆盖放弃草稿确认，笔记行预览覆盖编辑高亮和长按交互。
+
+## 笔记标签编辑
+
+时间线允许写入且 `NoteRow.canEditTags` 为真时，长按气泡可选择「标签」。[NoteTagEditor](entry/src/main/ets/feature/tags/NoteTagEditor.ets) 独立保留未添加的输入，支持多选、移除和新建。共享层接受名称后才清空输入，去重超过 9 项时仍可调整选择。
+
+[TimelineRoute](entry/src/main/ets/feature/timeline/TimelineRoute.ets) 用目标笔记 ID 控制 `bindSheet`。面板使用 `SheetSize.FIT_CONTENT` 随内容增减高度，标题栏固定，滚动区最高 480 vp。通过 `onWritingChange` 接收写入状态。写入期间阻止系统返回、下滑和点击遮罩关闭面板。[NoteTagEditor](entry/src/main/ets/feature/tags/NoteTagEditor.ets) 独占 [NoteTagEditorViewModel](entry/src/main/ets/feature/tags/NoteTagEditorViewModel.ets)，在 `aboutToAppear` 中创建会话并订阅，在 `aboutToDisappear` 中退订并释放会话。面板未销毁时，切换前后台保留原订阅。分别监听 `writing` 和 `saved`。写入失败保留选择，保存成功直接收起面板，无需等待写入状态回调。气泡由数据库观察刷新。
+
+[NoteTagEditor.ets](entry/src/main/ets/feature/tags/NoteTagEditor.ets) 内的私有组件 `NoteTagEditorContent` 组合顶栏、状态提示与 [NoteTagInputRow / NoteTagSelectionSection](entry/src/main/ets/feature/tags/components/NoteTagEditorSections.ets)，后者复用 `StateLayout` 与 `Repeat` 管理加载、失败重试及待新建/可选标签区。预览覆盖浅色多选、深色超限、非法名称、保存中、加载中、读取失败和笔记已不存在。[编辑器测试](tests/NoteTagEditor.test.mjs)覆盖首帧订阅、数组复用、写入与退场锁定、取消和保存后的释放顺序、展示状态计算以及子组件输入与选择派生逻辑。
 
 ## 游客个人主页
 
