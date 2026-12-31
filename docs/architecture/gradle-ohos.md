@@ -107,7 +107,9 @@ AKInterop 1.3.0 使用 `compact` 模式导出 `commonMain` 的数据类和枚举
 
 鸿蒙共享层用 [`StateFlow<T>.observe(scope, receive)`](../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/platform/FlowSubscription.kt) 将当前值和后续状态交给主线程回调。每次调用都在传入的作用域中启动独立的收集任务，返回 `FlowSubscription`。同一条流可同时订阅多次。`cancel()` 只取消对应的任务，可重复调用。
 
-[个人主页](../../harmonyApp/entry/src/main/ets/feature/profile/ProfileRoute.ets)使用 [createProfileStore](../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/profile/OhosProfile.kt) 创建独立会话，通过 `observeProfileStats` 只接收 `ProfileStats`。[标签管理](../../harmonyApp/entry/src/main/ets/feature/tags/TagManagementRoute.ets)通过 [observeTagManagement](../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/tags/OhosTags.kt) 订阅标签列表，读取失败和重试时通过 `sharesTagsWith` 复用数组。三个页面共用进程数据库，统计由游客空间的 Room 查询提供。页面被遮挡或应用进入后台时取消各自的订阅，返回时接收最新快照。
+[个人主页](../../harmonyApp/entry/src/main/ets/feature/profile/ProfileRoute.ets)使用 [createProfileStore](../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/profile/OhosProfile.kt) 创建独立会话，通过 `observeProfileStats` 只接收 `ProfileStats`。[标签管理](../../harmonyApp/entry/src/main/ets/feature/tags/TagManagementRoute.ets)通过 [observeTagManagement](../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/tags/OhosTags.kt) 订阅标签列表和弹窗快照。改名输入和读取重试时通过 `sharesTagsWith` 复用数组。三个页面共用进程数据库，统计由游客空间的 Room 查询提供。目的页隐藏或应用进入后台时暂停订阅，返回时接收最新快照。
+
+[AppDialogHost](../../harmonyApp/entry/src/main/ets/ui/component/AppDialogs.ets) 封装 ArkUI 的 `presentCustomDialog` 与 `DialogController`，弹窗显示期间业务页面保持订阅，内部卡片（如标签管理页的重命名和删除弹窗）直接通过 `@ComponentV2` 响应式刷新输入草稿、错误信息和按钮状态。系统返回与遮罩点击通过 `onWillDismiss` 按 `canDismiss` 动态拦截或转交业务层关闭，写入期间锁定弹窗。
 
 [createTimelineStore](../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/timeline/OhosTimeline.kt) 创建 `TimelineStore` 时传入草稿回调。`observeTimeline` 在 Store 的作用域内收集状态，关闭 Store 时结束所有剩余订阅。
 

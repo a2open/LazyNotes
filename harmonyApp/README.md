@@ -39,9 +39,13 @@
 
 ## 游客标签管理
 
-从个人主页进入[标签管理](entry/src/main/ets/feature/tags/TagManagementRoute.ets)。[TagManagementViewModel](entry/src/main/ets/feature/tags/TagManagementViewModel.ets) 通过 [OhosTags.kt](../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/tags/OhosTags.kt) 订阅游客空间的标签。Room 按已保存的笔记去重计数，草稿和保存失败的气泡不计入。重试时通过 `sharesTagsWith` 复用未变化的数组。
+从个人主页进入[标签管理](entry/src/main/ets/feature/tags/TagManagementRoute.ets)。[TagManagementViewModel](entry/src/main/ets/feature/tags/TagManagementViewModel.ets) 通过 [OhosTags.kt](../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/tags/OhosTags.kt) 订阅游客空间的标签。Room 按已保存的笔记去重计数，草稿和保存失败的气泡不计入。改名输入和重试时通过 `sharesTagsWith` 复用未变化的数组。
 
 [TagManagementScreen](entry/src/main/ets/feature/tags/TagManagementScreen.ets) 按标签 ID 懒加载列表。与时间线共用[加载、空态、失败占位和重试横幅](entry/src/main/ets/ui/layout/StateLayout.ets)。首次读取失败时整页提示重试，已有标签时保留列表，在上方显示重试横幅。页面提供浅色、深色窄屏和各读取状态的虚构预览。
+
+每行的「重命名」和「删除」将标签 ID 交给共享层。[TagManagementScreen](entry/src/main/ets/feature/tags/TagManagementScreen.ets) 统一承载列表、缺失提示与弹窗状态，复用公共组件 [AppDialogHost 和 AppDialogCard](entry/src/main/ets/ui/component/AppDialogs.ets) 通过 ArkUI 的 `presentCustomDialog` 与 `DialogController` 管理单实例原生窗口。系统处理遮罩、焦点和键盘避让，弹窗内的 [TagRenameDialogCard 和 TagDeleteDialogCard](entry/src/main/ets/feature/tags/components/TagManagementDialogs.ets) 直接随 V2 状态原位响应式刷新。改名冲突时保留输入，读取中断时可在弹窗内重试。删除时若关联数量发生变化，弹窗显示新数量并等待再次确认。虚构预览覆盖重名、读取重试、删除确认和数量变化。
+
+取消按钮、点击遮罩与系统返回在允许关闭时请求共享层取消操作，写入期间锁定关闭。弹窗快照清空或页面销毁时，宿主通过 `DialogController` 关闭原生窗口。
 
 ## 图片与头像
 
@@ -103,7 +107,7 @@ hvigorw.bat --mode module -p product=default -p module=entry@default -p buildMod
 
 [应用启动测试](tests/EntryAbility.test.mjs)验证加载首页前已向共享层传入持久目录。[导航生命周期测试](tests/NavigationLifecycle.test.mjs)在 Node.js 中触发三个 Route 实际注册的显示、隐藏和销毁回调。往返个人主页、标签管理和切换前后台时，检查时间线会话复用、可见页订阅数、时区监听和出栈释放。测试模拟系统事件和原生库，实际转场仍需在设备上验证。
 
-[标签管理测试](tests/TagManagementViewModel.test.mjs)覆盖读取失败与恢复、数组复用、计数刷新和列表清空。[鸿蒙 Room 测试](../shared/shared/src/ohosTest/kotlin/com/lazynotes/shared/notes/OhosNotesTest.kt)验证账号隔离、写入回滚、去重计数和最后一个关联消失后的空态。
+[标签管理测试](tests/TagManagementViewModel.test.mjs)覆盖读取失败与恢复、数组复用、计数刷新、改名冲突、删除数量变化和列表清空。[通用弹窗宿主测试](tests/AppDialogHost.test.mjs)与[标签弹窗测试](tests/TagManagementDialogs.test.mjs)验证单窗口复用、动态关闭拦截、响应式卡片分发、打开失败回退及分拆卡片的错误文案边界。[鸿蒙 Room 测试](../shared/shared/src/ohosTest/kotlin/com/lazynotes/shared/notes/OhosNotesTest.kt)验证账号隔离、写入回滚、去重计数和最后一个关联消失后的空态。
 
 [游客统计测试](tests/ProfileViewModel.test.mjs)覆盖隐藏、恢复、失败重试与出栈释放。[游客主页菜单测试](tests/ProfileActions.test.mjs)覆盖四个可选入口的 16 种组合，检查内容分组、分隔线，以及替换或移除回调后旧操作行的点击行为。单独运行 `node --test tests/ProfileActions.test.mjs` 即可，无需启动模拟器。
 
