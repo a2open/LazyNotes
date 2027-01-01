@@ -5,14 +5,14 @@ import { loadWithNativeStub } from './arktsLoader.mjs';
 
 // Node 不渲染 ArkUI。替换目的页的内容区和系统 API，保留 Route 的修饰器链、销毁逻辑和时区监听。
 async function loadRoutes() {
-  const kits = 'data:text/javascript,export const KeyboardAvoidMode = { OFFSET: "offset", RESIZE: "resize" }, commonEventManager = {}, BusinessError = null, hilog = {warn(){},error(){}}';
+  const kits = 'data:text/javascript,export const bundleManager = {}, KeyboardAvoidMode = { OFFSET: "offset", RESIZE: "resize" }, commonEventManager = {}, BusinessError = null, hilog = {warn(){},error(){}}';
   const hook = registerHooks({
     resolve(specifier, context, nextResolve) {
       if (specifier.endsWith('/AvatarCache')) {
         return { url: 'data:text/javascript,export class AvatarPicker { picking = false; failed = false; }',
           shortCircuit: true };
       }
-      if (specifier === '@kit.ArkUI' || specifier === '@kit.BasicServicesKit' || specifier === '@kit.PerformanceAnalysisKit') {
+      if (specifier === '@kit.AbilityKit' || specifier === '@kit.ArkUI' || specifier === '@kit.BasicServicesKit' || specifier === '@kit.PerformanceAnalysisKit') {
         return { url: kits, shortCircuit: true };
       }
       return nextResolve(specifier, context);
@@ -23,8 +23,9 @@ async function loadRoutes() {
       const source = result.source
         .replace(/@ComponentV2\s+export\s+struct\b/, 'export class')
         .replace(/@(?:Event|Local|Param|Builder)\b/g, '')
-        .replace(/^import\s*\{\s*(?:\w+Screen|NoteTagEditor)\s*\}\s*from .*$/gm, '')
-        .replace(/\b(?:Timeline|Profile|ProfileInfo|Search|TagManagement|Auth)Screen\(/g, 'this.onRenderScreen?.(')
+        .replace(/^import\s*\{\s*(?:\w+Screen|NoteTagEditor|AccountExitDialogs)\s*\}\s*from .*$/gm, '')
+        .replace(/\b(?:Timeline|Profile|ProfileInfo|Search|TagManagement|Auth|Settings|AccountSecurity)Screen\(/g, 'this.onRenderScreen?.(')
+        .replace(/AccountExitDialogs\(/g, 'this.onRenderScreen?.(')
         .replace(/NoteTagEditor\(/g, 'this.onRenderSheet?.(')
         // 以同级的右括号为边界，执行向 Screen 传参的求值并替换为 destination 桩对象。
         .replace(/^([ \t]*)NavDestination\(\)\s*\{([\s\S]*?)^\1\}/m, '$1{$2}\n$1this.destination');
@@ -35,20 +36,23 @@ async function loadRoutes() {
     const { commonEventManager } = await import(kits);
     const { kn, TimelineRoute } = await loadWithNativeStub('../entry/src/main/ets/feature/timeline/TimelineRoute');
     const { AuthRoute } = await loadWithNativeStub('../entry/src/main/ets/feature/auth/AuthRoute');
+    const { AccountExitRoute } = await loadWithNativeStub('../entry/src/main/ets/feature/profile/AccountExitRoute');
+    const { SettingsRoute } = await loadWithNativeStub('../entry/src/main/ets/feature/settings/SettingsRoute');
+    const { AccountSecurityRoute } = await loadWithNativeStub('../entry/src/main/ets/feature/settings/AccountSecurityRoute');
     const { ProfileInfoRoute } = await loadWithNativeStub('../entry/src/main/ets/feature/profile/ProfileInfoRoute');
     const { ProfileRoute } = await loadWithNativeStub('../entry/src/main/ets/feature/profile/ProfileRoute');
     const { SearchRoute } = await loadWithNativeStub('../entry/src/main/ets/feature/search/SearchRoute');
     const { TagManagementRoute } = await loadWithNativeStub('../entry/src/main/ets/feature/tags/TagManagementRoute');
-    return { kn, TimelineRoute, AuthRoute, ProfileRoute, ProfileInfoRoute, SearchRoute, TagManagementRoute, commonEventManager };
+    return { kn, TimelineRoute, AuthRoute, AccountExitRoute, SettingsRoute, AccountSecurityRoute, ProfileRoute, ProfileInfoRoute, SearchRoute, TagManagementRoute, commonEventManager };
   } finally {
     hook.deregister();
   }
 }
 
-const { kn, TimelineRoute, AuthRoute, ProfileRoute, ProfileInfoRoute, SearchRoute, TagManagementRoute, commonEventManager } = await loadRoutes();
+const { kn, TimelineRoute, AuthRoute, AccountExitRoute, SettingsRoute, AccountSecurityRoute, ProfileRoute, ProfileInfoRoute, SearchRoute, TagManagementRoute, commonEventManager } = await loadRoutes();
 const { SelectedNoteResult } = await import('../entry/src/main/ets/feature/search/SelectedNoteResult.ts');
-const { AppDestination } = await import('../entry/src/main/ets/pages/AppDestination.ts');
-const { mountIndex, navigationHost } = await import('./navigationHarness.mjs');
+const { AppDestination } = await import('../entry/src/main/ets/navigation/AppDestination.ts');
+const { createAppNavigation, createIndex, mountIndex } = await import('./navigationHarness.mjs');
 globalThis.SheetSize = { FIT_CONTENT: 2 };
 globalThis.SheetKeyboardAvoidMode = { NONE: 0, TRANSLATE_AND_SCROLL: 3 };
 globalThis.$r = key => key;
@@ -107,6 +111,8 @@ function trackSessions() {
   return { sessions, create, observe };
 }
 
+const guest = { isSessionReady: true, sessionKey: null };
+
 function createFixture() {
   const listeners = new Set();
   Object.assign(commonEventManager, {
@@ -128,9 +134,15 @@ function createFixture() {
     store.receiveIdentity = receive;
     return { cancel() { store.receiveIdentity = undefined; } };
   };
-  kn.createProfileStore = (observeStats, ...args) => {
+  kn.isAuthConfigured = () => false;
+  kn.observeSessionNavigation = receive => {
+    receive(guest);
+    return { cancel() {} };
+  };
+  kn.createProfileStore = (observeStats, observeExitDialogs, ...args) => {
+    assert.equal(typeof observeExitDialogs, 'boolean');
     assert.equal(typeof observeStats, 'boolean');
-    return Object.assign(profile.create(...args), { observeStats });
+    return Object.assign(profile.create(...args), { observeStats, observeExitDialogs });
   };
   kn.observeProfile = profile.observe;
   kn.createTagManagementStore = tags.create;
@@ -540,13 +552,17 @@ test('仅当前查询成功时可选择，旧结果的迟到点击被忽略', ()
     });
     return { cancel() {} };
   };
-  const pathStack = {
-    popToName: (name, result) => selected.push({ name, result }),
-    pop: () => selected.push('back')
-  };
   let props;
-  const host = navigationHost(pathStack, { SearchRoute: params => { props = params; } });
-  host.destination(AppDestination.Search, null);
+  const navigation = createAppNavigation({
+    SearchRoute: params => { props = params; }
+  }, class {
+    clear() {}
+    pushPath() {}
+    pop() { selected.push('back'); }
+    popToName(name, result) { selected.push({ name, result }); }
+  });
+  navigation.aboutToAppear();
+  navigation.destination(AppDestination.Search, null);
   assert.equal('pathStack' in props, false);
   const page = mount(SearchRoute, undefined, props);
   assert.equal(page.screenProps.canSelectResult, false);
@@ -567,6 +583,7 @@ test('仅当前查询成功时可选择，旧结果的迟到点击被忽略', ()
   page.render().onBack();
   assert.equal(selected[1], 'back');
   page.destroy();
+  navigation.aboutToDisappear();
 });
 
 test('首页恢复前先提交定位，重复选择同一 ID 仍生效，普通返回保留草稿', () => {
@@ -728,26 +745,45 @@ test('认证页复用表单，隐藏时停止订阅，恢复倒计时并在出�
   ]);
 });
 
-test('仅可认证的游客从个人主页打开登录，取消登录弹回原页面', () => {
+test('仅可认证的游客从个人主页打开登录，入栈前拦截未配置入口，取消登录弹回原页面', () => {
   const calls = [];
   let profile;
   let auth;
-  const page = navigationHost({ pop: () => calls.push('pop') }, {
-    ProfileRoute: props => { profile = props; },
+  createFixture();
+  let configured = false;
+  kn.isAuthConfigured = () => configured;
+  kn.canOpenAuth = () => configured;
+  const navigation = createAppNavigation({
+    ProfileRoute: props => { profile = mount(ProfileRoute, undefined, props).render().actions; },
     AuthRoute: props => { auth = props; }
+  }, class {
+    clear() {}
+    pushPath(path) {
+      calls.push(path.name);
+      if (path.name === AppDestination.Auth) {
+        navigation.destination(path.name, path.param);
+      }
+    }
+    pop() { calls.push('pop'); }
   });
-  page.open = name => calls.push(name);
-  page.canOpenAuth = false;
-  page.destination(AppDestination.Profile, null);
+  navigation.canOpenAuth = () => configured;
+  navigation.aboutToAppear();
+  calls.length = 0;
+
+  navigation.destination(AppDestination.Profile, null);
   assert.equal(profile.onOpenAuth, undefined);
-  page.destination(AppDestination.Auth, null);
+  // 即使旧回调尝试直达 Auth，守卫也会在入栈前拦截，避免推入空壳页面。
+  navigation.navigator.currentScope().open(AppDestination.Auth);
+  assert.deepEqual(calls, []);
   assert.equal(auth, undefined);
-  page.canOpenAuth = true;
-  page.destination(AppDestination.Profile, null);
+
+  configured = true;
+  navigation.destination(AppDestination.Profile, null);
   profile.onOpenAuth();
-  page.destination(AppDestination.Auth, null);
+  assert.ok(auth);
   auth.onBack();
   assert.deepEqual(calls, [AppDestination.Auth, 'pop']);
+  navigation.aboutToDisappear();
 });
 
 function createSessionApp(configured) {
@@ -755,6 +791,7 @@ function createSessionApp(configured) {
   const auth = trackSessions();
   kn.composerFeedback = text => ({ canSubmit: text.length > 0 });
   kn.isAuthConfigured = () => configured;
+  kn.canOpenAuth = () => configured;
   kn.createAuthStore = auth.create;
   kn.observeAuth = (store, receive) => {
     const subscription = auth.observe(store);
@@ -763,11 +800,96 @@ function createSessionApp(configured) {
     store.submit = () => receive({ mode, canSubmit: false, submitting: true });
     return subscription;
   };
-  const app = mountIndex(kn, mount, { TimelineRoute, ProfileRoute, ProfileInfoRoute, AuthRoute });
-  return { ...fixture, auth: auth.sessions, app };
+  // 弹窗入口先于会话导航挂载，独立于随后创建的目的页。
+  const create = kn.createProfileStore;
+  const observe = kn.observeProfile;
+  const exits = trackSessions();
+  let exitStore;
+  kn.createProfileStore = (...args) => {
+    if (exitStore) return create(...args);
+    assert.deepEqual(args, [false, true]);
+    exitStore = exits.create();
+    return exitStore;
+  };
+  let identity = { signedIn: false };
+  kn.observeProfile = (store, receive) => {
+    store.publish = state => receive({ identity, signOutDialog: null, deleteAccountDialog: null,
+      syncStatus: { name: 'Idle' }, deletionPostponed: false, ...state });
+    store.publish({});
+    return store === exitStore ? exits.observe(store) : observe(store);
+  };
+  const app = mountIndex(kn, mount, {
+    TimelineRoute, ProfileRoute, ProfileInfoRoute, AuthRoute, SettingsRoute, AccountSecurityRoute
+  }, AccountExitRoute);
+  const publish = app.publish;
+  app.publish = session => {
+    identity = { signedIn: session.sessionKey !== null };
+    publish(session);
+  };
+  return { ...fixture, auth: auth.sessions, app, exitStore };
 }
 
-const guest = { isSessionReady: true, sessionKey: null };
+test('会话同步返回时，Index 在首次显示时订阅并挂载导航容器', () => {
+  createFixture();
+  let mountedNavigation = null;
+  const index = createIndex({
+    AppNavigation: props => { mountedNavigation = props; },
+    AccountExitRoute: () => {},
+    $r: key => key,
+    Stack: content => {
+      content();
+      return { width() { return this; }, height() { return this; }, backgroundColor() {} };
+    }
+  });
+  assert.equal(index.model.session, null);
+  index.aboutToAppear();
+  assert.equal(index.model.session, guest);
+  index.build();
+  assert.equal(mountedNavigation.sessionKey, null);
+  index.aboutToDisappear();
+  assert.equal(index.model.session, null);
+});
+
+test('根导航保持单实例容器，同代次续期复用栈，销毁时释放订阅和弹窗', () => {
+  const { app, exitStore } = createSessionApp(true);
+  app.publish(guest);
+  const navigator = app.navigator;
+  assert.ok(navigator);
+  assert.equal(app.navigationMountCount, 1);
+  app.publish({ ...guest });
+  assert.equal(app.navigator, navigator);
+  assert.equal(app.navigationMountCount, 1);
+  // 切号时不重建 Navigation 容器，只通过同一导航器清空旧栈并重建首页。
+  app.publish({ isSessionReady: true, sessionKey: 'signed-in' });
+  assert.equal(app.navigator, navigator);
+  assert.equal(app.navigationMountCount, 1);
+  app.destroy();
+  assert.equal(app.model.session, null);
+  assert.equal(app.navigator, null);
+  assert.equal(exitStore.active, 0);
+  assert.equal(exitStore.closed, true);
+});
+
+test('主页跟随资料状态，续跑注销清理优先于登录或重新登录', () => {
+  const { app, profile } = createSessionApp(true);
+  app.publish({ isSessionReady: true, sessionKey: 'active' });
+  app.top.render().actions.onOpenProfile();
+  const expired = { syncStatus: { name: 'ReauthenticationRequired' } };
+  profile[0].publish(expired);
+  assert.equal(typeof app.top.render().actions.onReauthenticate, 'function');
+  profile[0].publish({ ...expired, deletionPostponed: true });
+  assert.equal(app.top.render().actions.onReauthenticate, undefined);
+  assert.equal(typeof app.top.render().actions.onRequestDeleteAccount, 'function');
+  app.publish(guest);
+  app.top.render().actions.onOpenProfile();
+  profile[1].publish({ deletionPostponed: true });
+  assert.equal(app.top.render().actions.onOpenAuth, undefined);
+  let continued = false;
+  profile[1].requestDeleteAccount = () => { continued = true; };
+  app.top.render().actions.onRequestDeleteAccount();
+  assert.equal(continued, true);
+  app.destroy();
+});
 
 test('根导航等待本地身份就绪，未配置的游客没有登录入口', () => {
   const { app, timeline, profile, listeners } = createSessionApp(false);
@@ -879,6 +1001,33 @@ test('同键续期复用账号栈，新代次和退出均重建时间线', () =>
   assert.equal(listeners.size, 0);
 });
 
+test('退出后旧页面的跳转不影响游客栈，根弹窗仍能重试凭据清理', () => {
+  const { app, exitStore, timeline } = createSessionApp(true);
+  app.publish({ isSessionReady: true, sessionKey: 'signed-in' });
+  const openOldProfile = app.top.render().actions.onOpenProfile;
+  const signingOut = { signingOut: true, failed: false, canDismiss: false };
+  exitStore.publish({ signOutDialog: signingOut });
+  assert.equal(app.dialogs.signOut, signingOut);
+
+  app.publish(guest);
+  const guestHome = app.top;
+  assert.equal(timeline[0].closed, true);
+  openOldProfile();
+  assert.equal(app.top, guestHome);
+  assert.equal(app.dialogs.signOut, signingOut);
+  assert.equal(exitStore.active, 1);
+
+  const failed = { signingOut: false, failed: true, canDismiss: true };
+  exitStore.publish({ signOutDialog: failed });
+  assert.equal(app.dialogs.signOut, failed);
+  exitStore.confirmSignOut = () => exitStore.publish({});
+  app.dialogs.onConfirmSignOut();
+  assert.equal(app.dialogs.signOut, null);
+  assert.equal(app.top, guestHome);
+  app.destroy();
+  assert.equal(exitStore.closed, true);
+});
+
 test('仅账号栈开放个人信息，独立编辑且不订阅统计，出栈后恢复身份与时间线草稿', () => {
   const { app, timeline, profile } = createSessionApp(true);
   app.publish(guest);
@@ -889,7 +1038,7 @@ test('仅账号栈开放个人信息，独立编辑且不订阅统计，出栈�
   const subscribe = kn.observeProfile;
   const calls = [];
   kn.observeProfile = (store, receive) => {
-    const subscription = subscribe(store);
+    const subscription = subscribe(store, receive);
     const publish = draft => receive({ identity, nicknameDraft: draft, canEditProfile: true,
       syncStatus: { name: 'Idle' }, canSaveNickname: draft != null });
     store.openNicknameEditor = () => publish('');
@@ -908,6 +1057,7 @@ test('仅账号栈开放个人信息，独立编辑且不订阅统计，出栈�
   assert.equal(profile[1].observeStats, true);
   assert.equal(profile[1].active, 0);
   assert.equal(profile[2].observeStats, false);
+  assert.equal(profile[2].observeExitDialogs, false);
   assert.equal(page.render().email, identity.email);
   assert.equal(page.render().nicknameSummary, '未设置');
   const actions = page.render().actions;
@@ -983,4 +1133,82 @@ test('注册昵称、超限提示和预选头像来自共享表单，选图中�
   page.destroy();
   assert.equal(accept('/cache/late.jpg'), false);
   assert.deepEqual(calls, [['nickname', '小满夏'], ['avatar', '/cache/b.jpg'], 'clear', 'close']);
+});
+
+test('设置与安全页从各自的资料快照读取账号权限，不订阅笔记统计', () => {
+  const { app, profile, exitStore } = createSessionApp(true);
+  app.publish({ isSessionReady: true, sessionKey: 'active' });
+  app.top.render().actions.onOpenProfile();
+  app.top.render().actions.onOpenSettings();
+  const settings = app.top;
+  assert.equal(profile[1].observeStats, false);
+  assert.equal(profile[1].observeExitDialogs, true);
+  assert.equal(settings.render().signedIn, true);
+  profile[1].publish({ identity: { signedIn: false } });
+  assert.equal(settings.render().signedIn, false);
+  profile[1].publish({});
+  const confirm = { signingOut: false, failed: false, canDismiss: true };
+  profile[1].requestSignOut = () => exitStore.publish({ signOutDialog: confirm });
+  exitStore.dismissSignOutDialog = () => exitStore.publish({});
+  settings.render().onRequestSignOut();
+  assert.equal(app.dialogs.signOut, confirm);
+  app.dialogs.onDismiss();
+  assert.equal(app.dialogs.signOut, null);
+
+  settings.render().onOpenAccountSecurity();
+  const security = app.top;
+  assert.equal(profile[1].active, 0);
+  assert.equal(profile[2].observeStats, false);
+  assert.equal(profile[2].observeExitDialogs, true);
+  const identity = { signedIn: true, email: 'xiaoman@example.com' };
+  profile[2].publish({ identity, canEditProfile: true });
+  assert.equal(security.render().email, identity.email);
+  assert.equal(security.render().active, true);
+  profile[2].publish({ identity, canEditProfile: false, deletionPostponed: true });
+  assert.equal(security.render().active, false);
+  assert.equal(security.render().deletionPostponed, true);
+  security.render().onBack();
+  assert.equal(profile[2].closed, true);
+  assert.equal(app.top, settings);
+  assert.equal(profile[1].active, 1);
+  app.destroy();
+});
+
+test('账号安全页仅在改密弹窗打开期间持有表单，隐藏后恢复，关闭后忽略迟到输入', () => {
+  createFixture();
+  const forms = trackSessions();
+  const calls = [];
+  kn.createChangePassword = () => Object.assign(forms.create(), {
+    sendCode: () => calls.push('send'),
+    submit: (...values) => calls.push(values)
+  });
+  kn.observeChangePassword = (store, receive) => {
+    receive({ sent: true, busy: false });
+    return forms.observe(store);
+  };
+  const page = mount(AccountSecurityRoute);
+  page.show();
+  assert.equal(page.render().passwordState, null);
+  page.render().onOpenChangePassword();
+  page.render().onOpenChangePassword();
+  const [form] = forms.sessions;
+  assert.equal(form.active, 1);
+  page.render().onSendCode();
+  page.hide();
+  assert.equal(form.active, 0);
+  assert.equal(form.closed, false);
+  page.show();
+  assert.equal(forms.sessions.length, 1);
+  assert.equal(form.active, 1);
+  const { onSubmit, onDismissChangePassword } = page.render();
+  const input = [' old password ', ' NewExample123 ', ' NewExample123 ', '001234'];
+  onSubmit(...input);
+  onDismissChangePassword();
+  assert.equal(form.closed, true);
+  assert.equal(page.render().passwordState, null);
+  onSubmit(...input);
+  assert.deepEqual(calls, ['send', input]);
+  page.render().onOpenChangePassword();
+  page.destroy();
+  assert.equal(forms.sessions[1].closed, true);
 });
