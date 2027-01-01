@@ -1,6 +1,7 @@
 package com.lazynotes.shared.account
 
 import com.lazynotes.shared.cloudbase.configureCloudBase
+import com.lazynotes.shared.notes.guestMergeCoordinator
 import com.lazynotes.shared.platform.FlowSubscription
 import com.lazynotes.shared.platform.observe
 import com.lazynotes.shared.platform.ohosEnvironment
@@ -21,6 +22,7 @@ internal val ohosAccount by lazy {
         parent = applicationScope,
         environment = DEVELOPMENT_ENVIRONMENT,
         vault = OhosSessionVault(DEVELOPMENT_ENVIRONMENT),
+        openMerge = ::guestMergeCoordinator,
         profileStorage = OhosProfileSnapshotStorage(ohosEnvironment.filesDir, DEVELOPMENT_ENVIRONMENT),
         avatarFiles = avatars,
         discardCachedAvatar = avatars::discard,
@@ -47,6 +49,20 @@ fun isAuthConfigured(): Boolean = ohosAccount.isConfigured
 @KNExportFunction
 fun observeSessionNavigation(observer: (SessionNavigationState) -> Unit): FlowSubscription =
     ohosAccount.navigation.observe(applicationScope, observer)
+
+/** 根页面在主线程订阅游客合并确认弹窗；为空表示无待确认弹窗，根组件销毁时取消。 */
+@KNExportFunction
+fun observeGuestMergeDialog(
+    observer: (GuestMergeDialogState?) -> Unit,
+): FlowSubscription = ohosAccount.guestMergeDialog.observe(applicationScope, observer)
+
+/** 确认将本机全部游客笔记迁入当前账号空间。 */
+@KNExportFunction
+fun confirmGuestMerge() = ohosAccount.confirmGuestMerge()
+
+/** 暂不合并，保留游客笔记在本机游客空间。 */
+@KNExportFunction
+fun dismissGuestMerge() = ohosAccount.dismissGuestMerge()
 
 /** 主线程创建页面独占的登录表单，注册模式由页面内切换，出栈时关闭。 */
 @KNExportFunction

@@ -2,8 +2,10 @@ package com.lazynotes.shared.notes
 
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
+import com.lazynotes.shared.account.AccountSession
 import com.lazynotes.shared.account.ohosAccount
 import com.lazynotes.shared.platform.ohosEnvironment
+import com.lazynotes.shared.sync.GuestMergeCoordinator
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
@@ -13,6 +15,13 @@ internal fun ohosNotesBuilder(path: String): RoomDatabase.Builder<NotesDatabase>
     Room.databaseBuilder<NotesDatabase>(name = path)
 
 private fun appNotesBuilder() = ohosNotesBuilder("${ohosEnvironment.filesDir}/$DATABASE_NAME")
+
+/** 在 IO 线程基于进程级库创建游客笔记合并协调器。 */
+internal suspend fun guestMergeCoordinator(
+    session: AccountSession,
+): GuestMergeCoordinator = withContext(Dispatchers.IO) {
+    ProcessNotes.guestMergeCoordinator(session, ::appNotesBuilder)
+}
 
 /** 远端确认注销后只清理目标账号，不能从已切回游客的导航状态推导空间。 */
 internal suspend fun clearAccountNotes(userId: String) = withContext(Dispatchers.IO) {

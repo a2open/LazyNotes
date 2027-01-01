@@ -3,12 +3,19 @@
 package com.lazynotes.shared.notes
 
 import com.lazynotes.shared.ViewState
+import com.lazynotes.shared.sync.RoomSyncRepository
+import com.lazynotes.shared.sync.guestMergeChanges
+import com.lazynotes.shared.sync.guestMergeInvalidInput
+import com.lazynotes.shared.sync.guestMergePromptLifecycle
+import com.lazynotes.shared.sync.guestMergeRecovery
+import com.lazynotes.shared.sync.guestMergeRollback
 import com.lazynotes.shared.tags.MAX_NOTE_TAGS
 import com.lazynotes.shared.tags.TagManagementState
 import com.lazynotes.shared.tags.TagManagementStore
 import com.lazynotes.shared.tags.observeTagManagement
 import kotlinx.cinterop.toKString
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import platform.posix.getenv
@@ -16,6 +23,7 @@ import platform.posix.unlink
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
 
 /** 通过 hdc 在鸿蒙设备执行。每个场景重开独立的临时文件，不访问应用沙箱里的笔记。 */
@@ -44,6 +52,68 @@ class OhosNotesTest {
 
     @Test
     fun s08Recovery() = verify { recovery() }
+
+    @Test
+    fun guestMergeA01Recovery() = verify { guestMergeRecovery() }
+
+    @Test
+    fun guestMergeChangesAfterPreview() = verify { guestMergeChanges() }
+
+    @Test
+    fun guestMergeInvalidInputRollback() = verify { guestMergeInvalidInput() }
+
+    @Test
+    fun guestMergeFailureRollback() = verify { guestMergeRollback() }
+
+    @Test
+    fun guestMergeControllerLifecycle() = verify { guestMergePromptLifecycle() }
+
+    // A05：从账号 A 切到账号 B，正文、同名标签、搜索结果、统计与待同步任务完全隔离，且不自动迁入游客笔记。
+    @Test
+    fun accountSwitchIsolationA05() = verify {
+        openDatabase { db ->
+            val guest = RoomNoteRepository(db, NoteSpace.Guest)
+            val spaceA = NoteSpace.Account("account-a")
+            val spaceB = NoteSpace.Account("account-b")
+            val accountA = RoomNoteRepository(db, spaceA)
+            val accountB = RoomNoteRepository(db, spaceB)
+            val syncA = RoomSyncRepository(db, spaceA)
+            val syncB = RoomSyncRepository(db, spaceB)
+
+            guest.insert(Note("g-1", "游客灵感", 100), listOf("工作"))
+            accountA.insert(Note("a-1", "账号A机密方案", 200), listOf("工作", "规划"))
+            accountA.insert(Note("a-2", "账号A未分类", 210))
+            accountB.insert(Note("b-1", "账号B日程", 300), listOf("工作"))
+
+            assertEquals(listOf("g-1"), guest.observeTimeline().first().map { it.id })
+            assertEquals(listOf("a-1", "a-2"), accountA.observeTimeline().first().map { it.id })
+            assertEquals(listOf("b-1"), accountB.observeTimeline().first().map { it.id })
+
+            val tagA = accountA.observeTags().first().first { it.name == "工作" }
+            val tagB = accountB.observeTags().first().single()
+            assertEquals(SpaceCounts(2, 2), accountA.observeCounts().first())
+            assertEquals(SpaceCounts(1, 1), accountB.observeCounts().first())
+
+            // 账号 B 搜索关键词、账号 A 的标签 ID 或未分类，均不能命中账号 A 或游客的笔记。
+            assertTrue(accountB.search(NoteQuery(keyword = "机密")).first().isEmpty())
+            assertTrue(accountB.search(NoteQuery(keyword = "游客")).first().isEmpty())
+            assertTrue(accountB.search(NoteQuery(tagIds = setOf(tagA.id))).first().isEmpty())
+            assertTrue(accountB.search(NoteQuery(untagged = true)).first().isEmpty())
+            assertEquals(
+                listOf("b-1"),
+                accountB.search(NoteQuery(keyword = "日程", tagIds = setOf(tagB.id))).first().map { it.id },
+            )
+
+            // 账号 A 与账号 B 的待同步任务互不可见，各自只包含自身空间的操作。
+            val opsA = syncA.listPendingOperations()
+            val opsB = syncB.listPendingOperations()
+            assertTrue(opsA.isNotEmpty())
+            assertTrue(opsB.isNotEmpty())
+            assertTrue(opsA.all { it.spaceId == spaceA.spaceId })
+            assertTrue(opsB.all { it.spaceId == spaceB.spaceId })
+            assertTrue(opsA.map { it.opId }.intersect(opsB.map { it.opId }.toSet()).isEmpty())
+        }
+    }
 
     // 同名账号标签和回滚的写入不能增加游客计数，移除最后一个关联后应回到空态。
     @Test

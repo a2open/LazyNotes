@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.cpf.kotlin.akinterop.annotation.KNExportClass
 
 /**
  * 登录后检测到本机游客笔记时展示的合并确认弹窗状态。
@@ -23,6 +24,7 @@ import kotlinx.coroutines.withContext
  * @property failed 本次合并失败，游客记录仍保留。
  * @property needsCorrection 游客正文或标签不合规，需要回到游客空间修正。
  */
+@KNExportClass(exportAll = true)
 @ConsistentCopyVisibility
 data class GuestMergeDialogState internal constructor(
     val email: String,

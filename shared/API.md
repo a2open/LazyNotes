@@ -180,11 +180,12 @@
 - [`initialize(filesDir: string, cacheDir: string): void`](shared/src/ohosMain/kotlin/com/lazynotes/shared/platform/OhosEnvironment.kt) 由 `EntryAbility.onCreate` 在主线程调用。`filesDir` 用于持久化数据库，`cacheDir` 用于临时头像缩略图。两者必须是非根绝对路径，同一进程重复初始化时两条路径都必须与首次一致。数据库在首次访问仓储时打开。
 - `isAuthConfigured(): boolean` 检查构建时的 CloudBase 环境配置。未配置时隐藏认证入口。
 - `observeSessionNavigation(observer: (state: SessionNavigationState) => void): FlowSubscription` 由根组件在主线程订阅并在销毁时取消。`isSessionReady` 为真后才创建导航栈。此时 `sessionKey` 为 `null` 表示游客，非空表示账号会话代次。代次变化时重建整个栈。
+- `observeGuestMergeDialog(observer: (dialog: GuestMergeDialogState | null) => void): FlowSubscription`、`confirmGuestMerge(): void` 与 `dismissGuestMerge(): void` 由根组件订阅和调用。登录或注册检测到本机游客笔记时发布 `GuestMergeDialogState`（含 `email`、`noteCount`、`merging`、`failed`、`needsCorrection`、`canConfirm`、`canDismiss`），合并中锁定关闭，确认后在单事务内迁入当前账号并清空游客空间，暂不合并或切号/退出时清空弹窗。
 - `createAuthStore(): AuthStore` 在主线程创建登录表单。通过 `switchMode()` 切换注册，通过 `updateEmail`、`updatePassword`、`updateVerificationCode` 更新输入，通过 `sendVerificationCode()` 发码，通过 `submit()` 提交。出栈调用 `close()`。
 - `observeAuth(store: AuthStore, observer: (state: AuthState) => void): FlowSubscription` 在主线程交付最新表单。隐藏时取消订阅，恢复时重新订阅同一 Store。用 `inputsEnabled`、`canSendCode` 和 `canSubmit` 控制编辑与提交，按 `error` 展示错误。表单包含密码和验证码，禁止记录或持久化快照。
 - 注册资料可跳过。`AuthStore.updateNickname(input: string)` 更新 `nickname` 和 `nicknameTooLong`。`replaceAvatar(sourcePath: string)` 暂存本地缩略图，`clearAvatar()` 移除预选头像。`AuthState.avatarPath` 为 `null` 表示未选择。注册核验通过后，账号会话接管待上传的缩略图，表单关闭时只回收未移交的文件。
 
-鸿蒙当前只在进程内保留登录凭据。时间线、主页统计、标签和检索共用 [currentNotesSource](shared/src/ohosMain/kotlin/com/lazynotes/shared/notes/OhosNotes.kt)，创建 Store 时固定游客或账号空间，重试仍访问原空间。登录不迁移游客笔记，尚未启用笔记跨端同步。
+鸿蒙冷启动通过系统关键资产与本地资料快照恢复会话。时间线、主页统计、标签和检索共用 [currentNotesSource](shared/src/ohosMain/kotlin/com/lazynotes/shared/notes/OhosNotes.kt)，创建 Store 时固定游客或账号空间，重试仍访问原空间。登录后按用户确认迁入游客笔记，尚未启用笔记跨端同步。
 
 ### 时间线
 
