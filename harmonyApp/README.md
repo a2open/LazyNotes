@@ -4,7 +4,7 @@
 
 ## 游客时间线
 
-[pages/Index.ets](entry/src/main/ets/pages/Index.ets) 配置键盘避让，按会话创建 `Navigation` 导航栈。[TimelineRoute](entry/src/main/ets/feature/timeline/TimelineRoute.ets) 是首个目的页，持有唯一的 [TimelineViewModel](entry/src/main/ets/feature/timeline/TimelineViewModel.ets)。v0.4 的验证页和专用读写接口已移除，已有游客笔记沿用原数据库。
+[EntryAbility](entry/src/main/ets/entryability/EntryAbility.ets) 在加载 [pages/Index.ets](entry/src/main/ets/pages/Index.ets) 后配置窗口键盘避让；根页面按 [IndexViewModel](entry/src/main/ets/pages/IndexViewModel.ets) 的会话就绪状态挂载 [AppNavigation](entry/src/main/ets/navigation/AppNavigation.ets)，由 [AppNavigator](entry/src/main/ets/navigation/AppNavigator.ets) 维护唯一导航栈并按会话代次同步首页。[TimelineRoute](entry/src/main/ets/feature/timeline/TimelineRoute.ets) 是首个目的页，持有唯一的 [TimelineViewModel](entry/src/main/ets/feature/timeline/TimelineViewModel.ets)。v0.4 的验证页和专用读写接口已移除，已有游客笔记沿用原数据库。
 
 时间线、个人主页、个人信息、认证、搜索和标签管理共用 [PageTopBar](entry/src/main/ets/ui/component/PageTopBar.ets)。`NavDestination` 隐藏系统标题栏，页面直接指定标题、返回回调和右侧操作。顶栏背景延伸到状态栏。顶栏先测量两侧操作区，再按较宽一侧对称留白，标题单行居中，超长时显示省略号。
 
@@ -35,7 +35,7 @@
 
 ## 个人主页
 
-首页顶栏「更多」和气泡头像共用 `onOpenProfile`。`TimelineRoute` 在跳转前清除输入焦点，避免返回时键盘自动弹出。`SessionNavigationHost` 使用 `LaunchMode.MOVE_TO_TOP_SINGLETON` 复用栈中已有的个人主页。
+首页顶栏「更多」和气泡头像共用 `onOpenProfile`。`TimelineRoute` 在跳转前清除输入焦点，避免返回时键盘自动弹出。[AppNavigator](entry/src/main/ets/navigation/AppNavigator.ets) 使用 `LaunchMode.MOVE_TO_TOP_SINGLETON` 复用栈中已有的个人主页。
 
 [ProfileRoute](entry/src/main/ets/feature/profile/ProfileRoute.ets)、时间线与标签管理都是 `NavDestination`。各页面在 `onShown` 时订阅，在 `onHidden` 时退订，出栈时关闭自己的会话。返回按钮与系统返回共用同一个栈，时间线保留原有草稿、编辑目标和列表位置。
 
@@ -61,8 +61,8 @@
 - 发码期间禁止提交注册，成功发码后等待 60 秒才能重发。重发成功时清空旧码、保留密码，输入新码后可提交。重发失败时保留原会话和输入。
 - 密码键盘的完成键和主按钮共用提交条件。注册时可跳过昵称和头像。`AuthStore.updateNickname` 更新昵称及长度校验，`replaceAvatar` 暂存预选头像，`clearAvatar` 移除预选头像。选图期间禁止切换模式和提交，注册核验通过后由账号会话保存资料。
 - 从提交登录或注册到访问核验结束，页面锁定表单、隐藏顶栏返回按钮并拦截系统返回。失败后恢复返回和编辑，按共享错误类型提示用户更正或重试。发码和重发倒计时期间仍可返回。
-- [Index](entry/src/main/ets/pages/Index.ets) 订阅 [observeSessionNavigation](../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/account/OhosAccount.kt)。访问核验通过后，按会话代次重建导航栈，进入账号时间线。普通返回保留游客草稿，切换身份时释放旧页面和未发送的草稿。
-- 当前只有进程内会话，应用不把密码或令牌写入磁盘。进程结束后再次启动回到游客空间，重新登录原账号可继续读取该账号的本地笔记。游客合并和跨端同步尚未启用。
+- [IndexViewModel](entry/src/main/ets/pages/IndexViewModel.ets) 在根页面挂载时订阅 [observeSessionNavigation](../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/account/OhosAccount.kt)，在本地身份就绪后发布会话状态。[Index](entry/src/main/ets/pages/Index.ets) 就绪后挂载单实例 [AppNavigation](entry/src/main/ets/navigation/AppNavigation.ets)，由 [AppNavigator](entry/src/main/ets/navigation/AppNavigator.ets) 监听会话代次：同一会话续期保留原页面和草稿，切换身份时清空旧栈、重建时间线并使旧页面句柄失效。退出与注销弹窗由根页面持有，切换到游客栈后仍可重试本机清理。
+- 冷启动时从系统关键资产读取会话凭据，从应用持久目录读取对应账号的资料快照。确定本地身份后即可进入时间线，无需等待网络核验。游客合并和跨端同步尚未启用。
 
 ## 组合检索
 
@@ -70,7 +70,7 @@
 
 [SearchScreen](entry/src/main/ets/feature/search/SearchScreen.ets) 使用共享层的 `viewState` 和 `showReadErrorBanner`。刷新保留上次结果，读取失败时有旧结果则显示重试横幅，否则显示失败页。空态可清除条件，重试保留关键词。候选标签、已选 ID 和结果数组仅在引用变化时重新读取。[SearchResultList](entry/src/main/ets/feature/search/components/SearchResultList.ets) 按创建时间倒序展示正文、时间和标签。页面预览覆盖浅色、深色、加载、空态和失败，均使用虚构数据。
 
-普通返回只弹出搜索页。仅当 `canSelectResult` 为真时，搜索页才通过 `onFinishToTimeline` 回传 [SelectedNoteResult](entry/src/main/ets/feature/search/SelectedNoteResult.ts)。[SessionNavigationHost](entry/src/main/ets/pages/Index.ets) 在回调中调用 `popToName`，将结果直接交给原时间线。[TimelineRoute](entry/src/main/ets/feature/timeline/TimelineRoute.ets) 在原生 `onResult` 中按类型接收结果，通过原会话调用 `locateNote`。列表按 `readyScrollRequest` 在下一帧定位，搜索对齐笔记开头，首屏和发送对齐末尾。回执后由共享层维护 1.5 秒高亮和目标缺失提示，定位不改变编辑状态或草稿。
+普通返回只弹出搜索页。仅当 `canSelectResult` 为真时，搜索页才通过 `onFinishToTimeline` 回传 [SelectedNoteResult](entry/src/main/ets/feature/search/SelectedNoteResult.ts)。[AppNavigator](entry/src/main/ets/navigation/AppNavigator.ets) 在回调中调用 `popToName`，将结果直接交给原时间线。[TimelineRoute](entry/src/main/ets/feature/timeline/TimelineRoute.ets) 在原生 `onResult` 中按类型接收结果，通过原会话调用 `locateNote`。列表按 `readyScrollRequest` 在下一帧定位，搜索对齐笔记开头，首屏和发送对齐末尾。回执后由共享层维护 1.5 秒高亮和目标缺失提示，定位不改变编辑状态或草稿。
 
 点击已保存气泡的标签或标签管理行时，通过导航参数传递稳定 ID，首轮查询即预选标签。[SearchTagFilters](entry/src/main/ets/feature/search/components/SearchTagFilters.ets) 的快捷行与[全部标签面板](entry/src/main/ets/feature/search/components/SearchTagSheetContent.ets)共用选择，多个标签取交集，未分类与标签互斥。保存前没有 ID 的标签不可点击。
 
@@ -148,7 +148,7 @@ hvigorw.bat --mode module -p product=default -p module=entry@default -p buildMod
 
 在本目录用 DevEco Studio 自带的 Node.js 24 运行 `node --test tests/*.test.mjs`。构建测试使用临时 Wrapper 验证参数、环境变量和失败处理。页面模型测试覆盖重复提交、编辑校验切换、保存重试、草稿保留、整表替换、数组复用、读取失败恢复和退出页面。打开 `TimelineScreen.ets` 可预览浅色列表、深色编辑和错误恢复，`NoteBubbleTags.ets` 可预览短标签和窄屏折行。预览不打开数据库。
 
-[应用启动测试](tests/EntryAbility.test.mjs)验证加载首页前已向共享层传入持久目录和缓存目录。[导航生命周期测试](tests/NavigationLifecycle.test.mjs)执行 `Index` 的订阅、会话键选择和路由分发。[测试容器](tests/navigationHarness.mjs)模拟 ArkUI 按键复用页面，检查身份就绪前不创建时间线、取消登录保留草稿、登录或退出释放原有页面和订阅、续期沿用原栈，以及新会话不受旧草稿回调影响。
+[应用启动测试](tests/EntryAbility.test.mjs)验证加载首页前已向共享层传入持久目录和缓存目录，加载后设置窗口键盘避让模式。[导航生命周期测试](tests/NavigationLifecycle.test.mjs)执行 `Index` 的会话订阅、[AppNavigation](entry/src/main/ets/navigation/AppNavigation.ets) 的路由分发与 [AppNavigator](entry/src/main/ets/navigation/AppNavigator.ets) 的会话代次控制。[测试容器](tests/navigationHarness.mjs)模拟单实例导航容器与页面栈，检查身份就绪前不创建时间线、取消登录保留草稿、登录或退出清空旧栈并使旧句柄失效、续期沿用原栈，以及新会话不受旧草稿回调影响。
 
 各 Route 的显示、隐藏和销毁回调覆盖认证入口显隐、表单恢复、重复提交拦截，以及提交期间拦截顶栏和系统返回、失败后恢复返回。往返个人主页、个人信息、标签管理和切换前后台时，检查时间线会话复用、可见页订阅数、时区监听和出栈释放。测试模拟系统事件和原生库，实际转场仍需在设备上验证。
 
