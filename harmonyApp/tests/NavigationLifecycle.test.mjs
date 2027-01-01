@@ -901,6 +901,12 @@ test('主页跟随资料状态，续跑注销清理优先于登录或重新登�
   assert.equal(app.top.render().actions.onReauthenticate, undefined);
   assert.equal(app.top.render().actions.onRequestManualSync, undefined);
   assert.equal(typeof app.top.render().actions.onRequestDeleteAccount, 'function');
+  // 从主页继续清理时弹窗重新出现，冻结账号不应短暂显示重登或同步入口。
+  const cleaning = { deleteAccountDialog: { cleanupStarted: true } };
+  profile[0].publish({ ...expired, ...cleaning });
+  assert.equal(app.top.render().actions.onReauthenticate, undefined);
+  assert.equal(app.top.render().actions.onRequestManualSync, undefined);
+  assert.equal(typeof app.top.render().actions.onRequestDeleteAccount, 'function');
   app.publish(guest);
   app.top.render().actions.onOpenProfile();
   assert.equal(app.top.render().actions.onRequestManualSync, undefined);
@@ -910,6 +916,10 @@ test('主页跟随资料状态，续跑注销清理优先于登录或重新登�
   profile[1].requestDeleteAccount = () => { continued = true; };
   app.top.render().actions.onRequestDeleteAccount();
   assert.equal(continued, true);
+  profile[1].publish(cleaning);
+  assert.equal(app.top.render().actions.onOpenAuth, undefined);
+  profile[1].publish({});
+  assert.equal(typeof app.top.render().actions.onOpenAuth, 'function');
   app.destroy();
 });
 
@@ -1186,7 +1196,11 @@ test('设置与安全页从各自的资料快照读取账号权限，不订阅�
   profile[2].publish({ identity, canEditProfile: true });
   assert.equal(security.render().email, identity.email);
   assert.equal(security.render().active, true);
+  profile[2].publish({ identity, canEditProfile: false, deleteAccountDialog: {} });
+  assert.equal(security.render().deletionVisible, true);
+  assert.equal(security.render().active, false);
   profile[2].publish({ identity, canEditProfile: false, deletionPostponed: true });
+  assert.equal(security.render().deletionVisible, false);
   assert.equal(security.render().active, false);
   assert.equal(security.render().deletionPostponed, true);
   security.render().onBack();

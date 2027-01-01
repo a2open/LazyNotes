@@ -21,15 +21,17 @@ export struct ProfileRoute {
   @Computed
   get actions(): ProfileActions {
     const state = this.model.state;
-    const canAuthenticate = this.model.isAuthConfigured && !state?.deletionPostponed;
+    // 重新打开清理弹窗后 postponed 会复位，冻结中的账号仍不能重新登录或同步。
+    const cleanupPending = state?.deletionPostponed || state?.deleteAccountDialog?.cleanupStarted;
+    const canAuthenticate = this.model.isAuthConfigured && !cleanupPending;
     const signedIn = state?.identity.signedIn === true;
     return {
       onOpenProfileInfo: signedIn ? this.onOpenProfileInfo : undefined,
       onOpenAuth: canAuthenticate && !signedIn ? this.onOpenAuth : undefined,
       onReauthenticate: canAuthenticate && parseProfileSyncStatus(state?.syncStatus) ===
         ProfileSyncStatus.ReauthenticationRequired ? this.onOpenAuth : undefined,
-      onRequestManualSync: signedIn && !state?.deletionPostponed ? () => this.model.requestManualSync() : undefined,
-      onRequestDeleteAccount: state?.deletionPostponed ? () => this.model.requestDeleteAccount() : undefined,
+      onRequestManualSync: signedIn && !cleanupPending ? () => this.model.requestManualSync() : undefined,
+      onRequestDeleteAccount: cleanupPending ? () => this.model.requestDeleteAccount() : undefined,
       onOpenSettings: () => this.onOpenSettings(),
       onOpenSearch: () => this.onOpenSearch(),
       onBack: () => this.onBack(),

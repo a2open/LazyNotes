@@ -11,6 +11,8 @@ export struct AccountSecurityScreen {
   @Require @Param email: string;
   /** 当前账号已通过访问核验。 */
   @Param active: boolean = false;
+  /** 注销弹窗会暂时禁用资料编辑，底页无需提示重登。 */
+  @Param deletionVisible: boolean = false;
   /** 冻结后仍可通过注销行继续，不能再改密。 */
   @Param deletionPostponed: boolean = false;
   /** null 时关闭改密弹窗并销毁输入。 */
@@ -83,7 +85,7 @@ export struct AccountSecurityScreen {
             actionEnabled: this.active || this.deletionPostponed,
             onAction: this.onRequestDeleteAccount
           })
-          if (!this.active && !this.deletionPostponed) {
+          if (!this.active && !this.deletionVisible && !this.deletionPostponed) {
             Text('请检查网络或重新登录后再试')
               .fontSize(13)
               .fontColor($r('app.color.muted'))

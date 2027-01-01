@@ -3,7 +3,7 @@
 ## v0.5（开发中 · 鸿蒙功能对齐）
 
 - 鸿蒙导出 `requestNoteSync()`，时间线可单独唤醒笔记和标签同步。前台恢复和网络恢复仍通过 `requestSync()` 同步并回读资料。
-- 鸿蒙新增 `isAuthConfigured`、`observeSessionNavigation`、`createAuthStore` 与 `observeAuth`，通过 Ktor Curl 接入共享认证流程。两个 Gradle 工程共用环境常量生成脚本，鸿蒙凭据仅保存在进程内。
+- 鸿蒙新增 `isAuthConfigured`、`observeSessionNavigation`、`createAuthStore` 与 `observeAuth`，通过 Ktor Curl 接入共享认证流程。两个 Gradle 工程共用环境常量生成脚本。鸿蒙将会话凭据保存在系统关键资产中，冷启动恢复本地身份后再核验账号访问权限。
 - 鸿蒙通过 `createProfileStore(observeStats)` 区分个人主页和个人信息页。`observeProfile` 取代 `observeProfileStats`，回调统一接收一个 `ProfileState`。时间线通过 `observeTimelineIdentity` 独立接收 `ProfileIdentity`。
 - 鸿蒙的 `AuthStore` 支持注册时填写昵称和预选头像，`ProfileStore` 新增导出 `snapshot`、昵称编辑与头像更换接口。注册和个人信息页共用账号资料服务。
 - 三端在头像上传期间关闭个人信息页时，仍会回收未发布的临时缩略图，保留已生效的头像。鸿蒙文件接口只接受应用缓存目录下的头像缩略图。

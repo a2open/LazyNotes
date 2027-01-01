@@ -19,6 +19,7 @@ export struct AccountSecurityRoute {
       AccountSecurityScreen({
         email: this.profile.state?.identity.email ?? '',
         active: this.profile.state?.canEditProfile ?? false,
+        deletionVisible: !!this.profile.state?.deleteAccountDialog,
         deletionPostponed: this.profile.state?.deletionPostponed ?? false,
         passwordState: this.password.state,
         onBack: this.onBack,

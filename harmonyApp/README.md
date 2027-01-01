@@ -64,6 +64,10 @@
 - [IndexViewModel](entry/src/main/ets/pages/IndexViewModel.ets) 在根页面挂载时订阅 [observeSessionNavigation](../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/account/OhosAccount.kt) 与 `observeGuestMergeDialog`，在本地身份就绪后发布会话状态。[Index](entry/src/main/ets/pages/Index.ets) 就绪后挂载单实例 [AppNavigation](entry/src/main/ets/navigation/AppNavigation.ets)，由 [AppNavigator](entry/src/main/ets/navigation/AppNavigator.ets) 监听会话代次：同一会话续期保留原页面和草稿，切换身份时清空旧栈、重建时间线并使旧页面句柄失效。退出、注销与游客合并弹窗（[GuestMergeDialog](entry/src/main/ets/feature/auth/components/GuestMergeDialog.ets)）均由根页面持有，独立于导航栈切换。
 - 冷启动时从系统关键资产读取会话凭据，从应用持久目录读取对应账号的资料快照。确定本地身份后即可进入时间线，无需等待网络核验。登录后若本机存在游客笔记，弹出目标邮箱与数量确认弹窗：确认后在单事务内迁入账号空间并清空游客源，拒绝则保留游客笔记。
 
+本次使用的 CloudBase 免费体验环境只允许同一账号保留一个会话。另一台设备登录后，原设备在续期或冷启动核验时可能提示重新登录，本地笔记仍可读。复验时先检查单端冷启动，再交替登录两台设备，核对账号空间和同步游标。参见[环境配置](../cloudfunctions/README.md)和[实测记录](../docs/specs/v0.5/tasks.md#05-发布前验收)。
+
+注销弹窗打开时会暂时禁用资料编辑，账号与安全页不提示重新登录。服务端已冻结账号但清理中断时，可选「稍后处理」，再从个人主页「继续清理注销账号」恢复。清理完成前不显示重新登录和手动同步入口。
+
 ## 文字与标签同步
 
 已登录账号的笔记与标签先保存到本机。共享层按账号维护待发队列，上传成功后按回执出队，再从上次游标增量拉取。临时失败保留原操作并退避重试。时间线和主页统计通过本地数据库观察更新。
