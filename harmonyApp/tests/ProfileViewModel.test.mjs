@@ -62,7 +62,7 @@ test('游客主页反复显示只订阅一次，隐藏期间不刷新，恢复�
   model.close();
   assert.equal(observers.size, 0);
   assert.equal(model.state, null);
-  assert.deepEqual(calls, [['create', true], 'observe', 'cancel', 'observe', 'cancel', 'close']);
+  assert.deepEqual(calls, [['create', true, true], 'observe', 'cancel', 'observe', 'cancel', 'close']);
 });
 
 test('统计读取失败在原会话中重试，退出后重试不再触发', () => {
@@ -76,7 +76,7 @@ test('统计读取失败在原会话中重试，退出后重试不再触发', ()
   assert.equal(model.state?.stats, recovered);
   model.close();
   model.retryStats();
-  assert.deepEqual(calls, [['create', true], 'observe', 'retry', 'cancel', 'close']);
+  assert.deepEqual(calls, [['create', true, true], 'observe', 'retry', 'cancel', 'close']);
 });
 
 test('恢复个人主页时同时取回身份和统计，关闭时释放身份', () => {

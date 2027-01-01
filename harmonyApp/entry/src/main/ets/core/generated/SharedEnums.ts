@@ -66,6 +66,40 @@ export function parseSearchPeriod(value: Shared.SearchPeriod | null | undefined)
   return value == null ? null : readEnumName(SearchPeriod, value.name, 'SearchPeriod');
 }
 
+/** 共享层 DeleteAccountStep 的原生枚举名。 */
+export enum DeleteAccountStep {
+  ConfirmImpact = 'ConfirmImpact',
+  VerifyEmail = 'VerifyEmail',
+  RetryCleanup = 'RetryCleanup',
+  LocalCleanupRetry = 'LocalCleanupRetry'
+}
+
+/** 按名称转换原生 DeleteAccountStep，未知名称会抛出异常。 */
+export function parseDeleteAccountStep(value: Shared.DeleteAccountStep): DeleteAccountStep;
+/** null 和 undefined 均返回 null，默认展示值由调用方决定。 */
+export function parseDeleteAccountStep(value: Shared.DeleteAccountStep | null | undefined): DeleteAccountStep | null;
+export function parseDeleteAccountStep(value: Shared.DeleteAccountStep | null | undefined): DeleteAccountStep | null {
+  return value == null ? null : readEnumName(DeleteAccountStep, value.name, 'DeleteAccountStep');
+}
+
+/** 共享层 DeleteAccountError 的原生枚举名。 */
+export enum DeleteAccountError {
+  SendCodeFailed = 'SendCodeFailed',
+  CodeInvalid = 'CodeInvalid',
+  CodeExpired = 'CodeExpired',
+  RemoteFailed = 'RemoteFailed',
+  CleanupInterrupted = 'CleanupInterrupted',
+  LocalCleanupFailed = 'LocalCleanupFailed'
+}
+
+/** 按名称转换原生 DeleteAccountError，未知名称会抛出异常。 */
+export function parseDeleteAccountError(value: Shared.DeleteAccountError): DeleteAccountError;
+/** null 和 undefined 均返回 null，默认展示值由调用方决定。 */
+export function parseDeleteAccountError(value: Shared.DeleteAccountError | null | undefined): DeleteAccountError | null;
+export function parseDeleteAccountError(value: Shared.DeleteAccountError | null | undefined): DeleteAccountError | null {
+  return value == null ? null : readEnumName(DeleteAccountError, value.name, 'DeleteAccountError');
+}
+
 /** 共享层 ProfileSyncStatus 的原生枚举名。 */
 export enum ProfileSyncStatus {
   Idle = 'Idle',

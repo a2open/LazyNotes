@@ -1,3 +1,4 @@
+import { parseProfileSyncStatus, ProfileSyncStatus } from '../../core/generated/SharedEnums';
 import { ProfileScreen } from './ProfileScreen';
 import type { ProfileActions } from './ProfileActions';
 import { ProfileViewModel } from './ProfileViewModel';
@@ -5,10 +6,10 @@ import { ProfileViewModel } from './ProfileViewModel';
 /** 个人主页的身份和统计订阅跟随目的页可见性。 */
 @ComponentV2
 export struct ProfileRoute {
-  /** 游客没有个人信息入口。 */
-  @Param onOpenProfileInfo: (() => void) | undefined = undefined;
-  /** 未配置环境或已登录时不提供入口。 */
-  @Param onOpenAuth: (() => void) | undefined = undefined;
+  @Event onOpenProfileInfo: () => void;
+  /** 游客登录注册和失效账号重新登录共用认证页。 */
+  @Event onOpenAuth: () => void;
+  @Event onOpenSettings: () => void;
   /** 打开当前空间的笔记搜索。 */
   @Event onOpenSearch: () => void;
   /** 和系统返回共用导航栈。 */
@@ -19,9 +20,15 @@ export struct ProfileRoute {
   private readonly model: ProfileViewModel = new ProfileViewModel();
   @Computed
   get actions(): ProfileActions {
+    const state = this.model.state;
+    const canAuthenticate = this.model.isAuthConfigured && !state?.deletionPostponed;
     return {
-      onOpenProfileInfo: this.onOpenProfileInfo,
-      onOpenAuth: this.onOpenAuth,
+      onOpenProfileInfo: state?.identity.signedIn ? this.onOpenProfileInfo : undefined,
+      onOpenAuth: canAuthenticate && !state?.identity.signedIn ? this.onOpenAuth : undefined,
+      onReauthenticate: canAuthenticate && parseProfileSyncStatus(state?.syncStatus) ===
+        ProfileSyncStatus.ReauthenticationRequired ? this.onOpenAuth : undefined,
+      onRequestDeleteAccount: state?.deletionPostponed ? () => this.model.requestDeleteAccount() : undefined,
+      onOpenSettings: () => this.onOpenSettings(),
       onOpenSearch: () => this.onOpenSearch(),
       onBack: () => this.onBack(),
       onOpenTagManagement: () => this.onOpenTagManagement()

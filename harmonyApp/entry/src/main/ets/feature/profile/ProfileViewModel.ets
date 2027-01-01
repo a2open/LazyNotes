@@ -9,11 +9,13 @@ export class ProfileViewModel {
   /** 首帧前和出栈后为空，已保存身份和编辑草稿都来自同一快照。 */
   @Trace state: ProfileState | null = null;
   private readonly observeStats: boolean;
+  private readonly observeExitDialogs: boolean;
   private store?: ProfileStore;
   private subscription?: FlowSubscription;
 
-  /** 个人信息页关闭统计订阅，避免与栈中的主页重复查询。 */
-  constructor(observeStats: boolean = true) {
+  /** 仅主页读取笔记统计，个人信息页同时关闭退出流程订阅。 */
+  constructor(observeStats: boolean = true, observeExitDialogs: boolean = true) {
+    this.observeExitDialogs = observeExitDialogs;
     this.observeStats = observeStats;
   }
 
@@ -23,7 +25,7 @@ export class ProfileViewModel {
       return;
     }
     if (!this.store) {
-      this.store = kn.createProfileStore(this.observeStats);
+      this.store = kn.createProfileStore(this.observeStats, this.observeExitDialogs);
     }
     this.subscription = kn.observeProfile(this.store, (state: ProfileState): void => {
       this.state = state;
@@ -64,6 +66,50 @@ export class ProfileViewModel {
     }
     this.store.replaceAvatar(path);
     return true;
+  }
+
+  /** 仅已配置认证环境的构建提供登录入口。 */
+  get isAuthConfigured(): boolean {
+    return kn.isAuthConfigured();
+  }
+
+  /** 从设置发起退出确认。 */
+  requestSignOut(): void {
+    this.store?.requestSignOut();
+  }
+
+  /** 从安全页首次申请注销，或从主页继续中断的清理。 */
+  requestDeleteAccount(): void {
+    this.store?.requestDeleteAccount();
+  }
+
+  /** 清理已开始时只收起弹窗，保留主页的重试入口。 */
+  dismissExitDialog(): void {
+    if (this.state?.signOutDialog) {
+      this.store?.dismissSignOutDialog();
+    } else if (this.state?.deleteAccountDialog) {
+      this.store?.dismissDeleteAccountDialog();
+    }
+  }
+
+  /** 确认退出，凭据清理失败时复用此操作。 */
+  confirmSignOut(): void {
+    this.store?.confirmSignOut();
+  }
+
+  /** 向当前账号邮箱发送注销验证码。 */
+  sendDeleteCode(): void {
+    this.store?.sendDeleteCode();
+  }
+
+  /** 更新本次注销的验证输入。 */
+  updateDeleteCode(input: string): void {
+    this.store?.updateDeleteCode(input);
+  }
+
+  /** 首次验证邮箱，后续按共享层记录的阶段继续清理。 */
+  confirmDeleteAccount(): void {
+    this.store?.confirmDeleteAccount();
   }
 
   /** 隐藏期间停止向页面交付状态。 */

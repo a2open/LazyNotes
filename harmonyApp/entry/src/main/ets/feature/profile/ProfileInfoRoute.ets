@@ -9,7 +9,7 @@ import { ProfileViewModel } from './ProfileViewModel';
 @ComponentV2
 export struct ProfileInfoRoute {
   @Event onBack: () => void;
-  private readonly model: ProfileViewModel = new ProfileViewModel(false);
+  private readonly model: ProfileViewModel = new ProfileViewModel(false, false);
   private readonly picker: AvatarPicker = new AvatarPicker();
   private readonly actions: ProfileInfoActions = {
     onBack: () => this.onBack(),

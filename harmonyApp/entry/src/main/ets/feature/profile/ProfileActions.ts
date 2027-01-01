@@ -6,6 +6,10 @@ export interface ProfileActions {
   onOpenProfileInfo?: () => void;
   /** 打开统一的登录与注册入口。 */
   onOpenAuth?: () => void;
+  /** 仅在原会话已失效时提供。 */
+  onReauthenticate?: () => void;
+  /** 已确认注销后继续未完成的清理。 */
+  onRequestDeleteAccount?: () => void;
   /** 查看聊天记录。 */
   onOpenSearch?: () => void;
   /** 管理标签。 */

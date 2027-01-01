@@ -7,6 +7,9 @@ export struct ActionRow {
   @Param leadingIcon: Resource | undefined = undefined;
   /** 标题右侧的当前值，未传时不占位。 */
   @Param trailingText: string | undefined = undefined;
+  /** 危险操作采用警示色，直接执行的操作可隐藏右箭头。 */
+  @Param destructive: boolean = false;
+  @Param showChevron: boolean = true;
   /** 禁用时保留当前值，整行不可点击。 */
   @Param actionEnabled: boolean = true;
   /** 点击整行或通过读屏激活时触发，未传时不执行操作。 */
@@ -25,7 +28,7 @@ export struct ActionRow {
         Text(this.title)
           .layoutWeight(this.trailingText ? 0 : 1)
           .fontSize(16)
-          .fontColor($r('app.color.ink'))
+          .fontColor(this.destructive ? $r('app.color.error') : $r('app.color.ink'))
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
         if (this.trailingText) {
@@ -38,10 +41,12 @@ export struct ActionRow {
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
         }
-        SymbolGlyph($r('sys.symbol.chevron_right'))
-          .fontSize(16)
-          .fontColor([$r('app.color.muted')])
-          .margin({ left: 8 })
+        if (this.showChevron) {
+          SymbolGlyph($r('sys.symbol.chevron_right'))
+            .fontSize(16)
+            .fontColor([$r('app.color.muted')])
+            .margin({ left: 8 })
+        }
       }
       .width('100%')
       .padding({ left: 17, right: 17, top: 15, bottom: 15 })

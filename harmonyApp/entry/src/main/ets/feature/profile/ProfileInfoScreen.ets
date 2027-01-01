@@ -1,6 +1,7 @@
 import { ProfileError } from '../../core/generated/SharedEnums';
 import { ActionRow } from '../../ui/component/ActionRow';
 import { AppDialogHost } from '../../ui/component/AppDialogs';
+import { EmailRow } from '../../ui/component/EmailRow';
 import { PageTopBar } from '../../ui/component/PageTopBar';
 import { UserAvatar } from '../../ui/component/UserAvatar';
 import { NicknameEditorDialogCard } from './components/ProfileDialogs';
@@ -116,26 +117,7 @@ export struct ProfileInfoScreen {
         onAction: this.actions.onOpenNicknameEditor
       })
       this.sectionDivider()
-      Row({ space: 16 }) {
-        Text('邮箱')
-          .fontSize(16)
-          .fontColor($r('app.color.ink'))
-        Text(this.email)
-          .layoutWeight(1)
-          .textAlign(TextAlign.End)
-          .fontSize(14)
-          .fontColor($r('app.color.muted'))
-          .maxLines(1)
-          .textOverflow({ overflow: TextOverflow.Ellipsis })
-      }
-      .width('100%')
-      .padding(
-        {
-          left: 17,
-          right: 17,
-          top: 15,
-          bottom: 15
-        })
+      EmailRow({ email: this.email })
     }
     .backgroundColor($r('app.color.field'))
   }

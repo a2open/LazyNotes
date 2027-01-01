@@ -56,7 +56,11 @@ export struct ProfileScreen {
             stats: this.stats,
             onRetryStats: this.onRetryStats
           })
-          if (this.actions.onOpenAuth && !this.identity?.signedIn) {
+          if (this.actions.onRequestDeleteAccount) {
+            ActionRow({ title: '继续清理注销账号', onAction: () => this.actions.onRequestDeleteAccount?.() })
+          } else if (this.actions.onReauthenticate && this.identity?.signedIn) {
+            ActionRow({ title: '重新登录', trailingText: '会话已失效', onAction: () => this.actions.onReauthenticate?.() })
+          } else if (this.actions.onOpenAuth && !this.identity?.signedIn) {
             ActionRow({ title: '登录/注册', onAction: () => this.actions.onOpenAuth?.() })
           }
           if (this.actions.onOpenSearch || this.actions.onOpenTagManagement) {
@@ -134,5 +138,13 @@ struct ProfileSignedInPreview {
       },
       actions: previewActions
     })
+  }
+}
+
+@Preview({ title: '本机清理中断 · 游客主页', colorMode: 'light' })
+@ComponentV2
+struct ProfileCleanupPreview {
+  build() {
+    ProfileScreen({ stats: previewStats, actions: { onBack: () => {}, onRequestDeleteAccount: () => {} } })
   }
 }
