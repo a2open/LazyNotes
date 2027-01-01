@@ -61,8 +61,8 @@
 - 发码期间禁止提交注册，成功发码后等待 60 秒才能重发。重发成功时清空旧码、保留密码，输入新码后可提交。重发失败时保留原会话和输入。
 - 密码键盘的完成键和主按钮共用提交条件。注册时可跳过昵称和头像。`AuthStore.updateNickname` 更新昵称及长度校验，`replaceAvatar` 暂存预选头像，`clearAvatar` 移除预选头像。选图期间禁止切换模式和提交，注册核验通过后由账号会话保存资料。
 - 从提交登录或注册到访问核验结束，页面锁定表单、隐藏顶栏返回按钮并拦截系统返回。失败后恢复返回和编辑，按共享错误类型提示用户更正或重试。发码和重发倒计时期间仍可返回。
-- [IndexViewModel](entry/src/main/ets/pages/IndexViewModel.ets) 在根页面挂载时订阅 [observeSessionNavigation](../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/account/OhosAccount.kt)，在本地身份就绪后发布会话状态。[Index](entry/src/main/ets/pages/Index.ets) 就绪后挂载单实例 [AppNavigation](entry/src/main/ets/navigation/AppNavigation.ets)，由 [AppNavigator](entry/src/main/ets/navigation/AppNavigator.ets) 监听会话代次：同一会话续期保留原页面和草稿，切换身份时清空旧栈、重建时间线并使旧页面句柄失效。退出与注销弹窗由根页面持有，切换到游客栈后仍可重试本机清理。
-- 冷启动时从系统关键资产读取会话凭据，从应用持久目录读取对应账号的资料快照。确定本地身份后即可进入时间线，无需等待网络核验。游客合并和跨端同步尚未启用。
+- [IndexViewModel](entry/src/main/ets/pages/IndexViewModel.ets) 在根页面挂载时订阅 [observeSessionNavigation](../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/account/OhosAccount.kt) 与 `observeGuestMergeDialog`，在本地身份就绪后发布会话状态。[Index](entry/src/main/ets/pages/Index.ets) 就绪后挂载单实例 [AppNavigation](entry/src/main/ets/navigation/AppNavigation.ets)，由 [AppNavigator](entry/src/main/ets/navigation/AppNavigator.ets) 监听会话代次：同一会话续期保留原页面和草稿，切换身份时清空旧栈、重建时间线并使旧页面句柄失效。退出、注销与游客合并弹窗（[GuestMergeDialog](entry/src/main/ets/feature/auth/components/GuestMergeDialog.ets)）均由根页面持有，独立于导航栈切换。
+- 冷启动时从系统关键资产读取会话凭据，从应用持久目录读取对应账号的资料快照。确定本地身份后即可进入时间线，无需等待网络核验。登录后若本机存在游客笔记，弹出目标邮箱与数量确认弹窗：确认后在单事务内迁入账号空间并清空游客源，拒绝则保留游客笔记。跨端同步尚未启用。
 
 ## 组合检索
 
@@ -148,7 +148,7 @@ hvigorw.bat --mode module -p product=default -p module=entry@default -p buildMod
 
 在本目录用 DevEco Studio 自带的 Node.js 24 运行 `node --test tests/*.test.mjs`。构建测试使用临时 Wrapper 验证参数、环境变量和失败处理。页面模型测试覆盖重复提交、编辑校验切换、保存重试、草稿保留、整表替换、数组复用、读取失败恢复和退出页面。打开 `TimelineScreen.ets` 可预览浅色列表、深色编辑和错误恢复，`NoteBubbleTags.ets` 可预览短标签和窄屏折行。预览不打开数据库。
 
-[应用启动测试](tests/EntryAbility.test.mjs)验证加载首页前已向共享层传入持久目录和缓存目录，加载后设置窗口键盘避让模式。[导航生命周期测试](tests/NavigationLifecycle.test.mjs)执行 `Index` 的会话订阅、[AppNavigation](entry/src/main/ets/navigation/AppNavigation.ets) 的路由分发与 [AppNavigator](entry/src/main/ets/navigation/AppNavigator.ets) 的会话代次控制。[测试容器](tests/navigationHarness.mjs)模拟单实例导航容器与页面栈，检查身份就绪前不创建时间线、取消登录保留草稿、登录或退出清空旧栈并使旧句柄失效、续期沿用原栈，以及新会话不受旧草稿回调影响。
+[应用启动测试](tests/EntryAbility.test.mjs)验证加载首页前已向共享层传入持久目录和缓存目录，加载后设置窗口键盘避让模式。[游客合并弹窗测试](tests/GuestMergeDialog.test.mjs)验证单窗口复用、合并中拦截关闭、失败重试原位刷新以及各状态文案映射。[导航生命周期测试](tests/NavigationLifecycle.test.mjs)执行 `Index` 的会话与合并弹窗订阅、[AppNavigation](entry/src/main/ets/navigation/AppNavigation.ets) 的路由分发与 [AppNavigator](entry/src/main/ets/navigation/AppNavigator.ets) 的会话代次控制。[测试容器](tests/navigationHarness.mjs)模拟单实例导航容器与页面栈，检查身份就绪前不创建时间线、取消登录保留草稿、登录或退出清空旧栈并使旧句柄失效、续期沿用原栈、A05 切号后释放旧账号全部页面会话，以及新会话不受旧草稿回调影响。
 
 各 Route 的显示、隐藏和销毁回调覆盖认证入口显隐、表单恢复、重复提交拦截，以及提交期间拦截顶栏和系统返回、失败后恢复返回。往返个人主页、个人信息、标签管理和切换前后台时，检查时间线会话复用、可见页订阅数、时区监听和出栈释放。测试模拟系统事件和原生库，实际转场仍需在设备上验证。
 
