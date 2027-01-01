@@ -3,12 +3,18 @@ import { KeyboardAvoidMode, window } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import kn from 'libkn.so';
 import { AppImageCache } from '../core/image/AppImageCache';
+import { NetworkSyncObserver } from '../core/network/NetworkSyncObserver';
 
-/** 加载页面前配置共享层持久目录、图片缓存和系统深浅色。 */
+/** 加载页面前配置共享层持久目录、图片缓存、网络恢复同步和系统深浅色。 */
 export default class EntryAbility extends UIAbility {
+  private readonly networkSync: NetworkSyncObserver = new NetworkSyncObserver();
+
   onCreate(): void {
     kn.initialize(this.context.filesDir, this.context.cacheDir);
     AppImageCache.initialize(this.context);
+    if (kn.isAuthConfigured()) {
+      this.networkSync.start(() => kn.requestSync());
+    }
     try {
       this.context.getApplicationContext()
         .setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET);
@@ -17,9 +23,13 @@ export default class EntryAbility extends UIAbility {
     }
   }
 
-  /** 前台恢复时重试离线或设备尚未解锁时未完成的核验。 */
+  /** 前台恢复时唤醒账号同步、离线核验与远端资料回读。 */
   onForeground(): void {
-    kn.retrySessionRecovery();
+    kn.requestSync();
+  }
+
+  onDestroy(): void {
+    this.networkSync.stop();
   }
 
   async onWindowStageCreate(stage: window.WindowStage): Promise<void> {

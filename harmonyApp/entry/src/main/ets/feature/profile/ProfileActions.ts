@@ -8,6 +8,8 @@ export interface ProfileActions {
   onOpenAuth?: () => void;
   /** 仅在原会话已失效时提供。 */
   onReauthenticate?: () => void;
+  /** 仅已登录账号手动触发同步或失败重试。 */
+  onRequestManualSync?: () => void;
   /** 已确认注销后继续未完成的清理。 */
   onRequestDeleteAccount?: () => void;
   /** 查看聊天记录。 */

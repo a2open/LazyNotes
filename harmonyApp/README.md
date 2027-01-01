@@ -39,7 +39,7 @@
 
 [ProfileRoute](entry/src/main/ets/feature/profile/ProfileRoute.ets)、时间线与标签管理都是 `NavDestination`。各页面在 `onShown` 时订阅，在 `onHidden` 时退订，出栈时关闭自己的会话。返回按钮与系统返回共用同一个栈，时间线保留原有草稿、编辑目标和列表位置。
 
-[ProfileViewModel](entry/src/main/ets/feature/profile/ProfileViewModel.ets) 在主页调用 [createProfileStore(true)](../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/profile/OhosProfile.kt)。`observeProfile` 的回调接收一个 `ProfileState`，主页从 `state.identity` 读取身份，从 `state.stats` 读取当前空间统计。只计算已入库的笔记和仍有关联的标签。首次读取和重试期间均显示「统计加载中…」，只有读取失败时才显示「重试」按钮。重试沿用原会话。未接入的菜单入口保持隐藏。
+[ProfileViewModel](entry/src/main/ets/feature/profile/ProfileViewModel.ets) 在主页调用 [createProfileStore(true, true)](../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/profile/OhosProfile.kt)。`observeProfile` 的回调接收一个 `ProfileState`，主页从 `state.identity` 读取身份，从 `state.stats` 读取当前空间统计。只计算已入库的笔记和仍有关联的标签。首次读取和重试期间均显示「统计加载中…」，只有读取失败时才显示「重试」按钮。重试沿用原会话。未接入的菜单入口保持隐藏。
 
 在 DevEco Studio 打开 [ProfileScreen.ets](entry/src/main/ets/feature/profile/ProfileScreen.ets)，可查看游客浅色、深色、零计数和已登录预览。[ProfileHeaderCard](entry/src/main/ets/feature/profile/components/ProfileHeaderCard.ets) 通过 `UserAvatar` 展示头像，并显示称呼、游客说明或登录邮箱、笔记数与标签数。[ActionRow](entry/src/main/ets/ui/component/ActionRow.ets) 支持可选图标、右侧摘要和禁用状态。
 
@@ -47,7 +47,7 @@
 
 ### 个人信息
 
-已登录用户点击身份行进入 [ProfileInfoRoute](entry/src/main/ets/feature/profile/ProfileInfoRoute.ets)。该页通过 `ProfileViewModel(false)` 调用 `createProfileStore(false)`，独立订阅资料与编辑状态，跳过主页已有的统计查询。[ProfileInfoScreen](entry/src/main/ets/feature/profile/ProfileInfoScreen.ets) 展示只读邮箱、头像和昵称摘要，按 `canEditProfile` 启用编辑入口。
+已登录用户点击身份行进入 [ProfileInfoRoute](entry/src/main/ets/feature/profile/ProfileInfoRoute.ets)。该页通过 `ProfileViewModel(false, false)` 调用 `createProfileStore(false, false)`，独立订阅资料与编辑状态，跳过主页已有的统计查询。[ProfileInfoScreen](entry/src/main/ets/feature/profile/ProfileInfoScreen.ets) 展示只读邮箱、头像和昵称摘要，按 `canEditProfile` 启用编辑入口。
 
 昵称草稿只在[编辑弹窗](entry/src/main/ets/feature/profile/components/ProfileDialogs.ets)中展示。保存后，主页读取 `displayName`，时间线读取 `timelineTitle` 和 `avatarPath`，资料变化无需重读笔记列表。清空或保存纯空白昵称后，首页和主页分别显示「懒人笔记」和「懒人」。主动填写「懒人」时两处均显示「懒人」。
 
@@ -62,7 +62,15 @@
 - 密码键盘的完成键和主按钮共用提交条件。注册时可跳过昵称和头像。`AuthStore.updateNickname` 更新昵称及长度校验，`replaceAvatar` 暂存预选头像，`clearAvatar` 移除预选头像。选图期间禁止切换模式和提交，注册核验通过后由账号会话保存资料。
 - 从提交登录或注册到访问核验结束，页面锁定表单、隐藏顶栏返回按钮并拦截系统返回。失败后恢复返回和编辑，按共享错误类型提示用户更正或重试。发码和重发倒计时期间仍可返回。
 - [IndexViewModel](entry/src/main/ets/pages/IndexViewModel.ets) 在根页面挂载时订阅 [observeSessionNavigation](../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/account/OhosAccount.kt) 与 `observeGuestMergeDialog`，在本地身份就绪后发布会话状态。[Index](entry/src/main/ets/pages/Index.ets) 就绪后挂载单实例 [AppNavigation](entry/src/main/ets/navigation/AppNavigation.ets)，由 [AppNavigator](entry/src/main/ets/navigation/AppNavigator.ets) 监听会话代次：同一会话续期保留原页面和草稿，切换身份时清空旧栈、重建时间线并使旧页面句柄失效。退出、注销与游客合并弹窗（[GuestMergeDialog](entry/src/main/ets/feature/auth/components/GuestMergeDialog.ets)）均由根页面持有，独立于导航栈切换。
-- 冷启动时从系统关键资产读取会话凭据，从应用持久目录读取对应账号的资料快照。确定本地身份后即可进入时间线，无需等待网络核验。登录后若本机存在游客笔记，弹出目标邮箱与数量确认弹窗：确认后在单事务内迁入账号空间并清空游客源，拒绝则保留游客笔记。跨端同步尚未启用。
+- 冷启动时从系统关键资产读取会话凭据，从应用持久目录读取对应账号的资料快照。确定本地身份后即可进入时间线，无需等待网络核验。登录后若本机存在游客笔记，弹出目标邮箱与数量确认弹窗：确认后在单事务内迁入账号空间并清空游客源，拒绝则保留游客笔记。
+
+## 文字与标签同步
+
+已登录账号的笔记与标签先保存到本机。共享层按账号维护待发队列，上传成功后按回执出队，再从上次游标增量拉取。临时失败保留原操作并退避重试。时间线和主页统计通过本地数据库观察更新。
+
+[EntryAbility](entry/src/main/ets/entryability/EntryAbility.ets) 在回到前台时调用 `kn.requestSync()`。仅当 `kn.isAuthConfigured()` 为真时，才通过 [NetworkSyncObserver](entry/src/main/ets/core/network/NetworkSyncObserver.ets) 监听默认网络。监听需要 `ohos.permission.GET_NETWORK_INFO`。网络从不可用或未通过校验恢复到同时具备 `INTERNET` 和 `VALIDATED` 时唤醒同步，Ability 销毁时注销监听。
+
+已登录用户可在个人主页点击「手动同步」。同步期间禁用入口，失败后显示「重试同步」。两者都调用 `ProfileStore.requestManualSync()`。离线待核验时允许重连，凭据失效时提示重新登录。内容被拒和操作冲突分别显示「请检查标签或正文」和「同步异常，操作冲突」。
 
 ## 组合检索
 

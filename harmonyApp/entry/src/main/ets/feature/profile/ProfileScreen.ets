@@ -1,16 +1,41 @@
 import type { ProfileIdentity, ProfileStats } from '../../../cpp/types/libkn/ffi_export';
+import { ProfileError, ProfileSyncStatus } from '../../core/generated/SharedEnums';
 import { ActionRow } from '../../ui/component/ActionRow';
 import { PageTopBar } from '../../ui/component/PageTopBar';
 import { ProfileHeaderCard } from './components/ProfileHeaderCard';
 import type { ProfileActions } from './ProfileActions';
 
-/** 个人主页。只展示传入的身份和本地统计，不创建会话或读取数据库。 */
+/** 将共享层同步状态映射为个人主页右侧摘要文案，与 Android / iOS 保持一致。 */
+export function profileSyncStatusLabel(status: ProfileSyncStatus | null): string {
+  switch (status) {
+    case ProfileSyncStatus.Syncing:
+      return '同步中…';
+    case ProfileSyncStatus.Offline:
+      return '离线';
+    case ProfileSyncStatus.Failed:
+      return '同步失败';
+    case ProfileSyncStatus.ContentRejected:
+      return '请检查标签或正文';
+    case ProfileSyncStatus.Conflict:
+      return '同步异常，操作冲突';
+    case ProfileSyncStatus.ReauthenticationRequired:
+      return '请重新登录';
+    default:
+      return '已同步';
+  }
+}
+
+/** 个人主页。只展示传入的身份、同步状态和本地统计，不创建会话或读取数据库。 */
 @ComponentV2
 export struct ProfileScreen {
   /** 首帧前或游客预览时使用默认身份。 */
   @Param identity: ProfileIdentity | null = null;
   /** 当前空间已保存笔记和关联标签的统计，首帧前为 null。 */
   @Require @Param stats: ProfileStats | null;
+  /** 当前账号同步状态，首帧前或游客态为空。 */
+  @Param syncStatus: ProfileSyncStatus | null = null;
+  /** 最近一次可展示的主页错误，仅同步不可用在此处提示。 */
+  @Param error: ProfileError | null = null;
   /** 统计读取失败时手动重试。 */
   @Event onRetryStats: () => void;
   /** 未提供回调的入口隐藏。操作行复用时，点击再读取当前回调。 */
@@ -43,6 +68,25 @@ export struct ProfileScreen {
     .backgroundColor($r('app.color.field'))
   }
 
+  @Builder
+  signedInSyncEntries() {
+    if (this.actions.onReauthenticate && this.syncStatus === ProfileSyncStatus.ReauthenticationRequired) {
+      ActionRow({
+        title: '重新登录',
+        trailingText: '会话已失效',
+        onAction: () => this.actions.onReauthenticate?.()
+      })
+    }
+    if (this.actions.onRequestManualSync) {
+      ActionRow({
+        title: this.syncStatus === ProfileSyncStatus.Failed ? '重试同步' : '手动同步',
+        trailingText: profileSyncStatusLabel(this.syncStatus),
+        actionEnabled: this.syncStatus !== ProfileSyncStatus.Syncing,
+        onAction: () => this.actions.onRequestManualSync?.()
+      })
+    }
+  }
+
   build() {
     Column() {
       PageTopBar({ title: '个人主页', onBack: () => this.actions.onBack() })
@@ -56,11 +100,18 @@ export struct ProfileScreen {
             stats: this.stats,
             onRetryStats: this.onRetryStats
           })
+          if (this.error === ProfileError.SyncUnavailable) {
+            Text('当前不可同步，请检查网络或重新登录')
+              .width('100%')
+              .fontSize(13)
+              .fontColor($r('app.color.error'))
+              .padding({ left: 17, right: 17 })
+          }
           if (this.actions.onRequestDeleteAccount) {
             ActionRow({ title: '继续清理注销账号', onAction: () => this.actions.onRequestDeleteAccount?.() })
-          } else if (this.actions.onReauthenticate && this.identity?.signedIn) {
-            ActionRow({ title: '重新登录', trailingText: '会话已失效', onAction: () => this.actions.onReauthenticate?.() })
-          } else if (this.actions.onOpenAuth && !this.identity?.signedIn) {
+          } else if (this.identity?.signedIn) {
+            this.signedInSyncEntries()
+          } else if (this.actions.onOpenAuth) {
             ActionRow({ title: '登录/注册', onAction: () => this.actions.onOpenAuth?.() })
           }
           if (this.actions.onOpenSearch || this.actions.onOpenTagManagement) {
@@ -83,20 +134,26 @@ export struct ProfileScreen {
   }
 }
 
-// 只在预览中提供全部入口，便于和 Android、iOS 的游客主页对照。
+// 只在预览中提供全部入口，便于和 Android、iOS 的游客与已登录主页对照。
 const previewStats: ProfileStats = { noteCount: 3, tagCount: 2, loading: false, readFailed: false };
+const previewIdentity: ProfileIdentity = {
+  signedIn: true,
+  displayName: '小满',
+  subtitle: 'xiaoman@example.com',
+  email: 'xiaoman@example.com',
+  avatarPath: null,
+  timelineTitle: '小满',
+  nicknameSummary: '小满'
+};
 const previewActions: ProfileActions = {
-  onBack: () => {
-  },
+  onBack: () => {},
   onOpenProfileInfo: () => {},
-  onOpenAuth: () => {
-  },
-  onOpenSearch: () => {
-  },
-  onOpenTagManagement: () => {
-  },
-  onOpenSettings: () => {
-  }
+  onOpenAuth: () => {},
+  onReauthenticate: () => {},
+  onRequestManualSync: () => {},
+  onOpenSearch: () => {},
+  onOpenTagManagement: () => {},
+  onOpenSettings: () => {}
 };
 
 @Preview({ title: '游客主页 · 浅色', colorMode: 'light' })
@@ -126,16 +183,54 @@ struct ProfileGuestZeroPreview {
   }
 }
 
-@Preview({ title: '登录后个人主页', colorMode: 'dark' })
+@Preview({ title: '已登录 · 已同步浅色', colorMode: 'light' })
 @ComponentV2
-struct ProfileSignedInPreview {
+struct ProfileSignedInLightPreview {
   build() {
     ProfileScreen({
       stats: previewStats,
-      identity: {
-        signedIn: true, displayName: '小满', subtitle: 'xiaoman@example.com', email: 'xiaoman@example.com',
-        avatarPath: null, timelineTitle: '小满', nicknameSummary: '小满'
-      },
+      identity: previewIdentity,
+      syncStatus: ProfileSyncStatus.Idle,
+      actions: previewActions
+    })
+  }
+}
+
+@Preview({ title: '已登录 · 同步中深色', colorMode: 'dark' })
+@ComponentV2
+struct ProfileSyncingDarkPreview {
+  build() {
+    ProfileScreen({
+      stats: previewStats,
+      identity: previewIdentity,
+      syncStatus: ProfileSyncStatus.Syncing,
+      actions: previewActions
+    })
+  }
+}
+
+@Preview({ title: '已登录 · 同步失败浅色', colorMode: 'light' })
+@ComponentV2
+struct ProfileSyncFailedLightPreview {
+  build() {
+    ProfileScreen({
+      stats: previewStats,
+      identity: previewIdentity,
+      syncStatus: ProfileSyncStatus.Failed,
+      actions: previewActions
+    })
+  }
+}
+
+@Preview({ title: '已登录 · 会话失效深色', colorMode: 'dark' })
+@ComponentV2
+struct ProfileReauthDarkPreview {
+  build() {
+    ProfileScreen({
+      stats: previewStats,
+      identity: previewIdentity,
+      syncStatus: ProfileSyncStatus.ReauthenticationRequired,
+      error: ProfileError.SyncUnavailable,
       actions: previewActions
     })
   }

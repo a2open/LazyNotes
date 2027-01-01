@@ -1,9 +1,9 @@
-import { parseProfileSyncStatus, ProfileSyncStatus } from '../../core/generated/SharedEnums';
+import { parseProfileError, parseProfileSyncStatus, ProfileSyncStatus } from '../../core/generated/SharedEnums';
 import { ProfileScreen } from './ProfileScreen';
 import type { ProfileActions } from './ProfileActions';
 import { ProfileViewModel } from './ProfileViewModel';
 
-/** 个人主页的身份和统计订阅跟随目的页可见性。 */
+/** 个人主页的身份、同步状态和统计订阅跟随目的页可见性。 */
 @ComponentV2
 export struct ProfileRoute {
   @Event onOpenProfileInfo: () => void;
@@ -22,11 +22,13 @@ export struct ProfileRoute {
   get actions(): ProfileActions {
     const state = this.model.state;
     const canAuthenticate = this.model.isAuthConfigured && !state?.deletionPostponed;
+    const signedIn = state?.identity.signedIn === true;
     return {
-      onOpenProfileInfo: state?.identity.signedIn ? this.onOpenProfileInfo : undefined,
-      onOpenAuth: canAuthenticate && !state?.identity.signedIn ? this.onOpenAuth : undefined,
+      onOpenProfileInfo: signedIn ? this.onOpenProfileInfo : undefined,
+      onOpenAuth: canAuthenticate && !signedIn ? this.onOpenAuth : undefined,
       onReauthenticate: canAuthenticate && parseProfileSyncStatus(state?.syncStatus) ===
         ProfileSyncStatus.ReauthenticationRequired ? this.onOpenAuth : undefined,
+      onRequestManualSync: signedIn && !state?.deletionPostponed ? () => this.model.requestManualSync() : undefined,
       onRequestDeleteAccount: state?.deletionPostponed ? () => this.model.requestDeleteAccount() : undefined,
       onOpenSettings: () => this.onOpenSettings(),
       onOpenSearch: () => this.onOpenSearch(),
@@ -44,6 +46,8 @@ export struct ProfileRoute {
       ProfileScreen({
         identity: this.model.state?.identity ?? null,
         stats: this.model.state?.stats ?? null,
+        syncStatus: parseProfileSyncStatus(this.model.state?.syncStatus),
+        error: parseProfileError(this.model.state?.error),
         actions: this.actions,
         onRetryStats: () => this.model.retryStats()
       })

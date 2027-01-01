@@ -73,6 +73,11 @@ export class ProfileViewModel {
     return kn.isAuthConfigured();
   }
 
+  /** 已登录账号手动触发同步；同步中忽略重复点击，会话失效时由共享层给出提示。 */
+  requestManualSync(): void {
+    this.store?.requestManualSync();
+  }
+
   /** 从设置发起退出确认。 */
   requestSignOut(): void {
     this.store?.requestSignOut();

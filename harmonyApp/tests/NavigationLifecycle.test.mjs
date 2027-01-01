@@ -883,18 +883,27 @@ test('根导航保持单实例容器，同代次续期复用栈，销毁时释�
   assert.equal(exitStore.closed, true);
 });
 
-test('主页跟随资料状态，续跑注销清理优先于登录或重新登录', () => {
+test('主页跟随资料状态，续跑注销清理优先于登录或重新登录，已登录提供手动同步', () => {
   const { app, profile } = createSessionApp(true);
   app.publish({ isSessionReady: true, sessionKey: 'active' });
   app.top.render().actions.onOpenProfile();
+  let syncCalls = 0;
+  profile[0].requestManualSync = () => { syncCalls++; };
+  assert.equal(typeof app.top.render().actions.onRequestManualSync, 'function');
+  app.top.render().actions.onRequestManualSync();
+  assert.equal(syncCalls, 1);
+
   const expired = { syncStatus: { name: 'ReauthenticationRequired' } };
   profile[0].publish(expired);
   assert.equal(typeof app.top.render().actions.onReauthenticate, 'function');
+  assert.equal(typeof app.top.render().actions.onRequestManualSync, 'function');
   profile[0].publish({ ...expired, deletionPostponed: true });
   assert.equal(app.top.render().actions.onReauthenticate, undefined);
+  assert.equal(app.top.render().actions.onRequestManualSync, undefined);
   assert.equal(typeof app.top.render().actions.onRequestDeleteAccount, 'function');
   app.publish(guest);
   app.top.render().actions.onOpenProfile();
+  assert.equal(app.top.render().actions.onRequestManualSync, undefined);
   profile[1].publish({ deletionPostponed: true });
   assert.equal(app.top.render().actions.onOpenAuth, undefined);
   let continued = false;

@@ -1,39 +1,58 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
+import './arktsLoader.mjs';
+
+const { ProfileError, ProfileSyncStatus } = await import('../entry/src/main/ets/core/generated/SharedEnums.ts');
 
 const noop = () => {};
-const screen = new URL('../entry/src/main/ets/feature/profile/ProfileScreen.ets', import.meta.url);
+const screenSource = readFileSync(
+  new URL('../entry/src/main/ets/feature/profile/ProfileScreen.ets', import.meta.url),
+  'utf8'
+);
+const labelFn = stripTypeScriptTypes(
+  screenSource.match(/export function profileSyncStatusLabel[\s\S]*?^\}/m)[0]
+    .replace(/^export\s+/, '')
+);
 // Node 不渲染 ArkUI。保留页面的条件分支和事件绑定，去掉容器语法与样式。
-const builders = readFileSync(screen, 'utf8').match(/@Builder[\s\S]*?(?=^})/m)[0]
+const builders = screenSource.match(/@Builder[\s\S]*?(?=^})/m)[0]
   .replaceAll('@Builder', '')
   .replace(/^\s*(Scroll|Column)\(.*\) \{/gm, '$1(); {')
   .replace(/^\s*\..*$/gm, '');
 
-function render(actions, identity = null) {
+function render(actions, identity = null, syncStatus = null, error = null) {
   let header;
   const entries = [];
+  const rows = [];
+  const texts = [];
   const clicks = [];
-  const page = runInNewContext(`new class { ${builders} }`, {
-    Scroll: noop, $r: noop,
+  const page = runInNewContext(`${labelFn}\nnew class { ${builders} }`, {
+    Scroll: noop, $r: noop, ProfileSyncStatus, ProfileError,
     PageTopBar({ title, onBack }) {
       assert.equal(title, '个人主页');
       clicks.push(onBack);
     },
     Column: () => entries.push('分组'),
     Divider: () => entries.push('分隔线'),
+    Text(content) {
+      texts.push(content);
+    },
     // 菜单从身份卡片之后开始，排除页面容器。
     ProfileHeaderCard: props => { header = props; entries.length = 0; },
-    ActionRow({ title, onAction }) {
-      entries.push(title);
-      clicks.push(onAction);
+    ActionRow(props) {
+      entries.push(props.title);
+      rows.push(props);
+      clicks.push(props.onAction);
     }
   });
   page.actions = actions;
   page.identity = identity;
+  page.syncStatus = syncStatus;
+  page.error = error;
   page.build();
-  return { page, entries, clicks, header };
+  return { page, entries, rows, texts, clicks, header };
 }
 
 test('游客主页仅显示已接入的入口，搜索与标签管理同时可用时才显示分隔线', () => {
@@ -76,9 +95,44 @@ test('复用的操作行触发最新回调，撤下入口后旧点击不再触�
   assert.equal(calls.length, 5);
 });
 
-test('已登录身份即使收到游客入口也不显示登录行', () => {
-  const { entries } = render({ onBack: noop, onOpenAuth: noop, onOpenSearch: noop }, { signedIn: true });
-  assert.deepEqual(entries, ['分组', '查看聊天记录']);
+test('已登录身份即使收到游客入口也不显示登录行，同步行按状态展示文案与禁用态', () => {
+  const signedIn = { signedIn: true };
+  const actions = {
+    onBack: noop,
+    onOpenAuth: noop,
+    onReauthenticate: noop,
+    onRequestManualSync: noop,
+    onOpenSearch: noop
+  };
+  const idle = render(actions, signedIn, ProfileSyncStatus.Idle);
+  assert.deepEqual(idle.entries, ['手动同步', '分组', '查看聊天记录']);
+  assert.equal(idle.rows[0].trailingText, '已同步');
+  assert.equal(idle.rows[0].actionEnabled, true);
+
+  const syncing = render(actions, signedIn, ProfileSyncStatus.Syncing);
+  assert.equal(syncing.rows[0].title, '手动同步');
+  assert.equal(syncing.rows[0].trailingText, '同步中…');
+  assert.equal(syncing.rows[0].actionEnabled, false);
+
+  const offline = render(actions, signedIn, ProfileSyncStatus.Offline);
+  assert.equal(offline.rows[0].trailingText, '离线');
+  assert.equal(offline.rows[0].actionEnabled, true);
+
+  const failed = render(actions, signedIn, ProfileSyncStatus.Failed);
+  assert.equal(failed.rows[0].title, '重试同步');
+  assert.equal(failed.rows[0].trailingText, '同步失败');
+  assert.equal(failed.rows[0].actionEnabled, true);
+
+  const reauth = render(
+    actions,
+    signedIn,
+    ProfileSyncStatus.ReauthenticationRequired,
+    ProfileError.SyncUnavailable
+  );
+  assert.deepEqual(reauth.entries, ['重新登录', '手动同步', '分组', '查看聊天记录']);
+  assert.equal(reauth.rows[0].trailingText, '会话已失效');
+  assert.equal(reauth.rows[1].trailingText, '请重新登录');
+  assert.deepEqual(reauth.texts, ['当前不可同步，请检查网络或重新登录']);
 });
 
 test('只有已登录身份行可以进入个人信息，空地址回退默认头像', () => {

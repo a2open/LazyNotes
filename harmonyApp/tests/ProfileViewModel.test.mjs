@@ -120,3 +120,23 @@ test('系统选图期间页面已退订，按共享层最新权限决定是否�
   assert.equal(model.replaceAvatar('late.jpg'), false);
   assert.deepEqual(paths, ['accepted.jpg']);
 });
+
+test('手动同步仅在会话有效期间转发给共享层，关闭后忽略迟到点击', () => {
+  let manualSyncs = 0;
+  const store = {
+    requestManualSync() { manualSyncs++; },
+    close() {}
+  };
+  kn.createProfileStore = () => store;
+  kn.observeProfile = (_, receive) => {
+    receive({ identity: { signedIn: true }, stats: { noteCount: 1, tagCount: 0, loading: false, readFailed: false } });
+    return { cancel() {} };
+  };
+  const model = new ProfileViewModel();
+  model.requestManualSync();
+  model.open();
+  model.requestManualSync();
+  model.close();
+  model.requestManualSync();
+  assert.equal(manualSyncs, 1);
+});
