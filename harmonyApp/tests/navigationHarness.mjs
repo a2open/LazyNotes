@@ -6,6 +6,7 @@ import { loadWithNativeStub } from './arktsLoader.mjs';
 import { AppDestination } from '../entry/src/main/ets/navigation/AppDestination.ts';
 
 const { IndexViewModel } = await loadWithNativeStub('../entry/src/main/ets/pages/IndexViewModel');
+const { ProfileViewModel } = await loadWithNativeStub('../entry/src/main/ets/feature/profile/ProfileViewModel');
 
 const navigatorSource = readFileSync(
   new URL('../entry/src/main/ets/navigation/AppNavigator.ets', import.meta.url),
@@ -59,10 +60,11 @@ export function createAppNavigation(components, CustomNavPathStack = NavPathStac
   return new AppNavigation();
 }
 
-/** 创建真实 Index 组件实例，保留会话模型订阅与根布局分发。 */
+/** 创建真实 Index 组件实例，保留会话模型、退出弹窗模型订阅与根布局分发。 */
 export function createIndex(components) {
   const Index = runInNewContext(indexScript, {
     IndexViewModel,
+    ProfileViewModel,
     ...components
   });
   return new Index();
@@ -114,16 +116,22 @@ class NavPathStack {
 }
 
 /** 模拟完整根页面与唯一导航容器。页面的显示、隐藏和销毁均执行真实 Route 回调。 */
-export function mountIndex(kn, mount, routes, ExitRoute) {
+export function mountIndex(kn, mount, routes) {
   let navInstance = null;
   let navigationMountCount = 0;
-  let exitRoute;
   let exitDialogs;
+  let mergeDialogProps;
   let observer;
+  let mergeObserver;
   kn.observeSessionNavigation = receive => {
     assert.equal(observer, undefined);
     observer = receive;
     return { cancel() { observer = undefined; } };
+  };
+  kn.observeGuestMergeDialog = receive => {
+    assert.equal(mergeObserver, undefined);
+    mergeObserver = receive;
+    return { cancel() { mergeObserver = undefined; } };
   };
   const context = { getFocusController: () => ({ clearFocus() {} }) };
 
@@ -181,13 +189,11 @@ export function mountIndex(kn, mount, routes, ExitRoute) {
       }
       navInstance.build();
     },
-    AccountExitRoute() {
-      if (!exitRoute) {
-        exitRoute = new ExitRoute();
-        exitRoute.onRenderScreen = props => { exitDialogs = props; };
-        exitRoute.aboutToAppear();
-      }
-      exitRoute.build();
+    AccountExitDialogs(props) {
+      exitDialogs = props;
+    },
+    GuestMergeDialog(props) {
+      mergeDialogProps = props;
     },
     $r: key => key,
     Stack(content) {
@@ -210,15 +216,20 @@ export function mountIndex(kn, mount, routes, ExitRoute) {
     get navigationMountCount() { return navigationMountCount; },
     get top() { return navInstance?.navigator.paths.top; },
     get dialogs() { root.build(); return exitDialogs; },
+    get mergeDialog() { root.build(); return mergeDialogProps; },
     publish(session) {
       observer(session);
+      root.build();
+    },
+    publishMergeDialog(dialog) {
+      mergeObserver(dialog);
       root.build();
     },
     destroy() {
       root.aboutToDisappear();
       unmountNavigation();
-      exitRoute.aboutToDisappear();
       assert.equal(observer, undefined, '根页面销毁时应取消会话订阅');
+      assert.equal(mergeObserver, undefined, '根页面销毁时应取消游客合并弹窗订阅');
     }
   };
 }

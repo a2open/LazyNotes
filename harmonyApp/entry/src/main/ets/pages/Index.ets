@@ -1,4 +1,6 @@
-import { AccountExitRoute } from '../feature/profile/AccountExitRoute';
+import { GuestMergeDialog } from '../feature/auth/components/GuestMergeDialog';
+import { AccountExitDialogs } from '../feature/profile/components/AccountExitDialogs';
+import { ProfileViewModel } from '../feature/profile/ProfileViewModel';
 import { AppNavigation } from '../navigation/AppNavigation';
 import { IndexViewModel } from './IndexViewModel';
 
@@ -6,13 +8,16 @@ import { IndexViewModel } from './IndexViewModel';
 @ComponentV2
 struct Index {
   private readonly model: IndexViewModel = new IndexViewModel();
+  private readonly exitModel: ProfileViewModel = new ProfileViewModel(false);
 
   aboutToAppear(): void {
     this.model.open();
+    this.exitModel.open();
   }
 
   aboutToDisappear(): void {
     this.model.close();
+    this.exitModel.close();
   }
 
   build() {
@@ -24,7 +29,20 @@ struct Index {
         })
       }
       // 切回游客会清空导航栈，清理失败时仍需保留退出与注销弹窗以支持重试。
-      AccountExitRoute()
+      AccountExitDialogs({
+        signOut: this.exitModel.state?.signOutDialog ?? null,
+        deletion: this.exitModel.state?.deleteAccountDialog ?? null,
+        onDismiss: () => this.exitModel.dismissExitDialog(),
+        onConfirmSignOut: () => this.exitModel.confirmSignOut(),
+        onSendDeleteCode: () => this.exitModel.sendDeleteCode(),
+        onUpdateDeleteCode: (input: string) => this.exitModel.updateDeleteCode(input),
+        onConfirmDeleteAccount: () => this.exitModel.confirmDeleteAccount()
+      })
+      GuestMergeDialog({
+        dialog: this.model.guestMergeDialog,
+        onDismiss: () => this.model.dismissGuestMerge(),
+        onConfirm: () => this.model.confirmGuestMerge()
+      })
     }
     .width('100%')
     .height('100%')

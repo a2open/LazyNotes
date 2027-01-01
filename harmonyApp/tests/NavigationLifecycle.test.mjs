@@ -23,9 +23,8 @@ async function loadRoutes() {
       const source = result.source
         .replace(/@ComponentV2\s+export\s+struct\b/, 'export class')
         .replace(/@(?:Event|Local|Param|Builder)\b/g, '')
-        .replace(/^import\s*\{\s*(?:\w+Screen|NoteTagEditor|AccountExitDialogs)\s*\}\s*from .*$/gm, '')
+        .replace(/^import\s*\{\s*(?:\w+Screen|NoteTagEditor)\s*\}\s*from .*$/gm, '')
         .replace(/\b(?:Timeline|Profile|ProfileInfo|Search|TagManagement|Auth|Settings|AccountSecurity)Screen\(/g, 'this.onRenderScreen?.(')
-        .replace(/AccountExitDialogs\(/g, 'this.onRenderScreen?.(')
         .replace(/NoteTagEditor\(/g, 'this.onRenderSheet?.(')
         // 以同级的右括号为边界，执行向 Screen 传参的求值并替换为 destination 桩对象。
         .replace(/^([ \t]*)NavDestination\(\)\s*\{([\s\S]*?)^\1\}/m, '$1{$2}\n$1this.destination');
@@ -36,20 +35,19 @@ async function loadRoutes() {
     const { commonEventManager } = await import(kits);
     const { kn, TimelineRoute } = await loadWithNativeStub('../entry/src/main/ets/feature/timeline/TimelineRoute');
     const { AuthRoute } = await loadWithNativeStub('../entry/src/main/ets/feature/auth/AuthRoute');
-    const { AccountExitRoute } = await loadWithNativeStub('../entry/src/main/ets/feature/profile/AccountExitRoute');
     const { SettingsRoute } = await loadWithNativeStub('../entry/src/main/ets/feature/settings/SettingsRoute');
     const { AccountSecurityRoute } = await loadWithNativeStub('../entry/src/main/ets/feature/settings/AccountSecurityRoute');
     const { ProfileInfoRoute } = await loadWithNativeStub('../entry/src/main/ets/feature/profile/ProfileInfoRoute');
     const { ProfileRoute } = await loadWithNativeStub('../entry/src/main/ets/feature/profile/ProfileRoute');
     const { SearchRoute } = await loadWithNativeStub('../entry/src/main/ets/feature/search/SearchRoute');
     const { TagManagementRoute } = await loadWithNativeStub('../entry/src/main/ets/feature/tags/TagManagementRoute');
-    return { kn, TimelineRoute, AuthRoute, AccountExitRoute, SettingsRoute, AccountSecurityRoute, ProfileRoute, ProfileInfoRoute, SearchRoute, TagManagementRoute, commonEventManager };
+    return { kn, TimelineRoute, AuthRoute, SettingsRoute, AccountSecurityRoute, ProfileRoute, ProfileInfoRoute, SearchRoute, TagManagementRoute, commonEventManager };
   } finally {
     hook.deregister();
   }
 }
 
-const { kn, TimelineRoute, AuthRoute, AccountExitRoute, SettingsRoute, AccountSecurityRoute, ProfileRoute, ProfileInfoRoute, SearchRoute, TagManagementRoute, commonEventManager } = await loadRoutes();
+const { kn, TimelineRoute, AuthRoute, SettingsRoute, AccountSecurityRoute, ProfileRoute, ProfileInfoRoute, SearchRoute, TagManagementRoute, commonEventManager } = await loadRoutes();
 const { SelectedNoteResult } = await import('../entry/src/main/ets/feature/search/SelectedNoteResult.ts');
 const { AppDestination } = await import('../entry/src/main/ets/navigation/AppDestination.ts');
 const { createAppNavigation, createIndex, mountIndex } = await import('./navigationHarness.mjs');
@@ -139,6 +137,12 @@ function createFixture() {
     receive(guest);
     return { cancel() {} };
   };
+  kn.observeGuestMergeDialog = receive => {
+    receive(null);
+    return { cancel() {} };
+  };
+  kn.confirmGuestMerge = () => {};
+  kn.dismissGuestMerge = () => {};
   kn.createProfileStore = (observeStats, observeExitDialogs, ...args) => {
     assert.equal(typeof observeExitDialogs, 'boolean');
     assert.equal(typeof observeStats, 'boolean');
@@ -819,8 +823,9 @@ function createSessionApp(configured) {
     return store === exitStore ? exits.observe(store) : observe(store);
   };
   const app = mountIndex(kn, mount, {
-    TimelineRoute, ProfileRoute, ProfileInfoRoute, AuthRoute, SettingsRoute, AccountSecurityRoute
-  }, AccountExitRoute);
+    TimelineRoute, ProfileRoute, ProfileInfoRoute, AuthRoute, SettingsRoute, AccountSecurityRoute,
+    SearchRoute, TagManagementRoute
+  });
   const publish = app.publish;
   app.publish = session => {
     identity = { signedIn: session.sessionKey !== null };
@@ -832,9 +837,12 @@ function createSessionApp(configured) {
 test('会话同步返回时，Index 在首次显示时订阅并挂载导航容器', () => {
   createFixture();
   let mountedNavigation = null;
+  let mountedExit = null;
+  let mountedMerge = null;
   const index = createIndex({
     AppNavigation: props => { mountedNavigation = props; },
-    AccountExitRoute: () => {},
+    AccountExitDialogs: props => { mountedExit = props; },
+    GuestMergeDialog: props => { mountedMerge = props; },
     $r: key => key,
     Stack: content => {
       content();
@@ -846,8 +854,13 @@ test('会话同步返回时，Index 在首次显示时订阅并挂载导航容�
   assert.equal(index.model.session, guest);
   index.build();
   assert.equal(mountedNavigation.sessionKey, null);
+  assert.equal(mountedExit.signOut, null);
+  assert.equal(mountedExit.deletion, null);
+  assert.equal(mountedMerge.dialog, null);
   index.aboutToDisappear();
   assert.equal(index.model.session, null);
+  assert.equal(index.model.guestMergeDialog, null);
+  assert.equal(index.exitModel.state, null);
 });
 
 test('根导航保持单实例容器，同代次续期复用栈，销毁时释放订阅和弹窗', () => {
@@ -1211,4 +1224,71 @@ test('账号安全页仅在改密弹窗打开期间持有表单，隐藏后恢�
   page.render().onOpenChangePassword();
   page.destroy();
   assert.equal(forms.sessions[1].closed, true);
+});
+
+test('根页面订阅游客合并弹窗并透传确认与取消操作，A05 切号后释放 A 全部页面并重建独立 B 栈', () => {
+  const { app, timeline, tags } = createSessionApp(true);
+  const search = trackSessions();
+  const mergeActions = [];
+  kn.createSearchStore = () => search.create();
+  kn.observeSearch = (store, receive) => {
+    receive({
+      keyword: '', dates: { period: { name: 'All' } }, availableTags: [], selectedIds: [],
+      results: [], viewState: { name: 'Empty' },
+      sharesResultsWith: () => true, sharesTagsWith: () => true, sharesSelectionWith: () => true
+    });
+    return search.observe(store);
+  };
+  kn.confirmGuestMerge = () => mergeActions.push('confirm');
+  kn.dismissGuestMerge = () => mergeActions.push('dismiss');
+
+  // 账号 A 打开时间线（带头像与草稿）、标签管理与搜索页。
+  app.publish({ isSessionReady: true, sessionKey: 'account-a' });
+  const homeA = app.top;
+  timeline[0].receiveIdentity({
+    signedIn: true, email: 'a@example.com', timelineTitle: '账号A', avatarPath: '/cache/a.jpg'
+  });
+  homeA.render().actions.onUpdateDraft('账号A未发草稿');
+  assert.equal(homeA.render().avatarPath, '/cache/a.jpg');
+  const staleOpenSearchFromA = homeA.render().actions.onOpenSearch;
+  homeA.render().actions.onOpenProfile();
+  app.top.render().actions.onOpenTagManagement();
+  app.top.render().actions.onSelectTag('tag-a');
+  assert.equal(tags.length, 1);
+  assert.equal(search.sessions.length, 1);
+  assert.equal(search.sessions[0].active, 1);
+
+  // 退出账号 A 回到游客，再登录账号 B 并弹出游客合并弹窗。
+  app.publish(guest);
+  assert.equal(timeline[0].closed, true);
+  assert.equal(tags[0].closed, true);
+  assert.equal(search.sessions[0].closed, true);
+
+  app.publish({ isSessionReady: true, sessionKey: 'account-b' });
+  const homeB = app.top;
+  assert.equal(homeB.render().draft.text, '');
+  assert.equal(homeB.render().avatarPath, undefined);
+  assert.equal(homeB.render().title, '懒人笔记');
+  // 账号 A 的迟到路由回调不会影响账号 B 的页面栈。
+  staleOpenSearchFromA();
+  assert.equal(app.top, homeB);
+
+  const prompt = {
+    email: 'b@example.com', noteCount: 20, merging: false, failed: false,
+    needsCorrection: false, canConfirm: true, canDismiss: true
+  };
+  app.publishMergeDialog(prompt);
+  assert.equal(app.mergeDialog.dialog, prompt);
+  app.mergeDialog.onDismiss();
+  app.mergeDialog.onConfirm();
+  assert.deepEqual(mergeActions, ['dismiss', 'confirm']);
+  app.publishMergeDialog(null);
+  assert.equal(app.mergeDialog.dialog, null);
+
+  // 账号 B 打开新的搜索与标签管理，与账号 A 会话完全独立。
+  homeB.render().actions.onOpenSearch();
+  assert.equal(search.sessions.length, 2);
+  assert.equal(search.sessions[1].active, 1);
+  app.destroy();
+  assert.equal(search.sessions[1].closed, true);
 });
