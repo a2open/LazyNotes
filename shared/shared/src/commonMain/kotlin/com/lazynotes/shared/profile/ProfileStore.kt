@@ -333,31 +333,39 @@ class ProfileStore internal constructor(
     }
 
     /** 打开退出登录确认弹窗，保留账号及未同步数据。 */
+    @KNExportFunction
     fun requestSignOut() {
         if (!snapshot.savingNickname && !snapshot.uploadingAvatar) exitAction { requestSignOut() }
     }
 
     /** 关闭退出提示。 */
+    @KNExportFunction
     fun dismissSignOutDialog() = exitAction { dismissSignOutDialog() }
 
     /** 确认退出或重试清理凭据。 */
+    @KNExportFunction
     fun confirmSignOut() = exitAction { confirmSignOut() }
 
     /** 打开注销说明或重新展示暂时收起的清理任务。 */
+    @KNExportFunction
     fun requestDeleteAccount() {
         if (!snapshot.savingNickname && !snapshot.uploadingAvatar) exitAction { requestDeleteAccount() }
     }
 
     /** 冻结前取消注销，冻结后仅收起提示。 */
+    @KNExportFunction
     fun dismissDeleteAccountDialog() = exitAction { dismissDeleteAccountDialog() }
 
     /** 向账号邮箱发送或重发验证码。 */
+    @KNExportFunction
     fun sendDeleteCode() = exitAction { sendDeleteCode() }
 
     /** 更新注销验证码。 */
+    @KNExportFunction
     fun updateDeleteCode(input: String) = exitAction { updateDeleteCode(input) }
 
     /** 确认注销或续跑尚未完成的清理。 */
+    @KNExportFunction
     fun confirmDeleteAccount() = exitAction {
         confirmDeleteAccount(onClearLocalAccountData, discardCachedAvatar, ioDispatcher)
     }

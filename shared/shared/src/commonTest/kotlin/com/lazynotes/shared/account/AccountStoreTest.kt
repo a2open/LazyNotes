@@ -340,6 +340,12 @@ class AccountStoreTest {
         assertNull(store.state.value)
         assertNotNull(vault.value)
         vault.locked = false
+        // 解锁回前台不能恢复刚刚明确退出的身份，清理重试必须由退出流程接管。
+        store.requestSync()
+        runCurrent()
+        assertNull(store.state.value)
+        assertEquals(1, refreshRequests.size)
+        assertEquals(AccountOperation.StorageError, store.operation.value)
         store.signOut()
         runCurrent()
         assertEquals(AccountOperation.Idle, store.operation.value)

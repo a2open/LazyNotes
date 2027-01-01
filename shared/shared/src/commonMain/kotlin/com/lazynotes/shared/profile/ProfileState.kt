@@ -150,8 +150,11 @@ data class ProfileState internal constructor(
     val savingNickname: Boolean = false,
     @KNExportField
     val uploadingAvatar: Boolean = false,
+    @KNExportField
     val signOutDialog: SignOutDialogState? = null,
+    @KNExportField
     val deleteAccountDialog: DeleteAccountDialogState? = null,
+    @KNExportField
     val deletionPostponed: Boolean = false,
     @KNExportField
     val error: ProfileError? = null,

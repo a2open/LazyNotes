@@ -12,11 +12,16 @@ import kotlinx.coroutines.withContext
 internal fun ohosNotesBuilder(path: String): RoomDatabase.Builder<NotesDatabase> =
     Room.databaseBuilder<NotesDatabase>(name = path)
 
+private fun appNotesBuilder() = ohosNotesBuilder("${ohosEnvironment.filesDir}/$DATABASE_NAME")
+
+/** 远端确认注销后只清理目标账号，不能从已切回游客的导航状态推导空间。 */
+internal suspend fun clearAccountNotes(userId: String) = withContext(Dispatchers.IO) {
+    ProcessNotes.clearAccountSpace(userId, ::appNotesBuilder)
+}
+
 /** 在 IO 线程初始化或复用进程数据库，仓储只访问页面创建时指定的空间。 */
 internal suspend fun notesRepository(space: NoteSpace): RoomNoteRepository = withContext(Dispatchers.IO) {
-    ProcessNotes.notesRepository(space) {
-        ohosNotesBuilder("${ohosEnvironment.filesDir}/$DATABASE_NAME")
-    }
+    ProcessNotes.notesRepository(space, ::appNotesBuilder)
 }
 
 /** 主线程创建页面时固定当前空间，延迟打开和失败重试都不能读取后续会话的数据。 */

@@ -84,3 +84,17 @@ class OhosAuthTest {
         }
     }
 }
+
+private class ProcessSessionVault : SessionVault {
+    private var session: String? = null
+
+    override fun read(): String? = session
+
+    override fun write(value: String) {
+        session = value
+    }
+
+    override fun clear() {
+        session = null
+    }
+}

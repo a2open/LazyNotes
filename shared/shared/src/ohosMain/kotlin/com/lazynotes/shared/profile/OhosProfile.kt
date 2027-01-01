@@ -1,6 +1,7 @@
 package com.lazynotes.shared.profile
 
 import com.lazynotes.shared.account.ohosAccount
+import com.lazynotes.shared.notes.clearAccountNotes
 import com.lazynotes.shared.notes.currentNotesSource
 import com.lazynotes.shared.platform.FlowSubscription
 import com.lazynotes.shared.platform.observe
@@ -8,13 +9,15 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.cpf.kotlin.akinterop.annotation.KNExportFunction
 
-/** 主线程创建页面独占会话，个人信息页传入 false 跳过统计订阅，退出时关闭。 */
+/** 主线程为每页创建独立会话。仅主页订阅统计，个人信息页不参与退出流程。 */
 @KNExportFunction
-fun createProfileStore(observeStats: Boolean): ProfileStore = ProfileStore(
+fun createProfileStore(observeStats: Boolean, observeExitDialogs: Boolean): ProfileStore = ProfileStore(
     parent = CoroutineScope(Dispatchers.Main.immediate),
     statsRepository = currentNotesSource(),
     session = ohosAccount.session,
     service = ohosAccount.profileService,
+    exitCoordinator = ohosAccount.exits.takeIf { observeExitDialogs },
+    onClearLocalAccountData = ::clearAccountNotes,
     discardCachedAvatar = ohosAccount.discardCachedAvatar,
     subscribeStats = observeStats,
 )

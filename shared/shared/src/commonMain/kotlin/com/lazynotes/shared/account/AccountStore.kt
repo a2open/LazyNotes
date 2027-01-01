@@ -146,8 +146,10 @@ class AccountStore internal constructor(
     /** 主线程调用。时间线重试和游客合并后唤醒笔记与标签推拉。待核验或存储解锁后先恢复认证。 */
     fun requestNoteSync() {
         val account = state.value
+        // 只有恢复时读不到存储才可重读。退出清理失败时残留的凭据不能在回前台后重新登录。
         if (account?.access == AccountAccess.Pending ||
-            (account == null && operation.value == AccountOperation.StorageError)
+            (account == null && operationKind == OperationKind.Refresh &&
+                operation.value == AccountOperation.StorageError)
         ) {
             refresh()
         } else if (account?.access == AccountAccess.Active) {

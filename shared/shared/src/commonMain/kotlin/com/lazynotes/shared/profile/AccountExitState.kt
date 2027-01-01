@@ -1,10 +1,13 @@
 package com.lazynotes.shared.profile
 
+import org.cpf.kotlin.akinterop.annotation.KNExportClass
+
 /**
  * 退出登录二次确认弹窗状态：退出仅离开当前账号并返回游客空间，不删除云端与未同步数据。
  * @property signingOut 是否正在清理本机恢复凭据。
  * @property failed 本机安全存储清理是否失败（如设备锁定），为 true 时允许重试。
  */
+@KNExportClass(exportAll = true)
 @ConsistentCopyVisibility
 data class SignOutDialogState internal constructor(
     val signingOut: Boolean = false,
@@ -15,6 +18,7 @@ data class SignOutDialogState internal constructor(
 }
 
 /** 注销账号流程阶段；使用枚举确保 Kotlin 与 SKIE 均可穷尽匹配。 */
+@KNExportClass(exportAll = true)
 enum class DeleteAccountStep {
     /** 说明不可逆影响，请求向当前邮箱发送二次确认验证码。 */
     ConfirmImpact,
@@ -30,6 +34,7 @@ enum class DeleteAccountStep {
 }
 
 /** 注销账号过程中可提示或可重试的错误类型。 */
+@KNExportClass(exportAll = true)
 enum class DeleteAccountError {
     SendCodeFailed,
     CodeInvalid,
@@ -43,6 +48,7 @@ enum class DeleteAccountError {
  * 注销账号二次确认与邮箱复核弹层状态。
  * 验证码错误、过期或远端失败均保留弹层与可恢复状态；清理中断保留断点供重试。
  */
+@KNExportClass(exportAll = true)
 @ConsistentCopyVisibility
 data class DeleteAccountDialogState internal constructor(
     val email: String,

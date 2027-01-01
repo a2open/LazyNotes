@@ -7,9 +7,14 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import org.cpf.kotlin.akinterop.annotation.KNExportClass
+import org.cpf.kotlin.akinterop.annotation.KNExportFunction
 
 /** 改密弹窗状态，不保存密码、验证码或令牌。 */
+@KNExportClass(exportAll = true)
 data class ChangePasswordState(
     /** 请求中禁止重复提交。 */
     val busy: Boolean = false,
@@ -22,24 +27,30 @@ data class ChangePasswordState(
 )
 
 /** 单次弹窗持有，主线程调用，关闭时取消在途请求。 */
+@KNExportClass
 class ChangePasswordStore internal constructor(
-    private val scope: CoroutineScope,
+    parent: CoroutineScope,
     private val service: AccountSecurity,
     private val owner: SessionScope?,
 ) {
     private val mutable = MutableStateFlow(ChangePasswordState())
-    private var job: Job? = null
+    private val lifetime = SupervisorJob(parent.coroutineContext[Job])
+
+    /** 请求和鸿蒙订阅随本次弹窗共同释放。 */
+    internal val scope = CoroutineScope(parent.coroutineContext + lifetime)
 
     /** 仅当前弹窗观察此状态。 */
     val state: StateFlow<ChangePasswordState> = mutable.asStateFlow()
 
     /** 向当前账号绑定邮箱发码。 */
+    @KNExportFunction
     fun sendCode() = execute(false) { service.sendPasswordCode(it) }
 
     /** 校验当前输入并提交，保留密码中的空格。 */
+    @KNExportFunction
     fun submit(old: String, password: String, confirmation: String, code: String) {
         val current = mutable.value
-        if (current.busy || current.completed) return
+        if (!scope.isActive || current.busy || current.completed) return
         val error = when {
             !current.sent -> "请先获取邮箱验证码"
             old.isEmpty() -> "请输入当前密码"
@@ -55,9 +66,9 @@ class ChangePasswordStore internal constructor(
 
     private fun execute(submitting: Boolean, action: suspend (SessionScope) -> Unit) {
         val current = mutable.value
-        if (current.busy || current.completed) return
+        if (!scope.isActive || current.busy || current.completed) return
         mutable.value = current.copy(busy = true, message = "")
-        job = scope.launch {
+        scope.launch {
             val result = trySuspend { action(checkNotNull(owner)) }
             val error = result.exceptionOrNull()
             val message = when {
@@ -77,7 +88,8 @@ class ChangePasswordStore internal constructor(
     }
 
     /** 离开弹窗时释放请求。 */
+    @KNExportFunction
     fun close() {
-        job?.cancel()
+        lifetime.cancel()
     }
 }

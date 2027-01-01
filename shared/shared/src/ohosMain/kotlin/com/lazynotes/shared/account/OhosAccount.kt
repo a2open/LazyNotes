@@ -20,7 +20,8 @@ internal val ohosAccount by lazy {
     buildAccountStore(
         parent = applicationScope,
         environment = DEVELOPMENT_ENVIRONMENT,
-        vault = ProcessSessionVault(),
+        vault = OhosSessionVault(DEVELOPMENT_ENVIRONMENT),
+        profileStorage = OhosProfileSnapshotStorage(ohosEnvironment.filesDir, DEVELOPMENT_ENVIRONMENT),
         avatarFiles = avatars,
         discardCachedAvatar = avatars::discard,
         deviceId = ::ohosDeviceId,
@@ -34,20 +35,9 @@ internal fun ohosCloudBaseHttpClient() = HttpClient(Curl) {
     engine { caPath = "/etc/security/certificates" }
 }
 
-/** 只维持进程内会话。接入冷启动恢复前不向磁盘写入凭据。 */
-internal class ProcessSessionVault : SessionVault {
-    private var session: String? = null
-
-    override fun read(): String? = session
-
-    override fun write(value: String) {
-        session = value
-    }
-
-    override fun clear() {
-        session = null
-    }
-}
+/** 回到前台时重试离线核验或暂不可读的凭据，不创建新会话代次。 */
+@KNExportFunction
+fun retrySessionRecovery() = ohosAccount.requestNoteSync()
 
 /** 主线程查询当前构建是否启用认证，未配置环境时隐藏游客入口。 */
 @KNExportFunction
@@ -66,3 +56,23 @@ fun createAuthStore(): AuthStore = AuthStore(applicationScope, ohosAccount)
 @KNExportFunction
 fun observeAuth(store: AuthStore, observer: (AuthState) -> Unit): FlowSubscription =
     store.state.observe(store.scope, observer)
+
+/** 每次打开改密弹窗创建一个会话，绑定当前账号代次。 */
+@KNExportFunction
+fun createChangePassword(): ChangePasswordStore = ohosAccount.createChangePassword()
+
+/** 主线程订阅改密进度，关闭弹窗时取消订阅并释放表单。 */
+@KNExportFunction
+fun observeChangePassword(
+    store: ChangePasswordStore,
+    observer: (ChangePasswordState) -> Unit,
+): FlowSubscription = store.state.observe(store.scope, observer)
+
+/** 进入认证页前重新检查当前身份。注销已开始时只能继续清理，不允许切换账号。 */
+@KNExportFunction
+fun canOpenAuth(): Boolean {
+    val account = ohosAccount
+    if (!account.isConfigured || account.exits.dialogs.value.deletion != null) return false
+    val current = account.state.value
+    return current == null || current.access == AccountAccess.ReauthenticationRequired
+}
