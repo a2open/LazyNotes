@@ -33,15 +33,13 @@ import com.lazynotes.android.ui.theme.LocalTimelineColors
 import com.lazynotes.shared.timeline.TimelinePreviewFixtures
 
 /**
- * 首页底部输入栏：使用页面持有的原生输入状态，普通输入仅本地计算字数与标签反馈，不频繁写入 Store。
+ * 输入区从原生草稿计算字数和标签反馈，普通输入无需回传 Store。
  *
- * @param isEditing 当前是否处于编辑既有笔记模式，为 true 时展示顶部“正在编辑”条并固定显示“保存”按钮。
- * @param writing 当前是否正在执行写入操作，为 true 时冻结输入正文并禁用取消编辑。
- * @param confirming 是否正展示放弃草稿确认弹窗，为 true 时禁用输入框与取消编辑。
- * @param canWrite 当前空间是否允许写入，控制发送/保存按钮可用态。
- * @param draft 页面持有的原生文本草稿与实时校验反馈提供者。
- * @param onSubmit 点击“发送”或“保存”提交笔记的回调。
- * @param inputFocus 输入框焦点请求器，默认内部创建并记忆。
+ * @param isEditing 编辑时始终显示“保存”和取消入口。
+ * @param writing 编辑保存或删除时冻结正文并禁用取消编辑。
+ * @param confirming 等待确认放弃草稿时禁用输入框和取消编辑。
+ * @param canWrite 提交还需通过草稿校验。
+ * @param inputFocus 页面可传入此对象，在切换编辑目标时请求焦点。
  */
 @Composable
 internal fun TimelineComposer(

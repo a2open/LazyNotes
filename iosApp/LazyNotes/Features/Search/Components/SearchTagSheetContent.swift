@@ -6,9 +6,8 @@ struct SearchTagSheetContent: View {
     let availableTags: [TagItem]
     /// 当前已选中的标签 ID 集合，用于渲染选中态与顶栏计数。
     let selectedIds: Set<String>
-    /// 是否已选中「未分类」筛选条件。
     let untagged: Bool
-    /// 切换指定 ID 标签选中态回调。
+    /// 传入标签 ID。
     let onToggleTag: (String) -> Void
     let onToggleUntagged: () -> Void
 

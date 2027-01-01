@@ -9,8 +9,7 @@ enum AuthInputField: Hashable {
     case nickname
 }
 
-/// 认证凭据表单卡片：包含邮箱、注册验证码行及支持明暗切换的密码输入。
-/// 仅接收凭据区块自身所需的字段与回调，避免可选昵称/头像变化触发本视图刷新。
+/// 登录与注册共用的凭据表单。
 struct AuthCredentialsSection: View {
     let mode: AuthMode
     let email: String
@@ -19,9 +18,7 @@ struct AuthCredentialsSection: View {
     /// 获取/重发验证码按钮文案（含倒计时状态）。
     let sendCodeLabel: String
     let canSendCode: Bool
-    /// 当前表单是否满足提交条件（供登录态键盘回车直接提交）。
     let canSubmit: Bool
-    /// 输入框是否可编辑；提交中为 `false`。
     let inputsEnabled: Bool
     /// 与父页面共享的输入框焦点绑定，用于跨区块跳转及收起键盘。
     let focusedField: FocusState<AuthInputField?>.Binding
@@ -29,7 +26,7 @@ struct AuthCredentialsSection: View {
     let onUpdatePassword: (String) -> Void
     let onUpdateVerificationCode: (String) -> Void
     let onSendVerificationCode: () -> Void
-    /// 键盘完成提交登录表单回调。
+    /// 密码框回车时，登录模式通过校验才提交，注册模式将焦点移至昵称。
     let onSubmit: () -> Void
 
     @Environment(\.timelineColors) private var palette
@@ -158,14 +155,13 @@ struct AuthCredentialsSection: View {
     }
 }
 
-/// 注册可选个人资料卡片：允许跳过头像与昵称，或提前填写并在注册成功后自动发布。
+/// 注册时可跳过头像和昵称，已填资料在注册成功后发布。
 struct AuthOptionalProfileSection: View {
     let nickname: String
     /// 已选本地头像路径；为 `nil` 时展示默认人像占位图，辅助标签为「待设置头像」。
     let avatarPath: String?
     /// 昵称是否超出长度上限，为 `true` 时标红边框并提示字数限制。
     let nicknameTooLong: Bool
-    /// 头像选择与昵称输入是否可交互。
     let enabled: Bool
     /// 与父页面共享的输入框焦点绑定。
     let focusedField: FocusState<AuthInputField?>.Binding

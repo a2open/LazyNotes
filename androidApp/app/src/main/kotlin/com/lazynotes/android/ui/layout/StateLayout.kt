@@ -32,18 +32,11 @@ import com.lazynotes.android.ui.theme.LocalTimelineColors
 import com.lazynotes.shared.ViewState
 
 /**
- * 通用多状态布局容器：统一协调加载、失败、空态与正常内容的切换。
+ * 按页面状态切换内容。
+ * [ViewState.Success] 靠左上对齐，其余状态居中。
  *
- * [ViewState.Success] 按左上对齐交由业务内容自行排布，其余状态在容器内居中展示；
- * 调用方通过 [modifier] 决定容器铺满剩余空间或按内容高度包裹。
- *
- * @param state 当前展示状态。
- * @param modifier 外部布局修饰符，控制容器尺寸与对齐空间。
- * @param onRetry 默认失败态的重试回调，为空时隐藏重试按钮。
- * @param loading 加载态插槽，默认使用 [StateLoadingView]。
- * @param failure 失败态插槽，默认使用 [StateFailureView]。
- * @param empty 空态插槽，默认使用带“暂无内容”文案的 [StateEmptyView]。
- * @param content 成功态内容插槽。
+ * @param onRetry 为 null 时默认失败态隐藏重试按钮。自定义 [failure] 需自行绑定重试。
+ * @param empty 默认显示“暂无内容”。
  */
 @Composable
 internal fun StateLayout(
@@ -68,13 +61,7 @@ internal fun StateLayout(
     }
 }
 
-/**
- * 默认加载指示器，可直接复用于全页或弹层内的局部区块。
- *
- * @param modifier 外部布局修饰符。
- * @param size 指示器直径。
- * @param strokeWidth 圆环线宽。
- */
+/** 默认加载指示器，可直接复用于全页或弹层内的局部区块。 */
 @Composable
 internal fun StateLoadingView(
     modifier: Modifier = Modifier,
@@ -89,12 +76,9 @@ internal fun StateLoadingView(
 }
 
 /**
- * 默认失败态视图：居中展示错误提示，提供 [onRetry] 时显示重试按钮。
+ * 居中展示读取失败提示。
  *
- * @param modifier 外部布局修饰符。
- * @param message 错误提示文案。
- * @param retryLabel 重试按钮文案。
- * @param onRetry 重试回调；为空时隐藏重试按钮。
+ * @param onRetry 为 null 时隐藏重试按钮。
  */
 @Composable
 internal fun StateFailureView(
@@ -130,14 +114,11 @@ internal fun StateFailureView(
 }
 
 /**
- * 默认空态视图：支持可选图标、标题、辅助说明及底部引导操作。
+ * 空态可在说明下方提供引导操作。
  *
- * @param modifier 外部布局修饰符。
- * @param title 主标题文案，为空时不渲染。
- * @param description 辅助说明文案，为空时不渲染。
- * @param actionLabel 底部引导按钮文案；需与 [onAction] 同时非空才显示按钮。
- * @param onAction 底部引导按钮回调。
- * @param icon 顶部可选图标插槽。
+ * @param title 为 null 时隐藏标题。
+ * @param description 为 null 时隐藏说明。
+ * @param actionLabel 仅当文案与 [onAction] 均非 null 时显示按钮。
  */
 @Composable
 internal fun StateEmptyView(
@@ -192,13 +173,7 @@ internal fun StateEmptyView(
     }
 }
 
-/**
- * 已有旧数据但读取失败时的顶部重试横幅，点击触发重新加载。
- *
- * @param onRetry 点击横幅时的重试回调。
- * @param modifier 外部布局修饰符。
- * @param message 横幅提示文案。
- */
+/** 已有旧数据但读取失败时的顶部重试横幅，点击触发重新加载。 */
 @Composable
 internal fun ReadErrorBanner(
     onRetry: () -> Unit,

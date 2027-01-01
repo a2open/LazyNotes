@@ -35,13 +35,11 @@ import com.lazynotes.shared.search.SearchPreviewFixtures
 import com.lazynotes.shared.tags.TagItem
 
 /**
- * 组合检索标签筛选区：快捷横栏与全部标签底部弹层共享同一份选中状态，展开状态仅在本组件内维护。
+ * 快捷栏与全部标签面板共用同一份选择。
  *
- * @param availableTags 当前空间可选标签列表；为空时隐藏“全部标签”入口与横滑栏。
- * @param selectedIds 当前已选中的标签 ID 列表。
- * @param untagged 是否选中“未分类”筛选条件。
- * @param tagsFailed 标签列表读取是否失败，为 true 时展示顶部失败重试条。
- * @param onToggleTag 切换指定标签选中态的回调，参数为标签 ID。
+ * @param availableTags 列表为空时只保留“未分类”入口。
+ * @param tagsFailed 读取失败时在标签区单独提供重试入口。
+ * @param onToggleTag 传入标签 ID。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

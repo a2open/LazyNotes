@@ -3,7 +3,6 @@ import { ViewState } from '../../core/generated/SharedEnums';
 /** 按共享状态仅构建当前内容。成功时靠左上，其余状态居中，高度由调用方控制。 */
 @ComponentV2
 export struct StateLayout {
-  /** 必填的展示状态，决定使用哪个内容插槽。 */
   @Require @Param state: ViewState;
   /** 默认填满页面分配的高度，设为 false 时随当前内容收缩，适用于局部区块。 */
   @Param fillsAvailableSpace: boolean = true;
@@ -11,11 +10,10 @@ export struct StateLayout {
   @Param onRetry: (() => void) | undefined = undefined;
   /** 加载中显示的内容，默认提供带读屏提示的进度指示器。 */
   @BuilderParam loading?: () => void;
-  /** 读取失败时显示的内容，默认展示错误提示和可选的重试按钮。 */
   @BuilderParam failure?: () => void;
-  /** 读取成功但没有数据时显示的内容，默认提示「暂无内容」。 */
+  /** 默认显示「暂无内容」。 */
   @BuilderParam empty?: () => void;
-  /** 必填的成功态内容，布局、交互与无障碍语义由调用方提供。 */
+  /** 成功态的布局与无障碍语义由调用方提供。 */
   @Require @BuilderParam content: () => void;
 
   build() {
@@ -59,10 +57,10 @@ export struct StateLoadingView {
   }
 }
 
-/** 默认读取失败提示，仅在可重试时展示操作。 */
+/** 默认读取失败提示。 */
 @ComponentV2
 export struct StateFailureView {
-  /** 点击或通过读屏激活「重试」时触发，未传时只显示失败提示。 */
+  /** 未传时隐藏重试按钮。 */
   @Param onRetry: (() => void) | undefined = undefined;
 
   build() {

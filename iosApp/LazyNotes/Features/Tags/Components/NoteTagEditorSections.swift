@@ -1,10 +1,9 @@
 import LazyNotesShared
 import SwiftUI
 
-/// 单条笔记标签编辑中的新标签输入与添加行。
+/// 为当前笔记添加标签。
 struct NoteTagInputRow: View {
     @Binding var newTagName: String
-    /// 当前是否允许输入与添加新标签。
     let canEdit: Bool
     /// 点击「添加」按钮或键盘提交时的回调。
     let onSubmit: () -> Void
@@ -44,14 +43,14 @@ struct NoteTagInputRow: View {
     }
 }
 
-/// 单条笔记标签编辑中的待新建与可选标签列表区域（含加载与失败占位）。
+/// 已有标签和待新建标签共用选择区。
 struct NoteTagSelectionSection: View {
     let state: NoteTagEditorState
-    /// 当前是否允许切换已有标签或移除待新建标签。
+    /// 同时控制已有标签的选择和待新建标签的移除。
     let canEdit: Bool
-    /// 切换指定 ID 已有标签选中态回调。
+    /// 按 ID 切换已有标签。
     let onToggleTag: (String) -> Void
-    /// 移除指定名称待新建标签回调。
+    /// 按名称移除尚未入库的标签。
     let onRemoveNewTag: (String) -> Void
     let onRetryRead: () -> Void
 

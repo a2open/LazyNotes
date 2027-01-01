@@ -27,10 +27,8 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
 
 /**
- * 时间线页面状态机，每个页面独占一个 Store。
- * 平台需在主线程创建和调用所有公开方法；数据库线程调度由仓储层负责。
- * 页面销毁时必须调用 [close]，关闭后 Store 进入终态，后续写入和发布均为空操作。
- * [state] 本身不会随 [close] 结束，订阅方需自行取消收集任务（如 Swift `Task` 或 Android 生命周期协程）。
+ * 每个时间线页面独占一个 Store，在主线程创建和调用，数据库调度由仓储负责。
+ * 页面销毁时调用 [close]，并取消页面自行启动的 [state] 收集任务。
  */
 @KNExportClass(exportAll = true)
 class TimelineStore internal constructor(
@@ -52,10 +50,7 @@ class TimelineStore internal constructor(
     private var draftCallback: ((String) -> Unit)? = replaceDraft
     private val mutable = MutableStateFlow(TimelineState())
 
-    /**
-     * 只读时间线状态流。Android 直接按生命周期收集；iOS 通过 SKIE 读取 `.value` 并用 `for await` 订阅。
-     * 注意：[close] 仅停止后续状态发布，不会结束该流，订阅方离开页面时仍需取消收集任务。
-     */
+    /** [close] 停止发布但不会结束状态流。Android 和 iOS 需自行取消收集，鸿蒙桥接订阅随 Store 关闭。 */
     @KNHide
     val state: StateFlow<TimelineState> = mutable.asStateFlow()
 
@@ -77,7 +72,7 @@ class TimelineStore internal constructor(
         observe()
     }
 
-    /** 终止所有监听、写入与午夜定时任务；关闭后不可复用。不会结束 [state]，外部订阅需自行取消。 */
+    /** 取消内部订阅、写入和定时任务，解除草稿回调。关闭后不再写入或发布状态。 */
     fun close() {
         draftCallback = null
         lifetime.cancel()
@@ -139,11 +134,13 @@ class TimelineStore internal constructor(
         )
     }
 
-    /** 切换编辑前按 [hasDraft] 判断是否确认丢弃，纯空白也算已有草稿。 */
+    /**
+     * 切换到另一条笔记且已有草稿时请求确认。重选当前笔记会直接回填原文。
+     * @param hasDraft 输入框含任意字符时传 true，纯空白也算草稿。
+     */
     fun requestEdit(id: String, hasDraft: Boolean) {
         val old = snapshot
         if (!old.canWrite || timelineRows.status(id) != SaveStatus.Saved) return
-        // 点击当前正在编辑的笔记时直接重载原文，无需再次弹出放弃确认。
         if (old.editingId != id && hasDraft) {
             publish(old.copy(confirmation = Confirmation(id)))
         } else loadEditor(id)
@@ -228,7 +225,7 @@ class TimelineStore internal constructor(
         writer.insert(repo, pending, ::updateStatus)
     }
 
-    /** 仅重试指定失败项，复用原 ID、正文与创建时间，不接触当前草稿。 */
+    /** 仅重试本地新建失败的笔记，沿用原 ID、正文、标签和创建时间。云端同步失败应由账号层重试。 */
     fun retrySave(id: String) {
         if (!lifetime.isActive || !snapshot.canWrite) return
         val repo = source ?: return

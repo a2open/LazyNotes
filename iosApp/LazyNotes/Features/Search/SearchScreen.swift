@@ -1,25 +1,24 @@
 import LazyNotesShared
 import SwiftUI
 
-/// 组合检索页事件分组，由路由一次绑定，预览使用空操作。
+/// 检索条件与结果定位事件。
 struct SearchActions {
-    /// 更新搜索关键词输入。
     var onUpdateKeyword: (String) -> Void = { _ in }
-    /// 更新日期预设或自定义起止日期筛选条件。
+    /// 按预设、起始日、结束日的顺序传入，未选的日期为 `nil`。
     var onUpdateDateFilter: (SearchPeriod, SearchDay?, SearchDay?) -> Void = { _, _, _ in }
-    /// 切换指定 ID 标签的筛选选中态。
+    /// 按标签 ID 切换选择，同时退出「未分类」。
     var onToggleTag: (String) -> Void = { _ in }
-    /// 切换“未分类”筛选条件。
+    /// 切换「未分类」时清空具名标签选择。
     var onToggleUntagged: () -> Void = {}
     /// 清空全部关键词、日期与标签筛选条件。
     var onResetFilters: () -> Void = {}
-    /// 读取或检索失败后重新加载。
+    /// 标签和结果共用此入口，只恢复失败的订阅。
     var onRetryRead: () -> Void = {}
-    /// 选中某条检索结果笔记并回传其稳定 ID。
+    /// 用笔记 ID 回到时间线定位。
     var onSelectNote: (String) -> Void = { _ in }
 }
 
-/// 组合检索纯 UI 视图：组合关键词、日期、标签和结果列表，提供顶栏「重置」操作。
+/// 组合关键词、日期和标签检索笔记。
 struct SearchScreen: View {
     let state: SearchState
     let actions: SearchActions

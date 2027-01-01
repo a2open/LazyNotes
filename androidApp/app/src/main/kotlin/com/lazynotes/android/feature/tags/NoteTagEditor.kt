@@ -114,12 +114,12 @@ internal fun NoteTagEditorSheet(
 }
 
 /**
- * 单条笔记标签编辑纯 UI 面板：支持勾选已有标签、新建标签、移除未保存标签与失败重试。
+ * 单条笔记的标签编辑面板。
  *
- * @param onToggleTag 切换已有标签选中态的回调，参数为标签 ID。
- * @param onAddNewTag 提交待新建标签名回调，返回 true 表示校验通过并已加入待新建列表（用于清空输入框）。
- * @param onRemoveNewTag 移除待新建标签的回调，参数为待新建标签名称。
- * @param locked 是否锁定全部编辑与取消交互（写入中、已保存或正在收起），默认取写入或已保存态。
+ * @param onToggleTag 按 ID 切换已有标签。
+ * @param onAddNewTag 返回 true 时清空输入框，包括复用已有标签或名称重复的情况。
+ * @param onRemoveNewTag 按名称移除尚未入库的标签。
+ * @param locked 锁定编辑和取消操作。默认在写入中或已保存时锁定，宿主可延长至退场结束。
  */
 @Composable
 internal fun NoteTagEditor(

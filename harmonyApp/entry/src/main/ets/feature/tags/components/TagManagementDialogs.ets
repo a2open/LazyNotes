@@ -3,29 +3,22 @@ import { TagError } from '../../../core/generated/SharedEnums';
 import { AppDialogCard } from '../../../ui/component/AppDialogs';
 import { ReadErrorBanner } from '../../../ui/layout/StateLayout';
 
-/**
- * 重命名标签弹窗卡片。
- * 脱离原生窗口宿主独立渲染，校验冲突或写入失败时保留当前输入草稿。
- */
+/** 重命名冲突或写入失败时保留输入草稿。 */
 @ComponentV2
 export struct TagRenameDialogCard {
-  /** 当前重命名输入草稿。 */
   @Require @Param renameInput: string;
   /** 最近一次重命名失败原因；为 null 或非重命名错误时隐藏提示。 */
   @Param error: TagError | null = null;
-  /** 正在提交保存；为 true 时锁定输入框与取消按钮。 */
+  /** 保存期间锁定输入和取消操作。 */
   @Param writing: boolean = false;
-  /** 是否允许提交保存，按钮点击与键盘完成键共用。 */
+  /** 确认按钮和键盘完成键共用此提交条件。 */
   @Param canConfirm: boolean = false;
-  /** 标签订阅中断；为 true 时在弹窗顶部显示读取重试横幅。 */
+  /** 订阅中断时在弹窗顶部显示重试横幅。 */
   @Param readFailed: boolean = false;
-  /** 正在重新读取标签；为 true 时禁用重试横幅。 */
+  /** 重新读取时禁用重试横幅。 */
   @Param loading: boolean = false;
-  /** 原样上报输入框变更文本。 */
   @Event onUpdateRenameInput: (name: string) => void;
-  /** 请求取消重命名操作。 */
   @Event onDismiss: () => void;
-  /** 提交当前草稿进行校验与保存。 */
   @Event onConfirm: () => void;
   /** 在保留当前输入草稿的前提下重新订阅标签。 */
   @Event onRetryRead: () => void;
@@ -87,29 +80,23 @@ export struct TagRenameDialogCard {
   }
 }
 
-/**
- * 删除标签确认弹窗卡片。
- * 始终使用弹窗快照固定的标签与关联数量，防止后台列表刷新静默篡改待确认范围。
- */
+/** 删除确认使用固定快照，避免列表刷新改变用户待确认的范围。 */
 @ComponentV2
 export struct TagDeleteDialogCard {
-  /** 待确认删除的目标标签快照（含固定的关联笔记数）。 */
+  /** 待删除的标签及打开弹窗时确认的关联数量。 */
   @Require @Param tag: TagItem;
   /** 最近一次删除失败原因；关联数量变化时提示按最新计数再次确认。 */
   @Param error: TagError | null = null;
-  /** 正在执行删除；为 true 时锁定取消按钮。 */
+  /** 删除期间禁止取消。 */
   @Param writing: boolean = false;
-  /** 是否允许确认删除。 */
   @Param canConfirm: boolean = false;
-  /** 标签订阅中断；为 true 时在弹窗顶部显示读取重试横幅。 */
+  /** 订阅中断时在弹窗顶部显示重试横幅。 */
   @Param readFailed: boolean = false;
-  /** 正在重新读取标签；为 true 时禁用重试横幅。 */
+  /** 重新读取时禁用重试横幅。 */
   @Param loading: boolean = false;
-  /** 请求取消删除确认弹窗。 */
   @Event onDismiss: () => void;
   /** 按当前弹窗展示的关联数量确认删除。 */
   @Event onConfirm: () => void;
-  /** 重新订阅标签列表。 */
   @Event onRetryRead: () => void;
 
   @Computed

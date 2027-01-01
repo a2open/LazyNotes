@@ -2,15 +2,14 @@ import Nuke
 import NukeUI
 import SwiftUI
 
-/// 通用图片展示组件，统一收口 Nuke 网络/本地加载、ImageIO 按尺寸降采样、共享缓存与占位回退。
+/// 用 Nuke 加载网络或本地图片。
 struct AppImage<Placeholder: View>: View {
-    /// 图片来源（`https://` / `http://` 远程地址或本地文件路径）；为 `nil` 或空白时直接展示占位视图。
+    /// HTTP(S) 地址或本地文件路径。
     let source: String?
-    /// 目标解码最大边长（像素）；传入正数时通过 ImageIO 缩略图管线按该尺寸降采样，为 `nil` 时按原尺寸解码。
+    /// 以像素指定解码后的最大边长，传正数时降采样，传 `nil` 时按原尺寸解码。
     let targetMaxPixelSize: CGFloat?
-    /// 图片填充模式，默认 `.fill`。
     let contentMode: ContentMode
-    /// 来源为空、加载中或解码失败时展示的占位视图。
+    /// 来源为 `nil` 或空白、加载中及加载失败时共用此占位视图。
     @ViewBuilder let placeholder: () -> Placeholder
 
     init(

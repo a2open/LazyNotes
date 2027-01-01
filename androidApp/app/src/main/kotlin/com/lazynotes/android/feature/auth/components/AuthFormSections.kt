@@ -38,13 +38,10 @@ import com.lazynotes.shared.account.AuthMode
 import com.lazynotes.shared.profile.NICKNAME_LIMIT
 
 /**
- * 认证凭据表单卡片：包含邮箱输入、注册验证码行及支持明暗切换的密码输入。
- * 仅接收凭据区块自身所需的字段与回调，避免可选昵称/头像变化触发本区块重组。
+ * 登录与注册共用的凭据表单。
  *
- * @param canSubmit 是否满足表单提交条件，控制登录态软键盘完成键是否触发提交。
- * @param inputsEnabled 输入控件是否可编辑，提交中为 false。
- * @param error 当前认证错误原因，为空时无字段错误高亮。
- * @param onSubmit 登录模式按下键盘完成键时的提交回调。
+ * @param error 只高亮与错误对应的字段。
+ * @param onSubmit 仅登录模式下且 [canSubmit] 为 true 时，键盘完成键才触发提交。
  */
 @Composable
 internal fun AuthCredentialsSection(
@@ -182,10 +179,9 @@ private fun VerificationCodeRow(
 }
 
 /**
- * 注册可选个人资料卡片：允许跳过头像与昵称，或提前填写并在注册成功后自动发布。
+ * 注册时可跳过头像和昵称，已填资料在注册成功后发布。
  *
  * @param avatarPath 已选本地头像路径；为空时展示默认占位头像并隐藏移除按钮。
- * @param enabled 头像与昵称控件是否可交互，提交中为 false。
  */
 @Composable
 internal fun AuthOptionalProfileSection(

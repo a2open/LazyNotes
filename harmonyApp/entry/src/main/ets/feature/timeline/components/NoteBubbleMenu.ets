@@ -1,18 +1,16 @@
-/** 气泡操作只包含本阶段已接入的动作。读取失败时仅保留复制。 */
+/** 长按气泡显示操作菜单。 */
 @ComponentV2
 export struct NoteBubbleMenu {
-  /** 是否显示「标签」入口（仅已保存且可写笔记可用），默认 false。 */
+  /** 仅已保存且可写的笔记可显示「标签」入口。 */
   @Param canEditTags: boolean = false;
   @Event onEditTags: () => void;
-  /** 笔记是否处于本地保存失败状态；为 true 时以「重试」替代「编辑」，默认 false。 */
+  /** 本地保存失败时用「重试」替代「编辑」。 */
   @Param failed: boolean = false;
-  /** 是否允许写入操作；默认 false 时仅显示「复制」。 */
+  /** 为 false 时仅保留「复制」。 */
   @Param canWrite: boolean = false;
-  /** 复制当前笔记的正文。 */
   @Event onCopy: () => void;
   /** 已保存时编辑，失败时重试保存。 */
   @Event onEditOrRetry: () => void;
-  /** 删除当前笔记。 */
   @Event onDelete: () => void;
 
   @Builder

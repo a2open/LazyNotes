@@ -1,15 +1,15 @@
 import LazyNotesShared
 import SwiftUI
 
-/// 输入栏渲染所需的最小不可变值状态，避免直接接收跨语言引用对象 `TimelineState`。
+/// 以值类型传递输入区状态，避免视图直接观察跨语言对象 `TimelineState`。
 struct TimelineComposerState: Equatable {
-    /// 当前是否处于编辑既有笔记模式；为 `true` 时展示「正在编辑」提示条并将按钮文案切换为「保存」。
+    /// 编辑时始终显示「保存」和取消入口。
     let isEditing: Bool
-    /// 当前空间是否允许写入；为 `false` 时禁用发送/保存按钮。
+    /// 提交还需通过草稿校验。
     let canWrite: Bool
     /// 编辑保存、删除或确认期间冻结草稿与取消操作，新增和重试不冻结。
     let isInputFrozen: Bool
-    /// 是否彻底禁用输入框（如待确认弹窗显示期间）。
+    /// 等待确认放弃草稿时禁用输入框。
     let isDisabled: Bool
 
     init(
@@ -25,15 +25,14 @@ struct TimelineComposerState: Equatable {
     }
 }
 
-/// 底部输入栏：支持多行换行、编辑态提示条与「发送/保存」按钮；不持久化任何输入草稿。
+/// 输入区通过绑定读写页面持有的草稿。
 struct TimelineComposer: View {
     let state: TimelineComposerState
     @Binding var text: String
-    /// 由草稿实时计算的字数/标签校验反馈与提交按钮显隐状态。
+    /// 根据草稿计算的字数、标签提示和提交按钮状态。
     let feedback: ComposerFeedback
     /// 与父页面共享的输入框焦点绑定，用于点击空白收起键盘与编辑时拉起焦点。
     let isFocused: FocusState<Bool>.Binding
-    /// 点击「发送」或「保存」按钮时的提交回调。
     let onSubmit: () -> Void
     let onCancelEdit: () -> Void
 

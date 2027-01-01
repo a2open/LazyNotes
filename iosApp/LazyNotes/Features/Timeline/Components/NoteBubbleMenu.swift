@@ -1,16 +1,16 @@
 import LazyNotesShared
 import SwiftUI
 
-/// 长按气泡后弹出的深灰悬浮菜单（失败时将编辑替换为重试；已落库且标签齐全时提供标签入口），按真实测量尺寸锚定定位。
+/// 长按气泡显示菜单，按实测尺寸定位。
 struct NoteBubbleMenu: View {
-    /// 目标笔记气泡在容器坐标系中的边界框，用于就近锚定并在顶部空间不足时下翻。
+    /// 气泡在容器坐标系中的边界，上方空间不足时菜单显示在下方。
     let anchorFrame: CGRect
     let onCopy: () -> Void
-    /// 该条笔记是否处于保存失败态；为 `true` 时将「编辑」替换为「重试」并隐藏「标签」。
+    /// 本地保存失败时用「重试」替代「编辑」并隐藏「标签」。
     var failed = false
-    /// 当前空间是否允许写操作；为 `false` 时仅保留「复制」按钮。
+    /// 为 `false` 时仅保留「复制」。
     var canWrite = true
-    /// 该条笔记是否允许打开标签编辑面板（需已落库且标签数据完整）。
+    /// 笔记已保存且标签 ID 齐全时才可编辑标签。
     var canEditTags = false
     let onEditOrRetry: () -> Void
     var onEditTags: () -> Void = {}

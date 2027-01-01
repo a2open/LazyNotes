@@ -31,11 +31,10 @@ import com.lazynotes.android.ui.theme.LocalTimelineColors
 import com.lazynotes.android.ui.icon.BackArrowIcon
 
 /**
- * 二级页面统一顶栏：左侧返回按钮、居中标题、右侧可选操作区。
+ * 二级页面顶栏，标题相对页面居中。
  *
- * @param title 居中标题，两侧预留操作区宽度，超长时单行省略。
- * @param onBack 左侧返回按钮点击回调。
- * @param trailing 右侧横向操作槽位，默认空。
+ * @param title 为两侧操作区预留空间后，超长标题单行省略。
+ * @param trailing 右侧横向操作区。
  */
 @Composable
 internal fun PageTopBar(

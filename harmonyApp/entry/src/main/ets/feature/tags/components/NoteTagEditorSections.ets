@@ -3,12 +3,12 @@ import type { NoteTag, TagItem } from '../../../../cpp/types/libkn/ffi_export';
 import { ViewState } from '../../../core/generated/SharedEnums';
 import { StateLayout, StateLoadingView } from '../../../ui/layout/StateLayout';
 
-/** 单条笔记标签编辑中的新标签输入与添加行，局部管理未添加文本。 */
+/** 输入行保留尚未点击添加的文本。 */
 @ComponentV2
 export struct NoteTagInputRow {
   /** 是否允许编辑；加载、失败、写入、保存完成或笔记缺失时禁用。 */
   @Param canEdit: boolean = true;
-  /** 提交新标签名称；共享层接受（含去重）返回 true 时清空输入框。 */
+  /** 返回 true 时清空输入框，包括复用已有标签或名称重复的情况。 */
   @Event onAddNewTag: (name: string) => boolean = () => false;
   @Local private name: string = '';
 
@@ -50,24 +50,19 @@ export struct NoteTagInputRow {
   }
 }
 
-/** 已有标签按 ID 多选，待新建标签按名称移除，加载与失败态复用公共 StateLayout。 */
+/** 已有标签按 ID 多选，待新建标签按名称移除。 */
 @ComponentV2
 export struct NoteTagSelectionSection {
-  /** 标签选择区的加载展示状态，默认取共享层 ViewState。 */
   @Require @Param viewState: ViewState;
-  /** 当前已勾选的标签，其中 id 为 null 的项表示待新建标签。 */
+  /** id 为 null 的选中项表示待新建标签。 */
   @Require @Param selected: NoteTag[];
-  /** 当前空间全部可选的已有标签列表。 */
   @Require @Param available: TagItem[];
-  /** 是否允许勾选或移除标签，写入及退场期间置为 false。 */
+  /** 写入及退场期间禁止勾选或移除标签。 */
   @Param canEdit: boolean = true;
   /** 目标笔记已不存在时隐藏标签区块，仅保留上方错误提示。 */
   @Param missingNote: boolean = false;
-  /** 切换指定 ID 已有标签的选中状态。 */
   @Event onToggleTag: (id: string) => void;
-  /** 按名称移除尚未保存的待新建标签。 */
   @Event onRemoveNewTag: (name: string) => void;
-  /** 标签读取失败时请求重新加载。 */
   @Event onRetryRead: () => void;
 
   @Computed

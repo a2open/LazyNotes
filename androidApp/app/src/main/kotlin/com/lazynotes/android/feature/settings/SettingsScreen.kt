@@ -32,27 +32,22 @@ import com.lazynotes.android.ui.theme.LazyNotesTheme
 import com.lazynotes.android.ui.theme.LocalTimelineColors
 import com.lazynotes.shared.profile.SignOutDialogState
 
-/** 设置页纯展示回调集合，由路由绑定至导航与 ViewModel，预览使用默认空实现。 */
+/** 设置页事件。 */
 internal class SettingsActions(
-    /** 返回个人主页。 */
     val onBack: () -> Unit = {},
-    /** 已登录态入口：打开「账号与安全」子页。 */
     val onOpenAccountSecurity: () -> Unit = {},
-    /** 点击「关于懒人笔记」打开关于弹窗。 */
     val onOpenAbout: () -> Unit = {},
-    /** 已登录态入口：发起退出登录二次确认。 */
+    /** 仅在已登录且提供回调时显示退出入口。 */
     val onRequestSignOut: (() -> Unit)? = null,
-    /** 关闭退出登录弹窗。 */
     val onDismissSignOutDialog: () -> Unit = {},
-    /** 确认退出登录或重试本机凭据清理。 */
+    /** 确认退出或重试清理本机凭据。 */
     val onConfirmSignOut: () -> Unit = {},
 )
 
 /**
- * 设置纯 UI 页面：仅接收登录状态、退出弹层状态与版本号，不依赖完整页面状态。
  * 游客态隐藏「账号与安全」及「退出登录」，始终保留「关于懒人笔记」。
  *
- * @param signOutDialog 退出登录二次确认弹窗状态；为空时不展示弹窗。
+ * @param signOutDialog 为 null 时隐藏退出确认弹窗。
  */
 @Composable
 internal fun SettingsScreen(

@@ -9,9 +9,8 @@ export struct TimelineList {
   /** 当前身份的头像，未设置时使用内置人像。 */
   @Param avatarPath: string | undefined = undefined;
   @Param rows: NoteRow[] = [];
-  /** 当前正在编辑的笔记 ID，用于高亮对应行；为 null 时不高亮。 */
   @Param editingId: string | null = null;
-  /** 是否允许写入操作，透传至每条笔记行的重试按钮与菜单，默认 false。 */
+  /** 控制菜单写操作和本地保存重试，不限制云端同步重试。 */
   @Param canWrite: boolean = false;
   /** 仅传入共享层允许执行的请求，空值保留当前位置。 */
   @Param scrollRequest: ScrollRequest | null = null;
@@ -21,17 +20,14 @@ export struct TimelineList {
   @Event onTagClick: (id: string) => void;
   /** 头像与顶栏更多进入同一主页。 */
   @Event onOpenProfile: () => void;
-  /** 请求编辑对应的笔记。 */
   @Event onRequestEdit: (id: string) => void;
-  /** 打开已保存笔记的标签面板。 */
   @Event onEditTags: (id: string) => void;
-  /** 请求删除对应的笔记。 */
   @Event onDeleteNote: (id: string) => void;
-  /** 只重试指定失败项。 */
+  /** 按笔记 ID 重试本地保存。 */
   @Event onRetrySave: (id: string) => void;
-  /** 云端同步失败时唤醒笔记与标签推拉重试。 */
+  /** 重试当前账号的同步。 */
   @Event onRetrySync: () => void;
-  /** 定位到目标行后通知页面。 */
+  /** 发起定位后回传目标笔记 ID。 */
   @Event onAcknowledgeScroll: (id: string) => void;
   private scroller: Scroller = new Scroller();
 

@@ -1,25 +1,21 @@
 import LazyNotesShared
 import SwiftUI
 
-/// 设置页纯展示回调集合，由路由绑定至导航与 ViewModel，预览使用默认空实现。
+/// 设置页事件。
 struct SettingsActions {
-    /// 已登录态入口：打开「账号与安全」子页。
     var onOpenAccountSecurity: () -> Void = {}
-    /// 点击「关于懒人笔记」打开关于弹窗。
     var onOpenAbout: () -> Void = {}
-    /// 已登录态入口：发起退出登录二次确认。
+    /// 仅在已登录且提供回调时显示退出入口。
     var onRequestSignOut: (() -> Void)? = nil
-    /// 关闭退出登录弹窗。
     var onDismissSignOutDialog: () -> Void = {}
-    /// 确认退出登录或重试本机凭据清理。
+    /// 确认退出或重试清理本机凭据。
     var onConfirmSignOut: () -> Void = {}
 }
 
-/// 设置纯展示视图：仅接收登录状态、退出弹层状态与版本号，不依赖完整页面状态。
 /// 游客态隐藏「账号与安全」及「退出登录」，始终保留「关于懒人笔记」。
 struct SettingsScreen: View {
     let signedIn: Bool
-    /// 退出登录确认弹窗状态；为 `nil` 时不展示弹窗。
+    /// 为 `nil` 时隐藏退出确认弹窗。
     let signOutDialog: SignOutDialogState?
     let actions: SettingsActions
     let versionName: String

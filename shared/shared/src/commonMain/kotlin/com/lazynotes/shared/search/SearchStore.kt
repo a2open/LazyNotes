@@ -129,7 +129,7 @@ class SearchStore internal constructor(
         )
     }
 
-    /** 同条件重试保留上次成功结果。 */
+    /** 只恢复失败的标签或结果订阅，重试期间保留上次成功的结果。 */
     @KNExportFunction
     fun retryRead() {
         if (!session.scope.isActive) return

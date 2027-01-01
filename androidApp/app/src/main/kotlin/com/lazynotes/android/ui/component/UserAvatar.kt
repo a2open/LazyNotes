@@ -29,13 +29,11 @@ private val DefaultAvatarInk = Color(0xFF4F3B1F)
 private const val AVATAR_INSET_RATIO = 0.165f
 
 /**
- * 统一用户方形圆角头像组件，适用于首页顶栏、笔记气泡与个人主页。
+ * 方形圆角头像。
  *
- * @param modifier 外部布局修饰符。
- * @param avatarPath 头像来源（远端 HTTPS 链接或本地临时文件路径）；为空、不可达或解码失败时自动回退默认人像占位图。
- * @param size 头像正方形边长，默认 `39.dp`（与笔记气泡行对齐）。
- * @param cornerRadius 圆角半径，默认 `6.dp`。
- * @param contentDescription 无障碍朗读描述；为空时不额外声明语义。
+ * @param avatarPath 本地路径或远程链接，缺失或加载失败时显示默认人像。
+ * @param size 默认边长与时间线气泡行对齐。
+ * @param contentDescription 为 null 时按装饰图处理。
  */
 @Composable
 internal fun UserAvatar(

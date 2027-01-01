@@ -7,12 +7,11 @@ import { ReadErrorBanner, StateEmptyView, StateLayout } from '../../ui/layout/St
 import { TagDeleteDialogCard, TagRenameDialogCard } from './components/TagManagementDialogs';
 import { TagManagementActions } from './TagManagementActions';
 
-/** 标签管理展示页面：统一承载标签列表、缺失提示与重命名/删除原生弹窗。 */
+/** 管理当前空间的标签及其重命名和删除弹窗。 */
 @ComponentV2
 export struct TagManagementScreen {
   /** 共享层排好序的标签与笔记数。 */
   @Param tags: TagItem[] = [];
-  /** 加载、失败、空态和列表由共享层区分。 */
   @Require @Param viewState: ViewState;
   /** 已有标签时读取中断，在列表上方提供重试。 */
   @Param showReadErrorBanner: boolean = false;
@@ -22,17 +21,14 @@ export struct TagManagementScreen {
   @Param readFailed: boolean = false;
   /** 改名或删除提交中，锁定弹窗输入与取消操作。 */
   @Param writing: boolean = false;
-  /** 共享层判定当前弹窗能否提交确认。 */
   @Param canConfirm: boolean = false;
-  /** 最近一次改名或删除错误；目标已不存在时在列表页提示，其余错误在弹窗内提示。 */
+  /** 目标不存在时在列表页提示，其余错误在弹窗内提示。 */
   @Param error: TagError | null = null;
   /** 当前打开的弹窗类型；为 null 时关闭原生弹窗。 */
   @Param dialogKind: TagDialogKind | null = null;
-  /** 重命名弹窗的当前输入草稿。 */
   @Param renameInput: string = '';
   /** 删除确认弹窗固定的目标标签快照。 */
   @Param deleteTarget: TagItem | null = null;
-  /** 页面入口绑定的用户交互回调，预览默认无副作用。 */
   @Param actions: TagManagementActions = new TagManagementActions();
 
   private readonly dialogHost: AppDialogHost = new AppDialogHost();

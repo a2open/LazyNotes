@@ -23,16 +23,13 @@ import com.lazynotes.android.ui.theme.LocalTimelineColors
 import java.io.File
 
 /**
- * 通用图片展示组件，统一收口 Coil 网络/本地加载、按尺寸降采样、共享缓存与占位回退。
+ * 用 Coil 加载网络或本地图片。
  *
- * @param source 图片来源（`https://` / `http://` 远程地址或本地文件路径）；为空或空白时直接展示 [fallback]。
- * @param contentDescription 无障碍朗读描述；为空时不额外声明语义。
- * @param modifier 外部布局修饰符。
- * @param targetSizePx 目标解码像素尺寸；传入有效宽高时按该尺寸降采样并加快列表复用时的内存缓存命中，为空时按布局约束自动采样。
- * @param contentScale 图片缩放裁切模式，默认 [ContentScale.Crop]。
- * @param placeholder 加载中占位绘制器；默认为空。
- * @param error 加载或解码失败时的占位绘制器；默认复用 [placeholder]。
- * @param fallback [source] 为空或空白时的占位绘制器；默认复用 [placeholder]。
+ * @param source HTTP(S) 地址或本地文件路径。
+ * @param contentDescription 为 null 时按装饰图处理。
+ * @param targetSizePx 宽高都为正时按指定像素尺寸解码，否则按布局约束采样。
+ * @param error 加载或解码失败时默认复用 [placeholder]。
+ * @param fallback [source] 为 null、空串或纯空白时默认复用 [placeholder]。
  */
 @Composable
 internal fun AppImage(

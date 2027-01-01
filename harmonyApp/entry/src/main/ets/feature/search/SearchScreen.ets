@@ -13,15 +13,14 @@ export struct SearchScreen {
   @Param keyword: string = '';
   /** 按创建时间倒序的笔记，默认空数组，刷新时可沿用上次结果。 */
   @Param results: SearchResult[] = [];
-  /** 刷新或失败时旧结果仍可滚动查看，默认禁止定位。 */
+  /** 结果刷新或读取失败时，旧结果可滚动但不可定位。 */
   @Param canSelectResult: boolean = false;
   /** 返回所选笔记的稳定 ID，不依赖结果顺序。 */
   @Event onSelectNote: (id: string) => void;
-  /** 共享层决定的结果区状态，加载、空态和失败分别展示提示。 */
   @Require @Param viewState: ViewState;
-  /** 默认隐藏。为真时在旧结果上方显示可重试提示。 */
+  /** 刷新失败时在旧结果上方显示重试提示。 */
   @Param showReadErrorBanner: boolean = false;
-  /** 默认隐藏标签读取错误，失败时提供独立重试入口。 */
+  /** 标签读取失败时提供独立重试入口。 */
   @Param tagsFailed: boolean = false;
   /** 按展示顺序排列的候选标签，空数组只保留未分类入口。 */
   @Param availableTags: TagItem[] = [];
@@ -31,7 +30,7 @@ export struct SearchScreen {
   @Param untagged: boolean = false;
   /** 默认全部日期，选中自定义时展开日期输入区。 */
   @Param period: SearchPeriod = SearchPeriod.All;
-  /** 默认不显示校验提示，为真时根据草稿区分缺失与倒置。 */
+  /** 按自定义日期草稿提示起止日缺失或倒置。 */
   @Param invalidDates: boolean = false;
   /** 提交日期条件，预设不带起止日，自定义缺失的一端传空值。 */
   @Event onUpdateDateFilter: (period: SearchPeriod, start: SearchDay | null, end: SearchDay | null) => void;
@@ -39,13 +38,12 @@ export struct SearchScreen {
   @Event onToggleTag: (id: string) => void;
   /** 切换未分类并清空具名标签选择。 */
   @Event onToggleUntagged: () => void;
-  /** 顶栏返回按钮触发，交由来源页处理导航。 */
   @Event onBack: () => void;
   /** 输入变更时传递原文，清空时传空字符串。 */
   @Event onUpdateKeyword: (text: string) => void;
   /** 重置和空态清除共用，清空全部查询条件。 */
   @Event onResetFilters: () => void;
-  /** 点击或读屏激活重试按钮时恢复失败的订阅。 */
+  /** 标签和结果共用此入口，只恢复失败的订阅。 */
   @Event onRetryRead: () => void;
 
   /** 重置时即使当前已是全部日期，也要通知日期区丢弃草稿。 */

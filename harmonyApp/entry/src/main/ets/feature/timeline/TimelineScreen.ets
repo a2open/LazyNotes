@@ -17,15 +17,15 @@ export struct TimelineScreen {
   @Param avatarPath: string | undefined = undefined;
   @Param rows: NoteRow[] = [];
   @Require @Param viewState: ViewState;
-  /** 已有列表数据时读取中断，在列表上方显示重试横幅，默认 false。 */
+  /** 保留旧列表时在顶部提示读取失败。 */
   @Param showReadErrorBanner: boolean = false;
-  /** 读取或重试进行中，用于禁用顶部重试横幅，默认 false。 */
+  /** 重试期间禁用顶部重试横幅。 */
   @Param loading: boolean = false;
   /** 最近一次非读取失败错误（如保存失败、笔记已不存在），为 null 时不显示提示。 */
   @Param error: TimelineError | null = null;
-  /** 当前正在编辑的笔记 ID，用于高亮对应气泡并切换输入区编辑态；为 null 表示新建模式。 */
+  /** 高亮正在编辑的笔记，为 null 时进入新建模式。 */
   @Param editingId: string | null = null;
-  /** 是否处于放弃草稿确认态；为 true 时弹出原生确认框并锁定输入区，默认 false。 */
+  /** 等待确认放弃草稿时展示弹窗并锁定输入区。 */
   @Param confirming: boolean = false;
   /** 仅传入共享层允许执行的请求，空值保留当前位置。 */
   @Param scrollRequest: ScrollRequest | null = null;
@@ -33,9 +33,9 @@ export struct TimelineScreen {
   @Param highlightedId: string | null = null;
   /** 页面草稿对象，由底部输入区独立观察正文、校验反馈与聚焦令牌。 */
   @Require @Param draft: TimelineDraft;
-  /** 当前是否允许发送、编辑、删除及重试保存，默认 false（只读）。 */
+  /** 控制本地写入和重试保存，不限制云端同步重试。 */
   @Param canWrite: boolean = false;
-  /** 是否正在提交编辑写入；为 true 时锁定底部输入区，默认 false。 */
+  /** 编辑保存和删除期间锁定输入区，新建时仍可继续输入。 */
   @Param writing: boolean = false;
   @Param actions: TimelineActions = new TimelineActions();
 

@@ -21,12 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.lazynotes.android.ui.theme.LazyNotesTheme
 import com.lazynotes.android.ui.theme.LocalTimelineColors
 
-/**
- * 返回箭头图标。
- *
- * @param color 描边颜色。
- * @param modifier 外部布局修饰符，默认尺寸 20dp。
- */
+/** 返回箭头图标。 */
 @Composable
 internal fun BackArrowIcon(color: Color, modifier: Modifier = Modifier.size(20.dp)) {
     Canvas(modifier) {
@@ -40,12 +35,7 @@ internal fun BackArrowIcon(color: Color, modifier: Modifier = Modifier.size(20.d
     }
 }
 
-/**
- * 搜索放大镜图标。
- *
- * @param color 描边颜色。
- * @param modifier 外部布局修饰符，默认尺寸 20dp。
- */
+/** 搜索放大镜图标。 */
 @Composable
 internal fun SearchIcon(color: Color, modifier: Modifier = Modifier.size(20.dp)) {
     Canvas(modifier) {
@@ -63,12 +53,7 @@ internal fun SearchIcon(color: Color, modifier: Modifier = Modifier.size(20.dp))
     }
 }
 
-/**
- * 顶栏更多（三点）图标。
- *
- * @param color 圆点填充色。
- * @param modifier 外部布局修饰符，默认尺寸 20dp。
- */
+/** 顶栏更多（三点）图标。 */
 @Composable
 internal fun MoreIcon(color: Color, modifier: Modifier = Modifier.size(20.dp)) {
     Canvas(modifier) {
@@ -83,8 +68,7 @@ internal fun MoreIcon(color: Color, modifier: Modifier = Modifier.size(20.dp)) {
 /**
  * 标签图标。
  *
- * @param color 描边与孔位填充色。
- * @param modifier 外部布局修饰符，默认尺寸 18dp。
+ * @param color 描边与孔位共用的颜色。
  */
 @Composable
 internal fun TagIcon(color: Color, modifier: Modifier = Modifier.size(18.dp)) {
@@ -107,12 +91,7 @@ internal fun TagIcon(color: Color, modifier: Modifier = Modifier.size(18.dp)) {
     }
 }
 
-/**
- * 列表行右侧进入箭头图标。
- *
- * @param color 描边颜色。
- * @param modifier 外部布局修饰符，默认尺寸 16dp。
- */
+/** 列表行右侧进入箭头图标。 */
 @Composable
 internal fun ChevronRightIcon(color: Color, modifier: Modifier = Modifier.size(16.dp)) {
     Canvas(modifier) {

@@ -35,12 +35,9 @@ import com.lazynotes.shared.profile.ProfileState
 import com.lazynotes.shared.profile.ProfileSyncStatus
 
 /**
- * 个人主页纯 UI 页面：不持有 ViewModel 或 Store，仅根据 [state] 渲染身份顶卡、空间统计、
- * 同步状态、游客登录/注册入口、注销续跑提醒与设置入口。
+ * 个人主页展示当前身份、空间统计和同步状态。
  *
- * @param state 个人主页不可变状态快照。
- * @param actions 页面导航与业务事件回调集合。
- * @param deleteAccountDialog 本页展示的注销清理续跑弹层；路由层仅在从本页唤起续跑时传入，避免与账号安全页重叠弹窗。
+ * @param deleteAccountDialog 仅从主页继续注销清理时传入，避免与账号安全页重复弹窗。
  */
 @Composable
 internal fun ProfileScreen(

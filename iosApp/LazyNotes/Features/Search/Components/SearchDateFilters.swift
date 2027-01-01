@@ -1,15 +1,15 @@
 import LazyNotesShared
 import SwiftUI
 
-/// 日期预设和自定义区间。未通过校验的日期仅保留在本地草稿中。
+/// 切换日期预设时保留自定义草稿。
 struct SearchDateFilters: View {
-    /// 当前已生效的日期筛选预设及自定义起止日期。
+    /// 最近一次生效的条件，草稿无效时保持不变。
     let dates: SearchDates
-    /// 自定义日期区间是否不完整或起始晚于结束，为 `true` 时显示错误提示。
+    /// 提示草稿缺少起止日或起日晚于止日。
     let invalidDates: Bool
-    /// 外部重置版本号，每次递增时收起自定义日期区并清空本地草稿。
+    /// 变化时收起自定义日期区并清空草稿。
     let resetVersion: Int
-    /// 日期筛选变更回调；非自定义预设时起止日期传 `nil`，自定义区间未选全时对应日期为 `nil`。
+    /// 切换预设或确认单个日期时上报。非自定义时两端均为 `nil`，未选的一端也传 `nil`。
     let onUpdateDateFilter: (SearchPeriod, SearchDay?, SearchDay?) -> Void
 
     @Environment(\.timelineColors) private var palette

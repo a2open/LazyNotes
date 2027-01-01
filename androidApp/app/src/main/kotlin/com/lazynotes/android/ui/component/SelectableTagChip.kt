@@ -35,13 +35,11 @@ import com.lazynotes.android.ui.theme.LocalTimelineColors
 /**
  * 跨页面复用的标签胶囊：外层保证 48dp 触控热区，支持多选复选框语义与移除按钮语义。
  *
- * @param label 胶囊内展示的文案（如 `#工作` 或 `#待整理 ×`）。
- * @param selected 是否处于选中态，控制强调背景与描边。
- * @param enabled 是否可交互；禁用时半透明且不可点击。
+ * @param label 传入完整文案，包含需要显示的井号或移除符号。
+ * @param enabled 禁用时半透明且不可点击。
  * @param contentDescription 自定义无障碍描述；非空时替代内部文本朗读，避免读出“×”等符号。
  * @param onClickLabel 移除动作的读屏点击提示，仅在 [isRemovalAction] 为 true 时生效。
  * @param isRemovalAction 为 true 时按按钮语义处理，否则按复选框切换语义处理。
- * @param onClick 点击或切换选中态时的回调。
  */
 @Composable
 internal fun SelectableTagChip(

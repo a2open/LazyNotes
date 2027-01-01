@@ -1,15 +1,15 @@
 import LazyNotesShared
 import SwiftUI
 
-/// 检索结果区：区分加载、读错、零匹配与创建时间倒序结果列表。
+/// 按创建时间倒序展示检索结果。
 struct SearchResultList: View {
     let results: [SearchResult]
     let viewState: ViewState
-    /// 已有上次结果但刷新失败时，是否展示顶部重试横幅。
+    /// 刷新失败时在旧结果上方显示重试横幅。
     let showReadErrorBanner: Bool
-    /// 是否允许点击检索结果跳回时间线定位。
+    /// 为 `false` 时仍可滚动查看旧结果，但不能跳回时间线。
     let canSelectResult: Bool
-    /// 选中某条结果笔记时的回调，参数为笔记稳定 ID。
+    /// 传回所选笔记的稳定 ID。
     let onSelectNote: (String) -> Void
     let onResetFilters: () -> Void
     let onRetryRead: () -> Void

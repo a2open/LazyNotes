@@ -1,12 +1,11 @@
 import LazyNotesShared
 import SwiftUI
 
-/// 个人主页纯展示视图：不依赖 ViewModel 或数据库，仅渲染身份顶卡、空间统计、
-/// 同步状态、游客「登录/注册」、注销续跑提醒与「设置」入口。
+/// 个人主页展示当前身份、空间统计和同步状态。
 struct ProfileScreen: View {
     let state: ProfileState
     let actions: ProfileActions
-    /// 本页展示的注销清理续跑弹层；路由层仅在从本页唤起续跑时传入，避免与账号安全页产生双弹窗。
+    /// 仅从主页继续注销清理时传入，避免与账号安全页重复弹窗。
     let deleteAccountDialog: DeleteAccountDialogState?
 
     @Environment(\.timelineColors) private var palette

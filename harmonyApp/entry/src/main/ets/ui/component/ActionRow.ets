@@ -1,13 +1,13 @@
 /** 整行可点击的导航入口。标题作为按钮的无障碍名称，图标不单独朗读。 */
 @ComponentV2
 export struct ActionRow {
-  /** 必填的入口名称，过长时单行省略，读屏保留全文。 */
+  /** 标题超长时单行省略，读屏保留全文。 */
   @Require @Param title: string;
   /** 可选的单色图标，未传时标题直接靠左，不预留图标位置。 */
   @Param leadingIcon: Resource | undefined = undefined;
   /** 标题右侧的当前值，未传时不占位。 */
   @Param trailingText: string | undefined = undefined;
-  /** 危险操作采用警示色，直接执行的操作可隐藏右箭头。 */
+  /** 为危险操作使用警示色。 */
   @Param destructive: boolean = false;
   @Param showChevron: boolean = true;
   /** 禁用时保留当前值，整行不可点击。 */

@@ -13,7 +13,6 @@ export struct ProfileHeaderCard {
   @Param subtitle: string = '游客 · 仅在本机记录';
   /** 当前空间已保存笔记和关联标签的统计，首帧前为 null。 */
   @Require @Param stats: ProfileStats | null;
-  /** 统计读取失败时手动重试。 */
   @Event onRetryStats: () => void;
 
   @Builder

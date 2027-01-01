@@ -2,7 +2,6 @@ import SwiftUI
 
 extension View {
     /// 配置统一的居中单行导航栏标题与常驻背景色，避免 iOS 默认仅在滚动时显示背景。
-    /// - Parameter title: 导航栏居中展示的页面标题。
     func appNavigationBar(title: String) -> some View {
         modifier(AppNavigationBarModifier(title: title))
     }

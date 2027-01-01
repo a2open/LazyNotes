@@ -9,11 +9,9 @@ export struct SearchTagFilters {
   @Require @Param availableTags: TagItem[];
   /** 参与交集的标签 ID，空数组表示未选择具名标签。 */
   @Require @Param selectedIds: string[];
-  /** 选中后仅查无标签笔记，与具名标签互斥。 */
+  /** 未分类与具名标签互斥，切换时清空另一项。 */
   @Require @Param untagged: boolean;
-  /** 按稳定 ID 切换选择，同时退出未分类。 */
   @Event onToggleTag: (id: string) => void;
-  /** 切换未分类并清空具名标签选择。 */
   @Event onToggleUntagged: () => void;
   @Local private showAll: boolean = false;
 

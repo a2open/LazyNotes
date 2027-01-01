@@ -1,13 +1,12 @@
 import LazyNotesShared
 import SwiftUI
 
-/// 仅在存在昵称草稿时展示编辑表单；留空保存可恢复默认首页标题与称呼。
+/// 保存成功后由 Store 关闭昵称编辑表单。
 struct NicknameEditorSheetModifier: ViewModifier {
-    /// 当前编辑中的昵称草稿；为 `nil` 时不展示表单，空字符串表示准备恢复默认昵称。
+    /// 为 `nil` 时关闭表单，保存空字符串时恢复默认昵称。
     let draft: String?
-    /// 是否正在提交保存；为 `true` 时禁用编辑与下拉关闭。
+    /// 保存期间禁用编辑和下拉关闭。
     let saving: Bool
-    /// 当前草稿是否满足保存条件（非提交中且未超字数上限）。
     let canSave: Bool
     /// 昵称校验或保存失败原因；为 `nil` 时展示默认说明。
     let error: ProfileError?
@@ -42,7 +41,7 @@ struct NicknameEditorSheetModifier: ViewModifier {
     }
 }
 
-/// 昵称编辑表单：校验超限或保存失败时保留输入，保存成功后由 Store 关闭。
+/// 校验超限或保存失败时保留输入。
 private struct NicknameEditorSheet: View {
     @Binding var draft: String
     let saving: Bool

@@ -1,21 +1,17 @@
 import LazyNotesShared
 import SwiftUI
 
-/// 个人信息页纯展示回调集合，由路由绑定至 ViewModel，预览使用默认空实现。
+/// 个人信息页的头像与昵称编辑事件。
 struct ProfileInfoActions {
-    /// 点击头像行拉起系统相册选图。
     var onPickAvatar: () -> Void = {}
-    /// 点击昵称行打开昵称编辑弹层。
     var onOpenNicknameEditor: () -> Void = {}
-    /// 更新昵称输入框内容。
     var onUpdateNicknameDraft: (String) -> Void = { _ in }
-    /// 关闭昵称编辑弹层，不保存改动。
+    /// 丢弃未保存的昵称草稿。
     var onDismissNicknameEditor: () -> Void = {}
-    /// 保存昵称修改；留空时恢复默认标题与称呼。
+    /// 留空保存时恢复默认标题与称呼。
     var onSaveNickname: () -> Void = {}
 }
 
-/// 个人信息纯展示视图：集中管理已登录账号的头像、昵称与只读邮箱展示。
 /// 离线或会话失效时页面仍可读，编辑行禁用并给出原因说明。
 struct ProfileInfoScreen: View {
     let state: ProfileState

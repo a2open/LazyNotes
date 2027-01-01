@@ -2,19 +2,18 @@ import { promptAction, type UIContext } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 
 /**
- * 通用原生弹窗窗口宿主，仅负责单窗口生命周期与遮罩、系统返回键关闭控制。
- * 弹窗内容绑定调用方页面的 V2 `@Builder`，打开期间状态变化由 ArkUI 响应式原位刷新并保留输入焦点。
+ * 管理单个原生弹窗，处理遮罩点击和系统返回。
+ * 通过页面的 V2 `@Builder` 原位刷新内容，保留输入焦点。
  */
 export class AppDialogHost {
   private controller?: promptAction.DialogController;
 
   /**
-   * 打开原生居中弹窗；若当前窗口已打开则直接复用，不重复创建。
+   * 窗口已打开时复用现有弹窗。
    *
-   * @param context 当前页面的 UI 上下文。
-   * @param builder 弹窗内容构建函数，系统背板透明，由内部 {@link AppDialogCard} 提供圆角卡片样式。
-   * @param onDismiss 用户点击遮罩、按系统返回键（在允许关闭时）或打开异常时的回调。
-   * @param canDismiss 动态判断是否允许通过遮罩或返回键关闭，默认始终允许；返回 false 时直接拦截关闭请求。
+   * @param builder 系统背板透明，圆角背景由 {@link AppDialogCard} 提供。
+   * @param onDismiss 允许关闭时响应遮罩或返回键。打开失败时也会调用。
+   * @param canDismiss 每次关闭请求时重新判断，默认允许遮罩和返回键关闭。
    */
   open(
     context: UIContext,
@@ -51,28 +50,22 @@ export class AppDialogHost {
   }
 }
 
-/**
- * 通用圆角弹窗卡片容器，供各业务弹窗脱离原生窗口宿主独立实现与预览。
- */
+/** 通用弹窗卡片，可脱离窗口宿主独立预览。 */
 @ComponentV2
 export struct AppDialogCard {
-  /** 必填的弹窗主标题，按原文提供读屏语义。 */
+  /** 读屏按原文朗读标题。 */
   @Require @Param title: string;
-  /** 必填的主确认按钮文案，同时作为该按钮的无障碍名称。 */
+  /** 同时作为确认按钮的无障碍名称。 */
   @Require @Param confirmText: string;
-  /** 次操作取消按钮文案，默认显示「取消」；传 null 时隐藏取消按钮（适用于单按钮提示弹窗）。 */
+  /** 传 null 时隐藏取消按钮。 */
   @Param dismissText: string | null = '取消';
   /** 主确认按钮可用态文本颜色，默认使用主题主色。 */
   @Param confirmColor: ResourceColor = $r('app.color.primary');
-  /** 是否允许点击取消按钮，默认为 true；设为 false 时按钮禁用。 */
   @Param canDismiss: boolean = true;
-  /** 是否允许点击主确认按钮，默认为 false；设为 false 时按钮禁用。 */
   @Param canConfirm: boolean = false;
-  /** 点击或读屏激活取消按钮时触发，未传时不执行操作。 */
   @Event onDismiss: () => void;
-  /** 点击或读屏激活主确认按钮时触发，未传时不执行操作。 */
   @Event onConfirm: () => void;
-  /** 必填的弹窗正文插槽；长文本或软键盘压缩高度时独立滚动，始终保留底部操作栏。 */
+  /** 高度不足时仅正文滚动，底部操作栏保持可见。 */
   @Require @BuilderParam content: () => void;
 
   @Builder

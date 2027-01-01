@@ -1,26 +1,25 @@
 import LazyNotesShared
 import SwiftUI
 
-/// 列表只接收展示与定位所需的数据，复用模型缓存的行。
+/// 复用模型缓存的行，按稳定 ID 定位。
 struct TimelineList: View {
-    /// 按创建时间升序排列的时间线笔记行列表（内部翻转使最新笔记靠近底部输入栏）。
+    /// 按创建时间升序传入，列表内部翻转使最新笔记靠近输入栏。
     let rows: [NoteRow]
-    /// 当前正在编辑的笔记稳定 ID；为 `nil` 时无编辑态高亮。
     let editingId: String?
-    /// 当前检索定位高亮的笔记稳定 ID；为 `nil` 时无定位高亮。
+    /// 搜索定位的临时高亮，独立于编辑状态。
     var highlightedId: String? = nil
-    /// 待执行的滚动定位请求；为 `nil` 或目标不在当前列表中时不触发滚动。
+    /// 为 `nil` 或找不到目标时保留当前位置。
     var scrollRequest: ScrollRequest? = nil
-    /// 单条笔记保存失败时的点击重试回调；为 `nil` 时禁用重试按钮。
+    /// 为 `nil` 时禁用本地保存重试，不影响云端同步重试。
     let onRetrySave: ((String) -> Void)?
     var onRetrySync: () -> Void = {}
-    /// 长按笔记气泡打开悬浮菜单的回调，参数为笔记稳定 ID。
+    /// 按笔记 ID 打开气泡菜单。
     let onLongPress: (String) -> Void
-    /// 点击气泡内已落库标签的回调，参数为标签 ID，默认空操作。
+    /// 只回传已入库标签的 ID。
     var onTagClick: (String) -> Void = { _ in }
     /// 仅在气泡菜单打开时提供，避免平时跟踪每一帧的滚动偏移。
     let onScroll: (() -> Void)?
-    /// 发起滚动定位后的回执回调，参数为已滚动定位的笔记稳定 ID。
+    /// 发起定位后回传目标笔记 ID。
     let onAcknowledgeScroll: (String) -> Void
     /// 气泡旁头像图片路径；为 `nil` 时展示默认人像占位图。
     var avatarPath: String? = nil

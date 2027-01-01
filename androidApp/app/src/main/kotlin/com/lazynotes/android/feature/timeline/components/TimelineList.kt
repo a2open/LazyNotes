@@ -23,15 +23,13 @@ import com.lazynotes.shared.timeline.ScrollRequest
 import kotlinx.coroutines.flow.first
 
 /**
- * 时间线反向滚动列表：按笔记稳定 ID 保留行身份，响应滚动定位请求并将气泡操作转发给页面。
+ * 让最新笔记靠近输入栏，按稳定 ID 定位。
  *
- * @param rows 共享层提供的按时间正序排列的笔记行列表（内部转为倒序展示）。
- * @param editingId 当前正在编辑的笔记 ID，为空时无编辑态高亮。
- * @param highlightedId 当前检索定位命中的高亮笔记 ID，为空时无定位高亮。
- * @param canWrite 当前空间是否允许写操作，控制菜单中的编辑/重试与标签入口。
- * @param scrollRequest 待执行的滚动或定位请求，为空时不触发滚动。
- * @param menuRowId 当前展开长按菜单的笔记 ID，为空时无展开菜单。
- * @param onMenuChange 展开指定行菜单或传入 null 收起菜单的回调。
+ * @param rows 按创建时间升序传入，列表内部反向布局。
+ * @param highlightedId 搜索定位的临时高亮，独立于编辑状态。
+ * @param canWrite 控制菜单写操作和本地保存重试，不限制云端同步重试。
+ * @param scrollRequest 仅传入可执行的请求，为 null 时保留当前位置。
+ * @param onMenuChange 传笔记 ID 展开对应菜单，传 null 收起菜单。
  * @param avatarPath 气泡右侧展示的用户头像路径或 URL；为空时显示默认占位头像。
  */
 @Composable

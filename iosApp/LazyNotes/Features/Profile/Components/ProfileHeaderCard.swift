@@ -1,13 +1,12 @@
 import LazyNotesShared
 import SwiftUI
 
-/// 个人主页顶部身份与空间统计卡片：展示头像、名称、邮箱或游客说明以及实时笔记与标签数。
-/// 已登录态传入 `onOpenProfileInfo` 时，顶部身份行支持点击进入「个人信息」页并展示右侧箭头。
+/// 展示当前身份及所在空间的笔记数和标签数。
 struct ProfileHeaderCard: View {
     let identity: ProfileIdentity
     let stats: ProfileStats
     let onRetryStats: () -> Void
-    /// 点击顶部身份行进入「个人信息」页回调；为 `nil` 时身份行不可点击且隐藏右箭头。
+    /// 为 `nil` 时隐藏箭头并禁用身份行跳转。
     var onOpenProfileInfo: (() -> Void)? = nil
 
     @Environment(\.timelineColors) private var palette

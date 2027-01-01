@@ -38,11 +38,11 @@ import com.lazynotes.shared.search.SearchState
 private enum class SearchContentType { Count, Note }
 
 /**
- * 组合检索结果区：区分加载、读错、零匹配与倒序结果列表。
+ * 按创建时间倒序展示检索结果。
  *
- * @param showReadErrorBanner 已有旧结果但本次刷新失败时是否展示顶部重试横幅。
- * @param canSelectResult 结果行是否可点击定位。
- * @param onSelectNote 点击某条检索结果时的回调，参数为笔记稳定 ID。
+ * @param showReadErrorBanner 刷新失败时在旧结果上方显示重试横幅。
+ * @param canSelectResult 为 false 时仍可滚动查看旧结果，但不能跳回时间线。
+ * @param onSelectNote 传回所选笔记的稳定 ID。
  */
 @Composable
 internal fun SearchResultList(

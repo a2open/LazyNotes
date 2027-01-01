@@ -8,20 +8,17 @@ import { NoteBubbleMenu } from './NoteBubbleMenu';
 export struct NoteRowInteraction {
   /** 笔记正文，供长按菜单「复制」写入系统剪贴板。 */
   @Require @Param body: string;
-  /** 保存状态，决定是否预留左侧状态图标宽度及菜单展示「编辑」或「重试」。 */
+  /** 本地保存状态决定图标占位和菜单中的编辑或重试操作。 */
   @Require @Param status: SaveStatus;
-  /** 是否存在云端同步失败标记；为 true 时左侧需预留感叹号按钮宽度，菜单保持已保存项操作。 */
+  /** 为同步失败图标预留宽度，保留已保存笔记的菜单。 */
   @Param syncFailed: boolean = false;
-  /** 控制长按气泡是否弹出操作菜单。 */
   @Require @Param canShowMenu: boolean;
-  /** 控制长按菜单是否显示「标签」入口。 */
   @Require @Param canEditTags: boolean;
   /** 编辑和检索定位共用描边，默认不显示。 */
   @Param showHighlight: boolean = false;
   /** 是否允许写入类菜单操作；默认 false 时菜单仅保留「复制」。 */
   @Param canWrite: boolean = false;
   @Event onRequestEdit: () => void;
-  /** 打开已保存笔记的标签面板。 */
   @Event onEditTags: () => void;
   @Event onDeleteNote: () => void;
   @Event onRetrySave: () => void;

@@ -1,31 +1,22 @@
 import LazyNotesShared
 import SwiftUI
 
-/// 通用多状态布局容器：统一协调加载、失败、空态与正常内容的切换。
-///
-/// `.success` 按左上对齐交由业务视图自行排布，其余状态在容器内居中展示；
-/// 通过 `fillsAvailableSpace` 区分全页内容区（铺满剩余空间）与弹层内的局部区块（按内容高度包裹）。
+/// 按页面状态切换内容。`.success` 靠左上对齐，其余状态居中。
 struct StateLayout<
     Content: View,
     Loading: View,
     Failure: View,
     Empty: View
 >: View {
-    /// 当前展示状态。
     let state: ViewState
-    /// 为 `true` 时纵向铺满剩余空间（全页内容区）；为 `false` 时按内容高度包裹（弹层内局部区块）。
+    /// 默认纵向铺满剩余空间，弹层内可设为 `false` 以适应内容高度。
     let fillsAvailableSpace: Bool
     private let loading: () -> Loading
     private let failure: () -> Failure
     private let empty: () -> Empty
     private let content: () -> Content
 
-    /// 创建自定义全部状态插槽的多状态容器。
-    /// - Parameters:
-    ///   - loading: 加载态视图插槽。
-    ///   - failure: 失败态视图插槽。
-    ///   - empty: 空态视图插槽。
-    ///   - content: 正常内容视图插槽。
+    /// 为四种状态分别提供自定义视图。
     init(
         state: ViewState,
         fillsAvailableSpace: Bool = true,
@@ -86,7 +77,7 @@ extension StateLayout where Loading == StateLoadingView, Failure == StateFailure
 
 extension StateLayout
 where Loading == StateLoadingView, Failure == StateFailureView, Empty == StateEmptyView<EmptyView> {
-    /// 全部采用默认占位视图的便捷构造器。
+    /// 使用默认占位视图，空态显示「暂无内容」。
     /// - Parameter onRetry: 失败态重试回调；为 `nil` 时隐藏重试按钮。
     init(
         state: ViewState,
@@ -106,7 +97,7 @@ where Loading == StateLoadingView, Failure == StateFailureView, Empty == StateEm
 }
 
 extension StateLayout where Empty == StateEmptyView<EmptyView> {
-    /// 自定义加载与失败视图（例如弹层内的紧凑布局），省略空态插槽。
+    /// 自定义加载与失败视图，空态显示「暂无内容」。
     init(
         state: ViewState,
         fillsAvailableSpace: Bool = true,
@@ -135,13 +126,11 @@ struct StateLoadingView: View {
     }
 }
 
-/// 默认失败态视图：居中展示错误提示，提供 `onRetry` 时显示重试按钮。
+/// 居中展示读取失败提示。
 struct StateFailureView: View {
-    /// 错误提示文案。
     let message: String
-    /// 重试按钮文案。
     let retryLabel: String
-    /// 重试回调；为 `nil` 时隐藏重试按钮。
+    /// 为 `nil` 时隐藏重试按钮。
     let onRetry: (() -> Void)?
 
     @Environment(\.timelineColors) private var palette
@@ -172,22 +161,20 @@ struct StateFailureView: View {
     }
 }
 
-/// 默认空态视图：支持可选图标、标题、辅助说明及底部引导操作。
+/// 空态可在说明下方提供引导操作。
 struct StateEmptyView<Icon: View>: View {
     /// 主标题文案，为 `nil` 时不渲染。
     let title: String?
     /// 辅助说明文案，为 `nil` 时不渲染。
     let description: String?
-    /// 底部引导按钮文案；需与 `onAction` 同时非空才显示按钮。
+    /// 仅当文案与 `onAction` 均非 `nil` 时显示按钮。
     let actionLabel: String?
-    /// 底部引导按钮回调。
     let onAction: (() -> Void)?
     private let icon: () -> Icon
 
     @Environment(\.timelineColors) private var palette
 
     /// 创建带可选顶部图标插槽的空态视图。
-    /// - Parameter icon: 顶部装饰图标视图插槽。
     init(
         title: String? = nil,
         description: String? = nil,
@@ -253,9 +240,7 @@ extension StateEmptyView where Icon == EmptyView {
 
 /// 已有旧数据但读取失败时的顶部重试横幅，点击触发重新加载。
 struct ReadErrorBanner: View {
-    /// 横幅提示文案。
     let message: String
-    /// 点击横幅时的重试回调。
     let onRetry: () -> Void
 
     @Environment(\.timelineColors) private var palette

@@ -38,26 +38,19 @@ import com.lazynotes.shared.profile.ProfilePreviewFixtures
 import com.lazynotes.shared.profile.ProfileState
 import com.lazynotes.shared.profile.ProfileSyncStatus
 
-/** 个人信息页纯展示回调集合，由路由绑定至 ViewModel，预览使用默认空实现。 */
+/** 个人信息页的头像与昵称编辑事件。 */
 internal class ProfileInfoActions(
-    /** 返回个人主页。 */
     val onBack: () -> Unit = {},
-    /** 点击头像行拉起系统选图。 */
     val onPickAvatar: () -> Unit = {},
-    /** 点击昵称行打开昵称编辑弹窗。 */
     val onOpenNicknameEditor: () -> Unit = {},
-    /** 更新昵称输入框内容。 */
     val onUpdateNicknameDraft: (String) -> Unit = {},
-    /** 关闭昵称编辑弹窗，不保存改动。 */
+    /** 丢弃未保存的昵称草稿。 */
     val onDismissNicknameEditor: () -> Unit = {},
-    /** 保存昵称修改；留空时恢复默认标题与称呼。 */
+    /** 留空保存时恢复默认标题与称呼。 */
     val onSaveNickname: () -> Unit = {},
 )
 
-/**
- * 个人信息纯 UI 页面：集中管理已登录账号的头像、昵称与只读邮箱展示。
- * 离线或会话失效时页面仍可读，编辑行禁用并给出原因说明。
- */
+/** 离线或会话失效时页面仍可读，编辑行禁用并给出原因说明。 */
 @Composable
 internal fun ProfileInfoScreen(
     state: ProfileState,

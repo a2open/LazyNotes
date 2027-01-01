@@ -25,11 +25,9 @@ import com.lazynotes.android.ui.theme.LazyNotesTheme
 import com.lazynotes.android.ui.theme.LocalTimelineColors
 
 /**
- * 通用 Dialog 窗口宿主，仅负责弹窗生命周期与遮罩交互。
+ * 弹窗宿主负责处理返回键和遮罩点击。
  *
  * @param canDismiss 是否允许通过返回键或点击遮罩关闭。
- * @param onDismiss 用户请求关闭弹窗时的回调。
- * @param content 纯展示弹窗卡片内容。
  */
 @Composable
 internal fun AppDialogHost(
@@ -48,17 +46,10 @@ internal fun AppDialogHost(
 }
 
 /**
- * 通用圆角弹窗卡片容器，供各业务弹窗脱离窗口宿主独立实现与预览。
+ * 通用弹窗卡片，可脱离窗口宿主独立预览。
  *
- * @param title 弹窗标题。
- * @param confirmText 主确认按钮文案。
- * @param canDismiss 是否允许取消或关闭。
- * @param canConfirm 是否允许点击主确认按钮。
- * @param dismissText 次操作取消按钮文案；为空时隐藏取消按钮。
- * @param onDismiss 点击取消按钮时的回调。
- * @param onConfirm 点击主确认按钮时的回调。
- * @param confirmColor 主确认按钮可用态文本颜色。
- * @param content 弹窗正文内容槽位。
+ * @param dismissText 为 null 时隐藏取消按钮。
+ * @param confirmColor 确认按钮可用时的文字颜色，禁用时使用弱化色。
  */
 @Composable
 internal fun AppDialogCard(
@@ -113,11 +104,7 @@ internal fun AppDialogCard(
     }
 }
 
-/**
- * 弹窗纯展示卡片预览容器，仅用于 `@Preview` 中模拟半透明遮罩背景，不侵入生产组件。
- *
- * @param content 待预览的弹窗卡片内容。
- */
+/** 仅在预览中为弹窗卡片模拟半透明遮罩。 */
 @Composable
 internal fun AppDialogPreviewHost(content: @Composable () -> Unit) {
     LazyNotesTheme {

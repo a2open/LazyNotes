@@ -5,9 +5,8 @@ import { AppImage } from './AppImage';
 export struct UserAvatar {
   /** 本地头像路径或远程签名链接，未传时显示内置头像。 */
   @Param avatarPath: string | undefined = undefined;
-  /** 头像边长，默认与时间线一致为 39 vp。 */
+  /** 默认边长与时间线气泡行对齐。 */
   @Param avatarSize: number = 39;
-  /** 圆角半径，默认 6 vp。 */
   @Param cornerRadius: number = 6;
   /** 无障碍描述，默认不单独朗读装饰性头像。 */
   @Param contentDescription: string = '';

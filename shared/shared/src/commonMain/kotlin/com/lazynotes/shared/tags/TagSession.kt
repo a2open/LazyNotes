@@ -32,6 +32,7 @@ internal class TagSession(parent: CoroutineScope, private val source: suspend ()
     val scope = CoroutineScope(parent.coroutineContext + lifetime)
     private var observation: Job? = null
 
+    /** 替换上次订阅。空列表表示没有标签，null 表示读取失败，取消订阅不回报失败。 */
     fun observe(receive: (List<TagItem>?) -> Unit) {
         observation?.cancel()
         observation = flow { emitAll(source().observeTags()) }
@@ -45,6 +46,7 @@ internal class TagSession(parent: CoroutineScope, private val source: suspend ()
             .launchIn(scope)
     }
 
+    /** 业务结果原样交付，写入异常以 null 回报。会话取消后不再调用 [complete]。 */
     fun write(operation: suspend () -> TagResult, complete: (TagResult?) -> Unit) {
         scope.launch {
             val result = trySuspend { operation() }.getOrNull()

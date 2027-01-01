@@ -2,17 +2,17 @@ import type { SearchDay } from '../../../../cpp/types/libkn/ffi_export';
 import { SearchPeriod } from '../../../core/generated/SharedEnums';
 import { SearchFilterChip } from './SearchFilterChip';
 
-/** 日期预设按本地日历计算，草稿随预设切换保留，仅在重置时清空。 */
+/** 切换日期预设时保留自定义草稿。 */
 @ComponentV2
 export struct SearchDateFilters {
   /** 高亮的日期预设，自定义草稿无效时仍显示自定义。 */
   @Require @Param period: SearchPeriod;
-  /** 默认不显示校验提示，为真时根据草稿区分缺失与倒置。 */
+  /** 按草稿提示起止日缺失或倒置。 */
   @Param invalidDates: boolean = false;
-  /** 提交日期条件，预设不带起止日，自定义缺失的一端传空值。 */
+  /** 切换预设或确认单个日期时上报。非自定义时两端均为 null，未选的一端也传 null。 */
   @Event onUpdateDateFilter: (period: SearchPeriod, start: SearchDay | null, end: SearchDay | null) => void;
 
-  /** 默认从零开始，每次变化清除保留的自定义日期草稿。 */
+  /** 变化时清空自定义日期草稿。 */
   @Param resetVersion: number = 0;
   @Local private start: SearchDay | null = null;
   @Local private end: SearchDay | null = null;
@@ -76,7 +76,7 @@ export struct SearchDateFilters {
 /** 草稿保留年月日，避免切换时区使已选日期偏移。只有确定才提交。 */
 @ComponentV2
 struct CustomDateRange {
-  /** 默认不显示校验提示，为真时根据草稿区分缺失与倒置。 */
+  /** 按草稿提示起止日缺失或倒置。 */
   @Param invalidDates: boolean = false;
   /** 日期选择器确认后提交草稿，未选的一端传空值。 */
   @Event onChangeRange: (start: SearchDay | null, end: SearchDay | null) => void;

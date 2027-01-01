@@ -45,27 +45,25 @@ import com.lazynotes.shared.search.SearchPeriod
 import com.lazynotes.shared.search.SearchPreviewFixtures
 import com.lazynotes.shared.search.SearchState
 
-/** 组合检索页事件分组，由路由一次绑定，预览使用无副作用的默认操作。 */
+/** 检索条件与结果定位事件。 */
 internal class SearchActions(
-    /** 返回上一级页面。 */
     val onBack: () -> Unit = {},
-    /** 更新搜索关键词输入。 */
     val onUpdateKeyword: (String) -> Unit = {},
-    /** 更新日期预设或自定义起止日期筛选条件。 */
+    /** 按预设、起始日、结束日的顺序传入，未选的日期为 null。 */
     val onUpdateDateFilter: (SearchPeriod, SearchDay?, SearchDay?) -> Unit = { _, _, _ -> },
-    /** 切换指定 ID 标签的筛选选中态。 */
+    /** 按标签 ID 切换选择，同时退出“未分类”。 */
     val onToggleTag: (String) -> Unit = {},
-    /** 切换“未分类”筛选条件。 */
+    /** 切换“未分类”时清空具名标签选择。 */
     val onToggleUntagged: () -> Unit = {},
     /** 清空全部关键词、日期与标签筛选条件。 */
     val onResetFilters: () -> Unit = {},
-    /** 读取或检索失败后重新加载。 */
+    /** 标签和结果共用此入口，只恢复失败的订阅。 */
     val onRetryRead: () -> Unit = {},
-    /** 选中某条检索结果笔记并回传其稳定 ID。 */
+    /** 用笔记 ID 回到时间线定位。 */
     val onSelectNote: (String) -> Unit = {},
 )
 
-/** 组合检索纯展示页面：消费 [SearchState]，将条件变更与结果定位事件转发给路由。 */
+/** 组合关键词、日期和标签检索笔记。 */
 @Composable
 internal fun SearchScreen(
     state: SearchState,

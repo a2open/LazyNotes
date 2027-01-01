@@ -1,11 +1,11 @@
 import { TimelineDraft } from '../TimelineDraft';
 
-/** 输入区只在编辑写入或确认期间锁定，连续发送时允许准备下一条。 */
+/** 编辑保存、删除或确认期间锁定输入，连续发送时允许准备下一条。 */
 @ComponentV2
 export struct TimelineComposer {
-  /** 只观察草稿，空串显示占位文案。输入由 onChange 上报，组件不改写草稿。 */
+  /** 只读草稿，输入变化通过 onChange 上报。 */
   @Require @Param draft: TimelineDraft;
-  /** 共享层写入权限已包含编辑写入和确认期间的限制；默认 false 时禁用提交按钮。 */
+  /** 提交还需通过草稿校验。 */
   @Param canSave: boolean = false;
   /** 锁定期间不可更改正文或取消编辑。 */
   @Param locked: boolean = false;
@@ -13,7 +13,6 @@ export struct TimelineComposer {
   @Param editing: boolean = false;
   /** 上报原始文本，保留输入法组合、空白与换行。 */
   @Event onChange: (text: string) => void;
-  /** 请求发送或保存当前草稿。 */
   @Event onSubmit: () => void;
   /** 退出编辑，不恢复先前已放弃的草稿。 */
   @Event onCancelEdit: () => void;

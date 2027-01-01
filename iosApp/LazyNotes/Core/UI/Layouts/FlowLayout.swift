@@ -2,9 +2,7 @@ import SwiftUI
 
 /// 多行自动换行的流式布局，复用于气泡标签、标签编辑面板与组合检索筛选芯片。
 struct FlowLayout: Layout {
-    /// 同行相邻子视图的水平间距。
     var horizontalSpacing: CGFloat = 7
-    /// 换行后相邻行之间的垂直间距。
     var verticalSpacing: CGFloat = 7
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {

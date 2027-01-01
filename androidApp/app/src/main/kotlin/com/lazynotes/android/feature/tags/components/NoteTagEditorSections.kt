@@ -40,10 +40,10 @@ import com.lazynotes.shared.tags.NoteTagEditorState
 import com.lazynotes.shared.tags.TagPreviewFixtures
 
 /**
- * 单条笔记标签编辑中的新标签输入与添加行。
+ * 为当前笔记添加标签。
  *
  * @param canEdit 是否允许输入与提交；加载中、失败或写入锁定时为 false。
- * @param onSubmit 点击“添加”按钮或软键盘完成键提交新标签的回调。
+ * @param onSubmit 点击“添加”或按键盘完成键时提交名称。
  */
 @Composable
 internal fun TagInputRow(
@@ -97,11 +97,10 @@ internal fun TagInputRow(
 }
 
 /**
- * 单条笔记标签编辑中的待新建与可选标签列表区域（含加载与失败占位）。
+ * 已有标签和待新建标签共用选择区。
  *
- * @param canEdit 标签胶囊是否可交互。
- * @param onToggleTag 点击已有标签切换选中态的回调，参数为标签 ID。
- * @param onRemoveNewTag 点击待新建标签移除的回调，参数为待新建标签名称。
+ * @param onToggleTag 按 ID 切换已有标签。
+ * @param onRemoveNewTag 按名称移除尚未入库的标签。
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

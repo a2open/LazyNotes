@@ -32,28 +32,23 @@ import com.lazynotes.android.ui.theme.LazyNotesTheme
 import com.lazynotes.android.ui.theme.LocalTimelineColors
 import com.lazynotes.shared.profile.DeleteAccountDialogState
 
-/** 账号与安全页纯展示回调集合，由路由绑定至 ViewModel，预览使用默认空实现。 */
+/** 账号与安全页事件。未绑定修改密码或注销回调时，隐藏对应入口。 */
 internal class AccountSecurityActions(
-    /** 返回设置页。 */
     val onBack: () -> Unit = {},
-    /** 修改密码入口；未绑定回调时隐藏入口。 */
     val onOpenChangePassword: (() -> Unit)? = null,
-    /** 发起永久注销账号流程。 */
     val onRequestDeleteAccount: (() -> Unit)? = null,
-    /** 关闭注销账号弹层。 */
     val onDismissDeleteAccountDialog: () -> Unit = {},
     /** 发送或重发注销确认邮箱验证码。 */
     val onSendDeleteCode: () -> Unit = {},
-    /** 更新注销确认邮箱验证码输入。 */
     val onUpdateDeleteCode: (String) -> Unit = {},
-    /** 确认永久注销或在清理中断后重试续跑。 */
+    /** 确认注销或重试未完成的清理。 */
     val onConfirmDeleteAccount: () -> Unit = {},
 )
 
 /**
- * 账号与安全纯 UI 页面：展示只读登录邮箱、提供修改密码入口并将不可逆的「注销账号」收纳至更深层级。
+ * 展示只读登录邮箱及当前账号可用的安全操作。
  *
- * @param deleteAccountDialog 注销账号二次确认与清理续跑弹窗状态；为空时不展示弹窗。
+ * @param deleteAccountDialog 为 null 时隐藏注销弹窗。
  */
 @Composable
 internal fun AccountSecurityScreen(

@@ -31,13 +31,9 @@ import com.lazynotes.shared.profile.ProfilePreviewFixtures
 import com.lazynotes.shared.profile.ProfileStats
 
 /**
- * 个人主页顶部身份与空间统计卡片：展示头像、名称、邮箱或游客说明以及实时笔记与标签数。
+ * 展示当前身份及所在空间的笔记数和标签数。
  *
- * @param identity 当前展示的身份资料。
- * @param stats 当前空间实时笔记与标签统计。
- * @param onRetryStats 统计读取失败时的重试回调。
- * @param onOpenProfileInfo 已登录态点击身份行进入「个人信息」页的回调；为空时身份行不可点击且不显示箭头。
- * @param modifier 外部布局修饰符。
+ * @param onOpenProfileInfo 为 null 时隐藏箭头并禁用身份行跳转。
  */
 @Composable
 internal fun ProfileHeaderCard(

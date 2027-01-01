@@ -45,14 +45,14 @@ import com.lazynotes.shared.timeline.SaveStatus
 import com.lazynotes.shared.timeline.TimelinePreviewFixtures
 
 /**
- * 时间线单条笔记行：展示时间头、左侧保存/同步状态指示器、笔记气泡（正文与标签区分离）、编辑/定位高亮与右侧头像。
+ * 笔记气泡与头像、重试按钮分别响应手势。
  *
- * @param isHighlighted 该条笔记是否因检索定位命中而处于临时高亮态。
- * @param onEditOrRetry 编辑或重试本地保存失败笔记回调；为空时隐藏写操作项并禁用重试按钮。
- * @param onEditTags 打开单条笔记标签编辑面板回调；为空时隐藏菜单标签入口。
- * @param onTagClick 点击气泡内已落库标签胶囊回调，参数为标签 ID。
+ * @param isHighlighted 搜索定位的临时高亮，独立于编辑状态。
+ * @param onEditOrRetry 为 null 时隐藏菜单写操作并禁用本地保存重试，不影响云端同步重试。
+ * @param onEditTags 为 null 时隐藏菜单的标签入口。
+ * @param onTagClick 只回传已入库标签的 ID。
  * @param avatarPath 右侧用户头像路径或 URL；为空时显示默认占位头像。
- * @param onAvatarClick 点击右侧用户头像（无障碍描述“个人主页”）回调。
+ * @param onAvatarClick 头像的读屏名称为“个人主页”。
  */
 @Composable
 internal fun NoteRowItem(

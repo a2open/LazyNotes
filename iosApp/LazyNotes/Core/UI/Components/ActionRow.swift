@@ -1,26 +1,23 @@
 import SwiftUI
 
-/// 通用入口/设置列表行：支持可选左侧图标、主标题、右侧辅助文案、右箭头与危险态样式。
-/// 适用于聊天信息、个人主页、设置等分组入口列表。
+/// 整行可点击的设置或导航入口。
 struct ActionRow<LeadingIcon: View>: View {
     /// 左侧主标题，超长时单行省略。
     let title: String
     /// 右侧辅助文案，为 `nil` 时不占位。
     let trailingText: String?
-    /// 是否显示右侧进入箭头。
     let showChevron: Bool
-    /// 是否使用危险操作配色（如删除、注销）。
+    /// 使用警示色标记删除、注销等操作。
     let destructive: Bool
-    /// 是否可交互；禁用时半透明且不可点击。
+    /// 禁用时整行半透明且不可点击。
     let enabled: Bool
-    /// 整行点击回调，仅在 `enabled` 为 `true` 时触发。
+    /// 点击整行时触发。
     let action: () -> Void
     private let leadingIcon: () -> LeadingIcon
 
     @Environment(\.timelineColors) private var palette
 
     /// 创建支持自定义左侧图标插槽的通用入口行。
-    /// - Parameter leadingIcon: 自定义左侧图标视图构造器。
     init(
         title: String,
         trailingText: String? = nil,
@@ -78,7 +75,6 @@ struct ActionRow<LeadingIcon: View>: View {
 
 /// 入口行默认 SF Symbol 左侧图标。
 struct ActionRowSymbolIcon: View {
-    /// 左侧 SF Symbol 图标名称。
     let systemName: String
     /// 是否跟随危险操作配色渲染图标。
     let destructive: Bool
@@ -116,7 +112,6 @@ extension ActionRow where LeadingIcon == EmptyView {
 
 extension ActionRow where LeadingIcon == ActionRowSymbolIcon {
     /// 使用 SF Symbol 作为左侧图标的便捷构造器。
-    /// - Parameter systemImage: 左侧展示的 SF Symbol 图标名称。
     init(
         title: String,
         systemImage: String,

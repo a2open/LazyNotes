@@ -1,26 +1,22 @@
 import LazyNotesShared
 import SwiftUI
 
-/// 账号与安全页纯展示回调集合，由路由绑定至 ViewModel，预览使用默认空实现。
+/// 账号与安全页事件。未绑定修改密码或注销回调时，隐藏对应入口。
 struct AccountSecurityActions {
-    /// 修改密码入口；未绑定回调时隐藏入口。
     var onOpenChangePassword: (() -> Void)? = nil
-    /// 发起永久注销账号流程。
     var onRequestDeleteAccount: (() -> Void)? = nil
-    /// 关闭注销账号弹层。
     var onDismissDeleteAccountDialog: () -> Void = {}
     /// 发送或重发注销确认邮箱验证码。
     var onSendDeleteCode: () -> Void = {}
-    /// 更新注销确认邮箱验证码输入。
     var onUpdateDeleteCode: (String) -> Void = { _ in }
-    /// 确认永久注销或在清理中断后重试续跑。
+    /// 确认注销或重试未完成的清理。
     var onConfirmDeleteAccount: () -> Void = {}
 }
 
-/// 账号与安全纯展示视图：展示只读登录邮箱、提供修改密码入口并将不可逆的「注销账号」收纳至更深层级。
+/// 展示只读登录邮箱及当前账号可用的安全操作。
 struct AccountSecurityScreen: View {
     let email: String
-    /// 注销账号流程弹窗状态；为 `nil` 时不展示弹层。
+    /// 为 `nil` 时隐藏注销弹窗。
     let deleteAccountDialog: DeleteAccountDialogState?
     let actions: AccountSecurityActions
 

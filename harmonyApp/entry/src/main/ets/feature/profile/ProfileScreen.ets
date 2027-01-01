@@ -5,7 +5,7 @@ import { PageTopBar } from '../../ui/component/PageTopBar';
 import { ProfileHeaderCard } from './components/ProfileHeaderCard';
 import type { ProfileActions } from './ProfileActions';
 
-/** 将共享层同步状态映射为个人主页右侧摘要文案，与 Android / iOS 保持一致。 */
+/** 将共享层的同步状态转换为主页摘要。 */
 export function profileSyncStatusLabel(status: ProfileSyncStatus | null): string {
   switch (status) {
     case ProfileSyncStatus.Syncing:
@@ -25,7 +25,7 @@ export function profileSyncStatusLabel(status: ProfileSyncStatus | null): string
   }
 }
 
-/** 个人主页。只展示传入的身份、同步状态和本地统计，不创建会话或读取数据库。 */
+/** 个人主页展示当前身份、空间统计和同步状态。 */
 @ComponentV2
 export struct ProfileScreen {
   /** 首帧前或游客预览时使用默认身份。 */
@@ -36,7 +36,6 @@ export struct ProfileScreen {
   @Param syncStatus: ProfileSyncStatus | null = null;
   /** 最近一次可展示的主页错误，仅同步不可用在此处提示。 */
   @Param error: ProfileError | null = null;
-  /** 统计读取失败时手动重试。 */
   @Event onRetryStats: () => void;
   /** 未提供回调的入口隐藏。操作行复用时，点击再读取当前回调。 */
   @Require @Param actions: ProfileActions;

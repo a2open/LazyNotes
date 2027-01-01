@@ -5,31 +5,27 @@ import { sampleRows, savingRows } from '../TimelinePreviewFixtures';
 import { NoteRowInteraction } from './NoteRowInteraction';
 import { NoteBubbleTags } from './NoteBubbleTags';
 
-/** 展示时间、正文、标签、保存状态和头像。 */
+/** 笔记气泡与头像、重试按钮分别响应手势。 */
 @ComponentV2
 export struct NoteRowItem {
   /** 当前身份的头像，未设置时使用内置人像。 */
   @Param avatarPath: string | undefined = undefined;
   @Require @Param note: NoteRow;
-  /** 是否处于编辑中；为 true 时高亮气泡边框，默认 false。 */
   @Param editing: boolean = false;
   /** 搜索定位的临时高亮，不改变编辑状态。 */
   @Param isHighlighted: boolean = false;
-  /** 是否允许写入操作，控制失败重试按钮可用性与长按菜单写操作，默认 false。 */
+  /** 控制菜单写操作和本地保存重试，不限制云端同步重试。 */
   @Param canWrite: boolean = false;
   /** 仅已入库标签可按 ID 检索。 */
   @Event onTagClick: (id: string) => void;
   /** 点击头像进入个人主页，独立于气泡长按菜单。 */
   @Event onAvatarClick: () => void;
-  /** 点击菜单项时请求编辑当前笔记。 */
   @Event onRequestEdit: (id: string) => void;
-  /** 打开已保存笔记的标签面板。 */
   @Event onEditTags: (id: string) => void;
-  /** 点击菜单项时请求删除当前笔记。 */
   @Event onDeleteNote: (id: string) => void;
-  /** 菜单和错误图标共用当前笔记的重试入口。 */
+  /** 菜单与错误图标均按笔记 ID 重试本地保存。 */
   @Event onRetrySave: (id: string) => void;
-  /** 云端同步失败时点击红色感叹号唤醒重传。 */
+  /** 点击同步失败图标时重试当前账号的同步。 */
   @Event onRetrySync: () => void;
 
   @Computed

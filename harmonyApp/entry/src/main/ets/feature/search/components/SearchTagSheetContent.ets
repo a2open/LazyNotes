@@ -7,13 +7,10 @@ export struct SearchTagSheetContent {
   @Require @Param availableTags: TagItem[];
   /** 已选 ID 集合，同时决定计数和复选框读屏状态。 */
   @Require @Param selected: Set<string>;
-  /** 选中后仅查无标签笔记，与具名标签互斥。 */
+  /** 未分类与具名标签互斥，切换时清空另一项。 */
   @Require @Param untagged: boolean;
-  /** 按稳定 ID 切换选择，同时退出未分类。 */
   @Event onToggleTag: (id: string) => void;
-  /** 切换未分类并清空具名标签选择。 */
   @Event onToggleUntagged: () => void;
-  /** 点击完成时收起面板，已生效的条件保持不变。 */
   @Event onDone: () => void;
 
   build() {

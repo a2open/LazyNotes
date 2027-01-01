@@ -29,16 +29,13 @@ import com.lazynotes.android.ui.icon.SearchIcon
 import com.lazynotes.android.ui.icon.TagIcon
 
 /**
- * 通用入口/设置列表行，适用于聊天信息、个人主页、设置等分组入口列表。
+ * 整行可点击的设置或导航入口。
  *
  * @param title 左侧主标题，超长时单行省略。
- * @param onClick 整行点击回调，仅在 [enabled] 为 true 时触发。
- * @param modifier 外部布局修饰符，作用于整行容器。
- * @param trailingText 右侧辅助文案，为空时不占位。
- * @param showChevron 是否显示右侧进入箭头。
- * @param destructive 是否使用危险操作配色（如删除、注销）。
- * @param enabled 是否可交互；禁用时半透明且不可点击。
- * @param leadingIcon 左侧可选图标槽位，为空时不预留间距。
+ * @param trailingText 为 null 时不预留右侧文案的间距。
+ * @param destructive 仅将标题改为警示色。
+ * @param enabled 禁用时整行半透明且不可点击。
+ * @param leadingIcon 为 null 时不预留左侧图标的间距。
  */
 @Composable
 internal fun ActionRow(

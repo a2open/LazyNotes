@@ -10,11 +10,9 @@ export struct ProfileRoute {
   /** 游客登录注册和失效账号重新登录共用认证页。 */
   @Event onOpenAuth: () => void;
   @Event onOpenSettings: () => void;
-  /** 打开当前空间的笔记搜索。 */
   @Event onOpenSearch: () => void;
   /** 和系统返回共用导航栈。 */
   @Event onBack: () => void;
-  /** 从主页进入标签管理列表。 */
   @Event onOpenTagManagement: () => void;
 
   private readonly model: ProfileViewModel = new ProfileViewModel();
