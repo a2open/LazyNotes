@@ -29,6 +29,8 @@ export struct NoteRowItem {
   @Event onDeleteNote: (id: string) => void;
   /** 菜单和错误图标共用当前笔记的重试入口。 */
   @Event onRetrySave: (id: string) => void;
+  /** 云端同步失败时点击红色感叹号唤醒重传。 */
+  @Event onRetrySync: () => void;
 
   @Computed
   get status(): SaveStatus {
@@ -45,6 +47,7 @@ export struct NoteRowItem {
     NoteRowInteraction({
       body: this.note.body,
       status: this.status,
+      syncFailed: this.note.syncFailed,
       canShowMenu: this.note.canShowMenu,
       showHighlight: this.editing || this.isHighlighted,
       canWrite: this.canWrite,
@@ -87,7 +90,18 @@ export struct NoteRowItem {
 
   @Builder
   saveStatus() {
-    if (this.status === SaveStatus.Failed) {
+    if (this.note.syncFailed) {
+      Button({ type: ButtonType.Circle }) {
+        Image($r('app.media.note_sync_error'))
+          .width(21)
+          .height(21)
+      }
+      .width(48)
+      .height(48)
+      .backgroundColor(Color.Transparent)
+      .accessibilityText('同步失败，点击重试')
+      .onClick(() => this.onRetrySync())
+    } else if (this.status === SaveStatus.Failed) {
       Button({ type: ButtonType.Circle }) {
         Image($r('app.media.note_retry_error'))
           .width(21)
@@ -162,12 +176,13 @@ struct NoteRowLightPreview {
   }
 }
 
-@Preview({ title: '失败重试与保存中', colorMode: 'dark' })
+@Preview({ title: '本地失败、同步失败与保存中', colorMode: 'dark' })
 @ComponentV2
 struct NoteRowDarkPreview {
   build() {
     Column() {
       NoteRowItem({ note: savingRows[0], canWrite: true })
+      NoteRowItem({ note: savingRows[1], canWrite: true })
       NoteRowItem({ note: savingRows[2] })
     }
     .padding(13)

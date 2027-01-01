@@ -3,7 +3,7 @@ import { SaveStatus } from '../../core/generated/SharedEnums';
 
 /** 按共享声明构造虚构行，预览不加载原生库。 */
 function previewRow(id: string, body: string, timeLabel: string | null, tags: string[] = [],
-  status: SaveStatus = SaveStatus.Saved): NoteRow {
+  status: SaveStatus = SaveStatus.Saved, syncFailed: boolean = false): NoteRow {
   const ordinal = Object.values(SaveStatus).indexOf(status);
   return {
     id,
@@ -16,7 +16,7 @@ function previewRow(id: string, body: string, timeLabel: string | null, tags: st
       ordinal,
       compareTo: other => ordinal - other.ordinal
     },
-    syncFailed: false,
+    syncFailed,
     canShowMenu: status === SaveStatus.Saved || status === SaveStatus.Failed,
     canEditTags: status === SaveStatus.Saved
   };
@@ -29,10 +29,9 @@ export const sampleRows: NoteRow[] = [
   previewRow('preview-3', '下午整理一下 v0.2 原生整理与检索的细节。', null)
 ];
 
-/** 对照本地失败、保存成功及写入中三种状态。 */
+/** 对照本地保存失败、云端同步失败及写入中三种状态。 */
 export const savingRows: NoteRow[] = [
   previewRow('failed', '周末骑车去湖边，记得带相机。', '09:10', ['户外'], SaveStatus.Failed),
-  // 共享样例的第二条已写入本机，阶段 04 再接入云端失败标记。
-  previewRow('cloud', '已保存在本机，等待重试', null),
+  previewRow('cloud', '已保存在本机，等待重试', null, [], SaveStatus.Saved, true),
   previewRow('saving', '买咖啡豆', null, [], SaveStatus.Saving)
 ];

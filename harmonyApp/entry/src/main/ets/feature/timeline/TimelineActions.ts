@@ -26,6 +26,8 @@ export class TimelineActions {
   onRetryRead: () => void = () => {};
   /** 只重试指定失败项。 */
   onRetrySave: (id: string) => void = () => {};
+  /** 云端同步失败时唤醒笔记与标签推拉重试。 */
+  onRetrySync: () => void = () => {};
   /** 列表完成定位后消费滚动请求。 */
   onAcknowledgeScroll: (id: string) => void = () => {};
 }

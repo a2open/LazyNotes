@@ -10,6 +10,8 @@ export struct NoteRowInteraction {
   @Require @Param body: string;
   /** 保存状态，决定是否预留左侧状态图标宽度及菜单展示「编辑」或「重试」。 */
   @Require @Param status: SaveStatus;
+  /** 是否存在云端同步失败标记；为 true 时左侧需预留感叹号按钮宽度，菜单保持已保存项操作。 */
+  @Param syncFailed: boolean = false;
   /** 控制长按气泡是否弹出操作菜单。 */
   @Require @Param canShowMenu: boolean;
   /** 控制长按菜单是否显示「标签」入口。 */
@@ -84,7 +86,9 @@ export struct NoteRowInteraction {
     .borderRadius(7)
     .outline({ width: this.showHighlight ? 2.5 : 0, color: $r('app.color.highlight'), radius: 9 })
     .constraintSize({
-      maxWidth: this.status === SaveStatus.Saving || this.status === SaveStatus.Failed ? 'calc(100% - 48vp)' : '100%'
+      maxWidth: this.syncFailed || this.status === SaveStatus.Saving || this.status === SaveStatus.Failed
+        ? 'calc(100% - 48vp)'
+        : '100%'
     })
     .gesture(
       LongPressGesture()

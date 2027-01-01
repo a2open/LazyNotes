@@ -115,6 +115,13 @@ export class TimelineViewModel {
     this.store?.retrySave(id);
   }
 
+  /** 云端同步失败时唤醒笔记与标签重传，页面关闭后忽略迟到点击。 */
+  retrySync(): void {
+    if (this.store) {
+      kn.requestNoteSync();
+    }
+  }
+
   /** 读取失败后重新订阅时间线。 */
   retryRead(): void {
     this.store?.retryRead();

@@ -3,25 +3,37 @@
 package com.lazynotes.shared.notes
 
 import com.lazynotes.shared.ViewState
+import com.lazynotes.shared.platform.ohosCalendar
 import com.lazynotes.shared.sync.PullPage
 import com.lazynotes.shared.sync.PushReceipt
+import com.lazynotes.shared.sync.PushRejectedException
+import com.lazynotes.shared.sync.PushRejection
 import com.lazynotes.shared.sync.RemoteChange
 import com.lazynotes.shared.sync.RoomSyncRepository
 import com.lazynotes.shared.sync.SyncEntityType
 import com.lazynotes.shared.sync.SyncPayloadCodec
+import com.lazynotes.shared.sync.SyncPhase
 import com.lazynotes.shared.sync.SyncWorker
 import com.lazynotes.shared.sync.guestMergeChanges
 import com.lazynotes.shared.sync.guestMergeInvalidInput
 import com.lazynotes.shared.sync.guestMergePromptLifecycle
 import com.lazynotes.shared.sync.guestMergeRecovery
 import com.lazynotes.shared.sync.guestMergeRollback
+import com.lazynotes.shared.sync.pullClockSkew
+import com.lazynotes.shared.sync.pullConflicts
 import com.lazynotes.shared.sync.pullPages
+import com.lazynotes.shared.sync.pullScheduling
+import com.lazynotes.shared.sync.pushIsolation
+import com.lazynotes.shared.sync.pushOrdering
 import com.lazynotes.shared.sync.pushRecovery
+import com.lazynotes.shared.sync.rejectedTagDeletion
 import com.lazynotes.shared.tags.MAX_NOTE_TAGS
 import com.lazynotes.shared.tags.TagManagementState
 import com.lazynotes.shared.tags.TagManagementStore
 import com.lazynotes.shared.tags.observeTagManagement
+import com.lazynotes.shared.timeline.TimelineStore
 import kotlinx.cinterop.toKString
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -47,7 +59,7 @@ class OhosNotesTest {
         try {
             runBlocking { NoteRepositoryContract(path) { ohosNotesBuilder(path) }.scenario() }
         } finally {
-            for (suffix in listOf("", "-wal", "-shm", "-journal")) unlink(path + suffix)
+            for (suffix in listOf("", "-wal", "-shm", "-journal", ".lck")) unlink(path + suffix)
         }
     }
 
@@ -133,6 +145,84 @@ class OhosNotesTest {
 
     @Test
     fun syncPushRecoveryContract() = verify { pushRecovery() }
+
+    @Test
+    fun syncPushOrderingA04Contract() = verify { pushOrdering() }
+
+    @Test
+    fun syncPushIsolationA02Contract() = verify { pushIsolation() }
+
+    @Test
+    fun syncRejectedTagDeletionA02Contract() = verify { rejectedTagDeletion() }
+
+    @Test
+    fun syncPullConflictsA04Contract() = verify { pullConflicts() }
+
+    @Test
+    fun syncPullSchedulingContract() = verify { pullScheduling() }
+
+    @Test
+    fun syncPullClockSkewA03A04Contract() = verify { pullClockSkew() }
+
+    // 04.2 A02：被拒标签仅标记关联笔记 syncFailed，不影响无关笔记上传；修正标签并重传后标记消失。
+    @Test
+    fun timelineSyncFailedMarkerIsolationAndRecoveryA02() = verify {
+        val space = NoteSpace.Account("a02-timeline")
+        openDatabase { db ->
+            val notes = RoomNoteRepository(db, space)
+            val sync = RoomSyncRepository(db, space)
+            notes.insert(Note("tagged", "关联被拒标签", 1_000L), listOf("问题标签"))
+            notes.insert(Note("clean", "无关笔记", 2_000L))
+            val rejectedOp = sync.listOperations().first { it.entityType == SyncEntityType.TAG }
+            val tagId = rejectedOp.entityId
+
+            coroutineScope {
+                val timeline = TimelineStore(
+                    parent = this,
+                    repository = { notes },
+                    calendarAt = ::ohosCalendar,
+                    replaceDraft = {},
+                )
+                val rejectedPhase = CompletableDeferred<Unit>()
+                val uploaded = mutableListOf<String>()
+                val worker = SyncWorker(
+                    repository = sync,
+                    report = { if (it == SyncPhase.ContentRejected) rejectedPhase.complete(Unit) },
+                ) { op ->
+                    if (op.opId == rejectedOp.opId) {
+                        throw PushRejectedException(PushRejection.CONTENT_REJECTED)
+                    }
+                    uploaded += op.entityId
+                    PushReceipt(serverSeq = uploaded.size.toLong(), deleted = false)
+                }
+                val workerJob = launch { worker.run() }
+                try {
+                    withTimeout(10_000) {
+                        rejectedPhase.await()
+                        assertEquals(listOf("clean"), uploaded)
+                        val failedState = timeline.state.first { state ->
+                            state.rows.size == 2 && state.rows.any { it.syncFailed }
+                        }
+                        assertTrue(failedState.rows.first { it.id == "tagged" }.syncFailed)
+                        assertFalse(failedState.rows.first { it.id == "clean" }.syncFailed)
+                        // 只改名，验证队列变化会自动唤醒上传，无需手动重试。
+                        assertEquals(TagResult.Saved, notes.renameTag(tagId, "正常标签"))
+                        sync.observeHead().first { it == null }
+                        assertEquals(listOf("clean", tagId, "tagged"), uploaded)
+                        val recovered = timeline.state.first { state ->
+                            state.rows.none { it.syncFailed } &&
+                                state.rows.any { it.id == "tagged" && it.tags.singleOrNull()?.name == "正常标签" }
+                        }
+                        assertEquals(listOf("tagged", "clean"), recovered.rows.map { it.id })
+                        assertTrue(recovered.rows.none { it.syncFailed })
+                    }
+                } finally {
+                    workerJob.cancelAndJoin()
+                    timeline.close()
+                }
+            }
+        }
+    }
 
     // 04.1：离线发带标签笔记，联网后推送至云端，另一端增量拉取并重复拉取确认同一笔记只出现一次。
     @Test

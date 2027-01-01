@@ -29,6 +29,8 @@ export struct TimelineList {
   @Event onDeleteNote: (id: string) => void;
   /** 只重试指定失败项。 */
   @Event onRetrySave: (id: string) => void;
+  /** 云端同步失败时唤醒笔记与标签推拉重试。 */
+  @Event onRetrySync: () => void;
   /** 定位到目标行后通知页面。 */
   @Event onAcknowledgeScroll: (id: string) => void;
   private scroller: Scroller = new Scroller();
@@ -86,7 +88,8 @@ export struct TimelineList {
               onRequestEdit: this.onRequestEdit,
               onEditTags: this.onEditTags,
               onDeleteNote: this.onDeleteNote,
-              onRetrySave: this.onRetrySave
+              onRetrySave: this.onRetrySave,
+              onRetrySync: this.onRetrySync
             })
           }
         })

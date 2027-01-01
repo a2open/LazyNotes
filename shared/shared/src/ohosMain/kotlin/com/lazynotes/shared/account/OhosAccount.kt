@@ -43,6 +43,10 @@ internal fun ohosCloudBaseHttpClient() = HttpClient(Curl) {
 @KNExportFunction
 fun requestSync() = ohosAccount.requestSync()
 
+/** 时间线点击云端同步失败感叹号时唤醒笔记与标签推拉，不重复回读远端资料。 */
+@KNExportFunction
+fun requestNoteSync() = ohosAccount.requestNoteSync()
+
 /** 主线程查询当前构建是否启用认证，未配置环境时隐藏游客入口。 */
 @KNExportFunction
 fun isAuthConfigured(): Boolean = ohosAccount.isConfigured

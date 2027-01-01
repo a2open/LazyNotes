@@ -20,8 +20,8 @@ test('预览无需原生库，使用共享行的时间、标签和菜单字段',
   const { sampleRows, savingRows } = await import('../entry/src/main/ets/feature/timeline/TimelinePreviewFixtures');
   assert.equal(sampleRows[2].timeLabel, null);
   assert.deepEqual(sampleRows[0].tags.map(tag => tag.name), ['户外', '灵感']);
-  assert.deepEqual(savingRows.map(row => [parseSaveStatus(row.saveStatus), row.canShowMenu]), [
-    [SaveStatus.Failed, true], [SaveStatus.Saved, true], [SaveStatus.Saving, false]
+  assert.deepEqual(savingRows.map(row => [parseSaveStatus(row.saveStatus), row.syncFailed, row.canShowMenu]), [
+    [SaveStatus.Failed, false, true], [SaveStatus.Saved, true, true], [SaveStatus.Saving, false, false]
   ]);
 });
 
@@ -118,6 +118,7 @@ function createFixture(validate = feedback, autoOpen = true) {
       return { cancel() { store.receiveIdentity = undefined; } };
     },
     observeTimeline: (store, observer) => store.observe(observer),
+    requestNoteSync: () => calls.push(['requestNoteSync']),
     composerFeedback: validate
   });
   const model = new TimelineViewModel();
@@ -402,6 +403,7 @@ test('动作直接透传给会话（对齐 iOS），未打开或已关闭时为�
   f.model.submitNote();
   f.model.requestEdit('a');
   f.model.retryRead();
+  f.model.retrySync();
   f.model.refreshTime();
   assert.deepEqual(f.calls, []);
 
@@ -414,6 +416,7 @@ test('动作直接透传给会话（对齐 iOS），未打开或已关闭时为�
   f.model.confirmDiscardDraft();
   f.model.dismissDiscardConfirmation();
   f.model.retrySave('b');
+  f.model.retrySync();
   f.model.retryRead();
   f.model.acknowledgeScroll('c');
   f.model.refreshTime();
@@ -427,6 +430,7 @@ test('动作直接透传给会话（对齐 iOS），未打开或已关闭时为�
     ['confirm'],
     ['dismiss'],
     ['retrySave', 'b'],
+    ['requestNoteSync'],
     ['retryRead'],
     ['acknowledgeScroll', 'c'],
     ['refreshTime']
@@ -436,6 +440,7 @@ test('动作直接透传给会话（对齐 iOS），未打开或已关闭时为�
   const count = f.calls.length;
   f.model.submitNote();
   f.model.retryRead();
+  f.model.retrySync();
   assert.equal(f.calls.length, count);
 });
 

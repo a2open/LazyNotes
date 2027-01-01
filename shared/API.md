@@ -180,6 +180,7 @@
 - [`initialize(filesDir: string, cacheDir: string): void`](shared/src/ohosMain/kotlin/com/lazynotes/shared/platform/OhosEnvironment.kt) 由 `EntryAbility.onCreate` 在主线程调用。`filesDir` 用于持久化数据库，`cacheDir` 用于临时头像缩略图。两者必须是非根绝对路径，同一进程重复初始化时两条路径都必须与首次一致。数据库在首次访问仓储时打开。
 - `isAuthConfigured(): boolean` 检查构建时的 CloudBase 环境配置。未配置时隐藏认证入口。
 - `requestSync(): void` 由鸿蒙宿主在主线程调用，替代 `retrySessionRecovery()`。回到前台或默认网络恢复时，待核验会话重试认证，活跃会话唤醒当前账号的笔记与标签推拉并回读远端资料。调用返回时同步可能仍在进行。
+- `requestNoteSync(): void` 由时间线云端同步失败感叹号在主线程调用。仅唤醒当前账号的笔记与标签推拉及离线核验，不重复回读远端资料。
 - `observeSessionNavigation(observer: (state: SessionNavigationState) => void): FlowSubscription` 由根组件在主线程订阅并在销毁时取消。`isSessionReady` 为真后才创建导航栈。此时 `sessionKey` 为 `null` 表示游客，非空表示账号会话代次。代次变化时重建整个栈。
 - `observeGuestMergeDialog(observer: (dialog: GuestMergeDialogState | null) => void): FlowSubscription`、`confirmGuestMerge(): void` 与 `dismissGuestMerge(): void` 由根组件订阅和调用。登录或注册检测到本机游客笔记时发布 `GuestMergeDialogState`（含 `email`、`noteCount`、`merging`、`failed`、`needsCorrection`、`canConfirm`、`canDismiss`），合并中锁定关闭，确认后在单事务内迁入当前账号并清空游客空间，暂不合并或切号/退出时清空弹窗。
 - `createAuthStore(): AuthStore` 在主线程创建登录表单。通过 `switchMode()` 切换注册，通过 `updateEmail`、`updatePassword`、`updateVerificationCode` 更新输入，通过 `sendVerificationCode()` 发码，通过 `submit()` 提交。出栈调用 `close()`。

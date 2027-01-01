@@ -49,6 +49,7 @@ export struct TimelineRoute {
     onDismissDiscardConfirmation: () => this.model.dismissDiscardConfirmation(),
     onRetryRead: () => this.model.retryRead(),
     onRetrySave: (id: string) => this.model.retrySave(id),
+    onRetrySync: () => this.model.retrySync(),
     onAcknowledgeScroll: (id: string) => this.model.acknowledgeScroll(id)
   };
 

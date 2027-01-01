@@ -72,6 +72,17 @@
 
 已登录用户可在个人主页点击「手动同步」。同步期间禁用入口，失败后显示「重试同步」。两者都调用 `ProfileStore.requestManualSync()`。离线待核验时允许重连，凭据失效时提示重新登录。内容被拒和操作冲突分别显示「请检查标签或正文」和「同步异常，操作冲突」。
 
+### 失败标记与冲突处理
+
+| 时间线标记 | 点击行为 | 长按气泡 |
+| --- | --- | --- |
+| 本地保存失败，红色重试箭头 | `TimelineStore.retrySave(id)` 重试该笔记的本地写入 | 复制、重试、删除 |
+| 本地已保存但云端同步失败，红色感叹号 | `kn.requestNoteSync()` 唤醒当前账号的笔记与标签同步 | 复制、编辑、标签、删除 |
+
+[NoteRowItem](entry/src/main/ets/feature/timeline/components/NoteRowItem.ets) 分别读取 `saveStatus` 和 `syncFailed`。临时故障恢复后可点感叹号或主页「重试同步」。标签被永久拒绝时，关联笔记等待修正，无关操作仍可上传。在标签管理中重命名后，标签和关联笔记自动重传。
+
+同一条笔记按云端成功接收编辑的顺序收敛。远端已删除时，编辑回执和拉取都能让本地移除笔记并保留删除记录。详见 [04.2 模拟验收](../docs/specs/v0.5/tasks.md#04-文字与标签同步)。
+
 ## 组合检索
 
 顶栏搜索、个人主页「查看聊天记录」、气泡标签和标签管理共用 [SearchRoute](entry/src/main/ets/feature/search/SearchRoute.ets)。[SearchViewModel](entry/src/main/ets/feature/search/SearchViewModel.ets) 首次显示时为当前空间创建会话，隐藏时退订，出栈时关闭。[共享层](../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/search/OhosSearch.kt) 观察本地已保存笔记，输入停顿 250 毫秒后查询，清空关键词立即按其余条件查询。条件变化取消旧查询，回调按序号排除迟到结果。

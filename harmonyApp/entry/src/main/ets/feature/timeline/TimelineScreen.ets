@@ -112,6 +112,7 @@ export struct TimelineScreen {
       onEditTags: this.actions.onEditTags,
       onDeleteNote: this.actions.onDeleteNote,
       onRetrySave: this.actions.onRetrySave,
+      onRetrySync: this.actions.onRetrySync,
       onAcknowledgeScroll: this.actions.onAcknowledgeScroll
     })
   }
