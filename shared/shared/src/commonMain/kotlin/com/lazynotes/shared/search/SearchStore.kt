@@ -137,7 +137,7 @@ class SearchStore internal constructor(
         if (current.readFailed) query(current)
     }
 
-    /** 从后台恢复或系统时区变化时重新计算本地日界。 */
+    /** 页面恢复时按当前本地日历校准日期筛选，并重新安排午夜刷新。 */
     @KNExportFunction
     fun refreshTime() {
         if (!session.scope.isActive) return

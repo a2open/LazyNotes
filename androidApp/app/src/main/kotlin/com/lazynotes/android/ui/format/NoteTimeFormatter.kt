@@ -6,7 +6,7 @@ import java.time.ZoneId
 import java.util.Locale
 
 /**
- * 同一结果列表共享的本地日历快照，日期、时区或语言变化后替换。
+ * 同一批检索结果共用读取时的本地日历快照。
  *
  * @param zone 笔记时间使用的时区，默认跟随系统。
  * @param today 判定今天和昨天的基准日期，默认取该时区的当天。

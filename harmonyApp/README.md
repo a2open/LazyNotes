@@ -97,7 +97,7 @@
 
 点击已保存气泡的标签或标签管理行时，通过导航参数传递稳定 ID，首轮查询即预选标签。[SearchTagFilters](entry/src/main/ets/feature/search/components/SearchTagFilters.ets) 的快捷行与[全部标签面板](entry/src/main/ets/feature/search/components/SearchTagSheetContent.ets)共用选择，多个标签取交集，未分类与标签互斥。保存前没有 ID 的标签不可点击。
 
-[SearchDateFilters](entry/src/main/ets/feature/search/components/SearchDateFilters.ets) 提供全部日期、今天、近 7 天、近 30 天和自定义日期。原生日期选择器确认后提交年月日。未填全或倒置时保留草稿，查询沿用上次有效范围。切换预设保留草稿，重置或清除条件时才清空。[本地日历](../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/platform/OhosCalendar.kt) 按当地零点计算起日和止日次日的边界。共享层刷新午夜日界，页面可见时订阅时区变化，前台恢复时重新校准。
+[SearchDateFilters](entry/src/main/ets/feature/search/components/SearchDateFilters.ets) 提供全部日期、今天、近 7 天、近 30 天和自定义日期。原生日期选择器确认后提交年月日。未填全或倒置时保留草稿，查询沿用上次有效范围。切换预设保留草稿，重置或清除条件时才清空。[本地日历](../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/platform/OhosCalendar.kt) 按当地零点计算起日和止日次日的边界。共享层在午夜更新日期筛选范围，页面恢复时重新校准。结果行按读取到的创建时间显示，搜索页不监听系统时区变化。
 
 ## 标签管理
 

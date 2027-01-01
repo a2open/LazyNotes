@@ -1,6 +1,5 @@
 import type { SearchDay } from '../../../cpp/types/libkn/ffi_export';
 import { SearchPeriod } from '../../core/generated/SharedEnums';
-import { TimeZoneObserver } from '../../core/time/TimeZoneObserver';
 import { SelectedNoteResult } from './SelectedNoteResult';
 import { SearchScreen } from './SearchScreen';
 import { SearchViewModel } from './SearchViewModel';
@@ -15,10 +14,7 @@ export struct SearchRoute {
   @Event onFinishToTimeline: (result: SelectedNoteResult) => void;
   private readonly model: SearchViewModel = new SearchViewModel();
 
-  private readonly timeZoneObserver: TimeZoneObserver = new TimeZoneObserver();
-
   aboutToDisappear(): void {
-    this.timeZoneObserver.stop();
     this.model.close();
   }
 
@@ -55,10 +51,8 @@ export struct SearchRoute {
     .hideTitleBar(true)
     .onShown(() => {
       this.model.open(this.initialTagId);
-      this.timeZoneObserver.start(() => this.model.refreshTime());
     })
     .onHidden(() => {
-      this.timeZoneObserver.stop();
       this.model.hide();
     })
   }

@@ -1,8 +1,7 @@
 import LazyNotesShared
 import SwiftUI
 
-/// 组合检索路由容器：首次显示时创建 [SearchViewModel]，响应前台恢复与系统时区变更以刷新本地日界，
-/// 选中笔记后带着结果返回时间线检查点。
+/// 首次显示时创建 `SearchViewModel`，恢复前台时校准日期筛选，选中笔记后返回时间线检查点。
 struct SearchRoute: View {
     /// 可选初始预选标签 ID；为 `nil` 时进入无预选条件的组合检索。
     let initialTagId: String?
@@ -39,9 +38,6 @@ struct SearchRoute: View {
                 if phase == .active {
                     model.refreshTime()
                 }
-            }
-            .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in
-                model.refreshTime()
             }
         }
     }

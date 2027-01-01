@@ -46,7 +46,7 @@ export class SearchViewModel {
       parseSearchPeriod(this.state?.dates.period) ?? SearchPeriod.All;
   }
 
-  /** 首次显示创建会话，前台恢复时只重订阅。 */
+  /** 首次显示创建会话，前台恢复时校准日期筛选并重订阅。 */
   open(initialTagId: string | null): void {
     if (this.subscription) {
       return;
@@ -88,11 +88,6 @@ export class SearchViewModel {
   /** 未分类与标签互斥。 */
   toggleUntagged(): void {
     this.store?.toggleUntagged();
-  }
-
-  /** 时区变化时重新计算本地日界。 */
-  refreshTime(): void {
-    this.store?.refreshTime();
   }
 
   /** 清除关键词和所有筛选条件。 */

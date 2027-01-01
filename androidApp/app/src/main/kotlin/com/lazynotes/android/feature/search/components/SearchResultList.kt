@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -45,7 +46,6 @@ private enum class SearchContentType { Count, Note }
  */
 @Composable
 internal fun SearchResultList(
-    timeFormatter: NoteTimeFormatter,
     results: List<SearchResult>,
     viewState: ViewState,
     showReadErrorBanner: Boolean,
@@ -56,6 +56,8 @@ internal fun SearchResultList(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalTimelineColors.current
+    val locale = LocalConfiguration.current.locales[0]
+    val timeFormatter = remember(results, locale) { NoteTimeFormatter(locale = locale) }
     Column(modifier = modifier.fillMaxWidth()) {
         if (showReadErrorBanner) {
             ReadErrorBanner(onRetry = onRetryRead, message = "搜索失败，当前显示上次结果，点击重试")
@@ -198,7 +200,6 @@ private fun ResultPreview(preview: SearchState) {
     LazyNotesTheme {
         ComponentPreviewSurface {
             SearchResultList(
-                timeFormatter = remember { NoteTimeFormatter() },
                 results = preview.results,
                 viewState = preview.viewState,
                 showReadErrorBanner = preview.showReadErrorBanner,

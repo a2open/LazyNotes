@@ -109,6 +109,7 @@
 
 - 状态流：`state: StateFlow<SearchState>`
 - 方法：`updateKeyword(keyword: String)`（250 ms 防抖；清空立即查询）、`toggleTag(id: String)`（退出未分类）、`toggleUntagged()`（清空标签多选）、`setDates(period: SearchPeriod, start: SearchDay?, end: SearchDay?)`、`reset()`、`retryRead()`、`refreshTime()`、`close()`
+- 页面恢复时调用 `refreshTime()` 校准日期筛选，跨午夜由 Store 自动更新筛选范围。三端搜索页均不订阅时区变化，结果行按读取到的 `createdAtMs` 显示时间。
 
 ### 状态与模型
 
@@ -213,7 +214,7 @@
 - `createNoteTagEditorStore(noteId: string): NoteTagEditorStore` 在主线程为 `canEditTags` 为真的笔记创建独立会话。取消时直接关闭，写入期间禁止关闭，收到 `saved` 后关闭并由时间线观察更新。
 - `observeNoteTagEditor(store: NoteTagEditorStore, observer: (state: NoteTagEditorState) => void): FlowSubscription` 在主线程交付快照，首帧可能同步到达。编辑器销毁时先取消订阅，再关闭会话。`sharesAvailableTagsWith(previous)` 为真时复用候选数组。
 - `createSearchStore(initialTagId: string | null): SearchStore` 在主线程创建当前空间的检索会话，普通入口传 `null`，标签入口传稳定 ID。用 `updateKeyword(keyword)` 更新输入，`toggleTag(id)` 切换标签交集，`toggleUntagged()` 切换未分类，`reset()` 清除全部条件，`retryRead()` 恢复失败的订阅。出栈调用 `close()`。
-- `searchDay(year, month, day): SearchDay` 从本地公历分量构造日期，月份从 1 开始。`setDates(period, start, end)` 使用原生 `SearchPeriod`，预设传两个 `null`，自定义区间包含首尾。前台恢复或时区变化时调用 `refreshTime()`。
+- `searchDay(year, month, day): SearchDay` 从本地公历分量构造日期，月份从 1 开始。`setDates(period, start, end)` 使用原生 `SearchPeriod`，预设传两个 `null`，自定义区间包含首尾。恢复已有会话时调用 `refreshTime()` 校准日期筛选。
 - `observeSearch(store: SearchStore, observer: (state: SearchState) => void): FlowSubscription` 在主线程交付快照，首帧可能同步到达。隐藏时取消订阅。鸿蒙读取 `keyword`、`dates`、`invalidDates`、`availableTags`、`selectedIds`、`untagged`、`loading`、`readFailed`、`tagsFailed` 和 `results`。展示沿用 `viewState` 和 `showReadErrorBanner`，仅当 `canSelectResult` 为真时允许点击定位。通过 `sharesTagsWith(previous)`、`sharesSelectionWith(previous)` 和 `sharesResultsWith(previous)` 分别复用候选标签、已选 ID 和结果数组。
 - `createTagManagementStore(): TagManagementStore` 在主线程创建当前空间的标签会话，与时间线共用持久目录。调用 `requestRename(id)`、`updateName(name)`、`confirmRename()` 重命名，调用 `requestDelete(id)`、`confirmDelete()` 删除。两种弹窗共用 `dismiss()`，读取失败用 `retryRead()`，离页用 `close()`。
 - `observeTagManagement(store: TagManagementStore, observer: (state: TagManagementState) => void): FlowSubscription` 在主线程交付快照，首帧可能同步到达。隐藏时取消订阅，出栈时关闭会话。

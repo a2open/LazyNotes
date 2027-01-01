@@ -38,7 +38,6 @@ import com.lazynotes.android.feature.search.components.SearchKeywordField
 import com.lazynotes.android.feature.search.components.SearchResultList
 import com.lazynotes.android.feature.search.components.SearchTagFilters
 import com.lazynotes.android.ui.component.PageTopBar
-import com.lazynotes.android.ui.format.NoteTimeFormatter
 import com.lazynotes.android.ui.theme.LazyNotesTheme
 import com.lazynotes.android.ui.theme.LocalTimelineColors
 import com.lazynotes.shared.search.SearchDay
@@ -69,7 +68,6 @@ internal class SearchActions(
 /** 组合检索纯展示页面：消费 [SearchState]，将条件变更与结果定位事件转发给路由。 */
 @Composable
 internal fun SearchScreen(
-    timeFormatter: NoteTimeFormatter,
     state: SearchState,
     actions: SearchActions = SearchActions(),
 ) {
@@ -123,7 +121,6 @@ internal fun SearchScreen(
                         )
                     }
                     SearchResultList(
-                        timeFormatter = timeFormatter,
                         results = state.results,
                         viewState = state.viewState,
                         showReadErrorBanner = state.showReadErrorBanner,
@@ -172,7 +169,7 @@ private fun SearchFilterPanel(modifier: Modifier, content: @Composable () -> Uni
 @Composable
 private fun SearchScreenPreviewHost(state: SearchState, darkTheme: Boolean) {
     LazyNotesTheme(darkTheme = darkTheme) {
-        SearchScreen(state = state, timeFormatter = remember { NoteTimeFormatter() })
+        SearchScreen(state = state)
     }
 }
 

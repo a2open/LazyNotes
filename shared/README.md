@@ -38,4 +38,5 @@ xcrun simctl list devices booted
 - **进程级**：`AccountStore` 在应用启动时创建一次，管理会话恢复、游客合并检查与后台同步调度。
 - **页面级**：`TimelineStore`、`NoteTagEditorStore`、`TagManagementStore`、`SearchStore`、`AuthStore`、`ProfileStore`、`ChangePasswordStore` 均为页面/弹窗独占，在主线程创建与调用，退出时必须调用 `close()`。
 - **收集与退订**：调用 `store.close()` 只会停止后续状态发布，**不会**主动结束 `StateFlow`。Android 通过生命周期收集自动取消；iOS 通过 SwiftUI `.task` 取消收集 `Task`；鸿蒙通过 `FlowSubscription.cancel()` 在页面隐藏时退订。
-- **时间与滚动回执**：前台恢复或系统时区变化时调用 `refreshTime()`；列表完成滚动定位后将 `scrollRequest.id` 传给 `acknowledgeScroll(id)`。
+- **时间线**　恢复前台或系统时区变化时调用 `refreshTime()`。列表完成滚动定位后将 `scrollRequest.id` 传给 `acknowledgeScroll(id)`。
+- **搜索页**　按读取到的笔记创建时间显示结果，不监听时区变化。恢复前台时调用 `refreshTime()` 校准日期筛选，跨午夜由 `SearchStore` 自动更新筛选范围。

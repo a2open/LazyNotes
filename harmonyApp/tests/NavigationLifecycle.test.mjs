@@ -388,7 +388,7 @@ test('标签面板自适应高度显示，关闭半模态自带键盘避让由 K
   home.destroy();
 });
 
-test('搜索页隐藏后复用会话，出栈先退订再关闭', () => {
+test('搜索页不监听时区，隐藏后复用会话，出栈先退订再关闭', () => {
   const search = trackSessions();
   const { listeners } = createFixture();
   kn.createSearchStore = id => {
@@ -401,7 +401,7 @@ test('搜索页隐藏后复用会话，出栈先退订再关闭', () => {
   page.show();
   page.show();
   const [store] = search.sessions;
-  assert.equal(listeners.size, 1);
+  assert.equal(listeners.size, 0);
   assert.equal(store.active, 1);
   page.hide();
   assert.equal(store.active, 0);
@@ -409,7 +409,7 @@ test('搜索页隐藏后复用会话，出栈先退订再关闭', () => {
   page.show();
   assert.equal(store.active, 1);
   assert.equal(search.sessions.length, 1);
-  assert.equal(listeners.size, 1);
+  assert.equal(listeners.size, 0);
   page.destroy();
   assert.equal(listeners.size, 0);
   assert.equal(store.closed, true);
@@ -486,15 +486,10 @@ test('气泡标签和管理行传递稳定 ID，普通搜索不带预选', () =>
   assert.deepEqual(calls, ['tag-1', null, 'tag-2']);
 });
 
-test('标签预选仅在创建时传入，日期按公历分量提交，切换时区和恢复均刷新', () => {
+test('标签预选仅在创建时传入，日期按公历分量提交，恢复时重新校准日期筛选', () => {
   const { listeners } = createFixture();
   const calls = [];
-  let notify;
   let publish;
-  commonEventManager.subscribe = (subscriber, callback) => {
-    listeners.add(subscriber);
-    notify = callback;
-  };
   kn.SearchPeriod = { Custom: { name: 'Custom' }, Today: { name: 'Today' } };
   kn.searchDay = (year, month, day) => ({ year, month, day });
   kn.createSearchStore = id => {
@@ -533,14 +528,14 @@ test('标签预选仅在创建时传入，日期按公历分量提交，切换�
   publish({ ...initial, selectedIds: ['idea'], sharesSelectionWith: () => false });
   assert.deepEqual(page.render().selectedIds, ['idea']);
   screen.onUpdateDateFilter('Custom', start, end);
-  notify();
+  assert.equal(listeners.size, 0);
   page.hide();
   assert.equal(listeners.size, 0);
-  notify();
   page.show();
+  assert.equal(listeners.size, 0);
   page.destroy();
   assert.deepEqual(calls, ['work', 'idea', 'untagged', [kn.SearchPeriod.Custom, start, null],
-    [kn.SearchPeriod.Custom, start, end], 'refresh', 'refresh']);
+    [kn.SearchPeriod.Custom, start, end], 'refresh']);
 });
 
 test('仅当前查询成功时可选择，旧结果的迟到点击被忽略', () => {
