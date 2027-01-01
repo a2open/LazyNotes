@@ -1,4 +1,5 @@
 import kn from 'libkn.so';
+import { AuthMode, parseAuthMode } from '../../core/generated/SharedEnums';
 import type { AuthState, AuthStore, FlowSubscription } from '../../../cpp/types/libkn/ffi_export';
 
 /** 页面独占一个共享表单，验证码会话、倒计时和提交互斥由 AuthStore 管理。 */
@@ -40,6 +41,25 @@ export class AuthViewModel {
   /** 将验证码作为文本传入，保留前导零。 */
   updateVerificationCode(value: string): void {
     this.store?.updateVerificationCode(value);
+  }
+
+  /** 注册昵称可以留空，由共享层校验长度。 */
+  updateNickname(value: string): void {
+    this.store?.updateNickname(value);
+  }
+
+  /** 仅向仍可编辑的注册表单移交选图结果。 */
+  replaceAvatar(path: string): boolean {
+    if (!this.store || !this.state?.inputsEnabled || parseAuthMode(this.state.mode) !== AuthMode.Register) {
+      return false;
+    }
+    this.store.replaceAvatar(path);
+    return true;
+  }
+
+  /** 回收未提交的注册头像。 */
+  clearAvatar(): void {
+    this.store?.clearAvatar();
   }
 
   /** 请求注册验证码或在倒计时结束后重发。 */

@@ -12,6 +12,7 @@ const builders = readFileSync(screen, 'utf8').match(/@Builder[\s\S]*?(?=^})/m)[0
   .replace(/^\s*\..*$/gm, '');
 
 function render(actions, identity = null) {
+  let header;
   const entries = [];
   const clicks = [];
   const page = runInNewContext(`new class { ${builders} }`, {
@@ -23,7 +24,7 @@ function render(actions, identity = null) {
     Column: () => entries.push('分组'),
     Divider: () => entries.push('分隔线'),
     // 菜单从身份卡片之后开始，排除页面容器。
-    ProfileHeaderCard: () => { entries.length = 0; },
+    ProfileHeaderCard: props => { header = props; entries.length = 0; },
     ActionRow({ title, onAction }) {
       entries.push(title);
       clicks.push(onAction);
@@ -32,7 +33,7 @@ function render(actions, identity = null) {
   page.actions = actions;
   page.identity = identity;
   page.build();
-  return { page, entries, clicks };
+  return { page, entries, clicks, header };
 }
 
 test('游客主页仅显示已接入的入口，搜索与标签管理同时可用时才显示分隔线', () => {
@@ -78,4 +79,16 @@ test('复用的操作行触发最新回调，撤下入口后旧点击不再触�
 test('已登录身份即使收到游客入口也不显示登录行', () => {
   const { entries } = render({ onBack: noop, onOpenAuth: noop, onOpenSearch: noop }, { signedIn: true });
   assert.deepEqual(entries, ['分组', '查看聊天记录']);
+});
+
+test('只有已登录身份行可以进入个人信息，空地址回退默认头像', () => {
+  const actions = { onBack: noop, onOpenProfileInfo: noop };
+  for (const identity of [null, { signedIn: false, avatarPath: null }]) {
+    const { header } = render(actions, identity);
+    assert.equal(header.onOpenProfileInfo, undefined);
+    assert.equal(header.avatarPath, undefined);
+  }
+  const { header } = render(actions, { signedIn: true, avatarPath: '/cache/avatar.jpg' });
+  assert.equal(header.onOpenProfileInfo, noop);
+  assert.equal(header.avatarPath, '/cache/avatar.jpg');
 });

@@ -12,6 +12,9 @@ import { TimelineComposer } from './components/TimelineComposer';
 /** 当前空间的时间线。预览只传静态数据，不初始化原生会话。 */
 @ComponentV2
 export struct TimelineScreen {
+  @Param title: string = '懒人笔记';
+  /** 当前身份的头像，未设置时使用内置人像。 */
+  @Param avatarPath: string | undefined = undefined;
   @Param rows: NoteRow[] = [];
   @Require @Param viewState: ViewState;
   /** 已有列表数据时读取中断，在列表上方显示重试横幅，默认 false。 */
@@ -67,7 +70,7 @@ export struct TimelineScreen {
 
   @Builder
   timelineTopBar() {
-    PageTopBar({ title: '懒人笔记' }) {
+    PageTopBar({ title: this.title }) {
       this.topBarButton($r('app.media.search'), '搜索', this.actions.onOpenSearch)
       this.topBarButton($r('app.media.more'), '更多', this.actions.onOpenProfile)
     }
@@ -97,6 +100,7 @@ export struct TimelineScreen {
   @LocalBuilder
   private timelineList() {
     TimelineList({
+      avatarPath: this.avatarPath,
       rows: this.rows,
       canWrite: this.canWrite,
       editingId: this.editingId,
@@ -149,7 +153,7 @@ struct TimelineLightPreview {
   private readonly draft: TimelineDraft = new TimelineDraft();
 
   build() {
-    TimelineScreen({ viewState: ViewState.Success, draft: this.draft, canWrite: true, rows: sampleRows })
+    TimelineScreen({ title: '小满', viewState: ViewState.Success, draft: this.draft, canWrite: true, rows: sampleRows })
   }
 }
 

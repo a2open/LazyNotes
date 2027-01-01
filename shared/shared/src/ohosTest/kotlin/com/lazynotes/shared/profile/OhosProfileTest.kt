@@ -35,9 +35,9 @@ class OhosProfileTest {
         )
         try {
             val received = mutableListOf<ProfileStats>()
-            fun receive(stats: ProfileStats, identity: ProfileIdentity) {
-                assertEquals(ProfileIdentity(), identity)
-                received += stats
+            fun receive(state: ProfileState) {
+                assertEquals(ProfileIdentity(), state.identity)
+                received += state.stats
             }
             val first = observeProfile(store, ::receive)
             assertTrue(received.single().readFailed)

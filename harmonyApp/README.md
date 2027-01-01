@@ -1,19 +1,19 @@
 # LazyNotes 鸿蒙工程
 
-[v0.5](../docs/specs/v0.5/tasks.md) 复用 KMP 的时间线、标签、搜索、个人主页和认证逻辑。未配置 CloudBase 时可直接离线记录笔记。应用包名为 `com.lazynotes.ohos`。游客使用内置头像，不请求网络图片。测试只使用虚构数据。历史验收见[v0.4 任务清单](../docs/specs/v0.4/tasks.md)。
+[v0.5](../docs/specs/v0.5/tasks.md) 复用 KMP 的时间线、标签、搜索、认证和个人资料逻辑。未配置 CloudBase 时可直接离线记录笔记。应用包名为 `com.lazynotes.ohos`。游客使用内置头像，不请求网络图片。测试只使用虚构数据。历史验收见[v0.4 任务清单](../docs/specs/v0.4/tasks.md)。
 
 ## 游客时间线
 
 [pages/Index.ets](entry/src/main/ets/pages/Index.ets) 配置键盘避让，按会话创建 `Navigation` 导航栈。[TimelineRoute](entry/src/main/ets/feature/timeline/TimelineRoute.ets) 是首个目的页，持有唯一的 [TimelineViewModel](entry/src/main/ets/feature/timeline/TimelineViewModel.ets)。v0.4 的验证页和专用读写接口已移除，已有游客笔记沿用原数据库。
 
-时间线、个人主页、认证、搜索和标签管理共用 [PageTopBar](entry/src/main/ets/ui/component/PageTopBar.ets)。`NavDestination` 隐藏系统标题栏，页面直接指定标题、返回回调和右侧操作。顶栏背景延伸到状态栏。顶栏先测量两侧操作区，再按较宽一侧对称留白，标题单行居中，超长时显示省略号。
+时间线、个人主页、个人信息、认证、搜索和标签管理共用 [PageTopBar](entry/src/main/ets/ui/component/PageTopBar.ets)。`NavDestination` 隐藏系统标题栏，页面直接指定标题、返回回调和右侧操作。顶栏背景延伸到状态栏。顶栏先测量两侧操作区，再按较宽一侧对称留白，标题单行居中，超长时显示省略号。
 
 | 范围 | 状态归属和释放时机 |
 | --- | --- |
-| 应用进程 | [EntryAbility](entry/src/main/ets/entryability/EntryAbility.ets) 在 `onCreate` 调用 `kn.initialize(this.context.filesDir)` 绑定应用持久目录，并初始化图片缓存。共享层的 `ProcessNotes` 在首次使用时打开数据库，页面关闭后继续复用。 |
+| 应用进程 | [EntryAbility](entry/src/main/ets/entryability/EntryAbility.ets) 在 `onCreate` 调用 `kn.initialize(this.context.filesDir, this.context.cacheDir)` 绑定持久目录和缓存目录，并初始化图片缓存。共享层的 `ProcessNotes` 在首次使用时打开数据库，页面关闭后继续复用。 |
 | 数据空间 | [currentNotesSource()](../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/notes/OhosNotes.kt) 在页面创建时固定当前游客或账号空间，延迟读取和重试都沿用该空间。切换身份时由根导航重建页面。 |
 | 页面 | 首次显示时通过 `createTimelineStore(replaceDraft)` 创建会话。隐藏后保留未提交的草稿、编辑目标和阅读位置。销毁时关闭会话。 |
-| 状态订阅 | 页面模型保存 `observeTimeline(store, observer)` 返回的 `FlowSubscription`，隐藏或销毁时调用 `cancel()`。会话关闭时取消剩余订阅。 |
+| 状态订阅 | `observeTimeline(store, observer)` 交付时间线状态，`observeTimelineIdentity(store, observer)` 独立交付已保存的 `ProfileIdentity`。页面模型分别保存两个 `FlowSubscription`，隐藏时逐一调用 `cancel()`，恢复时重新订阅。会话关闭时取消剩余订阅。 |
 | 时间标签 | 新建 Store 时初始化日历。页面恢复时先调用 `refreshTime()` 再订阅。页面可见时由 [TimeZoneObserver](entry/src/main/ets/core/time/TimeZoneObserver.ets) 监听系统时区变化并通知模型刷新，跨午夜由 Store 自动刷新。 |
 | 组件 | 输入栏独立观察页面草稿，自行管理聚焦与 `TextAreaController` 光标定位。短列表按内容高度靠顶显示，超过一屏后通过 `stackFromEnd(true)` 从末尾布局，首屏和发送时按笔记 ID 定位。气泡管理长按菜单。 |
 
@@ -39,11 +39,17 @@
 
 [ProfileRoute](entry/src/main/ets/feature/profile/ProfileRoute.ets)、时间线与标签管理都是 `NavDestination`。各页面在 `onShown` 时订阅，在 `onHidden` 时退订，出栈时关闭自己的会话。返回按钮与系统返回共用同一个栈，时间线保留原有草稿、编辑目标和列表位置。
 
-[ProfileViewModel](entry/src/main/ets/feature/profile/ProfileViewModel.ets) 通过 [OhosProfile.kt](../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/profile/OhosProfile.kt) 的 `observeProfile` 接收同一快照的身份和当前空间统计。只计算已入库的笔记和仍有关联的标签。首次读取和重试期间均显示「统计加载中…」，只有读取失败时才显示「重试」按钮。重试沿用原会话。未接入的菜单入口保持隐藏。
+[ProfileViewModel](entry/src/main/ets/feature/profile/ProfileViewModel.ets) 在主页调用 [createProfileStore(true)](../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/profile/OhosProfile.kt)。`observeProfile` 的回调接收一个 `ProfileState`，主页从 `state.identity` 读取身份，从 `state.stats` 读取当前空间统计。只计算已入库的笔记和仍有关联的标签。首次读取和重试期间均显示「统计加载中…」，只有读取失败时才显示「重试」按钮。重试沿用原会话。未接入的菜单入口保持隐藏。
 
-在 DevEco Studio 打开 [ProfileScreen.ets](entry/src/main/ets/feature/profile/ProfileScreen.ets)，可查看游客浅色、深色、零计数和已登录预览。[ProfileHeaderCard](entry/src/main/ets/feature/profile/components/ProfileHeaderCard.ets) 复用默认头像，展示称呼、游客说明或登录邮箱、笔记数与标签数。[ActionRow](entry/src/main/ets/ui/component/ActionRow.ets) 提供带图标或纯文字的操作行。
+在 DevEco Studio 打开 [ProfileScreen.ets](entry/src/main/ets/feature/profile/ProfileScreen.ets)，可查看游客浅色、深色、零计数和已登录预览。[ProfileHeaderCard](entry/src/main/ets/feature/profile/components/ProfileHeaderCard.ets) 通过 `UserAvatar` 展示头像，并显示称呼、游客说明或登录邮箱、笔记数与标签数。[ActionRow](entry/src/main/ets/ui/component/ActionRow.ets) 支持可选图标、右侧摘要和禁用状态。
 
 主页只展示 [ProfileActions](entry/src/main/ets/feature/profile/ProfileActions.ts) 中提供了回调的入口。搜索和标签管理共用一个分组，两项都可用时才显示分隔线。浅色和深色预览用虚构统计和空回调展示完整菜单，零计数预览仅显示身份卡片。卡片另有加载和读取失败预览，均不创建原生会话。
+
+### 个人信息
+
+已登录用户点击身份行进入 [ProfileInfoRoute](entry/src/main/ets/feature/profile/ProfileInfoRoute.ets)。该页通过 `ProfileViewModel(false)` 调用 `createProfileStore(false)`，独立订阅资料与编辑状态，跳过主页已有的统计查询。[ProfileInfoScreen](entry/src/main/ets/feature/profile/ProfileInfoScreen.ets) 展示只读邮箱、头像和昵称摘要，按 `canEditProfile` 启用编辑入口。
+
+昵称草稿只在[编辑弹窗](entry/src/main/ets/feature/profile/components/ProfileDialogs.ets)中展示。保存后，主页读取 `displayName`，时间线读取 `timelineTitle` 和 `avatarPath`，资料变化无需重读笔记列表。清空或保存纯空白昵称后，首页和主页分别显示「懒人笔记」和「懒人」。主动填写「懒人」时两处均显示「懒人」。
 
 ## 注册与登录
 
@@ -53,7 +59,7 @@
 
 - 邮箱密码登录和邮箱验证注册共用表单。切换时保留邮箱、清空密码。更换邮箱会使旧验证码失效。
 - 发码期间禁止提交注册，成功发码后等待 60 秒才能重发。重发成功时清空旧码、保留密码，输入新码后可提交。重发失败时保留原会话和输入。
-- 密码键盘的完成键和主按钮共用提交条件。03.1 可直接完成注册，昵称和头像留到 03.2。
+- 密码键盘的完成键和主按钮共用提交条件。注册时可跳过昵称和头像。`AuthStore.updateNickname` 更新昵称及长度校验，`replaceAvatar` 暂存预选头像，`clearAvatar` 移除预选头像。选图期间禁止切换模式和提交，注册核验通过后由账号会话保存资料。
 - 从提交登录或注册到访问核验结束，页面锁定表单、隐藏顶栏返回按钮并拦截系统返回。失败后恢复返回和编辑，按共享错误类型提示用户更正或重试。发码和重发倒计时期间仍可返回。
 - [Index](entry/src/main/ets/pages/Index.ets) 订阅 [observeSessionNavigation](../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/account/OhosAccount.kt)。访问核验通过后，按会话代次重建导航栈，进入账号时间线。普通返回保留游客草稿，切换身份时释放旧页面和未发送的草稿。
 - 当前只有进程内会话，应用不把密码或令牌写入磁盘。进程结束后再次启动回到游客空间，重新登录原账号可继续读取该账号的本地笔记。游客合并和跨端同步尚未启用。
@@ -82,7 +88,9 @@
 
 ## 图片与头像
 
-- [UserAvatar](entry/src/main/ets/ui/component/UserAvatar.ets) 默认边长 39 vp、圆角 6 vp。传入 `avatarPath` 可显示本地头像或云端签名头像。空地址、加载中和加载失败均显示默认人像。头像选择与更换留到 03.2。
+- [UserAvatar](entry/src/main/ets/ui/component/UserAvatar.ets) 默认边长 39 vp、圆角 6 vp。传入 `avatarPath` 可显示本地头像或云端签名头像。空地址、加载中和加载失败均显示默认人像。
+- 注册与个人信息页共用 [AvatarPicker](entry/src/main/ets/feature/profile/AvatarCache.ets)。取消选择保留原头像。选中后按比例缩放至最长边不超过 512 像素，按 EXIF 方向校正，再写入 `cacheDir/avatars/avatar_*.jpg`。只向共享层传递缩略图的绝对路径。
+- 系统选图期间页面可能暂停订阅。个人信息页收到结果时重新读取 `store.snapshot`，确认仍允许编辑且昵称弹窗已关闭后才调用 `replaceAvatar`。页面未接收的文件由选图器删除，移交后的文件由共享层管理。
 - [AppImage](entry/src/main/ets/ui/component/AppImage.ets) 接收本地绝对路径、file URI 或 HTTP(S) 地址，底层使用 `ImageKnifeComponentV2` 与 `ImageKnifeOptionV2`，通过 `@Computed` 在来源或展示参数变化时派生加载配置。由调用方指定显示宽高，组件按显示区域降采样。普通图标继续使用 ArkUI 的 `Image`。两个组件均提供浅色和深色预览。
 - [AppImageSource](entry/src/main/ets/core/image/AppImageSource.ts) 解析加载地址和签名。[AppImageCache](entry/src/main/ets/core/image/AppImageCache.ets) 统一配置 ImageKnifePro，内存上限为 64 MiB，磁盘上限为 50 MiB。沙箱文件只缓存解码结果。待上传的笔记图片应保存在持久目录。
 - 云端头像路径为 `avatars/{uid}/{文件名}`，更换头像会生成新文件名。下载保留完整签名，缓存按域名和路径复用。其他图片保留查询参数。[原生缓存键生成器](entry/src/main/cpp/AppImageCache.cpp) 由 CMake 随 HAP 编译，内存缓存额外区分降采样和变换参数。
@@ -91,9 +99,11 @@
 
 ## 构建
 
-v0.5 的[工程配置](build-profile.json5)将最低安装版本从 API 17 提升至 HarmonyOS 6.0.0（API 20），目标 SDK 保持 26.0.1。API 17～19 设备无法安装新版。时间线使用 `Flex` 和 `LayoutPolicy.wrapContent` 排列标签。已在 API 26 模拟器验证，API 20 运行验证[待完成](../docs/specs/v0.5/tasks.md)。
+v0.5 的[工程配置](build-profile.json5)将最低安装版本从 API 17 提升至 HarmonyOS 6.0.0（API 20），目标 SDK 保持 26.0.1。API 17～19 设备无法安装新版。时间线使用 `Flex` 和 `LayoutPolicy.wrapContent` 排列标签。已在 API 26 模拟器和 Mate 60 Pro 真机验证，API 20 运行验证[待完成](../docs/specs/v0.5/tasks.md)。
 
 [Gradle 工程结构与鸿蒙接入流程](../docs/architecture/gradle-ohos.md)用三张图说明共享库如何编译、文件同步到哪里，以及 ArkTS 如何调用 Kotlin。
+
+**设备验证**　优先使用已连接的真机。先用 `devecocli device list` 确认目标，再通过 `devecocli run --module entry --device <设备序列号>` 安装并启动。使用 `devecocli ui layout` 和 `devecocli ui screenshot` 检查同一台设备的布局与实际画面。真机和模拟器的验证范围分别记录在[任务清单](../docs/specs/v0.5/tasks.md)中。
 
 **日常开发**　保留 `harmonyApp/`、`ohosShared/` 与 `shared/` 的相邻目录结构。用 DevEco Studio 打开 `harmonyApp/`，完成依赖安装和签名配置，选择 Debug 运行 `entry`。首次构建或修改 Kotlin 后，直接重新构建即可。无需预先执行 Gradle。
 
@@ -138,13 +148,15 @@ hvigorw.bat --mode module -p product=default -p module=entry@default -p buildMod
 
 在本目录用 DevEco Studio 自带的 Node.js 24 运行 `node --test tests/*.test.mjs`。构建测试使用临时 Wrapper 验证参数、环境变量和失败处理。页面模型测试覆盖重复提交、编辑校验切换、保存重试、草稿保留、整表替换、数组复用、读取失败恢复和退出页面。打开 `TimelineScreen.ets` 可预览浅色列表、深色编辑和错误恢复，`NoteBubbleTags.ets` 可预览短标签和窄屏折行。预览不打开数据库。
 
-[应用启动测试](tests/EntryAbility.test.mjs)验证加载首页前已向共享层传入持久目录。[导航生命周期测试](tests/NavigationLifecycle.test.mjs)执行 `Index` 的订阅、会话键选择和路由分发。[测试容器](tests/navigationHarness.mjs)模拟 ArkUI 按键复用页面，检查身份就绪前不创建时间线、取消登录保留草稿、登录或退出释放原有页面和订阅、续期沿用原栈，以及新会话不受旧草稿回调影响。
+[应用启动测试](tests/EntryAbility.test.mjs)验证加载首页前已向共享层传入持久目录和缓存目录。[导航生命周期测试](tests/NavigationLifecycle.test.mjs)执行 `Index` 的订阅、会话键选择和路由分发。[测试容器](tests/navigationHarness.mjs)模拟 ArkUI 按键复用页面，检查身份就绪前不创建时间线、取消登录保留草稿、登录或退出释放原有页面和订阅、续期沿用原栈，以及新会话不受旧草稿回调影响。
 
-五个 Route 的显示、隐藏和销毁回调覆盖认证入口显隐、表单恢复、重复提交拦截，以及提交期间拦截顶栏和系统返回、失败后恢复返回。往返个人主页、标签管理和切换前后台时，检查时间线会话复用、可见页订阅数、时区监听和出栈释放。测试模拟系统事件和原生库，实际转场仍需在设备上验证。
+各 Route 的显示、隐藏和销毁回调覆盖认证入口显隐、表单恢复、重复提交拦截，以及提交期间拦截顶栏和系统返回、失败后恢复返回。往返个人主页、个人信息、标签管理和切换前后台时，检查时间线会话复用、可见页订阅数、时区监听和出栈释放。测试模拟系统事件和原生库，实际转场仍需在设备上验证。
+
+[选图器测试](tests/AvatarPicker.test.mjs)用模拟系统接口覆盖取消、重复选择、缩放与方向校正、编码失败和页面退出后的文件清理。[时间线模型测试](tests/TimelineViewModel.test.mjs)检查资料刷新时笔记数组与草稿保持不变。
 
 [标签管理测试](tests/TagManagementViewModel.test.mjs)覆盖读取失败与恢复、数组复用、计数刷新、改名冲突、删除数量变化和列表清空。[通用弹窗宿主测试](tests/AppDialogHost.test.mjs)与[标签弹窗测试](tests/TagManagementDialogs.test.mjs)验证单窗口复用、动态关闭拦截、响应式卡片分发、打开失败回退及分拆卡片的错误文案边界。[鸿蒙 Room 测试](../shared/shared/src/ohosTest/kotlin/com/lazynotes/shared/notes/OhosNotesTest.kt)验证账号隔离、写入回滚、去重计数和最后一个关联消失后的空态。
 
-[鸿蒙认证测试](../shared/shared/src/ohosTest/kotlin/com/lazynotes/shared/account/OhosAuthTest.kt)验证访问核验完成前仍是游客、退订和恢复表单以及无配置时禁用认证。[主页测试](tests/ProfileViewModel.test.mjs)覆盖身份、统计、隐藏、恢复、失败重试与出栈释放。[主页菜单测试](tests/ProfileActions.test.mjs)覆盖已登录时隐藏认证入口和四个可选入口的 16 种组合，检查内容分组、分隔线，以及替换或移除回调后旧操作行的点击行为。单独运行 `node --test tests/ProfileActions.test.mjs` 即可，无需启动模拟器。
+[鸿蒙认证测试](../shared/shared/src/ohosTest/kotlin/com/lazynotes/shared/account/OhosAuthTest.kt)验证访问核验完成前仍是游客、退订和恢复表单以及无配置时禁用认证。[主页测试](tests/ProfileViewModel.test.mjs)覆盖身份、统计、隐藏、恢复、失败重试与出栈释放，并检查退订期间编辑权限变化时是否接收缩略图。[主页菜单测试](tests/ProfileActions.test.mjs)覆盖已登录时隐藏认证入口和四个可选入口的 16 种组合，检查内容分组、分隔线，以及替换或移除回调后旧操作行的点击行为。单独运行 `node --test tests/ProfileActions.test.mjs` 即可，无需启动模拟器。
 
 在 `ohosShared/` 下使用 JDK 25 构建独立的 Room 测试程序（macOS / Linux 使用 `./gradlew`，Windows PowerShell 使用 `.\gradlew.bat`）：
 

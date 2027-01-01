@@ -49,6 +49,8 @@ export struct ProfileScreen {
       Scroll() {
         Column({ space: 12 }) {
           ProfileHeaderCard({
+            avatarPath: this.identity?.avatarPath ?? undefined,
+            onOpenProfileInfo: this.identity?.signedIn ? this.actions.onOpenProfileInfo : undefined,
             displayName: this.identity?.displayName ?? '懒人',
             subtitle: this.identity?.subtitle ?? '游客 · 仅在本机记录',
             stats: this.stats,
@@ -82,6 +84,7 @@ const previewStats: ProfileStats = { noteCount: 3, tagCount: 2, loading: false, 
 const previewActions: ProfileActions = {
   onBack: () => {
   },
+  onOpenProfileInfo: () => {},
   onOpenAuth: () => {
   },
   onOpenSearch: () => {
@@ -125,7 +128,10 @@ struct ProfileSignedInPreview {
   build() {
     ProfileScreen({
       stats: previewStats,
-      identity: { signedIn: true, displayName: '懒人', subtitle: 'xiaoman@example.com' },
+      identity: {
+        signedIn: true, displayName: '小满', subtitle: 'xiaoman@example.com', email: 'xiaoman@example.com',
+        avatarPath: null, timelineTitle: '小满', nicknameSummary: '小满'
+      },
       actions: previewActions
     })
   }

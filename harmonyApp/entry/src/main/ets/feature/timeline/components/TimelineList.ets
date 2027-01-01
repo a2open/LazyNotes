@@ -6,6 +6,8 @@ import { NoteRowItem } from './NoteRowItem';
 /** 短列表靠顶，超过一屏时首屏和发送定位到最新笔记。 */
 @ComponentV2
 export struct TimelineList {
+  /** 当前身份的头像，未设置时使用内置人像。 */
+  @Param avatarPath: string | undefined = undefined;
   @Param rows: NoteRow[] = [];
   /** 当前正在编辑的笔记 ID，用于高亮对应行；为 null 时不高亮。 */
   @Param editingId: string | null = null;
@@ -74,6 +76,7 @@ export struct TimelineList {
         .each((ri: RepeatItem<NoteRow>) => {
           ListItem() {
             NoteRowItem({
+              avatarPath: this.avatarPath,
               note: ri.item,
               editing: ri.item.id === this.editingId,
               isHighlighted: ri.item.id === this.highlightedId,

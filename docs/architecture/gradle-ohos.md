@@ -100,7 +100,7 @@ AKInterop 1.3.0 使用 `compact` 模式导出 `commonMain` 的数据类和枚举
 
 ## 3. 游客时间线如何调用 Kotlin
 
-[EntryAbility](../../harmonyApp/entry/src/main/ets/entryability/EntryAbility.ets) 在 `onCreate` 中调用 `kn.initialize(this.context.filesDir)`。[OhosEnvironment](../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/platform/OhosEnvironment.kt) 只保存持久目录，同一进程内重复初始化时要求路径一致。
+[EntryAbility](../../harmonyApp/entry/src/main/ets/entryability/EntryAbility.ets) 在 `onCreate` 中调用 `kn.initialize(this.context.filesDir, this.context.cacheDir)`。[OhosEnvironment](../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/platform/OhosEnvironment.kt) 一次绑定持久目录和缓存目录，只保存路径。同一进程重复初始化时，两条路径都必须一致。数据库使用 `filesDir`，待上传的头像缩略图使用 `cacheDir/avatars`。
 
 [页面入口](../../harmonyApp/entry/src/main/ets/pages/Index.ets)管理导航栈。[TimelineRoute](../../harmonyApp/entry/src/main/ets/feature/timeline/TimelineRoute.ets) 持有唯一的 [TimelineViewModel](../../harmonyApp/entry/src/main/ets/feature/timeline/TimelineViewModel.ets)。页面模型直接导入 `libkn.so`，首次显示时打开会话，隐藏时暂停订阅，返回前台时复用会话并接收最新状态，销毁时关闭会话。`TimelineRoute` 将展示所需的字段和 `TimelineActions` 直接传给 [TimelineScreen](../../harmonyApp/entry/src/main/ets/feature/timeline/TimelineScreen.ets)。预览只传入虚构数据。
 
@@ -109,13 +109,15 @@ AKInterop 1.3.0 使用 `compact` 模式导出 `commonMain` 的数据类和枚举
 
 鸿蒙共享层用 [`StateFlow<T>.observe(scope, receive)`](../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/platform/FlowSubscription.kt) 将当前值和后续状态交给主线程回调。每次调用都在传入的作用域中启动独立的收集任务，返回 `FlowSubscription`。同一条流可同时订阅多次。`cancel()` 只取消对应的任务，可重复调用。
 
-[个人主页](../../harmonyApp/entry/src/main/ets/feature/profile/ProfileRoute.ets)使用 [createProfileStore](../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/profile/OhosProfile.kt) 创建独立会话，通过 `observeProfile` 同时接收 `ProfileStats` 和 `ProfileIdentity`。[标签管理](../../harmonyApp/entry/src/main/ets/feature/tags/TagManagementRoute.ets)通过 [observeTagManagement](../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/tags/OhosTags.kt) 订阅标签列表和弹窗快照。改名输入和读取重试时通过 `sharesTagsWith` 复用数组。各页面共用进程数据库，统计只查询页面创建时确定的空间。目的页隐藏或应用进入后台时暂停订阅，返回时接收最新快照。
+[个人主页](../../harmonyApp/entry/src/main/ets/feature/profile/ProfileRoute.ets)和[个人信息页](../../harmonyApp/entry/src/main/ets/feature/profile/ProfileInfoRoute.ets)分别调用 [createProfileStore](../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/profile/OhosProfile.kt) 创建独立会话。主页传 `true` 订阅当前空间统计，个人信息页传 `false` 跳过统计。`observeProfile` 每次交付一个 `ProfileState`，两页从 `identity` 读取已保存资料，主页从 `stats` 读取统计，昵称弹窗从 `nicknameDraft` 读取草稿。
+
+[标签管理](../../harmonyApp/entry/src/main/ets/feature/tags/TagManagementRoute.ets)通过 [observeTagManagement](../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/tags/OhosTags.kt) 订阅标签列表和弹窗快照。改名输入和读取重试时通过 `sharesTagsWith` 复用数组。各页面共用进程数据库，统计只查询页面创建时确定的空间。目的页隐藏或应用进入后台时暂停订阅，返回时接收最新快照。
 
 [AppDialogHost](../../harmonyApp/entry/src/main/ets/ui/component/AppDialogs.ets) 封装 ArkUI 的 `presentCustomDialog` 与 `DialogController`，弹窗显示期间业务页面保持订阅，内部卡片（如标签管理页的重命名和删除弹窗）直接通过 `@ComponentV2` 响应式刷新输入草稿、错误信息和按钮状态。系统返回与遮罩点击通过 `onWillDismiss` 按 `canDismiss` 动态拦截或转交业务层关闭，写入期间锁定弹窗。
 
-[createTimelineStore](../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/timeline/OhosTimeline.kt) 创建 `TimelineStore` 时传入草稿回调。`observeTimeline` 在 Store 的作用域内收集状态，关闭 Store 时结束所有剩余订阅。
+[createTimelineStore](../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/timeline/OhosTimeline.kt) 创建 `TimelineStore` 时传入草稿回调。`observeTimeline` 收集 `TimelineState`，`observeTimelineIdentity` 独立收集账号会话的资料并交付 `ProfileIdentity`。更新标题与气泡头像时无需重新读取 `rows`。两项订阅都在时间线 Store 的作用域内，关闭 Store 时一并结束。
 
-页面模型在创建会话时传入 `replaceDraft: (text: string) => void`，显示时保存 `observeTimeline(store, observer)` 返回的句柄，隐藏时调用 `cancel()` 暂停订阅但保留会话和草稿。页面恢复时先调用 `refreshTime()` 按[本地日历](../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/platform/OhosCalendar.kt)刷新时间标签，再重新订阅。
+页面模型在创建会话时传入 `replaceDraft: (text: string) => void`，显示时分别保存两个订阅句柄，隐藏时逐一调用 `cancel()` 暂停订阅但保留会话和草稿。页面恢复时先调用 `refreshTime()` 按[本地日历](../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/platform/OhosCalendar.kt)刷新时间标签，再重新订阅。
 
 - `observer(state)` 直接推送页面状态。[鸿蒙页面模型](../../harmonyApp/entry/src/main/ets/feature/timeline/TimelineViewModel.ets)与 [iOS 页面模型](../../iosApp/LazyNotes/Features/Timeline/TimelineViewModel.swift)共用 `TimelineState.sharesRowsWith`。ArkTS 仅在首次收到状态或列表引用变化时读取整组 `NoteRow`，空数组清空列表，页面关闭时释放快照引用。
 - `replaceDraft(text)` 独立替换输入并在前台回填非空白编辑正文时递增草稿的 `@Trace focusToken`；输入栏（[TimelineComposer](../../harmonyApp/entry/src/main/ets/feature/timeline/components/TimelineComposer.ets)）通过 `@Monitor('draft.focusToken')` 在下一帧聚焦并将光标移至文末，重选同一条笔记无新状态时也能再次聚焦。编辑模式切换时，模型按新模式刷新输入校验反馈。隐藏期间编辑保存或删除成功会立即清空草稿，恢复后同步刷新反馈。

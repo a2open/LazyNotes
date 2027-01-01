@@ -2,7 +2,7 @@ import { AuthFailureReason, AuthMode } from '../../core/generated/SharedEnums';
 import { PageTopBar } from '../../ui/component/PageTopBar';
 import { AuthActions } from './AuthActions';
 import { authFailureMessage } from './AuthFailureMessage';
-import { AuthCredentialsSection } from './components/AuthFormSections';
+import { AuthCredentialsSection, AuthOptionalProfileSection } from './components/AuthFormSections';
 
 /** 邮箱登录和验证注册共用的页面，注册可直接完成，无需填写昵称和头像。 */
 @ComponentV2
@@ -12,6 +12,13 @@ export struct AuthScreen {
   @Require @Param email: string;
   @Require @Param password: string;
   @Param verificationCode: string = '';
+  @Param nickname: string = '';
+  @Param nicknameTooLong: boolean = false;
+  /** 未选择时隐藏移除按钮。 */
+  @Param avatarPath: string | undefined = undefined;
+  /** 生成缩略图期间锁定切换与提交，避免迟到的结果被漏交。 */
+  @Param pickingAvatar: boolean = false;
+  @Param avatarPickFailed: boolean = false;
   /** 由共享层控制编辑权限，提交中不可修改。 */
   @Param inputsEnabled: boolean = true;
   /** 只在注册时显示，包含重发倒计时。 */
@@ -60,7 +67,7 @@ export struct AuthScreen {
       .backgroundColor(Color.Transparent)
       .fontColor($r('app.color.link'))
       .fontSize(14)
-      .enabled(!this.submitting)
+      .enabled(!this.submitting && !this.pickingAvatar)
       .onClick(() => {
         this.clearFocus();
         this.actions.onSwitchMode();
@@ -88,6 +95,21 @@ export struct AuthScreen {
         },
         onSubmit: () => this.submit()
       })
+      if (this.mode === AuthMode.Register) {
+        AuthOptionalProfileSection({
+          nickname: this.nickname,
+          nicknameTooLong: this.nicknameTooLong,
+          avatarPath: this.avatarPath,
+          avatarPickFailed: this.avatarPickFailed,
+          inputsEnabled: this.inputsEnabled && !this.pickingAvatar,
+          onUpdateNickname: this.actions.onUpdateNickname,
+          onPickAvatar: () => {
+            this.clearFocus();
+            this.actions.onPickAvatar();
+          },
+          onClearAvatar: this.actions.onClearAvatar
+        })
+      }
       Column() {
         if (this.error) {
           Text(authFailureMessage(this.error))

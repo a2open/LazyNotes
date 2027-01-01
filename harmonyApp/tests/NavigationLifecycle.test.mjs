@@ -8,6 +8,10 @@ async function loadRoutes() {
   const kits = 'data:text/javascript,export const KeyboardAvoidMode = { OFFSET: "offset", RESIZE: "resize" }, commonEventManager = {}, BusinessError = null, hilog = {warn(){},error(){}}';
   const hook = registerHooks({
     resolve(specifier, context, nextResolve) {
+      if (specifier.endsWith('/AvatarCache')) {
+        return { url: 'data:text/javascript,export class AvatarPicker { picking = false; failed = false; }',
+          shortCircuit: true };
+      }
       if (specifier === '@kit.ArkUI' || specifier === '@kit.BasicServicesKit' || specifier === '@kit.PerformanceAnalysisKit') {
         return { url: kits, shortCircuit: true };
       }
@@ -20,7 +24,7 @@ async function loadRoutes() {
         .replace(/@ComponentV2\s+export\s+struct\b/, 'export class')
         .replace(/@(?:Event|Local|Param|Builder)\b/g, '')
         .replace(/^import\s*\{\s*(?:\w+Screen|NoteTagEditor)\s*\}\s*from .*$/gm, '')
-        .replace(/\b(?:Timeline|Profile|Search|TagManagement|Auth)Screen\(/g, 'this.onRenderScreen?.(')
+        .replace(/\b(?:Timeline|Profile|ProfileInfo|Search|TagManagement|Auth)Screen\(/g, 'this.onRenderScreen?.(')
         .replace(/NoteTagEditor\(/g, 'this.onRenderSheet?.(')
         // 以同级的右括号为边界，执行向 Screen 传参的求值并替换为 destination 桩对象。
         .replace(/^([ \t]*)NavDestination\(\)\s*\{([\s\S]*?)^\1\}/m, '$1{$2}\n$1this.destination');
@@ -31,16 +35,17 @@ async function loadRoutes() {
     const { commonEventManager } = await import(kits);
     const { kn, TimelineRoute } = await loadWithNativeStub('../entry/src/main/ets/feature/timeline/TimelineRoute');
     const { AuthRoute } = await loadWithNativeStub('../entry/src/main/ets/feature/auth/AuthRoute');
+    const { ProfileInfoRoute } = await loadWithNativeStub('../entry/src/main/ets/feature/profile/ProfileInfoRoute');
     const { ProfileRoute } = await loadWithNativeStub('../entry/src/main/ets/feature/profile/ProfileRoute');
     const { SearchRoute } = await loadWithNativeStub('../entry/src/main/ets/feature/search/SearchRoute');
     const { TagManagementRoute } = await loadWithNativeStub('../entry/src/main/ets/feature/tags/TagManagementRoute');
-    return { kn, TimelineRoute, AuthRoute, ProfileRoute, SearchRoute, TagManagementRoute, commonEventManager };
+    return { kn, TimelineRoute, AuthRoute, ProfileRoute, ProfileInfoRoute, SearchRoute, TagManagementRoute, commonEventManager };
   } finally {
     hook.deregister();
   }
 }
 
-const { kn, TimelineRoute, AuthRoute, ProfileRoute, SearchRoute, TagManagementRoute, commonEventManager } = await loadRoutes();
+const { kn, TimelineRoute, AuthRoute, ProfileRoute, ProfileInfoRoute, SearchRoute, TagManagementRoute, commonEventManager } = await loadRoutes();
 const { SelectedNoteResult } = await import('../entry/src/main/ets/feature/search/SelectedNoteResult.ts');
 const { AppDestination } = await import('../entry/src/main/ets/pages/AppDestination.ts');
 const { mountIndex, navigationHost } = await import('./navigationHarness.mjs');
@@ -118,7 +123,15 @@ function createFixture() {
     return Object.assign(timeline.create(...args), { replaceDraft });
   };
   kn.observeTimeline = timeline.observe;
-  kn.createProfileStore = profile.create;
+  kn.observeTimelineIdentity = (store, receive) => {
+    assert.equal(store.receiveIdentity, undefined);
+    store.receiveIdentity = receive;
+    return { cancel() { store.receiveIdentity = undefined; } };
+  };
+  kn.createProfileStore = (observeStats, ...args) => {
+    assert.equal(typeof observeStats, 'boolean');
+    return Object.assign(profile.create(...args), { observeStats });
+  };
   kn.observeProfile = profile.observe;
   kn.createTagManagementStore = tags.create;
   kn.observeTagManagement = tags.observe;
@@ -156,6 +169,7 @@ test('时间线往返个人主页，只有可见页面订阅，出栈释放会�
     page.show();
     page.show();
     const guest = profile[visit];
+    assert.equal(guest.observeStats, true);
     assert.equal(guest.active, 1);
 
     // 个人主页在栈顶时切到后台，再恢复到同一会话。
@@ -749,7 +763,7 @@ function createSessionApp(configured) {
     store.submit = () => receive({ mode, canSubmit: false, submitting: true });
     return subscription;
   };
-  const app = mountIndex(kn, mount, { TimelineRoute, ProfileRoute, AuthRoute });
+  const app = mountIndex(kn, mount, { TimelineRoute, ProfileRoute, ProfileInfoRoute, AuthRoute });
   return { ...fixture, auth: auth.sessions, app };
 }
 
@@ -863,4 +877,110 @@ test('同键续期复用账号栈，新代次和退出均重建时间线', () =>
   assert.equal(typeof app.top.render().actions.onOpenAuth, 'function');
   app.destroy();
   assert.equal(listeners.size, 0);
+});
+
+test('仅账号栈开放个人信息，独立编辑且不订阅统计，出栈后恢复身份与时间线草稿', () => {
+  const { app, timeline, profile } = createSessionApp(true);
+  app.publish(guest);
+  app.top.render().actions.onOpenProfile();
+  assert.equal(app.top.render().actions.onOpenProfileInfo, undefined);
+  app.publish({ isSessionReady: true, sessionKey: 'user' });
+  let identity = { signedIn: true, email: 'xiaoman@example.com', nicknameSummary: '未设置', timelineTitle: '懒人笔记' };
+  const subscribe = kn.observeProfile;
+  const calls = [];
+  kn.observeProfile = (store, receive) => {
+    const subscription = subscribe(store);
+    const publish = draft => receive({ identity, nicknameDraft: draft, canEditProfile: true,
+      syncStatus: { name: 'Idle' }, canSaveNickname: draft != null });
+    store.openNicknameEditor = () => publish('');
+    store.updateNicknameDraft = value => publish(value);
+    store.dismissNicknameEditor = () => publish(null);
+    store.saveNickname = () => calls.push('save');
+    publish(null);
+    return subscription;
+  };
+  const home = app.top;
+  home.render().actions.onUpdateDraft('保留输入');
+  home.render().actions.onOpenProfile();
+  const root = app.top;
+  root.render().actions.onOpenProfileInfo();
+  const page = app.top;
+  assert.equal(profile[1].observeStats, true);
+  assert.equal(profile[1].active, 0);
+  assert.equal(profile[2].observeStats, false);
+  assert.equal(page.render().email, identity.email);
+  assert.equal(page.render().nicknameSummary, '未设置');
+  const actions = page.render().actions;
+  actions.onOpenNicknameEditor();
+  assert.equal(page.render().nicknameDraft, '');
+  actions.onUpdateNicknameDraft('不保存');
+  actions.onDismissNicknameEditor();
+  assert.equal(page.render().nicknameDraft, null);
+  actions.onOpenNicknameEditor();
+  actions.onUpdateNicknameDraft('小满');
+  assert.equal(page.render().nicknameDraft, '小满');
+  actions.onSaveNickname();
+  identity = { ...identity, nicknameSummary: '小满', timelineTitle: '小满', avatarPath: '/picked.jpg' };
+  actions.onBack();
+  assert.equal(profile[2].closed, true);
+  actions.onSaveNickname();
+  assert.deepEqual(calls, ['save']);
+  assert.equal(app.top, root);
+  assert.equal(root.render().identity, identity);
+  root.render().actions.onBack();
+  timeline[1].receiveIdentity(identity);
+  assert.equal(home.render().title, '小满');
+  assert.equal(home.render().avatarPath, '/picked.jpg');
+  assert.equal(home.render().draft.text, '保留输入');
+  app.destroy();
+  assert.equal(timeline[1].receiveIdentity, undefined);
+});
+
+test('注册昵称、超限提示和预选头像来自共享表单，选图中禁止提交，退出后丢弃迟到结果', () => {
+  const calls = [];
+  let publish;
+  const current = {
+    mode: { name: 'Register' }, nickname: '小满', nicknameTooLong: false, inputsEnabled: true,
+    avatarPath: '/cache/a.jpg', canSubmit: true
+  };
+  kn.createAuthStore = () => ({
+    updateNickname: name => calls.push(['nickname', name]),
+    replaceAvatar: path => calls.push(['avatar', path]),
+    clearAvatar: () => calls.push('clear'),
+    submit: () => calls.push('submit'),
+    close: () => calls.push('close')
+  });
+  kn.observeAuth = (_, receive) => {
+    publish = receive;
+    receive(current);
+    return { cancel() {} };
+  };
+  const picker = { picking: false, failed: false };
+  const page = mount(AuthRoute, undefined, { picker });
+  page.show();
+  const form = page.render();
+  assert.equal(form.nickname, '小满');
+  assert.equal(form.avatarPath, '/cache/a.jpg');
+  form.actions.onUpdateNickname('小满夏');
+  publish({ ...current, nicknameTooLong: true, canSubmit: false });
+  assert.equal(page.render().nicknameTooLong, true);
+  assert.equal(page.render().canSubmit, false);
+  publish(current);
+  let accept;
+  picker.pick = (_, callback) => {
+    picker.picking = true;
+    accept = callback;
+  };
+  form.actions.onPickAvatar();
+  assert.equal(page.render().canSubmit, false);
+  form.actions.onSubmit();
+  assert.equal(accept('/cache/b.jpg'), true);
+  picker.picking = false;
+  picker.failed = true;
+  form.actions.onClearAvatar();
+  assert.equal(page.render().avatarPickFailed, false);
+  form.actions.onPickAvatar();
+  page.destroy();
+  assert.equal(accept('/cache/late.jpg'), false);
+  assert.deepEqual(calls, [['nickname', '小满夏'], ['avatar', '/cache/b.jpg'], 'clear', 'close']);
 });

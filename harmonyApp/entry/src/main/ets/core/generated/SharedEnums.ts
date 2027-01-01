@@ -66,6 +66,42 @@ export function parseSearchPeriod(value: Shared.SearchPeriod | null | undefined)
   return value == null ? null : readEnumName(SearchPeriod, value.name, 'SearchPeriod');
 }
 
+/** 共享层 ProfileSyncStatus 的原生枚举名。 */
+export enum ProfileSyncStatus {
+  Idle = 'Idle',
+  Syncing = 'Syncing',
+  Offline = 'Offline',
+  Failed = 'Failed',
+  ContentRejected = 'ContentRejected',
+  Conflict = 'Conflict',
+  ReauthenticationRequired = 'ReauthenticationRequired'
+}
+
+/** 按名称转换原生 ProfileSyncStatus，未知名称会抛出异常。 */
+export function parseProfileSyncStatus(value: Shared.ProfileSyncStatus): ProfileSyncStatus;
+/** null 和 undefined 均返回 null，默认展示值由调用方决定。 */
+export function parseProfileSyncStatus(value: Shared.ProfileSyncStatus | null | undefined): ProfileSyncStatus | null;
+export function parseProfileSyncStatus(value: Shared.ProfileSyncStatus | null | undefined): ProfileSyncStatus | null {
+  return value == null ? null : readEnumName(ProfileSyncStatus, value.name, 'ProfileSyncStatus');
+}
+
+/** 共享层 ProfileError 的原生枚举名。 */
+export enum ProfileError {
+  StatsReadFailed = 'StatsReadFailed',
+  NicknameTooLong = 'NicknameTooLong',
+  NicknameSaveFailed = 'NicknameSaveFailed',
+  AvatarUploadFailed = 'AvatarUploadFailed',
+  SyncUnavailable = 'SyncUnavailable'
+}
+
+/** 按名称转换原生 ProfileError，未知名称会抛出异常。 */
+export function parseProfileError(value: Shared.ProfileError): ProfileError;
+/** null 和 undefined 均返回 null，默认展示值由调用方决定。 */
+export function parseProfileError(value: Shared.ProfileError | null | undefined): ProfileError | null;
+export function parseProfileError(value: Shared.ProfileError | null | undefined): ProfileError | null {
+  return value == null ? null : readEnumName(ProfileError, value.name, 'ProfileError');
+}
+
 /** 共享层 AuthMode 的原生枚举名。 */
 export enum AuthMode {
   Login = 'Login',

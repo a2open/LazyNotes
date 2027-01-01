@@ -80,6 +80,8 @@ export struct TimelineRoute {
   build() {
     NavDestination() {
       TimelineScreen({
+        title: this.model.identity?.timelineTitle ?? '懒人笔记',
+        avatarPath: this.model.identity?.avatarPath ?? undefined,
         rows: this.model.rows,
         viewState: this.model.viewState,
         showReadErrorBanner: this.model.state?.showReadErrorBanner ?? false,

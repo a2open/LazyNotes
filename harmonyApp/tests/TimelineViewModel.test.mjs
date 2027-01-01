@@ -112,6 +112,11 @@ function createFixture(validate = feedback, autoOpen = true) {
 
   Object.assign(kn, {
     createTimelineStore: callback => new FakeStore(callback),
+    observeTimelineIdentity(store, receive) {
+      assert.equal(store.receiveIdentity, undefined);
+      store.receiveIdentity = receive;
+      return { cancel() { store.receiveIdentity = undefined; } };
+    },
     observeTimeline: (store, observer) => store.observe(observer),
     composerFeedback: validate
   });
@@ -432,4 +437,25 @@ test('动作直接透传给会话（对齐 iOS），未打开或已关闭时为�
   f.model.submitNote();
   f.model.retryRead();
   assert.equal(f.calls.length, count);
+});
+
+test('资料独立刷新，保留笔记数组与未发送草稿，隐藏和关闭时取消账号订阅', () => {
+  const f = createFixture();
+  f.push({ rows: [{ id: 'a' }] });
+  const rows = f.model.rows;
+  const store = f.instances[0];
+  f.model.updateDraft('保留草稿');
+  store.receiveIdentity({ timelineTitle: '小满', avatarPath: '/avatar.jpg' });
+  assert.equal(f.model.identity.timelineTitle, '小满');
+  assert.equal(f.model.identity.avatarPath, '/avatar.jpg');
+  assert.equal(f.model.rows, rows);
+  f.model.hide();
+  assert.equal(store.receiveIdentity, undefined);
+  f.model.open();
+  store.receiveIdentity({ timelineTitle: '懒人笔记', avatarPath: null });
+  assert.equal(f.model.identity.timelineTitle, '懒人笔记');
+  assert.equal(f.model.draft.text, '保留草稿');
+  f.model.close();
+  assert.equal(store.receiveIdentity, undefined);
+  assert.equal(f.model.identity, null);
 });

@@ -500,6 +500,34 @@ class ProfileStoreTest {
         store.close()
     }
 
+    // 用户上传中直接返回主页，页面协程被取消后仍须回收已移交的临时缩略图。
+    @Test
+    fun closeDuringAvatarUploadDiscardsOnlyPendingThumbnail() = runTest {
+        val session = AccountSession()
+        val owner = session.start("u-1", avatarUrl = "/cache/avatars/old.jpg")
+        session.onAccessChecked(owner, AccountAccess.Active, "u-1")
+        val service = FakeProfileService().apply { avatarGate = CompletableDeferred() }
+        val discarded = mutableListOf<String>()
+        val store = ProfileStore(
+            parent = backgroundScope,
+            statsRepository = { error("个人信息页无需统计") },
+            session = session,
+            service = service,
+            discardCachedAvatar = { discarded += it },
+            ioDispatcher = StandardTestDispatcher(testScheduler),
+            subscribeStats = false,
+        )
+        runCurrent()
+        store.replaceAvatar("/cache/avatars/new.jpg")
+        runCurrent()
+        assertTrue(store.snapshot.uploadingAvatar)
+        assertEquals(1, service.replacedHistory.size)
+        store.close()
+        runCurrent()
+        assertEquals(listOf("/cache/avatars/new.jpg"), discarded)
+        assertEquals("/cache/avatars/old.jpg", session.state.value?.avatarUrl)
+    }
+
     // 子页面（个人信息、设置、账号安全）关闭统计订阅后，不触发本地库统计查询。
     @Test
     fun disabledStatsSubscriptionSkipsRepositoryLookup() = runTest {

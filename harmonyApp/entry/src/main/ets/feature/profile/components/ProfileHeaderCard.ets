@@ -1,9 +1,13 @@
 import type { ProfileStats } from '../../../../cpp/types/libkn/ffi_export';
 import { UserAvatar } from '../../../ui/component/UserAvatar';
 
-/** 身份卡片。默认称呼只用于个人主页，身份行不进入资料编辑。 */
+/** 已登录的身份行可进入个人信息，统计和重试独立响应。 */
 @ComponentV2
 export struct ProfileHeaderCard {
+  /** 空地址或加载失败时显示默认头像。 */
+  @Param avatarPath: string | undefined = undefined;
+  /** 未提供时隐藏箭头并禁用身份行跳转。 */
+  @Param onOpenProfileInfo: (() => void) | undefined = undefined;
   @Param displayName: string = '懒人';
   /** 登录后展示只读邮箱，游客展示本机记录说明。 */
   @Param subtitle: string = '游客 · 仅在本机记录';
@@ -48,7 +52,7 @@ export struct ProfileHeaderCard {
   build() {
     Column() {
       Row({ space: 14 }) {
-        UserAvatar({ avatarSize: 52, cornerRadius: 8, contentDescription: '用户头像' })
+        UserAvatar({ avatarPath: this.avatarPath, avatarSize: 52, cornerRadius: 8, contentDescription: '用户头像' })
         Column({ space: 3 }) {
           Text(this.displayName)
             .fontSize(18)
@@ -62,8 +66,16 @@ export struct ProfileHeaderCard {
         }
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
+        if (this.onOpenProfileInfo) {
+          SymbolGlyph($r('sys.symbol.chevron_right'))
+            .fontSize(16)
+            .fontColor([$r('app.color.muted')])
+        }
       }
       .width('100%')
+      .accessibilityGroup(true)
+      .accessibilityText(this.displayName + '，' + this.subtitle + (this.onOpenProfileInfo ? '，个人信息' : ''))
+      .onClick(this.onOpenProfileInfo)
       .padding({ left: 17, right: 17, top: 16, bottom: 16 })
       Divider()
         .strokeWidth(0.5)

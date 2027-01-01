@@ -31,7 +31,9 @@ data class AuthState internal constructor(
     val password: String = "",
     @KNExportField
     val verificationCode: String = "",
+    @KNExportField
     val nickname: String = "",
+    @KNExportField
     val avatarPath: String? = null,
     val sendingCode: Boolean = false,
     val resendCountdownSeconds: Int = 0,
@@ -41,6 +43,7 @@ data class AuthState internal constructor(
     val configured: Boolean = true,
     @KNExportField
     val error: AuthFailureReason? = null,
+    @KNExportField
     val nicknameTooLong: Boolean = false,
 ) {
     /** 页面导航栏标题。 */

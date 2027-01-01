@@ -6,24 +6,27 @@ import com.lazynotes.shared.account.AccountState
 import com.lazynotes.shared.account.SessionScope
 import com.lazynotes.shared.notes.ProfileStatsRepository
 import com.lazynotes.shared.sync.SyncPhase
-import kotlinx.coroutines.flow.combine
 import com.lazynotes.shared.trySuspend
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.cpf.kotlin.akinterop.annotation.KNExportClass
+import org.cpf.kotlin.akinterop.annotation.KNExportField
 import org.cpf.kotlin.akinterop.annotation.KNExportFunction
 
 /**
@@ -55,6 +58,7 @@ class ProfileStore internal constructor(
     val state: StateFlow<ProfileState> = mutable.asStateFlow()
 
     /** 当前最新不可变快照。 */
+    @KNExportField
     val snapshot: ProfileState get() = mutable.value
 
     private var statsSource: ProfileStatsRepository? = null
@@ -126,12 +130,7 @@ class ProfileStore internal constructor(
         }
         publish(
             old.copy(
-                identity = ProfileIdentity(
-                    signedIn = account != null,
-                    email = account?.email,
-                    customNickname = account?.nickname,
-                    avatarPath = account?.avatarUrl,
-                ),
+                identity = account.toProfileIdentity(),
                 accountActive = active,
                 syncStatus = syncStatus,
                 nicknameDraft = if (resetEditing) null else old.nicknameDraft,
@@ -185,6 +184,7 @@ class ProfileStore internal constructor(
     }
 
     /** 打开昵称编辑弹层，带入当前已保存的自定义昵称（未设置时为空串）。 */
+    @KNExportFunction
     fun openNicknameEditor() {
         val old = snapshot
         if (!old.canEditProfile) return
@@ -197,6 +197,7 @@ class ProfileStore internal constructor(
     }
 
     /** 更新昵称编辑框内容，并即时校验字数上限。 */
+    @KNExportFunction
     fun updateNicknameDraft(input: String) {
         val old = snapshot
         if (old.nicknameDraft == null || old.savingNickname) return
@@ -207,6 +208,7 @@ class ProfileStore internal constructor(
     }
 
     /** 取消昵称编辑并关闭弹层，不修改已保存昵称。 */
+    @KNExportFunction
     fun dismissNicknameEditor() {
         val old = snapshot
         if (old.savingNickname) return
@@ -214,6 +216,7 @@ class ProfileStore internal constructor(
     }
 
     /** 保存昵称修改；空白或清空会恢复默认标题与称呼，失败时保留弹层与输入。 */
+    @KNExportFunction
     fun saveNickname() {
         val old = snapshot
         val draft = old.nicknameDraft ?: return
@@ -255,6 +258,7 @@ class ProfileStore internal constructor(
     }
 
     /** 替换头像；上传失败时保留旧头像并给出错误提示。 */
+    @KNExportFunction
     fun replaceAvatar(sourcePath: String) {
         val old = snapshot
         val account = session ?: return
@@ -290,12 +294,12 @@ class ProfileStore internal constructor(
                     )
                 ) return@launch
                 published = true
-                // 会话确认新地址后再回收旧临时缩略图，缓存清理不阻塞页面更新。
-                if (previousUrl != null && previousUrl != updatedUrl) discardAvatarAsync(previousUrl)
                 publish(snapshot.copy(uploadingAvatar = false, error = null))
+                // 会话确认新地址后才回收旧文件，先发布状态让页面恢复操作。
+                if (previousUrl != null && previousUrl != updatedUrl) discardAvatar(previousUrl)
             } finally {
                 if (!published && sourcePath.isNotBlank() && sourcePath != previousUrl) {
-                    discardAvatarAsync(sourcePath)
+                    discardAvatar(sourcePath)
                 }
             }
         }
@@ -358,8 +362,9 @@ class ProfileStore internal constructor(
         confirmDeleteAccount(onClearLocalAccountData, discardCachedAvatar, ioDispatcher)
     }
 
-    private fun discardAvatarAsync(path: String) {
-        scope.launch(ioDispatcher) {
+    // 出栈会取消页面作用域，上传任务在 finally 中仍须回收未发布的文件。
+    private suspend fun discardAvatar(path: String) {
+        withContext(NonCancellable + ioDispatcher) {
             try {
                 discardCachedAvatar(path)
             } catch (_: Exception) {
@@ -370,3 +375,11 @@ class ProfileStore internal constructor(
     private fun ProfileError?.withoutNicknameError(): ProfileError? =
         takeUnless { it == ProfileError.NicknameTooLong || it == ProfileError.NicknameSaveFailed }
 }
+
+/** 时间线与个人主页只展示同一账号会话已确认的资料。 */
+internal fun AccountState?.toProfileIdentity() = ProfileIdentity(
+    signedIn = this != null,
+    email = this?.email,
+    customNickname = this?.nickname,
+    avatarPath = this?.avatarUrl,
+)

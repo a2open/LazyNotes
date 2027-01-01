@@ -1,4 +1,5 @@
 import { AuthFailureReason, AuthMode } from '../../../core/generated/SharedEnums';
+import { UserAvatar } from '../../../ui/component/UserAvatar';
 
 /** 凭据区只接收表单字段和输入事件，不依赖页面会话。 */
 @ComponentV2
@@ -112,6 +113,74 @@ export struct AuthCredentialsSection {
   }
 }
 
+/** 注册资料可以全部跳过，缩略图仅在注册成功后交由账号会话上传。 */
+@ComponentV2
+export struct AuthOptionalProfileSection {
+  @Require @Param nickname: string;
+  @Param nicknameTooLong: boolean = false;
+  /** 空值时使用内置人像，仅提供选择入口。 */
+  @Param avatarPath: string | undefined = undefined;
+  @Param avatarPickFailed: boolean = false;
+  /** 选图和提交期间禁用资料操作。 */
+  @Require @Param inputsEnabled: boolean;
+  @Event onPickAvatar: () => void;
+  @Event onClearAvatar: () => void;
+  @Event onUpdateNickname: (input: string) => void;
+
+  @Builder
+  private avatarButton(label: string, action: () => void) {
+    Button(label, { type: ButtonType.Normal })
+      .height(44)
+      .fontSize(13)
+      .fontColor($r('app.color.link'))
+      .backgroundColor(Color.Transparent)
+      .padding({ left: 8, right: 8 })
+      .enabled(this.inputsEnabled)
+      .accessibilityText(label + '头像')
+      .onClick(action)
+  }
+
+  build() {
+    Column({ space: 8 }) {
+      Row() {
+        UserAvatar({ avatarPath: this.avatarPath, avatarSize: 44, cornerRadius: 8, contentDescription: '待设置头像' })
+        Text('头像（可跳过）')
+          .layoutWeight(1)
+          .margin({ left: 12 })
+          .fontSize(14)
+          .fontColor($r('app.color.ink'))
+        if (this.avatarPath) {
+          this.avatarButton('移除', this.onClearAvatar)
+          this.avatarButton('更换', this.onPickAvatar)
+        } else {
+          this.avatarButton('选择', this.onPickAvatar)
+        }
+      }
+      .width('100%')
+      if (this.avatarPickFailed) {
+        Text('无法读取图片，请重新选择').fontSize(13).fontColor($r('app.color.error'))
+      }
+      Divider().strokeWidth(0.5).color($r('app.color.divider'))
+      Text('昵称（可跳过）').fontSize(13).fontColor($r('app.color.muted'))
+      TextInput({ text: this.nickname, placeholder: '默认显示「懒人」' })
+        .id('authNickname')
+        .credentialStyle(this.inputsEnabled, this.nicknameTooLong)
+        .accessibilityText('昵称（可跳过）')
+        .enterKeyType(EnterKeyType.Done)
+        .onChange(this.onUpdateNickname)
+        .onSubmit(() => this.getUIContext().getFocusController().clearFocus())
+      if (this.nicknameTooLong) {
+        Text('昵称最多 24 字').fontSize(13).fontColor($r('app.color.error'))
+      }
+    }
+    .width('100%')
+    .alignItems(HorizontalAlign.Start)
+    .margin({ top: 12 })
+    .padding(16)
+    .backgroundColor($r('app.color.field'))
+  }
+}
+
 @Extend(TextInput)
 function credentialStyle(enabled: boolean, invalid: boolean) {
   .height(46)
@@ -155,5 +224,21 @@ struct AuthCodeErrorPreview {
       canSendCode: true,
       error: AuthFailureReason.InvalidVerificationCode
     })
+  }
+}
+
+@Preview({ title: '跳过注册资料', colorMode: 'light' })
+@ComponentV2
+struct AuthOptionalProfileLightPreview {
+  build() {
+    AuthOptionalProfileSection({ nickname: '', inputsEnabled: true })
+  }
+}
+
+@Preview({ title: '昵称超限', colorMode: 'dark' })
+@ComponentV2
+struct AuthOptionalProfileDarkPreview {
+  build() {
+    AuthOptionalProfileSection({ nickname: '字'.repeat(25), nicknameTooLong: true, inputsEnabled: true })
   }
 }

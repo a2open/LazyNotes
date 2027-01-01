@@ -2,6 +2,7 @@ import { KeyboardAvoidMode } from '@kit.ArkUI';
 import kn from 'libkn.so';
 import type { FlowSubscription, SessionNavigationState } from '../../cpp/types/libkn/ffi_export';
 import { AuthRoute } from '../feature/auth/AuthRoute';
+import { ProfileInfoRoute } from '../feature/profile/ProfileInfoRoute';
 import { ProfileRoute } from '../feature/profile/ProfileRoute';
 import { SearchRoute } from '../feature/search/SearchRoute';
 import type { SelectedNoteResult } from '../feature/search/SelectedNoteResult';
@@ -12,6 +13,8 @@ import { AppDestination } from './AppDestination';
 /** 每个会话独占一个导航栈，认证成功后旧页面和草稿随栈一起释放。 */
 @ComponentV2
 struct SessionNavigationHost {
+  /** 只有账号会话可进入个人信息。 */
+  @Param signedIn: boolean = false;
   /** 仅已配置环境的游客可打开登录页。 */
   @Param canOpenAuth: boolean = false;
   private readonly paths: NavPathStack = new NavPathStack();
@@ -36,11 +39,14 @@ struct SessionNavigationHost {
       })
     } else if (name === AppDestination.Profile) {
       ProfileRoute({
+        onOpenProfileInfo: this.signedIn ? () => this.open(AppDestination.ProfileInfo) : undefined,
         onOpenAuth: this.canOpenAuth ? () => this.open(AppDestination.Auth) : undefined,
         onBack: () => this.paths.pop(),
         onOpenSearch: () => this.open(AppDestination.Search),
         onOpenTagManagement: () => this.open(AppDestination.TagManagement)
       })
+    } else if (name === AppDestination.ProfileInfo && this.signedIn) {
+      ProfileInfoRoute({ onBack: () => this.paths.pop() })
     } else if (name === AppDestination.Auth && this.canOpenAuth) {
       AuthRoute({ onBack: () => this.paths.pop() })
     } else if (name === AppDestination.Search) {
@@ -90,7 +96,7 @@ struct Index {
       if (this.session?.isSessionReady) {
         // 续期沿用原键，重新登录同一个账号也必须重建时间线。
         ForEach([this.session.sessionKey ?? 'guest'], (key: string) => {
-          SessionNavigationHost({ canOpenAuth: key === 'guest' && kn.isAuthConfigured() })
+          SessionNavigationHost({ signedIn: key !== 'guest', canOpenAuth: key === 'guest' && kn.isAuthConfigured() })
         }, (key: string) => key)
       }
     }

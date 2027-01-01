@@ -5,6 +5,10 @@ export struct ActionRow {
   @Require @Param title: string;
   /** 可选的单色图标，未传时标题直接靠左，不预留图标位置。 */
   @Param leadingIcon: Resource | undefined = undefined;
+  /** 标题右侧的当前值，未传时不占位。 */
+  @Param trailingText: string | undefined = undefined;
+  /** 禁用时保留当前值，整行不可点击。 */
+  @Param actionEnabled: boolean = true;
   /** 点击整行或通过读屏激活时触发，未传时不执行操作。 */
   @Event onAction: () => void;
 
@@ -19,11 +23,21 @@ export struct ActionRow {
             .margin({ right: 14 })
         }
         Text(this.title)
-          .layoutWeight(1)
+          .layoutWeight(this.trailingText ? 0 : 1)
           .fontSize(16)
           .fontColor($r('app.color.ink'))
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
+        if (this.trailingText) {
+          Text(this.trailingText)
+            .layoutWeight(1)
+            .margin({ left: 16 })
+            .textAlign(TextAlign.End)
+            .fontSize(14)
+            .fontColor($r('app.color.muted'))
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+        }
         SymbolGlyph($r('sys.symbol.chevron_right'))
           .fontSize(16)
           .fontColor([$r('app.color.muted')])
@@ -34,7 +48,8 @@ export struct ActionRow {
     }
     .width('100%')
     .backgroundColor($r('app.color.field'))
-    .accessibilityText(this.title)
+    .enabled(this.actionEnabled)
+    .accessibilityText(this.trailingText ? this.title + '，' + this.trailingText : this.title)
     .onClick(this.onAction)
   }
 }

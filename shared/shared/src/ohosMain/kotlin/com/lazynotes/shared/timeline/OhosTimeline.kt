@@ -1,9 +1,12 @@
 package com.lazynotes.shared.timeline
 
+import com.lazynotes.shared.account.ohosAccount
 import com.lazynotes.shared.notes.currentNotesSource
 import com.lazynotes.shared.platform.FlowSubscription
 import com.lazynotes.shared.platform.observe
 import com.lazynotes.shared.platform.ohosCalendar
+import com.lazynotes.shared.profile.ProfileIdentity
+import com.lazynotes.shared.profile.toProfileIdentity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.cpf.kotlin.akinterop.annotation.KNExportFunction
@@ -25,3 +28,10 @@ fun createTimelineStore(replaceDraft: (String) -> Unit): TimelineStore =
 @KNExportFunction
 fun observeTimeline(store: TimelineStore, observer: (TimelineState) -> Unit): FlowSubscription =
     store.state.observe(store.scope, observer)
+
+/** 主线程独立观察已保存的资料，避免改昵称或头像触发整表跨语言读取。隐藏时取消。 */
+@KNExportFunction
+fun observeTimelineIdentity(
+    store: TimelineStore,
+    observer: (ProfileIdentity) -> Unit,
+): FlowSubscription = ohosAccount.state.observe(store.scope) { observer(it.toProfileIdentity()) }

@@ -13,7 +13,8 @@ const val DEFAULT_PROFILE_NAME = "懒人"
 /** 自定义昵称最大长度（按 Unicode 17 扩展字素簇计）。 */
 const val NICKNAME_LIMIT = 24
 
-/** 个人主页展示的同步状态摘要；使用枚举确保双端穷尽匹配。 */
+/** 个人主页展示的同步状态摘要；使用枚举确保三端穷尽匹配。 */
+@KNExportClass(exportAll = true)
 enum class ProfileSyncStatus {
     /** 本地游客态或已登录且无待同步失败项。 */
     Idle,
@@ -37,7 +38,8 @@ enum class ProfileSyncStatus {
     ReauthenticationRequired,
 }
 
-/** 个人主页业务错误类型，由双端映射为可读提示文案。 */
+/** 个人主页业务错误类型，由三端映射为可读提示文案。 */
+@KNExportClass(exportAll = true)
 enum class ProfileError {
     StatsReadFailed,
     NicknameTooLong,
@@ -46,7 +48,7 @@ enum class ProfileError {
     SyncUnavailable,
 }
 
-/** 个人资料输入与展示名称规则，确保首页标题与个人主页名称在两端完全一致。 */
+/** 个人资料输入与展示名称规则，确保首页标题与个人主页名称在三端完全一致。 */
 object ProfileInputRules {
     /**
      * 规范化昵称输入：去除首尾空白；空串或纯空白返回 null，表示清空并恢复默认标题与称呼。
@@ -81,11 +83,14 @@ object ProfileInputRules {
 data class ProfileIdentity internal constructor(
     @KNExportField
     val signedIn: Boolean = false,
+    @KNExportField
     val email: String? = null,
     val customNickname: String? = null,
+    @KNExportField
     val avatarPath: String? = null,
 ) {
     /** 首页顶栏标题，与个人主页主名称保持同一规则源。 */
+    @KNExportField
     val timelineTitle: String get() = ProfileInputRules.timelineTitle(signedIn, customNickname)
 
     /** 个人主页主名称：缺省时为「懒人」，保存自定义昵称后立即更新。 */
@@ -97,6 +102,7 @@ data class ProfileIdentity internal constructor(
     val subtitle: String get() = if (signedIn) email.orEmpty() else "游客 · 仅在本机记录"
 
     /** 昵称设置行右侧展示文案。 */
+    @KNExportField
     val nicknameSummary: String get() = customNickname ?: "未设置"
 }
 
@@ -129,26 +135,36 @@ data class ProfileStats internal constructor(
  * @property deletionPostponed 已收起不可撤销的清理提示，保留继续处理入口。
  * @property error 最近一次可提示或可恢复的业务错误。
  */
+@KNExportClass
 @ConsistentCopyVisibility
 data class ProfileState internal constructor(
+    @KNExportField
     val identity: ProfileIdentity = ProfileIdentity(),
+    @KNExportField
     val stats: ProfileStats = ProfileStats(),
+    @KNExportField
     val syncStatus: ProfileSyncStatus = ProfileSyncStatus.Idle,
+    @KNExportField
     val nicknameDraft: String? = null,
+    @KNExportField
     val savingNickname: Boolean = false,
+    @KNExportField
     val uploadingAvatar: Boolean = false,
     val signOutDialog: SignOutDialogState? = null,
     val deleteAccountDialog: DeleteAccountDialogState? = null,
     val deletionPostponed: Boolean = false,
+    @KNExportField
     val error: ProfileError? = null,
     internal val accountActive: Boolean = identity.signedIn,
 ) {
     /** 当前是否允许发起头像更换或打开昵称编辑；仅服务端核验通过的活跃会话可编辑资料。 */
+    @KNExportField
     val canEditProfile: Boolean
         get() = accountActive && !savingNickname && !uploadingAvatar &&
             signOutDialog == null && deleteAccountDialog == null
 
     /** 昵称编辑弹层当前是否允许点击保存。 */
+    @KNExportField
     val canSaveNickname: Boolean
         get() = accountActive && nicknameDraft != null && !savingNickname && ProfileInputRules.isNicknameValid(
             nicknameDraft

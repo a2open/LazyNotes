@@ -1,7 +1,7 @@
 import { parseTimelineError, parseViewState, type TimelineError, ViewState } from '../../core/generated/SharedEnums';
 import kn from 'libkn.so';
 import { TimelineDraft } from './TimelineDraft';
-import type { FlowSubscription, NoteRow, TimelineState, TimelineStore } from '../../../cpp/types/libkn/ffi_export';
+import type { FlowSubscription, NoteRow, ProfileIdentity, TimelineState, TimelineStore } from '../../../cpp/types/libkn/ffi_export';
 
 /**
  * 首页时间线视图模型：管理原生 Store 与状态订阅，输入草稿仅驻留页面。
@@ -11,12 +11,15 @@ import type { FlowSubscription, NoteRow, TimelineState, TimelineStore } from '..
 export class TimelineViewModel {
   /** 直接发布共享层的不可变快照，首次回调前和关闭后为 null。 */
   @Trace state: TimelineState | null = null;
+  /** 资料更新独立于列表和输入状态，跳过或清空昵称时使用共享层默认标题。 */
+  @Trace identity: ProfileIdentity | null = null;
   /** 直接持有共享笔记行，由可见行组件读取展示字段。 */
   @Trace rows: NoteRow[] = [];
   /** 引用固定，正文、校验反馈和聚焦令牌由输入区独立观察。 */
   readonly draft: TimelineDraft = new TimelineDraft();
   private store?: TimelineStore;
   private subscription?: FlowSubscription;
+  private identitySubscription?: FlowSubscription;
 
   /** 共享层首帧到达前显示加载状态。 */
   @Computed
@@ -41,12 +44,17 @@ export class TimelineViewModel {
     } else {
       this.store.refreshTime();
     }
+    this.identitySubscription = kn.observeTimelineIdentity(this.store, (identity: ProfileIdentity) => {
+      this.identity = identity;
+    });
     this.subscription = kn.observeTimeline(this.store,
       (next: TimelineState): void => this.applyState(next));
   }
 
   /** 页面隐藏时暂停状态订阅，保留 Store 和未提交的草稿。 */
   hide(): void {
+    this.identitySubscription?.cancel();
+    this.identitySubscription = undefined;
     this.subscription?.cancel();
     this.subscription = undefined;
   }
@@ -56,6 +64,7 @@ export class TimelineViewModel {
     this.hide();
     this.store?.close();
     this.store = undefined;
+    this.identity = null;
     this.state = null;
     this.rows = [];
   }

@@ -2,6 +2,8 @@
 export interface ProfileActions {
   /** 返回时间线。 */
   onBack: () => void;
+  /** 仅已登录账号可以从身份行进入个人信息。 */
+  onOpenProfileInfo?: () => void;
   /** 打开统一的登录与注册入口。 */
   onOpenAuth?: () => void;
   /** 查看聊天记录。 */

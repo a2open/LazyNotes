@@ -8,6 +8,8 @@ import { NoteBubbleTags } from './NoteBubbleTags';
 /** 展示时间、正文、标签、保存状态和头像。 */
 @ComponentV2
 export struct NoteRowItem {
+  /** 当前身份的头像，未设置时使用内置人像。 */
+  @Param avatarPath: string | undefined = undefined;
   @Require @Param note: NoteRow;
   /** 是否处于编辑中；为 true 时高亮气泡边框，默认 false。 */
   @Param editing: boolean = false;
@@ -128,7 +130,7 @@ export struct NoteRowItem {
         .alignItems(VerticalAlign.Top)
 
         Button({ type: ButtonType.Normal }) {
-          UserAvatar()
+          UserAvatar({ avatarPath: this.avatarPath })
         }
         .width(39)
         .height(39)

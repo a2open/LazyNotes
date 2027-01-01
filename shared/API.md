@@ -2,24 +2,24 @@
 
 共享层包根为 `com.lazynotes.shared`。Android 直接引用源码；iOS 通过 SKIE 0.10.17 导出为无包名前缀的 `LazyNotesShared` 模块；鸿蒙仅在 `ohosShared/` 中通过 AKInterop 1.3.0 导出标记了 `@KNExportFunction`、`@KNExportClass` 或 `@KNExportField` 的接口。
 
-本文按**业务模块**列出当前代码的最新公开签名与使用契约（已整合 v0.1–v0.5 阶段 03.1 的全部演进）。
+本文按**业务模块**列出当前代码的公开签名与使用契约，涵盖 v0.5 阶段 03.2 的昵称与头像接口。
 
 ---
 
 ## 1. 三端工厂入口速查
 
-除 `AccountStore` 为进程级单例外，其余 Store 均为页面或弹窗独占，必须在主线程创建与调用，离页时调用 `close()`。传入 `account: AccountState?`（或 `accountStore`）为 `null` 时进入本机游客空间。鸿蒙在创建首个 Store 前调用一次 `kn.initialize(this.context.filesDir)`，详见[鸿蒙专用导出接口](#8-鸿蒙专用导出接口ohosmain)。
+除 `AccountStore` 为进程级单例外，其余 Store 均为页面或弹窗独占，必须在主线程创建与调用，离页时调用 `close()`。传入 `account: AccountState?`（或 `accountStore`）为 `null` 时进入本机游客空间。鸿蒙在订阅根导航或创建首个 Store 前调用 `kn.initialize(this.context.filesDir, this.context.cacheDir)`，详见[鸿蒙专用导出接口](#8-鸿蒙专用导出接口ohosmain)。
 
 | 模块 | Android 工厂（`com.lazynotes.shared.*`） | Swift 入口（`LazyNotesShared`） | 鸿蒙导出入口（`libkn.so`） |
 | --- | --- | --- | --- |
-| 时间线 | `timeline.createTimelineStore(context, parent, account = null, replaceDraft)` | `IosTimeline.shared.create(account:replaceDraft:)` | `createTimelineStore(replaceDraft)`、`observeTimeline(store, observer)` |
+| 时间线 | `timeline.createTimelineStore(context, parent, account = null, replaceDraft)` | `IosTimeline.shared.create(account:replaceDraft:)` | `createTimelineStore(replaceDraft)`、`observeTimeline(store, observer)`、`observeTimelineIdentity(store, observer)` |
 | 标签编辑 | `tags.createNoteTagEditorStore(context, parent, noteId, account = null)` | `IosTags.shared.createEditor(noteId:account:)` | `createNoteTagEditorStore(noteId)`、`observeNoteTagEditor(store, observer)` |
 | 标签管理 | `tags.createTagManagementStore(context, parent, account = null)` | `IosTags.shared.createManagement(account:)` | `createTagManagementStore()`、`observeTagManagement(store, observer)` |
 | 组合检索 | `search.createSearchStore(context, parent, initialTagId = null, account = null)` | `IosSearch.shared.create(initialTagId:account:)` | `createSearchStore(initialTagId)`、`observeSearch(store, observer)` |
 | 账号会话 | `account.createAccountStore(context, parent, environment = DEVELOPMENT_ENVIRONMENT)` | `IosAccount.shared.createDevelopmentStore()` / `create(environment:)` | `isAuthConfigured()`、`observeSessionNavigation(observer)` |
 | 登录/注册 | `account.createAuthStore(context, parent, accountStore, initialMode = AuthMode.Login)` | `IosAccount.shared.createAuth(accountStore:initialMode:)` | `createAuthStore()`、`observeAuth(store, observer)` |
 | 修改密码 | `accountStore.createChangePassword()` | `accountStore.createChangePassword()` | 留待 v0.5 阶段 03.3 |
-| 个人主页 | `profile.createProfileStore(context, parent, accountStore = null, onRequestSync = ..., observeStats = true, observeExitDialogs = true)` | `IosProfile.shared.create(accountStore:observeStats:observeExitDialogs:onRequestSync:)` | `createProfileStore()`、`observeProfile(store, observer)` |
+| 个人主页与个人信息 | `profile.createProfileStore(context, parent, accountStore = null, onRequestSync = ..., observeStats = true, observeExitDialogs = true)` | `IosProfile.shared.create(accountStore:observeStats:observeExitDialogs:onRequestSync:)` | `createProfileStore(observeStats)`、`observeProfile(store, observer)` |
 
 ---
 
@@ -166,7 +166,7 @@
 
 - 顶层常量（Swift 位于 `ProfileStateKt`）：`DEFAULT_TIMELINE_TITLE`（`"懒人笔记"`）、`DEFAULT_PROFILE_NAME`（`"懒人"`）、`NICKNAME_LIMIT`（`24`）。
 - **`ProfileInputRules`**：`normalizeNickname`、`nicknameLength`、`isNicknameValid`、`timelineTitle`、`profileDisplayName`。
-- **`ProfileState`**：`identity: ProfileIdentity`、`stats: ProfileStats`、`syncStatus: ProfileSyncStatus`、`nicknameDraft: String?`、`savingNickname: Boolean`、`uploadingAvatar: Boolean`、`signOutDialog: SignOutDialogState?`、`deleteAccountDialog: DeleteAccountDialogState?`、`deletionPostponed: Boolean`、`error: ProfileError?`、`canEditProfile: Boolean`。
+- **`ProfileState`**：`identity: ProfileIdentity`、`stats: ProfileStats`、`syncStatus: ProfileSyncStatus`、`nicknameDraft: String?`、`savingNickname: Boolean`、`uploadingAvatar: Boolean`、`signOutDialog: SignOutDialogState?`、`deleteAccountDialog: DeleteAccountDialogState?`、`deletionPostponed: Boolean`、`error: ProfileError?`、`canEditProfile: Boolean`、`canSaveNickname: Boolean`。
 - 枚举与辅助类型：`ProfileSyncStatus`（`Idle`、`Syncing`、`Offline`、`Failed`、`ContentRejected`、`Conflict`、`ReauthenticationRequired`）、`ProfileError`、`SignOutDialogState`、`DeleteAccountDialogState`（含 `cleanupStarted` 断点续跑标记）、`DeleteAccountStep`、`DeleteAccountError`、`ProfilePreviewFixtures`（含 `reauthenticationRequired()`）。
 
 ---
@@ -175,20 +175,37 @@
 
 在 `ohosShared/` 构建中，[OhosAccount.kt](shared/src/ohosMain/kotlin/com/lazynotes/shared/account/OhosAccount.kt)、[OhosSearch.kt](shared/src/ohosMain/kotlin/com/lazynotes/shared/search/OhosSearch.kt)、[OhosTimeline.kt](shared/src/ohosMain/kotlin/com/lazynotes/shared/timeline/OhosTimeline.kt)、[OhosProfile.kt](shared/src/ohosMain/kotlin/com/lazynotes/shared/profile/OhosProfile.kt)、[OhosTags.kt](shared/src/ohosMain/kotlin/com/lazynotes/shared/tags/OhosTags.kt) 与 [TimelineFeedback.kt](shared/src/commonMain/kotlin/com/lazynotes/shared/timeline/TimelineFeedback.kt) 通过 `libkn.so` 向 ArkTS 提供以下接口。
 
-- [`initialize(filesDir: string): void`](shared/src/ohosMain/kotlin/com/lazynotes/shared/platform/OhosEnvironment.kt) 由 `EntryAbility.onCreate` 在主线程调用。传入应用持久目录的绝对路径，同一进程允许重复设置相同目录，拒绝更换目录。首次访问仓储时才打开数据库。
+### 初始化与认证
+
+- [`initialize(filesDir: string, cacheDir: string): void`](shared/src/ohosMain/kotlin/com/lazynotes/shared/platform/OhosEnvironment.kt) 由 `EntryAbility.onCreate` 在主线程调用。`filesDir` 用于持久化数据库，`cacheDir` 用于临时头像缩略图。两者必须是非根绝对路径，同一进程重复初始化时两条路径都必须与首次一致。数据库在首次访问仓储时打开。
 - `isAuthConfigured(): boolean` 检查构建时的 CloudBase 环境配置。未配置时隐藏认证入口。
 - `observeSessionNavigation(observer: (state: SessionNavigationState) => void): FlowSubscription` 由根组件在主线程订阅并在销毁时取消。`isSessionReady` 为真后才创建导航栈。此时 `sessionKey` 为 `null` 表示游客，非空表示账号会话代次。代次变化时重建整个栈。
 - `createAuthStore(): AuthStore` 在主线程创建登录表单。通过 `switchMode()` 切换注册，通过 `updateEmail`、`updatePassword`、`updateVerificationCode` 更新输入，通过 `sendVerificationCode()` 发码，通过 `submit()` 提交。出栈调用 `close()`。
 - `observeAuth(store: AuthStore, observer: (state: AuthState) => void): FlowSubscription` 在主线程交付最新表单。隐藏时取消订阅，恢复时重新订阅同一 Store。用 `inputsEnabled`、`canSendCode` 和 `canSubmit` 控制编辑与提交，按 `error` 展示错误。表单包含密码和验证码，禁止记录或持久化快照。
+- 注册资料可跳过。`AuthStore.updateNickname(input: string)` 更新 `nickname` 和 `nicknameTooLong`。`replaceAvatar(sourcePath: string)` 暂存本地缩略图，`clearAvatar()` 移除预选头像。`AuthState.avatarPath` 为 `null` 表示未选择。注册核验通过后，账号会话接管待上传的缩略图，表单关闭时只回收未移交的文件。
 
-鸿蒙 03.1 只在进程内保留登录凭据。时间线、主页统计、标签和检索共用 [currentNotesSource](shared/src/ohosMain/kotlin/com/lazynotes/shared/notes/OhosNotes.kt)，创建 Store 时固定游客或账号空间，重试仍访问原空间。登录不迁移游客笔记，尚未启用跨端同步。
+鸿蒙当前只在进程内保留登录凭据。时间线、主页统计、标签和检索共用 [currentNotesSource](shared/src/ohosMain/kotlin/com/lazynotes/shared/notes/OhosNotes.kt)，创建 Store 时固定游客或账号空间，重试仍访问原空间。登录不迁移游客笔记，尚未启用笔记跨端同步。
+
+### 时间线
 
 - `createTimelineStore(replaceDraft: (text: string) => void): TimelineStore` 在主线程创建当前空间的时间线会话。
-- `observeTimeline(store: TimelineStore, observer: (state: TimelineState) => void): FlowSubscription`：每次调用创建独立主线程订阅（首帧可能同步到达），页面隐藏时调用 `subscription.cancel()`，销毁时调用 `store.close()`。
+- `observeTimeline(store: TimelineStore, observer: (state: TimelineState) => void): FlowSubscription` 在主线程交付笔记列表、编辑及滚动等状态，首帧可能同步到达。
+- `observeTimelineIdentity(store: TimelineStore, observer: (identity: ProfileIdentity) => void): FlowSubscription` 在主线程独立交付已保存的身份资料。用 `timelineTitle` 和 `avatarPath` 更新顶栏和气泡头像，无需重新读取笔记数组。两项订阅各有一个句柄，隐藏时分别调用 `cancel()`，恢复时重新订阅，销毁时调用 `store.close()`。
 - `composerFeedback(text: string, editing: boolean): ComposerFeedback`。
-- `createProfileStore(): ProfileStore` 在主线程创建个人主页会话，与时间线共用进程库。鸿蒙端只开放 `retryStats()` 和 `close()`。
-- `observeProfile(store: ProfileStore, observer: (stats: ProfileStats, identity: ProfileIdentity) => void): FlowSubscription` 在主线程交付同一快照的统计和身份，首帧可能同步到达。身份只导出 `signedIn`、`displayName` 和 `subtitle`。隐藏时取消句柄，退出时关闭会话。
-- `ProfileStats` 提供 `noteCount`、`tagCount`、`loading` 和 `readFailed`。前两项分别统计已保存笔记和有关联的标签。读取失败时可向原会话请求重试。
+
+### 个人主页与个人信息
+
+- `createProfileStore(observeStats: boolean): ProfileStore` 在主线程为每个页面创建独立会话。个人主页传 `true` 订阅当前空间的统计，个人信息页传 `false` 跳过查询。
+- `observeProfile(store: ProfileStore, observer: (state: ProfileState) => void): FlowSubscription` 在主线程交付一个 `ProfileState`，首帧可能同步到达。隐藏时取消订阅，恢复时重新订阅同一 Store，出栈时调用 `close()`。`store.snapshot` 可同步读取最新状态。
+- `state.identity` 和时间线身份回调共用 `ProfileIdentity`。鸿蒙导出的字段有 `signedIn`、`email`、`avatarPath`、`timelineTitle`、`displayName`、`subtitle` 和 `nicknameSummary`。邮箱只读，`email` 与 `avatarPath` 均可为 `null`。未设置昵称时，首页标题为「懒人笔记」，主页名称为「懒人」，昵称摘要为「未设置」。
+- `state.stats` 为 `ProfileStats`，提供 `noteCount`、`tagCount`、`loading` 和 `readFailed`。前两项分别统计已保存笔记和有关联的标签。读取失败时调用 `retryStats()` 重试。
+- `state.canEditProfile` 控制昵称和头像入口。只有账号核验通过且没有正在进行的资料写入时才允许编辑。
+- `openNicknameEditor()` 打开编辑器，`updateNicknameDraft(input: string)` 更新草稿，`dismissNicknameEditor()` 取消编辑。`nicknameDraft` 为 `null` 表示编辑器关闭，空串或纯空白可保存以恢复默认称呼。`canSaveNickname` 为真时可调用 `saveNickname()`，`savingNickname` 为真时禁止修改和取消。昵称去除首尾空白后最多 24 个扩展字素簇。
+- 个人信息页调用 `replaceAvatar(sourcePath: string)` 发起上传，`uploadingAvatar` 表示上传中。选图返回时先检查 `store.snapshot.canEditProfile`，并确认 `nicknameDraft` 为 `null`。注册和个人信息页都传入 `cacheDir/avatars/avatar_*.jpg` 的绝对路径，由 [OhosAvatarFileStore](shared/src/ohosMain/kotlin/com/lazynotes/shared/profile/OhosAvatarFileStore.kt) 读取和清理。
+- 用 `parseProfileSyncStatus(state.syncStatus)` 区分离线与需要重新登录的状态，用 `parseProfileError(state.error)` 处理昵称超长、保存失败和头像上传失败等错误。昵称保存失败时保留草稿，头像上传失败时保留原头像。
+
+### 标签与检索
+
 - `createNoteTagEditorStore(noteId: string): NoteTagEditorStore` 在主线程为 `canEditTags` 为真的笔记创建独立会话。取消时直接关闭，写入期间禁止关闭，收到 `saved` 后关闭并由时间线观察更新。
 - `observeNoteTagEditor(store: NoteTagEditorStore, observer: (state: NoteTagEditorState) => void): FlowSubscription` 在主线程交付快照，首帧可能同步到达。编辑器销毁时先取消订阅，再关闭会话。`sharesAvailableTagsWith(previous)` 为真时复用候选数组。
 - `createSearchStore(initialTagId: string | null): SearchStore` 在主线程创建当前空间的检索会话，普通入口传 `null`，标签入口传稳定 ID。用 `updateKeyword(keyword)` 更新输入，`toggleTag(id)` 切换标签交集，`toggleUntagged()` 切换未分类，`reset()` 清除全部条件，`retryRead()` 恢复失败的订阅。出栈调用 `close()`。
@@ -198,9 +215,11 @@
 - `observeTagManagement(store: TagManagementStore, observer: (state: TagManagementState) => void): FlowSubscription` 在主线程交付快照，首帧可能同步到达。隐藏时取消订阅，出栈时关闭会话。
 - 列表读取 `tags`、`viewState`、`loading` 和 `showReadErrorBanner`。每个 `TagItem` 提供稳定的 `id`、不含井号的 `name` 和已保存笔记数 `count`。当 `sharesTagsWith(previous)` 返回真时可复用上次的数组。
 - 弹窗由 `dialog` 控制，`null` 表示关闭。改名使用 `dialog.renameInput`，删除使用 `dialog.tag.count`。按 `canConfirm` 启用确认按钮，`writing` 期间拦截取消和返回。`readFailed` 时保留弹窗并允许重试读取。`error` 为 `CountChanged` 时展示更新后的确认数量，等待用户再次确认。
-- **ArkTS 使用约束**：
-  - 每次新订阅首帧读取完整 `state.rows`，后续通过 `state.sharesRowsWith(previous)` 判断是否复用原数组引用。
-  - AKInterop 可能为同一枚举返回不同包装对象，应使用 `harmonyApp` 自动生成的 [SharedEnums.ts](../harmonyApp/entry/src/main/ets/core/generated/SharedEnums.ts) 中的 `parseAuthMode`、`parseAuthFailureReason`、`parseViewState`、`parseSaveStatus`、`parseTimelineError`、`parseTagDialogKind` 和 `parseTagError` 转成字符串枚举比较，勿用 `===` 比较原生包装对象。
+
+### ArkTS 使用约束
+
+- 时间线首次收到列表时读取 `state.rows`，后续通过 `state.sharesRowsWith(previous)` 判断是否复用原数组引用。身份订阅不提供 `rows`。
+- AKInterop 可能为同一枚举返回不同包装对象，应使用 `harmonyApp` 自动生成的 [SharedEnums.ts](../harmonyApp/entry/src/main/ets/core/generated/SharedEnums.ts) 中的 `parseAuthMode`、`parseAuthFailureReason`、`parseViewState`、`parseSaveStatus`、`parseTimelineError`、`parseTagDialogKind`、`parseTagError`、`parseProfileSyncStatus` 和 `parseProfileError` 转成字符串枚举比较，勿用 `===` 比较原生包装对象。
 
 ---
 

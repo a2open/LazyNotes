@@ -3,6 +3,8 @@ package com.lazynotes.shared.account
 import com.lazynotes.shared.cloudbase.configureCloudBase
 import com.lazynotes.shared.platform.FlowSubscription
 import com.lazynotes.shared.platform.observe
+import com.lazynotes.shared.platform.ohosEnvironment
+import com.lazynotes.shared.profile.OhosAvatarFileStore
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.curl.Curl
 import kotlinx.coroutines.CoroutineScope
@@ -14,10 +16,13 @@ import org.cpf.kotlin.akinterop.annotation.KNExportFunction
 private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
 internal val ohosAccount by lazy {
+    val avatars = OhosAvatarFileStore(ohosEnvironment.cacheDir)
     buildAccountStore(
         parent = applicationScope,
         environment = DEVELOPMENT_ENVIRONMENT,
         vault = ProcessSessionVault(),
+        avatarFiles = avatars,
+        discardCachedAvatar = avatars::discard,
         deviceId = ::ohosDeviceId,
         clientFactory = ::ohosCloudBaseHttpClient,
     )
@@ -29,7 +34,7 @@ internal fun ohosCloudBaseHttpClient() = HttpClient(Curl) {
     engine { caPath = "/etc/security/certificates" }
 }
 
-/** 03.1 只维持进程内会话。接入冷启动恢复前不向磁盘写入凭据。 */
+/** 只维持进程内会话。接入冷启动恢复前不向磁盘写入凭据。 */
 internal class ProcessSessionVault : SessionVault {
     private var session: String? = null
 

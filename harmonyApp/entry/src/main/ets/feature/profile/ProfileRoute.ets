@@ -5,6 +5,8 @@ import { ProfileViewModel } from './ProfileViewModel';
 /** 个人主页的身份和统计订阅跟随目的页可见性。 */
 @ComponentV2
 export struct ProfileRoute {
+  /** 游客没有个人信息入口。 */
+  @Param onOpenProfileInfo: (() => void) | undefined = undefined;
   /** 未配置环境或已登录时不提供入口。 */
   @Param onOpenAuth: (() => void) | undefined = undefined;
   /** 打开当前空间的笔记搜索。 */
@@ -18,6 +20,7 @@ export struct ProfileRoute {
   @Computed
   get actions(): ProfileActions {
     return {
+      onOpenProfileInfo: this.onOpenProfileInfo,
       onOpenAuth: this.onOpenAuth,
       onOpenSearch: () => this.onOpenSearch(),
       onBack: () => this.onBack(),
@@ -32,8 +35,8 @@ export struct ProfileRoute {
   build() {
     NavDestination() {
       ProfileScreen({
-        identity: this.model.identity,
-        stats: this.model.stats,
+        identity: this.model.state?.identity ?? null,
+        stats: this.model.state?.stats ?? null,
         actions: this.actions,
         onRetryStats: () => this.model.retryStats()
       })

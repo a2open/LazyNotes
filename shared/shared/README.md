@@ -5,10 +5,10 @@
 | `commonMain` | 时间线、标签、检索、账号、个人主页状态机，输入规则，Room v1 多空间仓储与同步发件箱逻辑 |
 | `androidMain` | Android 数据库路径、Keystore 会话存储、设备 ID、临时头像文件管理与 Store 工厂 |
 | `iosMain` | iOS 数据库路径、Keychain 会话存储、设备 ID、临时头像文件管理、日历及 `Ios*` 工厂 |
-| `ohosMain` | 鸿蒙数据库路径、本地日历、`FlowSubscription` 订阅桥接与 AKInterop 导出入口 |
+| `ohosMain` | 鸿蒙数据库路径、[临时头像文件管理](src/ohosMain/kotlin/com/lazynotes/shared/profile/OhosAvatarFileStore.kt)、本地日历、`FlowSubscription` 订阅桥接与 AKInterop 导出入口 |
 | `commonTest` | 输入规则、Store 状态机、空间隔离、同步队列、并发回滚与增量拉取契约测试 |
 | `androidHostTest` / `androidDeviceTest` | Android JVM 单元测试（含 CloudBase 联调测试）及真机/模拟器 Room 数据库测试 |
-| `iosTest` / `ohosTest` | iOS Keychain 与数据库测试；鸿蒙本地订阅与 Room 契约测试 |
+| `iosTest` / `ohosTest` | iOS Keychain 与数据库测试；鸿蒙临时头像文件、订阅与 Room 契约测试 |
 
 共享模块对三个原生应用模块零依赖。Room 导出的版本化 schema 位于 `schemas/`。
 

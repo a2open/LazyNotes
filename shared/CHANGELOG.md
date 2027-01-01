@@ -3,13 +3,15 @@
 ## v0.5（开发中 · 鸿蒙功能对齐）
 
 - 鸿蒙新增 `isAuthConfigured`、`observeSessionNavigation`、`createAuthStore` 与 `observeAuth`，通过 Ktor Curl 接入共享认证流程。两个 Gradle 工程共用环境常量生成脚本，鸿蒙凭据仅保存在进程内。
-- 鸿蒙 `observeProfile` 取代 `observeProfileStats`，同一次回调交付统计和身份。时间线、主页统计、标签与搜索在创建 Store 时固定当前游客或账号空间。
+- 鸿蒙通过 `createProfileStore(observeStats)` 区分个人主页和个人信息页。`observeProfile` 取代 `observeProfileStats`，回调统一接收一个 `ProfileState`。时间线通过 `observeTimelineIdentity` 独立接收 `ProfileIdentity`。
+- 鸿蒙的 `AuthStore` 支持注册时填写昵称和预选头像，`ProfileStore` 新增导出 `snapshot`、昵称编辑与头像更换接口。注册和个人信息页共用账号资料服务。
+- 三端在头像上传期间关闭个人信息页时，仍会回收未发布的临时缩略图，保留已生效的头像。鸿蒙文件接口只接受应用缓存目录下的头像缩略图。
 - 三端 `AuthState.canSubmit` 和 `AuthStore.submit()` 均在发码期间阻止注册。重发成功时，`AuthStore` 切换验证码会话并清空旧码，失败时保留原会话和输入。
 - 向鸿蒙导出 `TagManagementStore` 的重命名、删除和取消操作，以及弹窗快照、写入状态、确认权限与错误类型。三端复用相同的改名校验与删除数量检查。
-- 鸿蒙改为启动时调用 `initialize(filesDir)` 绑定应用持久目录。时间线和个人主页的 Store 创建接口移除 `dir` 参数，沿用原数据库路径。
+- 鸿蒙改为启动时调用 `initialize(filesDir, cacheDir)` 绑定持久目录和缓存目录。时间线和个人主页的 Store 创建接口移除 `dir` 参数，沿用原数据库路径。
 - 鸿蒙新增 `createTagManagementStore()` 与 `observeTagManagement(store, observer)`，支持订阅游客标签及关联的已保存笔记数，读取失败后可重试。
 - 个人主页重试统计时，三端统一显示「统计加载中…」并隐藏重试按钮。再次读取失败后可继续重试。
-- 鸿蒙新增 `createProfileStore()` 与 `observeProfileStats(store, observer)`，复用游客空间的 Room 统计与共享层重试逻辑。仅向 ArkTS 开放 `ProfileStore.retryStats()` 和 `close()` 两个实例方法。
+- 鸿蒙时间线、主页统计、标签与搜索在创建 Store 时固定当前游客或账号空间。个人主页复用该空间的 Room 统计，读取失败后通过 `ProfileStore.retryStats()` 重试。
 - 三端输入栏共用 [composerFeedback](API.md#输入校验与反馈tags--timeline) 计算按钮显隐、提交权限、计数与校验提示。
 - 鸿蒙直接导出 `TimelineStore`，移除早期会话代理与 `TimelineUpdate` / `TimelineRow` 中间转换模型；ArkTS 与 iOS 共用 `TimelineState.sharesRowsWith` 复用列表数组。
 - 鸿蒙 `createTimelineStore(replaceDraft)` 构造时注入草稿回调（隐藏期间仍同步清空已保存编辑的草稿），新增 `observeTimeline` 返回独立可取消的 `FlowSubscription`，并直接导出 `TimelineStore.refreshTime()`。

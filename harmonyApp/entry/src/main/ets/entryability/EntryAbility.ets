@@ -7,7 +7,7 @@ import { AppImageCache } from '../core/image/AppImageCache';
 /** 加载页面前配置共享层持久目录、图片缓存和系统深浅色。 */
 export default class EntryAbility extends UIAbility {
   onCreate(): void {
-    kn.initialize(this.context.filesDir);
+    kn.initialize(this.context.filesDir, this.context.cacheDir);
     AppImageCache.initialize(this.context);
     try {
       this.context.getApplicationContext()

@@ -148,6 +148,7 @@ class AuthStore internal constructor(
     }
 
     /** 更新注册时可选的自定义昵称，并即时检查字数上限。 */
+    @KNExportFunction
     fun updateNickname(input: String) {
         val old = snapshot
         if (!lifetime.isActive || old.submitting) return
@@ -160,6 +161,7 @@ class AuthStore internal constructor(
     }
 
     /** 选择或更换注册阶段待提交的本地头像缩略图，同时清理上一张未提交的临时文件。 */
+    @KNExportFunction
     fun replaceAvatar(sourcePath: String) {
         val next = sourcePath.trim().takeIf { it.isNotEmpty() } ?: return
         val old = snapshot
@@ -173,6 +175,7 @@ class AuthStore internal constructor(
     }
 
     /** 移除注册阶段已选的头像并回收本地临时文件。 */
+    @KNExportFunction
     fun clearAvatar() {
         val old = snapshot
         if (!lifetime.isActive || old.submitting) return
