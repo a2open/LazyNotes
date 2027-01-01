@@ -5,8 +5,26 @@
 ## 架构与源码联调
 
 - **Xcode 集成**：编译 Swift 前自动运行 [build-shared.sh](build-shared.sh)，在 `../shared` 下执行 `:shared:embedAndSignAppleFrameworkForXcode` 按当前 SDK 与构建配置生成 `LazyNotesShared.framework`；链接参数配置在 [LazyNotes.xcconfig](LazyNotes.xcconfig)。
-- **导航与状态管理**：Swift 直接 `import LazyNotesShared`（无包名前缀）。[AppNavigation](LazyNotes/Navigation/AppNavigation.swift) 持有路径与 [NavigationResultBus](LazyNotes/Navigation/NavigationResultBus.swift)，通过 `NavigationStack` 组织 `Timeline`、`Profile`、`Settings`、`Auth`、`Tags` 与 `Search`；兼容 iOS 16.0，页面模型遵循 `ObservableObject`，由 [ViewModelHost](LazyNotes/Core/State/ViewModelHost.swift) 通过 `@StateObject` 持有并随 `.task` 自动启停 `for await` 状态订阅，销毁时调用 `store.close()`。
+- **导航与状态管理**：Swift 直接 `import LazyNotesShared`（无包名前缀）。[AppNavigation](LazyNotes/Navigation/AppNavigation.swift) 为每个窗口创建独立的 [AppNavigator](LazyNotes/Navigation/AppNavigator.swift)，通过 `NavigationStack` 组织 `Timeline`、`Profile`、`Settings`、`Auth`、`Tags` 与 `Search`；兼容 iOS 16.0，页面模型遵循 `ObservableObject`，由 [ViewModelHost](LazyNotes/Core/State/ViewModelHost.swift) 通过 `@StateObject` 持有并随 `.task` 自动启停 `for await` 状态订阅，销毁时调用 `store.close()`。
 - **预览**：全部 `#Preview` 均复用共享层纯内存 Fixtures（`TimelinePreviewFixtures`、`TagPreviewFixtures`、`SearchPreviewFixtures` 等），不打开真实数据库。
+
+## 导航检查点
+
+[AppCheckpoints](LazyNotes/Navigation/AppDestination.swift) 用静态常量声明检查点和返回值类型。接收页面在稳定的页面根视图上挂载 [navigationCheckpoint](LazyNotes/Navigation/NavigationCheckpointModifier.swift)，同一个检查点在每层只挂一次。搜索页通过环境中的 `AppNavigator` 返回选中的笔记。
+
+```swift
+// TimelineRoute
+.navigationCheckpoint(AppCheckpoints.timeline) { result in
+    model.locateNote(id: result.noteId)
+}
+
+// SearchRoute
+navigator.returnToCheckpoint(AppCheckpoints.timeline, value: SelectedNoteResult(noteId: noteId))
+```
+
+检查点仅在当前 `NavigationStack` 中生效。从不同入口进入搜索页都可退到最近一层已登记的目标。目标页显示时取走一次结果，普通返回不触发回调。找不到目标时返回 `false`，路径保持不变。出栈或替换页面会移除对应检查点及待处理结果。
+
+在 `iosApp` 下运行 `./Tests/check-navigation.sh` 可独立验证检查点逻辑，无需启动模拟器或访问数据库。
 
 ## 代码格式
 

@@ -69,7 +69,8 @@
 		CC0000000000000000000099 /* StoreObservation.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000099 /* StoreObservation.swift */; };
 		CC00000000000000000000D9 /* NoteRowInteraction.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000D9 /* NoteRowInteraction.swift */; };
 		CC00000000000000000000DA /* AppNavigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000DA /* AppNavigation.swift */; };
-		CC00000000000000000000DB /* NavigationResultBus.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000DB /* NavigationResultBus.swift */; };
+		CC00000000000000000000DB /* AppNavigator.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000DB /* AppNavigator.swift */; };
+		CC000000000000000000010A /* NavigationCheckpointModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB000000000000000000010A /* NavigationCheckpointModifier.swift */; };
 		CC00000000000000000000DC /* SelectedNoteResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000DC /* SelectedNoteResult.swift */; };
 		CC00000000000000000000DD /* ViewModelHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000DD /* ViewModelHost.swift */; };
 		CC00000000000000000000DE /* UiEvents.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000DE /* UiEvents.swift */; };
@@ -142,7 +143,8 @@
 		CB0000000000000000000099 /* StoreObservation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreObservation.swift; sourceTree = "<group>"; };
 		CB00000000000000000000D9 /* NoteRowInteraction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteRowInteraction.swift; sourceTree = "<group>"; };
 		CB00000000000000000000DA /* AppNavigation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppNavigation.swift; sourceTree = "<group>"; };
-		CB00000000000000000000DB /* NavigationResultBus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationResultBus.swift; sourceTree = "<group>"; };
+		CB00000000000000000000DB /* AppNavigator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppNavigator.swift; sourceTree = "<group>"; };
+		CB000000000000000000010A /* NavigationCheckpointModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NavigationCheckpointModifier.swift; sourceTree = "<group>"; };
 		CB00000000000000000000DC /* SelectedNoteResult.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SelectedNoteResult.swift; sourceTree = "<group>"; };
 		CB00000000000000000000DD /* ViewModelHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewModelHost.swift; sourceTree = "<group>"; };
 		CB00000000000000000000DE /* UiEvents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UiEvents.swift; sourceTree = "<group>"; };
@@ -434,7 +436,8 @@
 			children = (
 				CB0000000000000000000011 /* AppDestination.swift */,
 				CB00000000000000000000DA /* AppNavigation.swift */,
-				CB00000000000000000000DB /* NavigationResultBus.swift */,
+				CB00000000000000000000DB /* AppNavigator.swift */,
+				CB000000000000000000010A /* NavigationCheckpointModifier.swift */,
 			);
 			name = Navigation;
 			path = LazyNotes/Navigation;
@@ -578,7 +581,8 @@
 				CC00000000000000000000DE /* UiEvents.swift in Sources */,
 				CC0000000000000000000011 /* AppDestination.swift in Sources */,
 				CC00000000000000000000DA /* AppNavigation.swift in Sources */,
-				CC00000000000000000000DB /* NavigationResultBus.swift in Sources */,
+				CC00000000000000000000DB /* AppNavigator.swift in Sources */,
+				CC000000000000000000010A /* NavigationCheckpointModifier.swift in Sources */,
 				CC0000000000000000000013 /* NoteTagEditorViewModel.swift in Sources */,
 				CC0000000000000000000014 /* NoteTagEditor.swift in Sources */,
 				CC0000000000000000000015 /* TagManagementViewModel.swift in Sources */,

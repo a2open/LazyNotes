@@ -8,7 +8,6 @@ struct TimelineRoute: View {
     let onOpenSearch: (String?) -> Void
 
     @Environment(\.accountStore) private var accountStore
-    @Environment(\.navigationResultBus) private var resultBus
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -42,11 +41,9 @@ struct TimelineRoute: View {
             .task {
                 await model.observeAccount()
             }
-            .onAppear {
-                model.refreshTime()
-                if let result = resultBus?.consume(SelectedNoteResult.self) {
-                    model.locateNote(id: result.noteId)
-                }
+            .onAppear { model.refreshTime() }
+            .navigationCheckpoint(AppCheckpoints.timeline) { result in
+                model.locateNote(id: result.noteId)
             }
             .onChange(of: scenePhase) { phase in
                 if phase == .active {

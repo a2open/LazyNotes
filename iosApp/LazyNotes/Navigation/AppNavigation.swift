@@ -1,31 +1,30 @@
 import SwiftUI
 
-/// 每个窗口独立持有导航路径与页面回传总线，业务结果契约由各页面自行收发。
+/// 每个窗口独立持有导航器，业务页面自行声明和接收检查点结果。
 struct AppNavigation: View {
-    @State private var path: [AppDestination] = []
-    @State private var resultBus = NavigationResultBus()
+    @StateObject private var navigator = AppNavigator()
 
     var body: some View {
-        NavigationStack(path: $path) {
+        NavigationStack(path: $navigator.path) {
             TimelineRoute(
-                onOpenProfile: { path.append(.profile) },
-                onOpenSearch: { path.append(.search(initialTagId: $0)) }
+                onOpenProfile: { navigator.path.append(.profile) },
+                onOpenSearch: { navigator.path.append(.search(initialTagId: $0)) }
             )
             .navigationDestination(for: AppDestination.self) { destination in
                 switch destination {
                 case .profile:
                     ProfileRoute(
-                        onOpenProfileInfo: { path.append(.profileInfo) },
-                        onOpenAuth: { path.append(.auth(register: $0)) },
-                        onOpenSearch: { path.append(.search(initialTagId: nil)) },
-                        onOpenTagManagement: { path.append(.tagManagement) },
-                        onOpenSettings: { path.append(.settings) }
+                        onOpenProfileInfo: { navigator.path.append(.profileInfo) },
+                        onOpenAuth: { navigator.path.append(.auth(register: $0)) },
+                        onOpenSearch: { navigator.path.append(.search(initialTagId: nil)) },
+                        onOpenTagManagement: { navigator.path.append(.tagManagement) },
+                        onOpenSettings: { navigator.path.append(.settings) }
                     )
                 case .profileInfo:
                     ProfileInfoRoute()
                 case .settings:
                     SettingsRoute(
-                        onOpenAccountSecurity: { path.append(.accountSecurity) }
+                        onOpenAccountSecurity: { navigator.path.append(.accountSecurity) }
                     )
                 case .accountSecurity:
                     AccountSecurityRoute()
@@ -33,16 +32,13 @@ struct AppNavigation: View {
                     AuthRoute(register: register)
                 case .tagManagement:
                     TagManagementRoute(
-                        onOpenTagSearch: { path.append(.search(initialTagId: $0)) }
+                        onOpenTagSearch: { navigator.path.append(.search(initialTagId: $0)) }
                     )
                 case .search(let initialTagId):
-                    SearchRoute(
-                        initialTagId: initialTagId,
-                        onFinishToTimeline: { path.removeAll() }
-                    )
+                    SearchRoute(initialTagId: initialTagId)
                 }
             }
         }
-        .environment(\.navigationResultBus, resultBus)
+        .environmentObject(navigator)
     }
 }

@@ -10,3 +10,9 @@ enum AppDestination: Hashable {
     case tagManagement
     case search(initialTagId: String?)
 }
+
+/// 各页面共用的返回目标和结果契约。
+enum AppCheckpoints {
+    /// 返回时间线并定位搜索选中的笔记。
+    static let timeline = NavigationCheckpoint<SelectedNoteResult>()
+}
