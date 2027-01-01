@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { registerHooks } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { registerHooks, stripTypeScriptTypes } from 'node:module';
+import { runInNewContext } from 'node:vm';
 import { test } from 'node:test';
 import { loadWithNativeStub } from './arktsLoader.mjs';
 
@@ -40,6 +42,8 @@ async function loadRoutes() {
 }
 
 const { kn, TimelineRoute, ProfileRoute, SearchRoute, TagManagementRoute, commonEventManager } = await loadRoutes();
+const { SelectedNoteResult } = await import('../entry/src/main/ets/feature/search/SelectedNoteResult.ts');
+const { AppDestination } = await import('../entry/src/main/ets/pages/AppDestination.ts');
 globalThis.SheetSize = { FIT_CONTENT: 2 };
 globalThis.SheetKeyboardAvoidMode = { NONE: 0, TRANSLATE_AND_SCROLL: 3 };
 globalThis.$r = key => key;
@@ -58,6 +62,7 @@ function mount(Route, context, params = {}) {
     hideTitleBar(hidden) { this.titleBarHidden = hidden; return this; },
     render() { this.sheet = undefined; route.build(); return screenProps; },
     get screenProps() { return screenProps; },
+    onResult(callback) { this.result = callback; return this; },
     onShown(callback) { this.show = callback; return this; },
     onHidden(callback) { this.hide = callback; return this; },
     destroy() { route.aboutToDisappear(); }
@@ -504,4 +509,104 @@ test('标签预选仅在创建时传入，日期按公历分量提交，切换�
   page.destroy();
   assert.deepEqual(calls, ['work', 'idea', 'untagged', [kn.SearchPeriod.Custom, start, null],
     [kn.SearchPeriod.Custom, start, end], 'refresh', 'refresh']);
+});
+
+// 执行 Index 的实际分发回调，导航栈只存在于容器侧。
+function searchRouteProps(paths) {
+  const index = readFileSync(new URL('../entry/src/main/ets/pages/Index.ets', import.meta.url), 'utf8');
+  const destination = index.slice(index.indexOf('  destination('), index.indexOf('  build()'));
+  let props;
+  const page = runInNewContext(stripTypeScriptTypes('new class { ' + destination + ' }'), {
+    AppDestination, SearchRoute: params => { props = params; }
+  });
+  page.paths = paths;
+  page.destination(AppDestination.Search, null);
+  return props;
+}
+
+test('仅当前查询成功时可选择，旧结果的迟到点击被忽略', () => {
+  createFixture();
+  const selected = [];
+  let publish;
+  kn.createSearchStore = () => ({ close() {} });
+  kn.observeSearch = (_, observer) => {
+    publish = (canSelectResult, readFailed = false) => observer({
+      viewState: { name: 'Success' }, dates: { period: { name: 'All' } },
+      canSelectResult, readFailed, results: [{ id: 'note' }], availableTags: [], selectedIds: [],
+      sharesResultsWith: () => true, sharesTagsWith: () => true, sharesSelectionWith: () => true
+    });
+    return { cancel() {} };
+  };
+  const pathStack = {
+    popToName: (name, result) => selected.push({ name, result }),
+    pop: () => selected.push('back')
+  };
+  const props = searchRouteProps(pathStack);
+  assert.equal('pathStack' in props, false);
+  const page = mount(SearchRoute, undefined, props);
+  assert.equal(page.screenProps.canSelectResult, false);
+  page.show();
+  publish(true);
+  const click = page.render().onSelectNote;
+  assert.equal(page.screenProps.canSelectResult, true);
+  publish(false);
+  click('note');
+  assert.equal(page.render().canSelectResult, false);
+  publish(false, true);
+  click('note');
+  assert.deepEqual(selected, []);
+  publish(true);
+  page.render().onSelectNote('note');
+  assert.deepEqual(selected, [{ name: AppDestination.Timeline, result: new SelectedNoteResult('note') }]);
+  assert.ok(selected[0].result instanceof SelectedNoteResult);
+  page.render().onBack();
+  assert.equal(selected[1], 'back');
+  page.destroy();
+});
+
+test('首页恢复前先提交定位，重复选择同一 ID 仍生效，普通返回保留草稿', () => {
+  createFixture();
+  const events = [];
+  const home = mount(TimelineRoute);
+  kn.createTimelineStore = () => ({
+    locateNote: id => events.push(id), refreshTime() {}, close() {}
+  });
+  let publish;
+  kn.observeTimeline = (_, observer) => {
+    events.push('observe');
+    publish = observer;
+    return { cancel() {} };
+  };
+  home.show();
+  const draft = home.screenProps.draft;
+  draft.text = '保留输入';
+  for (const id of ['target', null, 'target']) {
+    home.hide();
+    if (id !== null) home.result(new SelectedNoteResult(id));
+    home.show();
+    assert.equal(home.render().draft, draft);
+    assert.equal(draft.text, '保留输入');
+  }
+  assert.deepEqual(events, ['observe', 'target', 'observe', 'observe', 'target', 'observe']);
+  // 其他页面回传同名字段时不能误触发定位。已恢复订阅后收到有效结果也能直接处理。
+  home.result({ noteId: 'other' });
+  home.result(undefined);
+  assert.equal(events.length, 6);
+  home.result(new SelectedNoteResult('target'));
+  assert.equal(events.length, 7);
+  assert.equal(events.at(-1), 'target');
+  const state = {
+    editingId: null, viewState: { name: 'Success' }, rows: [{ id: 'target' }],
+    sharesRowsWith: () => true
+  };
+  const request = { id: 'target', mode: { name: 'Locate' } };
+  publish({ ...state, readyScrollRequest: request });
+  assert.equal(home.render().scrollRequest, request);
+  publish({ ...state, highlightedId: 'target' });
+  assert.equal(home.render().highlightedId, 'target');
+  assert.equal(home.screenProps.scrollRequest, null);
+  publish({ ...state, error: { name: 'MissingNote' } });
+  assert.equal(home.render().error, 'MissingNote');
+  assert.equal(home.screenProps.highlightedId, null);
+  home.destroy();
 });

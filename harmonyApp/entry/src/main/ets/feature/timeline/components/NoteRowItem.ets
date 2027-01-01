@@ -11,6 +11,8 @@ export struct NoteRowItem {
   @Require @Param note: NoteRow;
   /** 是否处于编辑中；为 true 时高亮气泡边框，默认 false。 */
   @Param editing: boolean = false;
+  /** 搜索定位的临时高亮，不改变编辑状态。 */
+  @Param isHighlighted: boolean = false;
   /** 是否允许写入操作，控制失败重试按钮可用性与长按菜单写操作，默认 false。 */
   @Param canWrite: boolean = false;
   /** 仅已入库标签可按 ID 检索。 */
@@ -42,7 +44,7 @@ export struct NoteRowItem {
       body: this.note.body,
       status: this.status,
       canShowMenu: this.note.canShowMenu,
-      editing: this.editing,
+      showHighlight: this.editing || this.isHighlighted,
       canWrite: this.canWrite,
       canEditTags: this.note.canEditTags,
       onRequestEdit: () => this.onRequestEdit(this.note.id),

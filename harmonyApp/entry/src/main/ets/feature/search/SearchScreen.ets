@@ -13,6 +13,10 @@ export struct SearchScreen {
   @Param keyword: string = '';
   /** 按创建时间倒序的笔记，默认空数组，刷新时可沿用上次结果。 */
   @Param results: SearchResult[] = [];
+  /** 刷新或失败时旧结果仍可滚动查看，默认禁止定位。 */
+  @Param canSelectResult: boolean = false;
+  /** 返回所选笔记的稳定 ID，不依赖结果顺序。 */
+  @Event onSelectNote: (id: string) => void;
   /** 共享层决定的结果区状态，加载、空态和失败分别展示提示。 */
   @Require @Param viewState: ViewState;
   /** 默认隐藏。为真时在旧结果上方显示可重试提示。 */
@@ -70,7 +74,11 @@ export struct SearchScreen {
 
   @LocalBuilder
   private resultList() {
-    SearchResultList({ results: this.results })
+    SearchResultList({
+      results: this.results,
+      canSelectResult: this.canSelectResult,
+      onSelectNote: this.onSelectNote
+    })
   }
 
   @Builder
@@ -183,6 +191,7 @@ struct SearchLightPreview {
     SearchScreen({
       viewState: ViewState.Success,
       keyword: '周末',
+      canSelectResult: true,
       results: [samples[0]],
       availableTags: sampleTags,
       selectedIds: ['outdoor', 'photo'],
@@ -198,6 +207,7 @@ struct SearchDarkPreview {
     SearchScreen(
       {
         viewState: ViewState.Success,
+        canSelectResult: true,
         results: [samples[1]],
         availableTags: sampleTags,
         untagged: true

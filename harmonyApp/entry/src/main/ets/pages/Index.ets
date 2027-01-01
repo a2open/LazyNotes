@@ -1,6 +1,7 @@
 import { KeyboardAvoidMode } from '@kit.ArkUI';
 import { ProfileRoute } from '../feature/profile/ProfileRoute';
 import { SearchRoute } from '../feature/search/SearchRoute';
+import type { SelectedNoteResult } from '../feature/search/SelectedNoteResult';
 import { TagManagementRoute } from '../feature/tags/TagManagementRoute';
 import { TimelineRoute } from '../feature/timeline/TimelineRoute';
 import { AppDestination } from './AppDestination';
@@ -38,7 +39,11 @@ struct Index {
         onOpenTagManagement: () => this.open(AppDestination.TagManagement)
       })
     } else if (name === AppDestination.Search) {
-      SearchRoute({ initialTagId: param, onBack: () => this.paths.pop() })
+      SearchRoute({
+        initialTagId: param,
+        onBack: () => this.paths.pop(),
+        onFinishToTimeline: (result: SelectedNoteResult) => this.paths.popToName(AppDestination.Timeline, result)
+      })
     } else if (name === AppDestination.TagManagement) {
       TagManagementRoute({
         onBack: () => this.paths.pop(),

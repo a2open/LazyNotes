@@ -60,7 +60,7 @@
 | `requestDelete(id: String)` | 直接永久删除已保存笔记，或从内存移除保存失败项 |
 | `confirm()` / `dismiss()` | 确认放弃草稿并切入编辑 / 仅关闭确认弹窗 |
 | `retryRead()` | 处于 `readFailed` 时重新订阅时间线 |
-| `locateNote(id: String)` | 发起搜索定位请求（`ScrollMode.Locate`，标有 `@KNHide`） |
+| `locateNote(id: String)` | 发起搜索定位请求（`ScrollMode.Locate`），目标不存在时发布 `MissingNote` |
 | `acknowledgeScroll(id: String)` | 列表滚动到位后回执消费 `scrollRequest`（定位模式会触发 1500 ms 高亮） |
 | `refreshTime()` | 恢复前台或时区变化时重算时间标签并重置午夜定时器 |
 | `close()` | 释放协程作用域与回调引用（不结束 `state` 流） |
@@ -184,7 +184,7 @@
 - `observeNoteTagEditor(store: NoteTagEditorStore, observer: (state: NoteTagEditorState) => void): FlowSubscription` 在主线程交付快照，首帧可能同步到达。编辑器销毁时先取消订阅，再关闭会话。`sharesAvailableTagsWith(previous)` 为真时复用候选数组。
 - `createSearchStore(initialTagId: string | null): SearchStore` 在主线程创建游客检索会话，普通入口传 `null`，标签入口传稳定 ID。用 `updateKeyword(keyword)` 更新输入，`toggleTag(id)` 切换标签交集，`toggleUntagged()` 切换未分类，`reset()` 清除全部条件，`retryRead()` 恢复失败的订阅。出栈调用 `close()`。
 - `searchDay(year, month, day): SearchDay` 从本地公历分量构造日期，月份从 1 开始。`setDates(period, start, end)` 使用原生 `SearchPeriod`，预设传两个 `null`，自定义区间包含首尾。前台恢复或时区变化时调用 `refreshTime()`。
-- `observeSearch(store: SearchStore, observer: (state: SearchState) => void): FlowSubscription` 在主线程交付快照，首帧可能同步到达。隐藏时取消订阅。鸿蒙读取 `keyword`、`dates`、`invalidDates`、`availableTags`、`selectedIds`、`untagged`、`loading`、`readFailed`、`tagsFailed` 和 `results`。展示沿用 `viewState` 和 `showReadErrorBanner`。通过 `sharesTagsWith(previous)`、`sharesSelectionWith(previous)` 和 `sharesResultsWith(previous)` 分别复用候选标签、已选 ID 和结果数组。
+- `observeSearch(store: SearchStore, observer: (state: SearchState) => void): FlowSubscription` 在主线程交付快照，首帧可能同步到达。隐藏时取消订阅。鸿蒙读取 `keyword`、`dates`、`invalidDates`、`availableTags`、`selectedIds`、`untagged`、`loading`、`readFailed`、`tagsFailed` 和 `results`。展示沿用 `viewState` 和 `showReadErrorBanner`，仅当 `canSelectResult` 为真时允许点击定位。通过 `sharesTagsWith(previous)`、`sharesSelectionWith(previous)` 和 `sharesResultsWith(previous)` 分别复用候选标签、已选 ID 和结果数组。
 - `createTagManagementStore(): TagManagementStore` 在主线程创建游客标签会话，与时间线共用持久目录。调用 `requestRename(id)`、`updateName(name)`、`confirmRename()` 重命名，调用 `requestDelete(id)`、`confirmDelete()` 删除。两种弹窗共用 `dismiss()`，读取失败用 `retryRead()`，离页用 `close()`。
 - `observeTagManagement(store: TagManagementStore, observer: (state: TagManagementState) => void): FlowSubscription` 在主线程交付快照，首帧可能同步到达。隐藏时取消订阅，出栈时关闭会话。
 - 列表读取 `tags`、`viewState`、`loading` 和 `showReadErrorBanner`。每个 `TagItem` 提供稳定的 `id`、不含井号的 `name` 和已保存笔记数 `count`。当 `sharesTagsWith(previous)` 返回真时可复用上次的数组。

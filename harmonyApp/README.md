@@ -51,6 +51,8 @@
 
 [SearchScreen](entry/src/main/ets/feature/search/SearchScreen.ets) 使用共享层的 `viewState` 和 `showReadErrorBanner`。刷新保留上次结果，读取失败时有旧结果则显示重试横幅，否则显示失败页。空态可清除条件，重试保留关键词。候选标签、已选 ID 和结果数组仅在引用变化时重新读取。[SearchResultList](entry/src/main/ets/feature/search/components/SearchResultList.ets) 按创建时间倒序展示正文、时间和标签。页面预览覆盖浅色、深色、加载、空态和失败，均使用虚构数据。
 
+普通返回只弹出搜索页。仅当 `canSelectResult` 为真时，搜索页才通过 `onFinishToTimeline` 回传 [SelectedNoteResult](entry/src/main/ets/feature/search/SelectedNoteResult.ts)。[Index](entry/src/main/ets/pages/Index.ets) 在回调中调用 `popToName`，将结果直接交给原时间线。[TimelineRoute](entry/src/main/ets/feature/timeline/TimelineRoute.ets) 在原生 `onResult` 中按类型接收结果，通过原会话调用 `locateNote`。列表按 `readyScrollRequest` 在下一帧定位，搜索对齐笔记开头，首屏和发送对齐末尾。回执后由共享层维护 1.5 秒高亮和目标缺失提示，定位不改变编辑状态或草稿。
+
 点击已保存气泡的标签或标签管理行时，通过导航参数传递稳定 ID，首轮查询即预选标签。[SearchTagFilters](entry/src/main/ets/feature/search/components/SearchTagFilters.ets) 的快捷行与[全部标签面板](entry/src/main/ets/feature/search/components/SearchTagSheetContent.ets)共用选择，多个标签取交集，未分类与标签互斥。保存前没有 ID 的标签不可点击。
 
 [SearchDateFilters](entry/src/main/ets/feature/search/components/SearchDateFilters.ets) 提供全部日期、今天、近 7 天、近 30 天和自定义日期。原生日期选择器确认后提交年月日。未填全或倒置时保留草稿，查询沿用上次有效范围。切换预设保留草稿，重置或清除条件时才清空。[本地日历](../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/platform/OhosCalendar.kt) 按当地零点计算起日和止日次日的边界。共享层刷新午夜日界，页面可见时订阅时区变化，前台恢复时重新校准。

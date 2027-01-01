@@ -1,4 +1,5 @@
-import type { NoteRow } from '../../../../cpp/types/libkn/ffi_export';
+import { parseScrollMode, ScrollMode } from '../../../core/generated/SharedEnums';
+import type { NoteRow, ScrollRequest } from '../../../../cpp/types/libkn/ffi_export';
 import { sampleRows, savingRows } from '../TimelinePreviewFixtures';
 import { NoteRowItem } from './NoteRowItem';
 
@@ -10,8 +11,10 @@ export struct TimelineList {
   @Param editingId: string | null = null;
   /** 是否允许写入操作，透传至每条笔记行的重试按钮与菜单，默认 false。 */
   @Param canWrite: boolean = false;
-  /** 待定位的目标笔记 ID；非 null 时在下一帧滚动至对应行并回调确认。 */
-  @Param scroll: string | null = null;
+  /** 仅传入共享层允许执行的请求，空值保留当前位置。 */
+  @Param scrollRequest: ScrollRequest | null = null;
+  /** 搜索定位后短暂描边的笔记 ID，空值不影响编辑高亮。 */
+  @Param highlightedId: string | null = null;
   /** 仅已入库标签可按 ID 检索。 */
   @Event onTagClick: (id: string) => void;
   /** 头像与顶栏更多进入同一主页。 */
@@ -28,34 +31,40 @@ export struct TimelineList {
   @Event onAcknowledgeScroll: (id: string) => void;
   private scroller: Scroller = new Scroller();
 
-  @Monitor('scroll')
+  /** 列表出现和请求更新可能发生在同一帧，只调度一次并在执行时读取最新目标。 */
+  private framePending: boolean = false;
+
+  @Monitor('scrollRequest')
   onScrollChange(): void {
     this.scrollToNote();
   }
 
   private scrollToNote(): void {
-    if (this.scroll === null) {
+    if (!this.scrollRequest || this.framePending) {
       return;
     }
-    // 下一帧按最新目标和行顺序定位。
-    this.getUIContext().postFrameCallback({
-      onIdle: () => {},
-      onFrame: () => {
-        const id = this.scroll;
-        if (id === null) {
-          return;
-        }
-        // 首屏和发送通常定位到末行，从后向前查找可减少跨语言读取 ID。
-        const rows = this.rows;
-        for (let index = rows.length - 1; index >= 0; index--) {
-          if (rows[index].id === id) {
-            this.scroller.scrollToIndex(index, false, ScrollAlign.END);
-            this.onAcknowledgeScroll(id);
-            break;
+    this.framePending = true;
+    this.getUIContext()
+      .postFrameCallback({
+        onIdle: () => {
+        },
+        onFrame: () => {
+          this.framePending = false;
+          const request = this.scrollRequest;
+          if (!request) {
+            return;
           }
+          const id = request.id;
+          const index = this.rows.findIndex(row => row.id === id);
+          if (index < 0) {
+            return;
+          }
+          // 搜索展示长笔记开头，首屏和发送继续展示末尾。
+          const locate = parseScrollMode(request.mode) === ScrollMode.Locate;
+          this.scroller.scrollToIndex(index, false, locate ? ScrollAlign.START : ScrollAlign.END);
+          this.onAcknowledgeScroll(id);
         }
-      }
-    });
+      });
   }
 
   build() {
@@ -67,6 +76,7 @@ export struct TimelineList {
             NoteRowItem({
               note: ri.item,
               editing: ri.item.id === this.editingId,
+              isHighlighted: ri.item.id === this.highlightedId,
               canWrite: this.canWrite,
               onTagClick: this.onTagClick,
               onAvatarClick: this.onOpenProfile,
@@ -86,7 +96,10 @@ export struct TimelineList {
     .stackFromEnd(true)
     .contentStartOffset(10)
     .contentEndOffset(10)
-    .onScrollStart(() => this.getUIContext().getFocusController().clearFocus())
+    .onScrollStart(
+      () => this.getUIContext()
+        .getFocusController()
+        .clearFocus())
     .onAppear(() => this.scrollToNote())
   }
 }

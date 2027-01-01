@@ -111,6 +111,11 @@ export class TimelineViewModel {
     this.store?.retryRead();
   }
 
+  /** 返回结果可先于页面恢复到达，隐藏期间仍由原会话保留定位请求。 */
+  locateNote(id: string): void {
+    this.store?.locateNote(id);
+  }
+
   /** 列表完成定位后消费对应滚动请求。 */
   acknowledgeScroll(id: string): void {
     this.store?.acknowledgeScroll(id);

@@ -70,6 +70,7 @@ data class SearchState internal constructor(
     fun sharesSelectionWith(previous: SearchState): Boolean = selectedIds === previous.selectedIds
 
     /** 旧列表可滚动查看，当前查询成功后才允许定位笔记。 */
+    @KNExportField
     val canSelectResult: Boolean get() = !loading && !readFailed
 
     /** 读取失败不能显示成零匹配。 */

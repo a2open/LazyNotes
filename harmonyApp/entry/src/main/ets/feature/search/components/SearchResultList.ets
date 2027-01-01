@@ -47,6 +47,10 @@ struct SearchResultRow {
 @ComponentV2
 export struct SearchResultList {
   @Require @Param results: SearchResult[];
+  /** 刷新或失败时旧结果仍可滚动查看，默认禁止定位。 */
+  @Param canSelectResult: boolean = false;
+  /** 返回所选笔记的稳定 ID，不依赖结果顺序。 */
+  @Event onSelectNote: (id: string) => void;
 
   build() {
     List() {
@@ -62,6 +66,10 @@ export struct SearchResultList {
           ListItem() {
             SearchResultRow({ result: item.item })
           }
+          .accessibilityGroup(true)
+          .accessibilityRole(AccessibilityRoleType.BUTTON)
+          .enabled(this.canSelectResult)
+          .onClick(() => this.onSelectNote(item.item.id))
         })
         .key((result: SearchResult): string => result.id)
         .virtualScroll()

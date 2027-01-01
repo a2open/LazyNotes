@@ -28,7 +28,7 @@ registerHooks({
   },
   load(url, context, nextLoad) {
     // Node 默认只擦除类型，字符串枚举需要转为可执行的 JavaScript。
-    if (url.endsWith('/SharedEnums.ts')) {
+    if (url.endsWith('/SharedEnums.ts') || url.endsWith('/AppDestination.ts')) {
       const source = stripTypeScriptTypes(readFileSync(fileURLToPath(url), 'utf8'), { mode: 'transform' });
       return { format: 'module', source, shortCircuit: true };
     }

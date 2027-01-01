@@ -14,8 +14,8 @@ export struct NoteRowInteraction {
   @Require @Param canShowMenu: boolean;
   /** 控制长按菜单是否显示「标签」入口。 */
   @Require @Param canEditTags: boolean;
-  /** 是否为当前正在编辑的笔记；为 true 时绘制高亮描边，默认 false。 */
-  @Param editing: boolean = false;
+  /** 编辑和检索定位共用描边，默认不显示。 */
+  @Param showHighlight: boolean = false;
   /** 是否允许写入类菜单操作；默认 false 时菜单仅保留「复制」。 */
   @Param canWrite: boolean = false;
   @Event onRequestEdit: () => void;
@@ -78,10 +78,11 @@ export struct NoteRowInteraction {
     Stack({ alignContent: Alignment.TopEnd }) {
       this.content()
     }
-    // 给描边留出一圈底色，深色气泡也能辨认编辑状态。内外间距相抵，切换时不改变换行。
+    // 外层圆角跟随气泡的 6 vp 圆角和 1 vp 留白，避免直角边界裁掉描边内侧。
     .padding(1)
     .margin(-1)
-    .outline({ width: this.editing ? 2.5 : 0, color: $r('app.color.highlight'), radius: 9 })
+    .borderRadius(7)
+    .outline({ width: this.showHighlight ? 2.5 : 0, color: $r('app.color.highlight'), radius: 9 })
     .constraintSize({
       maxWidth: this.status === SaveStatus.Saving || this.status === SaveStatus.Failed ? 'calc(100% - 48vp)' : '100%'
     })

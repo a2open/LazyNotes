@@ -1,3 +1,4 @@
+import { SelectedNoteResult } from '../search/SelectedNoteResult';
 import { NoteTagEditor } from '../tags/NoteTagEditor';
 import { TimeZoneObserver } from '../../core/time/TimeZoneObserver';
 import { TimelineActions } from './TimelineActions';
@@ -86,7 +87,8 @@ export struct TimelineRoute {
         error: this.model.error,
         editingId: this.model.state?.editingId ?? null,
         confirming: this.model.state?.confirmation != null,
-        scroll: this.model.state?.readyScrollRequest?.id ?? null,
+        scrollRequest: this.model.state?.readyScrollRequest ?? null,
+        highlightedId: this.model.state?.highlightedId ?? null,
         draft: this.model.draft,
         canWrite: this.model.state?.canWrite ?? false,
         writing: this.model.state?.writing ?? false,
@@ -104,6 +106,11 @@ export struct TimelineRoute {
         if (!this.tagWriting) {
           this.tagNoteId = null;
         }
+      }
+    })
+    .onResult((result: Object) => {
+      if (result instanceof SelectedNoteResult) {
+        this.model.locateNote(result.noteId);
       }
     })
     .onShown(() => this.show())

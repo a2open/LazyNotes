@@ -1,7 +1,7 @@
 import { TimelineActions } from './TimelineActions';
 import { showTimelineConfirmationDialog } from './components/TimelineDialogs';
 import { TimelineDraft } from './TimelineDraft';
-import type { NoteRow } from '../../../cpp/types/libkn/ffi_export';
+import type { NoteRow, ScrollRequest } from '../../../cpp/types/libkn/ffi_export';
 import { TimelineError, ViewState } from '../../core/generated/SharedEnums';
 import { PageTopBar } from '../../ui/component/PageTopBar';
 import { ReadErrorBanner, StateEmptyView, StateLayout } from '../../ui/layout/StateLayout';
@@ -24,8 +24,10 @@ export struct TimelineScreen {
   @Param editingId: string | null = null;
   /** 是否处于放弃草稿确认态；为 true 时弹出原生确认框并锁定输入区，默认 false。 */
   @Param confirming: boolean = false;
-  /** 待定位的目标笔记 ID，为 null 时不触发滚动。 */
-  @Param scroll: string | null = null;
+  /** 仅传入共享层允许执行的请求，空值保留当前位置。 */
+  @Param scrollRequest: ScrollRequest | null = null;
+  /** 搜索定位后短暂描边的笔记 ID，空值不影响编辑高亮。 */
+  @Param highlightedId: string | null = null;
   /** 页面草稿对象，由底部输入区独立观察正文、校验反馈与聚焦令牌。 */
   @Require @Param draft: TimelineDraft;
   /** 当前是否允许发送、编辑、删除及重试保存，默认 false（只读）。 */
@@ -98,7 +100,8 @@ export struct TimelineScreen {
       rows: this.rows,
       canWrite: this.canWrite,
       editingId: this.editingId,
-      scroll: this.scroll,
+      scrollRequest: this.scrollRequest,
+      highlightedId: this.highlightedId,
       onOpenProfile: this.actions.onOpenProfile,
       onTagClick: this.actions.onOpenTagSearch,
       onRequestEdit: this.actions.onRequestEdit,
@@ -249,6 +252,35 @@ struct TimelineConfirmationDarkPreview {
       rows: sampleRows,
       confirming: true,
       editingId: sampleRows[0].id,
+      draft: this.draft
+    })
+  }
+}
+
+@Preview({ title: '检索定位与未发送草稿', colorMode: 'light' })
+@ComponentV2
+struct TimelineLocatedPreview {
+  private readonly draft: TimelineDraft = new TimelineDraft('记得带相机');
+
+  build() {
+    TimelineScreen({
+      viewState: ViewState.Success,
+      rows: sampleRows,
+      highlightedId: sampleRows[1].id,
+      draft: this.draft
+    })
+  }
+}
+
+@Preview({ title: '检索目标已删除', colorMode: 'dark' })
+@ComponentV2
+struct TimelineMissingPreview {
+  private readonly draft: TimelineDraft = new TimelineDraft();
+
+  build() {
+    TimelineScreen({
+      viewState: ViewState.Empty,
+      error: TimelineError.MissingNote,
       draft: this.draft
     })
   }
