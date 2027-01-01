@@ -107,7 +107,7 @@
 
 ## 构建
 
-v0.5 的[工程配置](build-profile.json5)将最低安装版本从 API 17 提升至 HarmonyOS 6.0.0（API 20），目标 SDK 保持 26.0.1。API 17～19 设备无法安装新版。时间线使用 `Flex` 和 `LayoutPolicy.wrapContent` 排列标签。已在 API 26 模拟器和 Mate 60 Pro 真机验证，API 20 运行验证[待完成](../docs/specs/v0.5/tasks.md)。
+v0.5 的[工程配置](build-profile.json5)将最低安装版本从 API 17 提升至 HarmonyOS 6.0.0（API 20），目标 SDK 保持 26.0.1。API 17～19 设备无法安装新版。[NoteBubbleTags](entry/src/main/ets/feature/timeline/components/NoteBubbleTags.ets) 按每个标签实测宽度排布，短标签随内容收缩，过宽的单个标签内部折行。标签按 ID 和名称复用，入库或重命名后刷新点击事件和文字。见 [API 20 和 26 模拟器验收](../docs/specs/v0.5/tasks.md#05-发布前验收)。
 
 [Gradle 工程结构与鸿蒙接入流程](../docs/architecture/gradle-ohos.md)用三张图说明共享库如何编译、文件同步到哪里，以及 ArkTS 如何调用 Kotlin。
 

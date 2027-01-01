@@ -1,5 +1,5 @@
 import type { NoteTag } from '../../../../cpp/types/libkn/ffi_export';
-import { LengthMetrics } from '@kit.ArkUI';
+import { layoutTags } from './TagFlowLayout';
 
 /** 短标签随内容收缩，优先整块换行，单个超宽标签在内部折行。 */
 @ComponentV2
@@ -10,10 +10,7 @@ export struct NoteBubbleTags {
   @Event onTagClick: (id: string) => void;
 
   build() {
-    Flex({
-      wrap: FlexWrap.Wrap,
-      space: { main: LengthMetrics.vp(6), cross: LengthMetrics.vp(5) }
-    }) {
+    TagFlowLayout() {
       Repeat<NoteTag>(this.tags)
         .each((ri: RepeatItem<NoteTag>) => {
           Text('#' + ri.item.name)
@@ -33,10 +30,33 @@ export struct NoteBubbleTags {
             .accessibilityText('标签 ' + ri.item.name)
             .onClick(ri.item.id === null ? undefined : () => this.onTagClick(ri.item.id!))
         })
-        // 保存落库后名称不变但 ID 从空变为有效值，重建点击事件。
-        .key((tag: NoteTag): string => tag.id === null ? 'pending:' + tag.name : 'saved:' + tag.id)
+        // 落库后需绑定点击事件，重命名后也需更新可见文字和无障碍名称。
+        .key((tag: NoteTag): string => tag.id === null ? 'pending:' + tag.name : 'saved:' + tag.id + ':' + tag.name)
     }
-    .width(LayoutPolicy.wrapContent)
+  }
+}
+
+/** API 20 的换行 Flex 会占满可用宽度。按标签实测尺寸排版，让短气泡也能贴合内容。 */
+@ComponentV2
+struct TagFlowLayout {
+  @Require @BuilderParam content: () => void;
+  private positions: Position[] = [];
+
+  build() {
+    this.content()
+  }
+
+  onMeasureSize(_self: GeometryInfo, children: Measurable[], constraint: ConstraintSizeOptions): MeasureResult {
+    const sizes = children.map((child: Measurable) => child.measure({
+      maxWidth: constraint.maxWidth, maxHeight: constraint.maxHeight
+    }));
+    const result = layoutTags(sizes, Number(constraint.maxWidth));
+    this.positions = result.positions;
+    return { width: result.width, height: result.height };
+  }
+
+  onPlaceChildren(_self: GeometryInfo, children: Layoutable[], _constraint: ConstraintSizeOptions): void {
+    children.forEach((child: Layoutable, index: number) => child.layout(this.positions[index]));
   }
 }
 
