@@ -81,6 +81,49 @@ class AccountStoreTest {
         store.close()
     }
 
+    // 交互登录要等核验成功才切换空间。续期不切栈，同一账号退出再登录必须换代。
+    @Test
+    fun navigationChangesOnlyAfterVerifiedLoginSignOutAndRelogin() = runTest {
+        val store = openStore()
+        val guest = SessionNavigationState(true, null)
+        val snapshots = mutableListOf<SessionNavigationState>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            store.navigation.toList(snapshots)
+        }
+        val access = CompletableDeferred<Unit>()
+        onVerifyAccess = { access.await() }
+        val login = async { store.signInInteractive("a@example.invalid", "fake") }
+        runCurrent()
+        assertFalse(login.isCompleted)
+        assertEquals(listOf(guest), snapshots)
+
+        access.complete(Unit)
+        assertNull(login.await())
+        val first = assertNotNull(store.state.value)
+        val signedIn = SessionNavigationState(true, first.sessionKey)
+        assertEquals(listOf(guest, signedIn), snapshots)
+
+        advanceTimeBy(60_000)
+        runCurrent()
+        assertEquals(listOf(initialTokens.refreshToken), refreshRequests)
+        assertEquals(AccountAccess.Active, store.state.value?.access)
+        assertEquals(first.sessionKey, store.state.value?.sessionKey)
+        assertEquals(listOf(guest, signedIn), snapshots)
+
+        store.signOut()
+        runCurrent()
+        assertEquals(listOf(guest, signedIn, guest), snapshots)
+        assertNull(store.signInInteractive("a@example.invalid", "fake"))
+        val second = assertNotNull(store.state.value)
+        assertEquals(first.userId, second.userId)
+        assertNotEquals(first.sessionKey, second.sessionKey)
+        assertEquals(
+            listOf(guest, signedIn, guest, SessionNavigationState(true, second.sessionKey)),
+            snapshots,
+        )
+        store.close()
+    }
+
     @Test
     fun coldStartAndRenewalOnlyUseLatestRefreshToken() = runTest {
         val initial = openStore()

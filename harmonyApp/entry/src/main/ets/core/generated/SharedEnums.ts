@@ -66,6 +66,42 @@ export function parseSearchPeriod(value: Shared.SearchPeriod | null | undefined)
   return value == null ? null : readEnumName(SearchPeriod, value.name, 'SearchPeriod');
 }
 
+/** 共享层 AuthMode 的原生枚举名。 */
+export enum AuthMode {
+  Login = 'Login',
+  Register = 'Register'
+}
+
+/** 按名称转换原生 AuthMode，未知名称会抛出异常。 */
+export function parseAuthMode(value: Shared.AuthMode): AuthMode;
+/** null 和 undefined 均返回 null，默认展示值由调用方决定。 */
+export function parseAuthMode(value: Shared.AuthMode | null | undefined): AuthMode | null;
+export function parseAuthMode(value: Shared.AuthMode | null | undefined): AuthMode | null {
+  return value == null ? null : readEnumName(AuthMode, value.name, 'AuthMode');
+}
+
+/** 共享层 AuthFailureReason 的原生枚举名。 */
+export enum AuthFailureReason {
+  InvalidEmail = 'InvalidEmail',
+  InvalidCredentials = 'InvalidCredentials',
+  EmailAlreadyRegistered = 'EmailAlreadyRegistered',
+  InvalidVerificationCode = 'InvalidVerificationCode',
+  VerificationExpired = 'VerificationExpired',
+  WeakPassword = 'WeakPassword',
+  RateLimited = 'RateLimited',
+  AccountRejected = 'AccountRejected',
+  StorageError = 'StorageError',
+  ServiceUnavailable = 'ServiceUnavailable'
+}
+
+/** 按名称转换原生 AuthFailureReason，未知名称会抛出异常。 */
+export function parseAuthFailureReason(value: Shared.AuthFailureReason): AuthFailureReason;
+/** null 和 undefined 均返回 null，默认展示值由调用方决定。 */
+export function parseAuthFailureReason(value: Shared.AuthFailureReason | null | undefined): AuthFailureReason | null;
+export function parseAuthFailureReason(value: Shared.AuthFailureReason | null | undefined): AuthFailureReason | null {
+  return value == null ? null : readEnumName(AuthFailureReason, value.name, 'AuthFailureReason');
+}
+
 /** 共享层 TimelineError 的原生枚举名。 */
 export enum TimelineError {
   ReadFailed = 'ReadFailed',

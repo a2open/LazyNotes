@@ -2,6 +2,9 @@
 
 ## v0.5（开发中 · 鸿蒙功能对齐）
 
+- 鸿蒙新增 `isAuthConfigured`、`observeSessionNavigation`、`createAuthStore` 与 `observeAuth`，通过 Ktor Curl 接入共享认证流程。两个 Gradle 工程共用环境常量生成脚本，鸿蒙凭据仅保存在进程内。
+- 鸿蒙 `observeProfile` 取代 `observeProfileStats`，同一次回调交付统计和身份。时间线、主页统计、标签与搜索在创建 Store 时固定当前游客或账号空间。
+- 三端 `AuthState.canSubmit` 和 `AuthStore.submit()` 均在发码期间阻止注册。重发成功时，`AuthStore` 切换验证码会话并清空旧码，失败时保留原会话和输入。
 - 向鸿蒙导出 `TagManagementStore` 的重命名、删除和取消操作，以及弹窗快照、写入状态、确认权限与错误类型。三端复用相同的改名校验与删除数量检查。
 - 鸿蒙改为启动时调用 `initialize(filesDir)` 绑定应用持久目录。时间线和个人主页的 Store 创建接口移除 `dir` 参数，沿用原数据库路径。
 - 鸿蒙新增 `createTagManagementStore()` 与 `observeTagManagement(store, observer)`，支持订阅游客标签及关联的已保存笔记数，读取失败后可重试。

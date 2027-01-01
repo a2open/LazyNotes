@@ -1,13 +1,15 @@
-import type { ProfileStats } from '../../../cpp/types/libkn/ffi_export';
+import type { ProfileIdentity, ProfileStats } from '../../../cpp/types/libkn/ffi_export';
 import { ActionRow } from '../../ui/component/ActionRow';
 import { PageTopBar } from '../../ui/component/PageTopBar';
 import { ProfileHeaderCard } from './components/ProfileHeaderCard';
 import type { ProfileActions } from './ProfileActions';
 
-/** 游客个人主页。只展示传入的本地统计，不创建会话或读取数据库。 */
+/** 个人主页。只展示传入的身份和本地统计，不创建会话或读取数据库。 */
 @ComponentV2
 export struct ProfileScreen {
-  /** 游客空间已保存笔记和关联标签的统计，首帧前为 null。 */
+  /** 首帧前或游客预览时使用默认身份。 */
+  @Param identity: ProfileIdentity | null = null;
+  /** 当前空间已保存笔记和关联标签的统计，首帧前为 null。 */
   @Require @Param stats: ProfileStats | null;
   /** 统计读取失败时手动重试。 */
   @Event onRetryStats: () => void;
@@ -46,8 +48,13 @@ export struct ProfileScreen {
       PageTopBar({ title: '个人主页', onBack: () => this.actions.onBack() })
       Scroll() {
         Column({ space: 12 }) {
-          ProfileHeaderCard({ stats: this.stats, onRetryStats: this.onRetryStats })
-          if (this.actions.onOpenAuth) {
+          ProfileHeaderCard({
+            displayName: this.identity?.displayName ?? '懒人',
+            subtitle: this.identity?.subtitle ?? '游客 · 仅在本机记录',
+            stats: this.stats,
+            onRetryStats: this.onRetryStats
+          })
+          if (this.actions.onOpenAuth && !this.identity?.signedIn) {
             ActionRow({ title: '登录/注册', onAction: () => this.actions.onOpenAuth?.() })
           }
           if (this.actions.onOpenSearch || this.actions.onOpenTagManagement) {
@@ -108,6 +115,18 @@ struct ProfileGuestZeroPreview {
     ProfileScreen({
       stats: { noteCount: 0, tagCount: 0, loading: false, readFailed: false },
       actions: { onBack: () => {} }
+    })
+  }
+}
+
+@Preview({ title: '登录后个人主页', colorMode: 'dark' })
+@ComponentV2
+struct ProfileSignedInPreview {
+  build() {
+    ProfileScreen({
+      stats: previewStats,
+      identity: { signedIn: true, displayName: '懒人', subtitle: 'xiaoman@example.com' },
+      actions: previewActions
     })
   }
 }

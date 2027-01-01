@@ -1,6 +1,7 @@
 package com.lazynotes.shared.account
 
 import com.lazynotes.shared.cloudbase.CloudBaseClient
+import com.lazynotes.shared.cloudbase.createCloudBaseHttpClient
 import com.lazynotes.shared.cloudbase.isValidEnvironmentId
 import com.lazynotes.shared.notes.NoteSpace
 import com.lazynotes.shared.sync.GuestMergeCoordinator
@@ -15,6 +16,7 @@ import com.lazynotes.shared.profile.ProfileInputRules
 import com.lazynotes.shared.profile.ProfileService
 import com.lazynotes.shared.profile.SimulatedProfileService
 import com.lazynotes.shared.trySuspend
+import io.ktor.client.HttpClient
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -587,6 +589,7 @@ internal fun buildAccountStore(
     avatarFiles: AvatarFileStore? = null,
     profileStorage: ProfileSnapshotStorage = NoOpProfileSnapshotStorage,
     deviceId: (suspend () -> String)? = null,
+    clientFactory: () -> HttpClient = ::createCloudBaseHttpClient,
 ): AccountStore {
     if (!isValidEnvironmentId(environment)) {
         return AccountStore(
@@ -597,7 +600,7 @@ internal fun buildAccountStore(
             discardCachedAvatar = discardCachedAvatar,
         )
     }
-    val client = CloudBaseClient(environment, deviceIdProvider = deviceId)
+    val client = CloudBaseClient(environment, deviceId, clientFactory)
     return AccountStore(
         parent = parent,
         authApi = CloudBaseAuth(client),

@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import org.cpf.kotlin.akinterop.annotation.KNExportClass
+import org.cpf.kotlin.akinterop.annotation.KNExportFunction
 
 /** 验证码发送后的本地重发冷却时间（秒）。 */
 internal const val VERIFICATION_RESEND_SECONDS = 60
@@ -20,6 +22,7 @@ internal const val VERIFICATION_RESEND_SECONDS = 60
  * 登录与注册页面状态机，每个页面实例独占一个。
  * 平台需在主线程创建、调用与关闭；离开页面时调用 [close] 取消倒计时并回收未提交的临时头像文件。
  */
+@KNExportClass
 class AuthStore internal constructor(
     parent: CoroutineScope,
     private val accountStore: AccountStore?,
@@ -28,7 +31,9 @@ class AuthStore internal constructor(
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val lifetime = SupervisorJob(parent.coroutineContext[Job])
-    private val scope = CoroutineScope(parent.coroutineContext + lifetime)
+
+    /** 鸿蒙表单订阅随页面会话关闭。 */
+    internal val scope = CoroutineScope(parent.coroutineContext + lifetime)
 
     private val prefillEmail = accountStore?.state?.value
         ?.takeIf { it.access == AccountAccess.ReauthenticationRequired }
@@ -64,6 +69,7 @@ class AuthStore internal constructor(
     private var avatarTransferred = false
 
     /** 在登录与注册模式之间切换；取消在途发码，保留已输入邮箱，清空密码与旧错误。 */
+    @KNExportFunction
     fun switchMode() {
         val old = snapshot
         if (!lifetime.isActive || old.submitting) return
@@ -73,6 +79,7 @@ class AuthStore internal constructor(
     }
 
     /** 更新邮箱输入；若与已发码邮箱不同则作废旧验证码会话、倒计时及验证码错误。 */
+    @KNExportFunction
     fun updateEmail(input: String) {
         val old = snapshot
         if (!lifetime.isActive || old.submitting) return
@@ -109,6 +116,7 @@ class AuthStore internal constructor(
     }
 
     /** 更新密码输入并清除密码相关错误。 */
+    @KNExportFunction
     fun updatePassword(input: String) {
         val old = snapshot
         if (!lifetime.isActive || old.submitting) return
@@ -124,6 +132,7 @@ class AuthStore internal constructor(
     }
 
     /** 更新邮箱验证码输入并清除验证码相关错误。 */
+    @KNExportFunction
     fun updateVerificationCode(input: String) {
         val old = snapshot
         if (!lifetime.isActive || old.submitting) return
@@ -171,7 +180,8 @@ class AuthStore internal constructor(
         publish(old.copy(avatarPath = null))
     }
 
-    /** 请求向当前邮箱发送注册验证码，成功后开启 60 秒重发倒计时。 */
+    /** 发码成功后清空旧验证码并开始 60 秒倒计时，重发失败则保留原会话和输入。 */
+    @KNExportFunction
     fun sendVerificationCode() {
         val old = snapshot
         val store = accountStore ?: return
@@ -201,6 +211,7 @@ class AuthStore internal constructor(
                         snapshot.copy(
                             sendingCode = false,
                             codeSent = true,
+                            verificationCode = "",
                             resendCountdownSeconds = VERIFICATION_RESEND_SECONDS,
                             error = null,
                         ),
@@ -224,10 +235,12 @@ class AuthStore internal constructor(
     }
 
     /** 提交登录或注册表单。注册时先在本地校验密码强度，避免提前消耗单次验证码。 */
+    @KNExportFunction
     fun submit() {
         val old = snapshot
         val store = accountStore ?: return
-        if (!lifetime.isActive || !old.configured || old.submitting) return
+        // 重新发码期间，旧验证码仍在表单中，不能并行核销旧会话。
+        if (!lifetime.isActive || !old.configured || old.submitting || old.sendingCode) return
         if (old.mode == AuthMode.Login) {
             submitLogin(store, old)
         } else {
@@ -329,6 +342,7 @@ class AuthStore internal constructor(
     }
 
     /** 释放协程资源；若注册未完成且仍持有临时头像缩略图，在独立 IO 协程中异步清理文件。 */
+    @KNExportFunction
     fun close() {
         countdownJob?.cancel()
         sendCodeJob?.cancel()

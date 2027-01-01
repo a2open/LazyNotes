@@ -9,7 +9,7 @@ import { sampleRows, savingRows } from './TimelinePreviewFixtures';
 import { TimelineList } from './components/TimelineList';
 import { TimelineComposer } from './components/TimelineComposer';
 
-/** 游客时间线。预览只传静态数据，不初始化原生会话。 */
+/** 当前空间的时间线。预览只传静态数据，不初始化原生会话。 */
 @ComponentV2
 export struct TimelineScreen {
   @Param rows: NoteRow[] = [];

@@ -26,7 +26,10 @@ class AuthStoreTest {
         var verifyError: Throwable? = null
         var signUpError: Throwable? = null
         var verifyAccessSequence: MutableList<Result<String>>? = null
-        var verifyCalls = 0
+        private var sentCount = 0
+        private var activeChallenge: Pair<String, String>? = null
+        val verificationAttempts = mutableListOf<Pair<String, String>>()
+        val verifyCalls get() = verificationAttempts.size
         var signUpCalls = 0
         var verifyAccessCalls = 0
         var lastTokenUsed: String? = null
@@ -52,12 +55,21 @@ class AuthStoreTest {
         override suspend fun sendSignupCode(email: String): VerificationChallenge {
             sendCodeGate?.await()
             sendCodeError?.let { throw it }
-            return VerificationChallenge("vid-1", 600)
+            // 只有成功发码才替换有效会话。重发码保留前导零，便于检查文本传递。
+            sentCount++
+            val id = "vid-$sentCount"
+            val code = if (sentCount == 1) "123456" else sentCount.toString().padStart(6, '0')
+            activeChallenge = id to code
+            return VerificationChallenge(id, 600)
         }
 
         override suspend fun verifyCode(verificationId: String, code: String): String {
-            verifyCalls++
+            val attempt = verificationId to code
+            verificationAttempts += attempt
             verifyError?.let { throw it }
+            if (attempt != activeChallenge) {
+                throw AuthActionException(AuthFailureReason.InvalidVerificationCode)
+            }
             return "vtok-$verifyCalls"
         }
 
@@ -125,6 +137,15 @@ class AuthStoreTest {
         auth.updateVerificationCode("123456")
     }
 
+    private fun TestScope.prepareResend(auth: AuthStore) {
+        prepareRegistration(auth, "xiaoman@example.com")
+        auth.updatePassword("Pass1234")
+        advanceTimeBy(60_000)
+        runCurrent()
+        assertTrue(auth.snapshot.canSendCode)
+        assertTrue(auth.snapshot.canSubmit)
+    }
+
     // 登录成功切换会话；密码错误保持原状态并映射为 InvalidCredentials。
     @Test
     fun loginSuccessAndWrongPasswordFeedback() = runTest {
@@ -144,6 +165,102 @@ class AuthStoreTest {
         auth.submit()
         runCurrent()
         assertEquals("u-login", account.state.value?.userId)
+        assertEquals(AccountAccess.Active, account.state.value?.access)
+        auth.close()
+        account.close()
+    }
+
+    // 重发期间禁止提交，成功后必须输入新码，连续提交只核销一次新会话。
+    @Test
+    fun resendingCodeBlocksRegistrationUntilTheRequestCompletes() = runTest {
+        val api = FakeAuthApi()
+        val (account, _, openAuth) = createEnv(api)
+        val auth = openAuth()
+        prepareResend(auth)
+
+        val gate = CompletableDeferred<Unit>()
+        api.sendCodeGate = gate
+        auth.sendVerificationCode()
+        assertFalse(auth.snapshot.canSendCode)
+        assertFalse(auth.snapshot.canSubmit)
+        auth.sendVerificationCode()
+        auth.submit()
+        runCurrent()
+        assertEquals(0, api.verifyCalls)
+        gate.complete(Unit)
+        runCurrent()
+        assertEquals("", auth.snapshot.verificationCode)
+        assertEquals("Pass1234", auth.snapshot.password)
+        assertEquals(VERIFICATION_RESEND_SECONDS, auth.snapshot.resendCountdownSeconds)
+        assertFalse(auth.snapshot.canSubmit)
+        auth.submit()
+        runCurrent()
+        assertEquals(0, api.verifyCalls)
+        assertEquals(0, api.signUpCalls)
+
+        auth.updateVerificationCode("000002")
+        assertTrue(auth.snapshot.canSubmit)
+        auth.submit()
+        auth.submit()
+        runCurrent()
+        assertEquals(1, api.verifyCalls)
+        assertEquals("vid-2" to "000002", api.verificationAttempts.single())
+        assertEquals(1, api.signUpCalls)
+        assertEquals(AccountAccess.Active, account.state.value?.access)
+        assertEquals(account.state.value?.sessionKey, account.navigation.value.sessionKey)
+        auth.close()
+        account.close()
+    }
+
+    // 重发失败时原会话仍然有效，用户可以继续使用已收到的验证码。
+    @Test
+    fun failedResendKeepsOriginalCodeAndChallenge() = runTest {
+        val api = FakeAuthApi()
+        val (account, _, openAuth) = createEnv(api)
+        val auth = openAuth()
+        prepareResend(auth)
+
+        api.sendCodeError = AuthUnavailableException("offline")
+        auth.sendVerificationCode()
+        runCurrent()
+        assertEquals(AuthFailureReason.ServiceUnavailable, auth.snapshot.error)
+        assertEquals("123456", auth.snapshot.verificationCode)
+        assertEquals("Pass1234", auth.snapshot.password)
+        assertTrue(auth.snapshot.canSendCode)
+        assertTrue(auth.snapshot.canSubmit)
+        auth.submit()
+        runCurrent()
+        assertEquals("vid-1" to "123456", api.verificationAttempts.single())
+        assertEquals(1, api.signUpCalls)
+        assertEquals(AccountAccess.Active, account.state.value?.access)
+        auth.close()
+        account.close()
+    }
+
+    // 手动重填旧码时，新会话不能核销它，服务端拒绝后仍允许更正。
+    @Test
+    fun reenteredOldCodeCannotVerifyNewChallenge() = runTest {
+        val api = FakeAuthApi()
+        val (account, _, openAuth) = createEnv(api)
+        val auth = openAuth()
+        prepareResend(auth)
+        auth.sendVerificationCode()
+        runCurrent()
+
+        auth.updateVerificationCode("123456")
+        auth.submit()
+        runCurrent()
+        assertEquals("vid-2" to "123456", api.verificationAttempts.single())
+        assertEquals(AuthFailureReason.InvalidVerificationCode, auth.snapshot.error)
+        assertEquals(0, api.signUpCalls)
+        assertNull(account.state.value)
+
+        auth.updateVerificationCode("000002")
+        assertNull(auth.snapshot.error)
+        auth.submit()
+        runCurrent()
+        assertEquals("vid-2" to "000002", api.verificationAttempts.last())
+        assertEquals(1, api.signUpCalls)
         assertEquals(AccountAccess.Active, account.state.value?.access)
         auth.close()
         account.close()

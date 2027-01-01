@@ -2,6 +2,7 @@ package com.lazynotes.shared.notes
 
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
+import com.lazynotes.shared.account.ohosAccount
 import com.lazynotes.shared.platform.ohosEnvironment
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -16,4 +17,10 @@ internal suspend fun notesRepository(space: NoteSpace): RoomNoteRepository = wit
     ProcessNotes.notesRepository(space) {
         ohosNotesBuilder("${ohosEnvironment.filesDir}/$DATABASE_NAME")
     }
+}
+
+/** 主线程创建页面时固定当前空间，延迟打开和失败重试都不能读取后续会话的数据。 */
+internal fun currentNotesSource(): suspend () -> RoomNoteRepository {
+    val space = ohosAccount.state.value.noteSpace()
+    return { notesRepository(space) }
 }

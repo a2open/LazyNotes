@@ -6,7 +6,7 @@ import {
   parseTagDialogKind, parseTagError, parseViewState, type TagDialogKind, type TagError, ViewState
 } from '../../core/generated/SharedEnums';
 
-/** 页面独占游客标签会话，计数和读取恢复均由共享层处理。 */
+/** 页面独占当前空间的标签会话，计数和读取恢复均由共享层处理。 */
 @ObservedV2
 export class TagManagementViewModel {
   /** 原生不可变快照，首帧前和关闭后为 null。 */

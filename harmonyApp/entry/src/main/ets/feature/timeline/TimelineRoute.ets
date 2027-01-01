@@ -8,7 +8,7 @@ import { TimelineViewModel } from './TimelineViewModel';
 /** 时间线留在导航栈中，返回时沿用同一份草稿、列表和滚动位置。 */
 @ComponentV2
 export struct TimelineRoute {
-  /** 打开游客笔记搜索；传入标签 ID 时预选该标签，传 null 时不设筛选。 */
+  /** 打开当前空间的笔记搜索；传入标签 ID 时预选该标签，传 null 时不设筛选。 */
   @Event onOpenSearch: (id: string | null) => void;
   /** 顶栏与气泡头像共用的个人主页入口。 */
   @Event onOpenProfile: () => void;

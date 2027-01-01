@@ -8,6 +8,7 @@ function createFixture() {
   const calls = [];
   const observers = new Set();
   let current = { noteCount: 0, tagCount: 0, loading: true, readFailed: false };
+  let identity = { signedIn: false };
   const store = {
     retryStats() { calls.push('retry'); },
     close() { calls.push('close'); }
@@ -16,11 +17,11 @@ function createFixture() {
     calls.push(['create', ...args]);
     return store;
   };
-  kn.observeProfileStats = (session, receive) => {
+  kn.observeProfile = (session, receive) => {
     assert.equal(session, store);
     calls.push('observe');
     observers.add(receive);
-    receive(current);
+    receive(current, identity);
     return {
       cancel() {
         calls.push('cancel');
@@ -32,9 +33,10 @@ function createFixture() {
     model: new ProfileViewModel(),
     calls,
     observers,
-    publish(stats) {
+    publish(stats, nextIdentity = identity) {
+      identity = nextIdentity;
       current = stats;
-      observers.forEach(receive => receive(stats));
+      observers.forEach(receive => receive(stats, identity));
     }
   };
 }
@@ -75,4 +77,20 @@ test('统计读取失败在原会话中重试，退出后重试不再触发', ()
   model.close();
   model.retryStats();
   assert.deepEqual(calls, [['create'], 'observe', 'retry', 'cancel', 'close']);
+});
+
+test('恢复个人主页时同时取回身份和统计，关闭时释放身份', () => {
+  const { model, publish } = createFixture();
+  model.open();
+  assert.equal(model.identity.signedIn, false);
+  model.hide();
+  const identity = { signedIn: true, subtitle: 'xiaoman@example.com' };
+  const stats = { noteCount: 2, tagCount: 1, loading: false, readFailed: false };
+  publish(stats, identity);
+  assert.equal(model.identity.signedIn, false);
+  model.open();
+  assert.equal(model.identity, identity);
+  assert.equal(model.stats, stats);
+  model.close();
+  assert.equal(model.identity, null);
 });

@@ -4,8 +4,10 @@ export enum AppDestination {
   Timeline = 'timeline',
   /** 个人主页，从时间线顶栏的「更多」或笔记头像进入。 */
   Profile = 'profile',
+  /** 游客从个人主页进入的邮箱登录和注册表单。 */
+  Auth = 'auth',
   /** 时间线和个人主页共用的检索页。 */
   Search = 'search',
-  /** 从个人主页进入的游客标签列表。 */
+  /** 从个人主页进入的标签列表。 */
   TagManagement = 'tagManagement'
 }

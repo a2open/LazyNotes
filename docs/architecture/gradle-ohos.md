@@ -34,6 +34,8 @@ SKIE 0.10.17 不接受 CPF Kotlin 的版本后缀，标准 Kotlin 插件也不�
 
 两个工程的 `:shared` 都指向 `shared/shared/`。鸿蒙工程固定指定自己的模块脚本，Android Studio 因而能在真实模块目录下展示源码树。鸿蒙生成文件写到独立工程的构建目录。详见[独立构建决策](../adr/0006-independent-builds.md)。
 
+两个模块脚本共用 [account-environment.gradle.kts](../../shared/shared/account-environment.gradle.kts)。任务 `generateAccountEnvironment` 从仓库根目录的 `.cloudbase/project.json` 读取国内站环境 ID，在各自的构建目录生成 `AccountEnvironment.kt`。缺失、无效或示例配置生成空值，游客功能仍可使用。原始配置文件不会打包。
+
 ## 2. 从 Kotlin 源码到鸿蒙安装包
 
 首次检出时按[鸿蒙工程说明](../../harmonyApp/README.md#构建)安装依赖。构建时，`default@CompileArkTS` 和 `default@ProcessLibs` 都依赖同一个 `:entry:syncOhosDebug`，即使并行构建也只同步一次。同步失败会中止打包，避免把旧库和新页面打进同一个 HAP。
@@ -103,11 +105,11 @@ AKInterop 1.3.0 使用 `compact` 模式导出 `commonMain` 的数据类和枚举
 [页面入口](../../harmonyApp/entry/src/main/ets/pages/Index.ets)管理导航栈。[TimelineRoute](../../harmonyApp/entry/src/main/ets/feature/timeline/TimelineRoute.ets) 持有唯一的 [TimelineViewModel](../../harmonyApp/entry/src/main/ets/feature/timeline/TimelineViewModel.ets)。页面模型直接导入 `libkn.so`，首次显示时打开会话，隐藏时暂停订阅，返回前台时复用会话并接收最新状态，销毁时关闭会话。`TimelineRoute` 将展示所需的字段和 `TimelineActions` 直接传给 [TimelineScreen](../../harmonyApp/entry/src/main/ets/feature/timeline/TimelineScreen.ets)。预览只传入虚构数据。
 
 - **编译时**，[entry/oh-package.json5](../../harmonyApp/entry/oh-package.json5) 将 `libkn.so` 映射到本地类型包，[包内配置](../../harmonyApp/entry/src/main/cpp/types/libkn/oh-package.json5)再指向 `ffi_export.d.ts`。
-- **加载时**，AKInterop 根据 `ffi` 中的 `registerOnLoad=true` 和 `moduleName="entry"` 自动注册 `initialize`、时间线、个人主页和标签管理会话、`composerFeedback` 和类型化模型。输入反馈复用[三端共享的计算逻辑](../../shared/shared/src/commonMain/kotlin/com/lazynotes/shared/timeline/TimelineFeedback.kt)。
+- **加载时**，AKInterop 根据 `ffi` 中的 `registerOnLoad=true` 和 `moduleName="entry"` 自动注册 `initialize`、账号导航、认证、时间线、个人主页、标签和检索会话、`composerFeedback` 和类型化模型。输入反馈复用[三端共享的计算逻辑](../../shared/shared/src/commonMain/kotlin/com/lazynotes/shared/timeline/TimelineFeedback.kt)。
 
 鸿蒙共享层用 [`StateFlow<T>.observe(scope, receive)`](../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/platform/FlowSubscription.kt) 将当前值和后续状态交给主线程回调。每次调用都在传入的作用域中启动独立的收集任务，返回 `FlowSubscription`。同一条流可同时订阅多次。`cancel()` 只取消对应的任务，可重复调用。
 
-[个人主页](../../harmonyApp/entry/src/main/ets/feature/profile/ProfileRoute.ets)使用 [createProfileStore](../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/profile/OhosProfile.kt) 创建独立会话，通过 `observeProfileStats` 只接收 `ProfileStats`。[标签管理](../../harmonyApp/entry/src/main/ets/feature/tags/TagManagementRoute.ets)通过 [observeTagManagement](../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/tags/OhosTags.kt) 订阅标签列表和弹窗快照。改名输入和读取重试时通过 `sharesTagsWith` 复用数组。三个页面共用进程数据库，统计由游客空间的 Room 查询提供。目的页隐藏或应用进入后台时暂停订阅，返回时接收最新快照。
+[个人主页](../../harmonyApp/entry/src/main/ets/feature/profile/ProfileRoute.ets)使用 [createProfileStore](../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/profile/OhosProfile.kt) 创建独立会话，通过 `observeProfile` 同时接收 `ProfileStats` 和 `ProfileIdentity`。[标签管理](../../harmonyApp/entry/src/main/ets/feature/tags/TagManagementRoute.ets)通过 [observeTagManagement](../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/tags/OhosTags.kt) 订阅标签列表和弹窗快照。改名输入和读取重试时通过 `sharesTagsWith` 复用数组。各页面共用进程数据库，统计只查询页面创建时确定的空间。目的页隐藏或应用进入后台时暂停订阅，返回时接收最新快照。
 
 [AppDialogHost](../../harmonyApp/entry/src/main/ets/ui/component/AppDialogs.ets) 封装 ArkUI 的 `presentCustomDialog` 与 `DialogController`，弹窗显示期间业务页面保持订阅，内部卡片（如标签管理页的重命名和删除弹窗）直接通过 `@ComponentV2` 响应式刷新输入草稿、错误信息和按钮状态。系统返回与遮罩点击通过 `onWillDismiss` 按 `canDismiss` 动态拦截或转交业务层关闭，写入期间锁定弹窗。
 
@@ -146,7 +148,13 @@ sequenceDiagram
     M-->>UI: 更新气泡，保留下一条草稿
 ```
 
-导出入口创建会话时固定 `NoteSpace.Guest`，时间线只需从 ArkTS 接收草稿回调。[OhosNotes.kt](../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/notes/OhosNotes.kt) 在 `Dispatchers.IO` 上通过 [ProcessNotes](../../shared/shared/src/commonMain/kotlin/com/lazynotes/shared/notes/NotesDatabase.kt) 打开或复用 `filesDir/lazynotes.db`，按指定空间创建仓储。正文与标签由 [TagParser.kt](../../shared/shared/src/commonMain/kotlin/com/lazynotes/shared/tags/TagParser.kt) 解析，写事务由 [RoomNoteRepository](../../shared/shared/src/commonMain/kotlin/com/lazynotes/shared/notes/RoomNoteRepository.kt) 执行。
+### 认证与数据空间
+
+[OhosAccount.kt](../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/account/OhosAccount.kt) 为进程提供一个共享的 `AccountStore`。首次认证请求才创建 Ktor Curl 客户端并读取或生成沙箱中的随机安装标识。Curl 使用系统根证书目录，超时和禁用重定向的配置由三端共用。当前凭据只保留在内存中，冷启动回到游客空间。
+
+`Index` 订阅 `observeSessionNavigation`，在本地身份就绪后按 `sessionKey` 创建导航栈。登录或注册通过访问核验后，旧栈及其订阅、草稿一并释放。续期沿用原栈。页面只向共享层提交业务参数，无需传入用户 ID。
+
+时间线、检索、标签和主页统计在创建时通过 `currentNotesSource()` 固定 `NoteSpace.Guest` 或 `NoteSpace.Account(userId)`。延迟打开仓储或重试读取都沿用该空间。登录不会移动游客笔记。[OhosNotes.kt](../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/notes/OhosNotes.kt) 在 `Dispatchers.IO` 上通过 [ProcessNotes](../../shared/shared/src/commonMain/kotlin/com/lazynotes/shared/notes/NotesDatabase.kt) 打开或复用 `filesDir/lazynotes.db`，按指定空间创建仓储。正文与标签由 [TagParser.kt](../../shared/shared/src/commonMain/kotlin/com/lazynotes/shared/tags/TagParser.kt) 解析，写事务由 [RoomNoteRepository](../../shared/shared/src/commonMain/kotlin/com/lazynotes/shared/notes/RoomNoteRepository.kt) 执行。
 
 **调试时区分读取与写入。** 首次读取失败显示重试页，已有内容时保留列表并显示横幅。新建失败的气泡通过 `retrySave(id)` 单独重试，仓储读取失败通过 `retryRead()` 恢复。桥接失败时保留原列表和草稿，重试只重新订阅，等待首帧推送完整列表，不重放写入。完整接口见 [shared/API.md](../../shared/API.md)。
 

@@ -1,10 +1,13 @@
 import type { ProfileStats } from '../../../../cpp/types/libkn/ffi_export';
 import { UserAvatar } from '../../../ui/component/UserAvatar';
 
-/** 游客身份卡片。默认称呼只用于个人主页，身份行不进入资料编辑。 */
+/** 身份卡片。默认称呼只用于个人主页，身份行不进入资料编辑。 */
 @ComponentV2
 export struct ProfileHeaderCard {
-  /** 游客空间已保存笔记和关联标签的统计，首帧前为 null。 */
+  @Param displayName: string = '懒人';
+  /** 登录后展示只读邮箱，游客展示本机记录说明。 */
+  @Param subtitle: string = '游客 · 仅在本机记录';
+  /** 当前空间已保存笔记和关联标签的统计，首帧前为 null。 */
   @Require @Param stats: ProfileStats | null;
   /** 统计读取失败时手动重试。 */
   @Event onRetryStats: () => void;
@@ -47,11 +50,13 @@ export struct ProfileHeaderCard {
       Row({ space: 14 }) {
         UserAvatar({ avatarSize: 52, cornerRadius: 8, contentDescription: '用户头像' })
         Column({ space: 3 }) {
-          Text('懒人')
+          Text(this.displayName)
             .fontSize(18)
             .fontWeight(600)
             .fontColor($r('app.color.ink'))
-          Text('游客 · 仅在本机记录')
+          Text(this.subtitle)
+            .maxLines(2)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
             .fontSize(13)
             .fontColor($r('app.color.muted'))
         }

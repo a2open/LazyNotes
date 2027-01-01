@@ -16,7 +16,7 @@ room3-compiler = { module = "androidx.room3:room3-compiler", version.ref = "room
 ohos-sqlite = { module = "androidx.sqlite:sqlite-bundled", version.ref = "cpfSqlite" }
 ohos-coroutines = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "cpfCoroutines" }
 ohos-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "cpfSerialization" }
-ohos-ktor = { module = "io.ktor:ktor-client-core", version.ref = "cpfKtor" }
+ohos-ktor-curl = { module = "io.ktor:ktor-client-curl", version.ref = "cpfKtor" }
 
 [plugins]
 ohos-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "cpfKotlin" }

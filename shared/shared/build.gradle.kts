@@ -1,4 +1,3 @@
-import groovy.json.JsonSlurper
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.plugin.mpp.TestExecutable
 import org.jetbrains.kotlin.gradle.targets.native.tasks.KotlinNativeSimulatorTest
@@ -15,7 +14,7 @@ plugins {
 // Android 组合构建按组名和模块名匹配 com.lazynotes:shared。
 group = "com.lazynotes"
 
-val generateAccountEnvironment = registerAccountEnvironmentTask()
+apply(from = "account-environment.gradle.kts")
 
 kotlin {
     android {
@@ -53,7 +52,7 @@ kotlin {
     sourceSets {
         // 生成任务从仓库根目录的 .cloudbase/project.json 读取 envId，写入 AccountEnvironment.kt。
         // 把任务传给 srcDir，Gradle 会将其输出目录加入 commonMain，并在编译前按需生成文件。
-        commonMain.get().kotlin.srcDir(generateAccountEnvironment)
+        commonMain.get().kotlin.srcDir(tasks.named("generateAccountEnvironment"))
         commonMain.dependencies {
             implementation(libs.akinterop.annotation)
             implementation(libs.ktor.core)
@@ -95,31 +94,5 @@ tasks.withType<KotlinNativeSimulatorTest>().configureEach {
         device.set(udid)
         // 让 simctl 在这台已启动的模拟器中运行测试，使用它的钥匙串服务。
         standalone.set(false)
-    }
-}
-
-/** 注册 CloudBase 开发环境常量的源码生成任务。 */
-fun registerAccountEnvironmentTask(): TaskProvider<Task> {
-    // 只把国内站的有效 envId 写入 Kotlin 常量，不打包原始配置。
-    // 缺少配置、ID 无效或仍是示例值时，生成空字符串，让未配置 CloudBase 的开发者也能编译。
-    val localBinding =
-        providers.fileContents(rootProject.layout.projectDirectory.file("../.cloudbase/project.json"))
-    val developmentId = localBinding.asText.orElse("").map { text ->
-        val config = runCatching { JsonSlurper().parseText(text) as? Map<*, *> }.getOrNull()
-        val id = config?.get("envId") as? String
-        id?.takeIf {
-            config["site"] == "domestic" && it != "your-env-id" && it.matches(Regex("[a-z0-9][a-z0-9-]{0,62}"))
-        }.orEmpty()
-    }
-    return tasks.register("generateAccountEnvironment") {
-        description = "根据本地 CloudBase 配置生成共享层的开发环境 ID 常量。"
-        val output = layout.buildDirectory.dir("generated/accountEnvironment")
-        inputs.property("developmentId", developmentId)
-        outputs.dir(output)
-        doLast {
-            output.get().file("AccountEnvironment.kt").asFile.writeText(
-                "package com.lazynotes.shared.account\n\ninternal const val DEVELOPMENT_ENVIRONMENT = \"${developmentId.get()}\"\n"
-            )
-        }
     }
 }

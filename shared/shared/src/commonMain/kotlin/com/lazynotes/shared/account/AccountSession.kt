@@ -6,6 +6,7 @@ import com.lazynotes.shared.sync.SyncPhase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import org.cpf.kotlin.akinterop.annotation.KNExportClass
 
 /**
  * 会话代次令牌：登录成功或冷启动恢复时创建，续期沿用。
@@ -78,6 +79,7 @@ data class AccountState internal constructor(
  * @property isSessionReady 本机凭据读取已结束或无需读取，不表示已获准访问云端。
  * @property sessionKey 就绪后为空表示游客，非空表示当前账号会话代次。
  */
+@KNExportClass(exportAll = true)
 @ConsistentCopyVisibility
 data class SessionNavigationState internal constructor(
     val isSessionReady: Boolean,

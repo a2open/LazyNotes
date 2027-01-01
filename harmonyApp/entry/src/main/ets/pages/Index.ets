@@ -1,4 +1,7 @@
 import { KeyboardAvoidMode } from '@kit.ArkUI';
+import kn from 'libkn.so';
+import type { FlowSubscription, SessionNavigationState } from '../../cpp/types/libkn/ffi_export';
+import { AuthRoute } from '../feature/auth/AuthRoute';
 import { ProfileRoute } from '../feature/profile/ProfileRoute';
 import { SearchRoute } from '../feature/search/SearchRoute';
 import type { SelectedNoteResult } from '../feature/search/SelectedNoteResult';
@@ -6,15 +9,14 @@ import { TagManagementRoute } from '../feature/tags/TagManagementRoute';
 import { TimelineRoute } from '../feature/timeline/TimelineRoute';
 import { AppDestination } from './AppDestination';
 
-@Entry
+/** 每个会话独占一个导航栈，认证成功后旧页面和草稿随栈一起释放。 */
 @ComponentV2
-struct Index {
+struct SessionNavigationHost {
+  /** 仅已配置环境的游客可打开登录页。 */
+  @Param canOpenAuth: boolean = false;
   private readonly paths: NavPathStack = new NavPathStack();
 
   aboutToAppear(): void {
-    // 键盘只压缩列表可用高度，避免整页上移遮住标题和短列表。
-    this.getUIContext()
-      .setKeyboardAvoidMode(KeyboardAvoidMode.RESIZE);
     this.paths.pushPath({ name: AppDestination.Timeline }, false);
   }
 
@@ -34,10 +36,13 @@ struct Index {
       })
     } else if (name === AppDestination.Profile) {
       ProfileRoute({
+        onOpenAuth: this.canOpenAuth ? () => this.open(AppDestination.Auth) : undefined,
         onBack: () => this.paths.pop(),
         onOpenSearch: () => this.open(AppDestination.Search),
         onOpenTagManagement: () => this.open(AppDestination.TagManagement)
       })
+    } else if (name === AppDestination.Auth && this.canOpenAuth) {
+      AuthRoute({ onBack: () => this.paths.pop() })
     } else if (name === AppDestination.Search) {
       SearchRoute({
         initialTagId: param,
@@ -58,5 +63,39 @@ struct Index {
     .mode(NavigationMode.Stack)
     .hideNavBar(true)
     .navDestination(this.destination)
+  }
+}
+
+@Entry
+@ComponentV2
+struct Index {
+  /** 等本地身份就绪后再创建首页，避免短暂打开错误的笔记空间。 */
+  @Local private session: SessionNavigationState | null = null;
+  private subscription?: FlowSubscription;
+
+  aboutToAppear(): void {
+    this.getUIContext().setKeyboardAvoidMode(KeyboardAvoidMode.RESIZE);
+    this.subscription = kn.observeSessionNavigation((session: SessionNavigationState) => {
+      this.session = session;
+    });
+  }
+
+  aboutToDisappear(): void {
+    this.subscription?.cancel();
+    this.subscription = undefined;
+  }
+
+  build() {
+    Stack() {
+      if (this.session?.isSessionReady) {
+        // 续期沿用原键，重新登录同一个账号也必须重建时间线。
+        ForEach([this.session.sessionKey ?? 'guest'], (key: string) => {
+          SessionNavigationHost({ canOpenAuth: key === 'guest' && kn.isAuthConfigured() })
+        }, (key: string) => key)
+      }
+    }
+    .width('100%')
+    .height('100%')
+    .backgroundColor($r('app.color.background'))
   }
 }

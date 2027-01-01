@@ -11,6 +11,8 @@ plugins {
 // 鸿蒙与 Android、iOS 共用 shared/shared 模块目录。将鸿蒙产物单独写入 ohosShared，避免 clean 时误删其他平台的产物。
 layout.buildDirectory.set(rootProject.layout.projectDirectory.dir("shared/build/ohos"))
 
+apply(from = "account-environment.gradle.kts")
+
 kotlin {
     listOf(ohosArm64(), ohosX64()).forEach { target ->
         // 将 Kotlin 共享代码编译为鸿蒙 ArkTS 加载的动态库 libkn.so。
@@ -19,12 +21,13 @@ kotlin {
     }
 
     sourceSets {
+        commonMain.get().kotlin.srcDir(tasks.named("generateAccountEnvironment"))
         commonMain.dependencies {
             implementation(libs.ohos.room)
             implementation(libs.ohos.sqlite)
             implementation(libs.ohos.coroutines)
             implementation(libs.ohos.json)
-            implementation(libs.ohos.ktor)
+            implementation(libs.ohos.ktor.curl)
         }
 
         // 复用仓储契约、时间线替身和输入反馈用例，避免引入其他平台的测试依赖。

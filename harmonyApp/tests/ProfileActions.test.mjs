@@ -11,7 +11,7 @@ const builders = readFileSync(screen, 'utf8').match(/@Builder[\s\S]*?(?=^})/m)[0
   .replace(/^\s*(Scroll|Column)\(.*\) \{/gm, '$1(); {')
   .replace(/^\s*\..*$/gm, '');
 
-function render(actions) {
+function render(actions, identity = null) {
   const entries = [];
   const clicks = [];
   const page = runInNewContext(`new class { ${builders} }`, {
@@ -30,6 +30,7 @@ function render(actions) {
     }
   });
   page.actions = actions;
+  page.identity = identity;
   page.build();
   return { page, entries, clicks };
 }
@@ -72,4 +73,9 @@ test('复用的操作行触发最新回调，撤下入口后旧点击不再触�
   page.actions = { onBack: noop };
   clicks.forEach(click => click());
   assert.equal(calls.length, 5);
+});
+
+test('已登录身份即使收到游客入口也不显示登录行', () => {
+  const { entries } = render({ onBack: noop, onOpenAuth: noop, onOpenSearch: noop }, { signedIn: true });
+  assert.deepEqual(entries, ['分组', '查看聊天记录']);
 });

@@ -1,6 +1,8 @@
 package com.lazynotes.shared.account
 
 import com.lazynotes.shared.profile.ProfileInputRules
+import org.cpf.kotlin.akinterop.annotation.KNExportClass
+import org.cpf.kotlin.akinterop.annotation.KNExportField
 
 /**
  * 登录与注册页面的不可变状态快照，仅由 [AuthStore] 或 [AuthPreviewFixtures] 构建。
@@ -18,26 +20,35 @@ import com.lazynotes.shared.profile.ProfileInputRules
  * @property error 最近一次校验或远端调用的可分类错误，无错误时为 null。
  * @property nicknameTooLong 注册可选昵称是否超出字数上限。
  */
+@KNExportClass
 @ConsistentCopyVisibility
 data class AuthState internal constructor(
+    @KNExportField
     val mode: AuthMode = AuthMode.Login,
+    @KNExportField
     val email: String = "",
+    @KNExportField
     val password: String = "",
+    @KNExportField
     val verificationCode: String = "",
     val nickname: String = "",
     val avatarPath: String? = null,
     val sendingCode: Boolean = false,
     val resendCountdownSeconds: Int = 0,
     val codeSent: Boolean = false,
+    @KNExportField
     val submitting: Boolean = false,
     val configured: Boolean = true,
+    @KNExportField
     val error: AuthFailureReason? = null,
     val nicknameTooLong: Boolean = false,
 ) {
     /** 页面导航栏标题。 */
+    @KNExportField
     val title: String get() = if (mode == AuthMode.Login) "登录" else "创建账号"
 
     /** 主提交按钮文案。 */
+    @KNExportField
     val submitLabel: String
         get() = when {
             submitting && mode == AuthMode.Login -> "登录中…"
@@ -47,6 +58,7 @@ data class AuthState internal constructor(
         }
 
     /** 发送验证码按钮文案。 */
+    @KNExportField
     val sendCodeLabel: String
         get() = when {
             sendingCode -> "发送中…"
@@ -56,17 +68,20 @@ data class AuthState internal constructor(
         }
 
     /** 表单输入框是否允许编辑。 */
+    @KNExportField
     val inputsEnabled: Boolean get() = configured && !submitting
 
     /** 当前是否允许点击发送验证码按钮。 */
+    @KNExportField
     val canSendCode: Boolean
         get() = configured && mode == AuthMode.Register && !submitting && !sendingCode &&
             resendCountdownSeconds == 0 && AuthInputRules.isValidEmail(email)
 
     /** 当前是否允许点击登录或注册主按钮。 */
+    @KNExportField
     val canSubmit: Boolean
         get() = when {
-            !configured || submitting -> false
+            !configured || submitting || sendingCode -> false
             mode == AuthMode.Login -> AuthInputRules.isValidEmail(email) && password.isNotEmpty()
             else -> AuthInputRules.isValidEmail(email) &&
                 codeSent &&

@@ -1,6 +1,7 @@
 package com.lazynotes.shared.cloudbase
 
 import io.ktor.client.HttpClient
+import io.ktor.client.HttpClientConfig
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.*
 import io.ktor.client.statement.bodyAsText
@@ -40,7 +41,10 @@ internal class CloudBaseProtocolException(
     cause: Throwable? = null,
 ) : Exception(message, cause)
 
-internal fun createCloudBaseHttpClient() = HttpClient {
+internal fun createCloudBaseHttpClient() = HttpClient { configureCloudBase() }
+
+/** 各平台的网络引擎共用超时和重定向策略。 */
+internal fun HttpClientConfig<*>.configureCloudBase() {
     // 网关请求可能携带密码或访问令牌，禁止跟随重定向将请求转发到其他地址。
     followRedirects = false
     install(HttpTimeout) {

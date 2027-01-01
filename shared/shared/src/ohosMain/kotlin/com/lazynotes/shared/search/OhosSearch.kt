@@ -1,7 +1,6 @@
 package com.lazynotes.shared.search
 
-import com.lazynotes.shared.notes.NoteSpace
-import com.lazynotes.shared.notes.notesRepository
+import com.lazynotes.shared.notes.currentNotesSource
 import com.lazynotes.shared.platform.FlowSubscription
 import com.lazynotes.shared.platform.observe
 import com.lazynotes.shared.platform.ohosCalendar
@@ -10,16 +9,18 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.cpf.kotlin.akinterop.annotation.KNExportFunction
 
-/** 主线程创建游客检索会话，传入标签 ID 时首轮查询即应用预选，空值表示不限标签。 */
+/** 主线程创建当前空间的检索会话，传入标签 ID 时首轮查询即应用预选，空值表示不限标签。 */
 @KNExportFunction
-fun createSearchStore(initialTagId: String?): SearchStore =
-    SearchStore(
+fun createSearchStore(initialTagId: String?): SearchStore {
+    val source = currentNotesSource()
+    return SearchStore(
         parent = CoroutineScope(Dispatchers.Main.immediate),
-        repository = { notesRepository(NoteSpace.Guest) },
-        tags = { notesRepository(NoteSpace.Guest) },
+        repository = source,
+        tags = source,
         calendar = SearchCalendar(::ohosCalendar, ::ohosStartOf),
         initialTagId = initialTagId,
     )
+}
 
 /** 主线程交付检索快照，首帧可能同步到达。隐藏时退订，出栈时关闭会话。 */
 @KNExportFunction

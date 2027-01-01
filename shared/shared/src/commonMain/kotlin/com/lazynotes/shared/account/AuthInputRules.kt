@@ -1,6 +1,9 @@
 package com.lazynotes.shared.account
 
+import org.cpf.kotlin.akinterop.annotation.KNExportClass
+
 /** 认证页面模式：邮箱密码登录或邮箱验证注册。 */
+@KNExportClass(exportAll = true)
 enum class AuthMode {
     /** 使用邮箱与密码登录已有账号。 */
     Login,
@@ -9,7 +12,8 @@ enum class AuthMode {
     Register,
 }
 
-/** 认证表单与远端调用的可分类失败原因，由双端映射为可读中文提示。 */
+/** 认证表单与远端调用的可分类失败原因，由各端映射为可读中文提示。 */
+@KNExportClass(exportAll = true)
 enum class AuthFailureReason {
     /** 邮箱格式无效。 */
     InvalidEmail,
