@@ -1,7 +1,10 @@
 package com.lazynotes.shared.profile
 
+import com.lazynotes.shared.account.AccountAccess
+import com.lazynotes.shared.account.AccountSession
 import com.lazynotes.shared.notes.ProfileStatsRepository
 import com.lazynotes.shared.notes.SpaceCounts
+import com.lazynotes.shared.sync.SyncPhase
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -59,6 +62,55 @@ class OhosProfileTest {
             assertEquals(0, counts.subscriptionCount.value)
             observeProfile(store, ::receive)
             assertEquals(1, received.size)
+        } finally {
+            parent.cancel()
+        }
+    }
+
+    @Test
+    fun signedInSyncStatusAndManualSync() {
+        val parent = CoroutineScope(Dispatchers.Unconfined)
+        val session = AccountSession()
+        val scope = session.start("u1", "u1@example.com")
+        session.onAccessChecked(scope, AccountAccess.Active, "u1", "u1@example.com")
+        var syncRequests = 0
+        val store = ProfileStore(
+            parent = parent,
+            statsRepository = {
+                object : ProfileStatsRepository {
+                    override fun observeCounts() = MutableStateFlow(SpaceCounts(2, 1))
+                }
+            },
+            session = session,
+            onRequestSync = { syncRequests++ },
+        )
+        try {
+            val states = mutableListOf<ProfileState>()
+            val sub = observeProfile(store) { states += it }
+            assertEquals(ProfileSyncStatus.Idle, states.last().syncStatus)
+            store.requestManualSync()
+            assertEquals(1, syncRequests)
+
+            // 同步中再次点击手动同步应被忽略。
+            session.sync.value = scope to SyncPhase.Running
+            assertEquals(ProfileSyncStatus.Syncing, states.last().syncStatus)
+            store.requestManualSync()
+            assertEquals(1, syncRequests)
+
+            // 失败后允许再次手动重试，会话失效时提示 SyncUnavailable。
+            session.sync.value = scope to SyncPhase.Failed
+            assertEquals(ProfileSyncStatus.Failed, states.last().syncStatus)
+            store.requestManualSync()
+            assertEquals(2, syncRequests)
+
+            session.onAccessChecked(scope, AccountAccess.ReauthenticationRequired)
+            assertEquals(ProfileSyncStatus.ReauthenticationRequired, states.last().syncStatus)
+            store.requestManualSync()
+            assertEquals(2, syncRequests)
+            assertEquals(ProfileError.SyncUnavailable, states.last().error)
+
+            sub.cancel()
+            store.close()
         } finally {
             parent.cancel()
         }

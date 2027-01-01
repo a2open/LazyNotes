@@ -3,26 +3,39 @@
 package com.lazynotes.shared.notes
 
 import com.lazynotes.shared.ViewState
+import com.lazynotes.shared.sync.PullPage
+import com.lazynotes.shared.sync.PushReceipt
+import com.lazynotes.shared.sync.RemoteChange
 import com.lazynotes.shared.sync.RoomSyncRepository
+import com.lazynotes.shared.sync.SyncEntityType
+import com.lazynotes.shared.sync.SyncPayloadCodec
+import com.lazynotes.shared.sync.SyncWorker
 import com.lazynotes.shared.sync.guestMergeChanges
 import com.lazynotes.shared.sync.guestMergeInvalidInput
 import com.lazynotes.shared.sync.guestMergePromptLifecycle
 import com.lazynotes.shared.sync.guestMergeRecovery
 import com.lazynotes.shared.sync.guestMergeRollback
+import com.lazynotes.shared.sync.pullPages
+import com.lazynotes.shared.sync.pushRecovery
 import com.lazynotes.shared.tags.MAX_NOTE_TAGS
 import com.lazynotes.shared.tags.TagManagementState
 import com.lazynotes.shared.tags.TagManagementStore
 import com.lazynotes.shared.tags.observeTagManagement
 import kotlinx.cinterop.toKString
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import platform.posix.getenv
 import platform.posix.unlink
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
 
@@ -112,6 +125,94 @@ class OhosNotesTest {
             assertTrue(opsA.all { it.spaceId == spaceA.spaceId })
             assertTrue(opsB.all { it.spaceId == spaceB.spaceId })
             assertTrue(opsA.map { it.opId }.intersect(opsB.map { it.opId }.toSet()).isEmpty())
+        }
+    }
+
+    @Test
+    fun syncPullPagesContract() = verify { pullPages() }
+
+    @Test
+    fun syncPushRecoveryContract() = verify { pushRecovery() }
+
+    // 04.1：离线发带标签笔记，联网后推送至云端，另一端增量拉取并重复拉取确认同一笔记只出现一次。
+    @Test
+    fun basicSyncOfflinePushAndIncrementalPullDedup() = verify {
+        val senderSpace = NoteSpace.Account("sync-sender")
+        val receiverSpace = NoteSpace.Account("sync-receiver")
+        val remoteChanges = mutableListOf<RemoteChange>()
+        var seq = 0L
+
+        openDatabase { db ->
+            val senderNotes = RoomNoteRepository(db, senderSpace)
+            val senderSync = RoomSyncRepository(db, senderSpace)
+            val receiverNotes = RoomNoteRepository(db, receiverSpace)
+            val receiverSync = RoomSyncRepository(db, receiverSpace)
+
+            // 离线发送带标签笔记，此时只写本地并进入待发队列。
+            senderNotes.insert(Note("note-1", "离线记录的跨端笔记", 1_000L), listOf("工作", "灵感"))
+            assertEquals(3, senderSync.listPendingOperations().size)
+
+            // 恢复联网：SyncWorker 推送队列至模拟云端，将推送记录转为云端变更流。
+            val pushWorker = SyncWorker(senderSync) { op ->
+                seq++
+                val json = requireNotNull(op.payloadJson)
+                when (op.entityType) {
+                    SyncEntityType.TAG -> {
+                        val payload = SyncPayloadCodec.decodeTag(json)
+                        remoteChanges += RemoteChange(
+                            serverSeq = seq,
+                            entityType = "TAG",
+                            entityId = op.entityId,
+                            deleted = false,
+                            name = payload.name,
+                        )
+                    }
+                    SyncEntityType.NOTE -> {
+                        val payload = SyncPayloadCodec.decodeNote(json)
+                        remoteChanges += RemoteChange(
+                            serverSeq = seq,
+                            entityType = "NOTE",
+                            entityId = op.entityId,
+                            deleted = false,
+                            body = payload.body,
+                            createdAtMs = payload.createdAtMs,
+                            updatedAtMs = payload.updatedAtMs,
+                            tagIds = payload.tagIds,
+                        )
+                    }
+                }
+                PushReceipt(serverSeq = seq, deleted = false)
+            }
+            coroutineScope {
+                val job = launch { pushWorker.run() }
+                try {
+                    withTimeout(10_000) {
+                        senderSync.observeHead().first { it == null }
+                    }
+                } finally {
+                    job.cancelAndJoin()
+                }
+            }
+            assertEquals(3, remoteChanges.size)
+
+            // 另一端增量拉取：拿到同一条笔记和两个标签；重复拉取同一页和空页不产生副本。
+            // 返回值表示是否还有下一页。末页也必须提交数据并推进游标。
+            val page = PullPage(remoteChanges)
+            assertFalse(receiverSync.receivePage(null, page))
+            val cursor = assertNotNull(receiverSync.loadCursor())
+            assertEquals(3L, cursor.lastServerSeq)
+            val pulled = receiverNotes.observeTimeline().first()
+            assertEquals(1, pulled.size)
+            assertEquals("note-1", pulled.single().id)
+            assertEquals("离线记录的跨端笔记", pulled.single().body)
+            assertEquals(listOf("工作", "灵感"), pulled.single().tags.map { it.name })
+
+            // 重复拉取（手动同步）不重复插入，也不生成多余待上传操作。
+            assertFalse(receiverSync.receivePage(null, page))
+            assertFalse(receiverSync.receivePage(cursor, PullPage(emptyList())))
+            assertEquals(cursor, receiverSync.loadCursor())
+            assertEquals(1, receiverNotes.observeTimeline().first().size)
+            assertTrue(receiverSync.listOperations().isEmpty())
         }
     }
 

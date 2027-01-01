@@ -179,13 +179,14 @@
 
 - [`initialize(filesDir: string, cacheDir: string): void`](shared/src/ohosMain/kotlin/com/lazynotes/shared/platform/OhosEnvironment.kt) 由 `EntryAbility.onCreate` 在主线程调用。`filesDir` 用于持久化数据库，`cacheDir` 用于临时头像缩略图。两者必须是非根绝对路径，同一进程重复初始化时两条路径都必须与首次一致。数据库在首次访问仓储时打开。
 - `isAuthConfigured(): boolean` 检查构建时的 CloudBase 环境配置。未配置时隐藏认证入口。
+- `requestSync(): void` 由鸿蒙宿主在主线程调用，替代 `retrySessionRecovery()`。回到前台或默认网络恢复时，待核验会话重试认证，活跃会话唤醒当前账号的笔记与标签推拉并回读远端资料。调用返回时同步可能仍在进行。
 - `observeSessionNavigation(observer: (state: SessionNavigationState) => void): FlowSubscription` 由根组件在主线程订阅并在销毁时取消。`isSessionReady` 为真后才创建导航栈。此时 `sessionKey` 为 `null` 表示游客，非空表示账号会话代次。代次变化时重建整个栈。
 - `observeGuestMergeDialog(observer: (dialog: GuestMergeDialogState | null) => void): FlowSubscription`、`confirmGuestMerge(): void` 与 `dismissGuestMerge(): void` 由根组件订阅和调用。登录或注册检测到本机游客笔记时发布 `GuestMergeDialogState`（含 `email`、`noteCount`、`merging`、`failed`、`needsCorrection`、`canConfirm`、`canDismiss`），合并中锁定关闭，确认后在单事务内迁入当前账号并清空游客空间，暂不合并或切号/退出时清空弹窗。
 - `createAuthStore(): AuthStore` 在主线程创建登录表单。通过 `switchMode()` 切换注册，通过 `updateEmail`、`updatePassword`、`updateVerificationCode` 更新输入，通过 `sendVerificationCode()` 发码，通过 `submit()` 提交。出栈调用 `close()`。
 - `observeAuth(store: AuthStore, observer: (state: AuthState) => void): FlowSubscription` 在主线程交付最新表单。隐藏时取消订阅，恢复时重新订阅同一 Store。用 `inputsEnabled`、`canSendCode` 和 `canSubmit` 控制编辑与提交，按 `error` 展示错误。表单包含密码和验证码，禁止记录或持久化快照。
 - 注册资料可跳过。`AuthStore.updateNickname(input: string)` 更新 `nickname` 和 `nicknameTooLong`。`replaceAvatar(sourcePath: string)` 暂存本地缩略图，`clearAvatar()` 移除预选头像。`AuthState.avatarPath` 为 `null` 表示未选择。注册核验通过后，账号会话接管待上传的缩略图，表单关闭时只回收未移交的文件。
 
-鸿蒙冷启动通过系统关键资产与本地资料快照恢复会话。时间线、主页统计、标签和检索共用 [currentNotesSource](shared/src/ohosMain/kotlin/com/lazynotes/shared/notes/OhosNotes.kt)，创建 Store 时固定游客或账号空间，重试仍访问原空间。登录后按用户确认迁入游客笔记，尚未启用笔记跨端同步。
+鸿蒙冷启动通过系统关键资产与本地资料快照恢复会话。时间线、主页统计、标签和检索共用 [currentNotesSource](shared/src/ohosMain/kotlin/com/lazynotes/shared/notes/OhosNotes.kt)，创建 Store 时固定游客或账号空间，重试仍访问原空间。登录后按用户确认迁入游客笔记，[syncRepository](shared/src/ohosMain/kotlin/com/lazynotes/shared/notes/OhosNotes.kt) 在 IO 线程复用同一进程数据库，按账号隔离待发队列和增量游标。
 
 ### 时间线
 
@@ -196,14 +197,15 @@
 
 ### 个人主页与个人信息
 
-- `createProfileStore(observeStats: boolean): ProfileStore` 在主线程为每个页面创建独立会话。个人主页传 `true` 订阅当前空间的统计，个人信息页传 `false` 跳过查询。
+- `createProfileStore(observeStats: boolean, observeExitDialogs: boolean): ProfileStore` 在主线程创建独立会话。两个参数分别控制统计查询与退出弹窗订阅。个人主页传 `true, true`，个人信息页传 `false, false`。
 - `observeProfile(store: ProfileStore, observer: (state: ProfileState) => void): FlowSubscription` 在主线程交付一个 `ProfileState`，首帧可能同步到达。隐藏时取消订阅，恢复时重新订阅同一 Store，出栈时调用 `close()`。`store.snapshot` 可同步读取最新状态。
 - `state.identity` 和时间线身份回调共用 `ProfileIdentity`。鸿蒙导出的字段有 `signedIn`、`email`、`avatarPath`、`timelineTitle`、`displayName`、`subtitle` 和 `nicknameSummary`。邮箱只读，`email` 与 `avatarPath` 均可为 `null`。未设置昵称时，首页标题为「懒人笔记」，主页名称为「懒人」，昵称摘要为「未设置」。
 - `state.stats` 为 `ProfileStats`，提供 `noteCount`、`tagCount`、`loading` 和 `readFailed`。前两项分别统计已保存笔记和有关联的标签。读取失败时调用 `retryStats()` 重试。
 - `state.canEditProfile` 控制昵称和头像入口。只有账号核验通过且没有正在进行的资料写入时才允许编辑。
 - `openNicknameEditor()` 打开编辑器，`updateNicknameDraft(input: string)` 更新草稿，`dismissNicknameEditor()` 取消编辑。`nicknameDraft` 为 `null` 表示编辑器关闭，空串或纯空白可保存以恢复默认称呼。`canSaveNickname` 为真时可调用 `saveNickname()`，`savingNickname` 为真时禁止修改和取消。昵称去除首尾空白后最多 24 个扩展字素簇。
 - 个人信息页调用 `replaceAvatar(sourcePath: string)` 发起上传，`uploadingAvatar` 表示上传中。选图返回时先检查 `store.snapshot.canEditProfile`，并确认 `nicknameDraft` 为 `null`。注册和个人信息页都传入 `cacheDir/avatars/avatar_*.jpg` 的绝对路径，由 [OhosAvatarFileStore](shared/src/ohosMain/kotlin/com/lazynotes/shared/profile/OhosAvatarFileStore.kt) 读取和清理。
-- 用 `parseProfileSyncStatus(state.syncStatus)` 区分离线与需要重新登录的状态，用 `parseProfileError(state.error)` 处理昵称超长、保存失败和头像上传失败等错误。昵称保存失败时保留草稿，头像上传失败时保留原头像。
+- `ProfileStore.requestManualSync(): void` 由个人主页在主线程调用。游客、已关闭或同步中的会话忽略请求。待核验时允许重连，需重新登录时发布 `ProfileError.SyncUnavailable`。其他情况清除错误并调用账号的 `requestSync()`。
+- 用 `parseProfileSyncStatus(state.syncStatus)` 更新同步状态和重试入口，用 `parseProfileError(state.error)` 处理昵称超长、保存失败和头像上传失败等错误。昵称保存失败时保留草稿，头像上传失败时保留原头像。
 
 ### 标签与检索
 

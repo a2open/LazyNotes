@@ -2,6 +2,7 @@ package com.lazynotes.shared.account
 
 import com.lazynotes.shared.cloudbase.configureCloudBase
 import com.lazynotes.shared.notes.guestMergeCoordinator
+import com.lazynotes.shared.notes.syncRepository
 import com.lazynotes.shared.platform.FlowSubscription
 import com.lazynotes.shared.platform.observe
 import com.lazynotes.shared.platform.ohosEnvironment
@@ -22,6 +23,7 @@ internal val ohosAccount by lazy {
         parent = applicationScope,
         environment = DEVELOPMENT_ENVIRONMENT,
         vault = OhosSessionVault(DEVELOPMENT_ENVIRONMENT),
+        openSync = ::syncRepository,
         openMerge = ::guestMergeCoordinator,
         profileStorage = OhosProfileSnapshotStorage(ohosEnvironment.filesDir, DEVELOPMENT_ENVIRONMENT),
         avatarFiles = avatars,
@@ -37,9 +39,9 @@ internal fun ohosCloudBaseHttpClient() = HttpClient(Curl) {
     engine { caPath = "/etc/security/certificates" }
 }
 
-/** 回到前台时重试离线核验或暂不可读的凭据，不创建新会话代次。 */
+/** 回到前台、网络恢复或个人主页手动同步时唤醒账号推拉、离线核验与远端资料回读。 */
 @KNExportFunction
-fun retrySessionRecovery() = ohosAccount.requestNoteSync()
+fun requestSync() = ohosAccount.requestSync()
 
 /** 主线程查询当前构建是否启用认证，未配置环境时隐藏游客入口。 */
 @KNExportFunction

@@ -6,6 +6,7 @@ import com.lazynotes.shared.account.AccountSession
 import com.lazynotes.shared.account.ohosAccount
 import com.lazynotes.shared.platform.ohosEnvironment
 import com.lazynotes.shared.sync.GuestMergeCoordinator
+import com.lazynotes.shared.sync.RoomSyncRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
@@ -15,6 +16,12 @@ internal fun ohosNotesBuilder(path: String): RoomDatabase.Builder<NotesDatabase>
     Room.databaseBuilder<NotesDatabase>(name = path)
 
 private fun appNotesBuilder() = ohosNotesBuilder("${ohosEnvironment.filesDir}/$DATABASE_NAME")
+
+/** 在 IO 线程为当前账号打开同步仓储，与笔记仓储使用同一进程库。 */
+internal suspend fun syncRepository(space: NoteSpace.Account): RoomSyncRepository =
+    withContext(Dispatchers.IO) {
+        ProcessNotes.syncRepository(space, ::appNotesBuilder)
+    }
 
 /** 在 IO 线程基于进程级库创建游客笔记合并协调器。 */
 internal suspend fun guestMergeCoordinator(

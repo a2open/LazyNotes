@@ -30,10 +30,12 @@ kotlin {
             implementation(libs.ohos.ktor.curl)
         }
 
-        // 复用仓储契约、合并契约、时间线替身和输入反馈用例，避免引入其他平台的测试依赖。
+        // 复用仓储契约、合并契约、同步契约、时间线替身和输入反馈用例，避免引入其他平台的测试依赖。
         commonTest {
             kotlin.include("**/NoteRepositoryContract.kt")
             kotlin.include("**/sync/GuestMergeContract.kt")
+            kotlin.include("**/sync/SyncPullContract.kt")
+            kotlin.include("**/sync/SyncPushContract.kt")
             kotlin.include("**/timeline/FakeNotes.kt")
             kotlin.include("**/timeline/ComposerFeedbackTest.kt")
             dependencies { implementation(kotlin("test")) }

@@ -19,6 +19,7 @@ fun createProfileStore(observeStats: Boolean, observeExitDialogs: Boolean): Prof
     exitCoordinator = ohosAccount.exits.takeIf { observeExitDialogs },
     onClearLocalAccountData = ::clearAccountNotes,
     discardCachedAvatar = ohosAccount.discardCachedAvatar,
+    onRequestSync = ohosAccount::requestSync,
     subscribeStats = observeStats,
 )
 

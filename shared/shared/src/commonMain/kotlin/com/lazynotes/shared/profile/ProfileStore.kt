@@ -306,6 +306,7 @@ class ProfileStore internal constructor(
     }
 
     /** 手动同步只向上游发出同步请求事件，离线待核验态允许触发重连，仅失效会话提示重新登录。 */
+    @KNExportFunction
     fun requestManualSync() {
         val old = snapshot
         if (!lifetime.isActive || !old.identity.signedIn) return
