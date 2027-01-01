@@ -10,13 +10,13 @@
 | --- | --- | --- | --- | --- |
 | [androidApp](androidApp/README.md) | Kotlin、Jetpack Compose、Navigation 3 | `0.3.0`（核心功能完成） | Android 8.0（API 26），compileSdk 37.1 | Android Studio 打开 `androidApp/` |
 | [iosApp](iosApp/README.md) | Swift 6、SwiftUI、NavigationStack | `0.3.0`（核心功能完成） | iOS 16.0+，Xcode 26+（SKIE 0.10.17） | Xcode 打开 `iosApp/LazyNotes.xcodeproj` |
-| [harmonyApp](harmonyApp/README.md) | ArkTS（状态管理 V2）、ArkUI | `v0.5` 已接入 03.2 昵称与头像，待真实账号联调 | HarmonyOS 6.0.0（API 20），targetSdk 26.0.1 | DevEco Studio 打开 `harmonyApp/` |
-| [shared](shared/README.md) | KMP、Room KMP（v1）、Ktor、Coroutines | `0.3.0` + 鸿蒙时间线、主页、标签、检索、认证和资料接口 | JDK 25、Gradle 9.7.0、Kotlin 2.4.21 | Android Studio 打开 `shared/` |
+| [harmonyApp](harmonyApp/README.md) | ArkTS（状态管理 V2）、ArkUI | `v0.5` 开发中，已完成 API 20、26 分项回归和三端云同步联调 | HarmonyOS 6.0.0（API 20），targetSdk 26.0.1 | DevEco Studio 打开 `harmonyApp/` |
+| [shared](shared/README.md) | KMP、Room KMP（v1）、Ktor、Coroutines | `0.3.0` + 鸿蒙时间线、主页、标签、检索、账号与资料、游客合并及同步接口 | JDK 25、Gradle 9.7.0、Kotlin 2.4.21 | Android Studio 打开 `shared/` |
 | [ohosShared](ohosShared/README.md) | CPF Kotlin 2.4.21-0.1.0、AKInterop 1.3.0 | 供 `harmonyApp` 同步动态库与声明 | DevEco SDK + JDK 25 | Android Studio 另开窗口打开 `ohosShared/` |
 | [cloudfunctions](cloudfunctions/README.md) | Node.js 20（CloudBase 事件函数） | 已实现会话核验、同步推拉、资料与注销编排 | Node.js 20+、`tcb` CLI | 根目录运行测试或部署 |
 
 > [!NOTE]
-> `v0.4.0` 是包含 Android `0.3.0` 候选产物与鸿蒙本地读写验证的仓库发布标签，可在 [GitHub Releases](https://github.com/a2open/LazyNotes/releases) 查看。当前按 [v0.5 任务清单](docs/specs/v0.5/tasks.md) 推进鸿蒙端对齐 `v0.3` 完整能力。按[版本规划](docs/roadmap.md)，v0.6 至 v0.9 依次支持图片、系统智能助手、分享保存与链接预览、自动标签建议。v1.0 公开演示后，v1.1 加入图片文字识别，v1.2 支持批量整理。
+> `v0.4.0` 是包含 Android `0.3.0` 候选产物与鸿蒙本地读写验证的仓库发布标签，可在 [GitHub Releases](https://github.com/a2open/LazyNotes/releases) 查看。鸿蒙 `v0.5` 尚未发布，详见[发布前验收记录](docs/specs/v0.5/tasks.md#05-发布前验收)。按[版本规划](docs/roadmap.md)，v0.6 至 v0.9 依次支持图片、系统智能助手、分享保存与链接预览、自动标签建议。v1.0 公开演示后，v1.1 加入图片文字识别，v1.2 支持批量整理。
 
 ## 仓库结构与构建边界
 
@@ -33,13 +33,14 @@ LazyNotes/
 └── docs/              # PRD、架构设计、ADR、阶段规格与学习资料
 ```
 
-## 已实现的核心能力（Android / iOS）
+## 三端核心能力（Android / iOS / 鸿蒙）
 
-- **时间线与离线写入**：无账号游客态直接可用，Room v1 本地持久化；反向列表布局、5 分钟/跨日时间分组、长按复制/原位编辑/直接删除、本地保存失败单条重试。
-- **全局输入规则**：双端与云端共享 Unicode 17 扩展字素簇计数，单条正文上限 1,000 字、去重标签上限 9 个（编辑正文保留字面 `#词`），拒绝含 `U+FEFF` 的异常标签或纯不可见正文。
-- **标签管理与组合检索**：新建自动提取空格分隔的 `#标签`（忽略大小写去重），长按气泡增删标签；个人主页「标签管理」支持统计、重命名冲突校验与安全删除；支持关键词（250 ms 防抖）、本地日期区间、多标签交集与「未分类」离线筛选，点击结果返回并高亮原气泡。
-- **账号、资料与跨端同步**：配置 CloudBase 后支持邮箱验证码注册、密码登录、Keystore/Keychain 凭据持久化与冷启动无阻塞恢复；登录后确认合并游客笔记（单事务迁入）；单库 `space_id` 隔离 + 事务发件箱（Outbox）驱动增量推拉，并发编辑按云端成功顺序收敛、删除优先，支持同步失败气泡红叹号标记、内容拒绝隔离与账号注销断点续跑。
-- **鸿蒙进度**　支持离线记录、标签编辑与管理、组合检索和结果定位。配置 CloudBase 后可从个人主页进入[注册与登录](harmonyApp/README.md#注册与登录)，注册时可跳过昵称与头像。登录后点击身份卡片进入[个人信息](harmonyApp/README.md#个人信息)，可以更换头像、修改或清空昵称。当前登录仅在进程内有效，游客和账号笔记分别保存在本机。验收范围见 [v0.5 任务清单](docs/specs/v0.5/tasks.md#03-账号与资料)。
+- **时间线与离线写入**　游客无需登录即可记录，笔记通过 Room 保存在本机。时间线按 5 分钟间隔和跨日分组，支持长按复制、原位编辑、删除和单条保存失败重试。
+- **全局输入规则**　三端与云端按 Unicode 17 扩展字素簇计数，单条正文上限 1,000 字，去重后最多 9 个标签。编辑正文时保留字面 `#词`，拒绝含 `U+FEFF` 的异常标签或纯不可见正文。
+- **标签与检索**　新建笔记时自动提取空格分隔的 `#标签`，忽略大小写去重。长按气泡可增删标签，在个人主页可查看标签统计、重命名或删除标签。支持离线按关键词（250 ms 防抖）、日期、多标签交集或「未分类」筛选。点击结果可定位并高亮原笔记。搜索结果按读取到的创建时间显示，切换时区时不主动刷新。
+- **账号与资料**　配置 CloudBase 后可用邮箱验证码注册、密码登录，修改昵称和头像。三端通过 Android Keystore、iOS Keychain 和鸿蒙系统关键资产保存凭据。冷启动时先恢复本地会话，再在后台核验。账号注销时若清理中断，可从个人主页继续。
+- **游客合并与账号隔离**　登录后可选择保留游客笔记，或确认后在一次事务中迁入当前账号。笔记、标签和待同步操作按 `space_id` 隔离。
+- **文字与标签同步**　事务发件箱（Outbox）记录待上传操作，联网后增量同步。并发编辑以最后上传成功的版本为准，删除优先。云端拒绝某个标签时，无关笔记仍可上传，修正标签后自动重传。鸿蒙时间线用[红色箭头和感叹号](harmonyApp/README.md#失败标记与冲突处理)分别提示本地保存失败和云端同步失败，点击可重试。
 
 ## 本地运行与构建
 
@@ -73,12 +74,14 @@ xcodebuild -project LazyNotes.xcodeproj -scheme LazyNotes -configuration Debug \
 
 最低支持 HarmonyOS 6.0.0（API 20），目标 SDK `26.0.1`。用 DevEco Studio 打开 `harmonyApp/`，安装依赖并配置签名后运行 `entry`。Hvigor 会自动调用 `ohosShared/` 同步 `libkn.so` 与 `ffi_export.d.ts`。详情与命令行构建见 [harmonyApp/README.md](harmonyApp/README.md)。
 
+配置 CloudBase 后，从个人主页进入[注册与登录](harmonyApp/README.md#注册与登录)。注册时可跳过昵称和头像，登录后点击身份卡片即可在[个人信息](harmonyApp/README.md#个人信息)中补充或修改。
+
 ### CloudBase 开发环境（可选）
 
 不配置 CloudBase 时，应用默认以本地游客模式运行，所有离线能力均可完整调试。如需联调登录、资料与跨端云同步：
 
 1. 在 CloudBase 控制台创建开发环境并复制环境 ID。
-2. 在控制台 **身份认证 → Token 管理** 将单用户「最大会话数」从默认值 `1` 调大（如 `5`–`10`），避免多端同账号登录相互吊销刷新令牌（免费体验版套餐受限锁定为 `1`，双端联调需错开登录或升级套餐）。
+2. 在控制台 **身份认证 → Token 管理** 核对单用户「最大会话数」。多端同时登录时，按需调大上限。本次联调使用的免费体验环境上限为 `1`，需错开登录。另一台设备登录后，原设备在续期或冷启动时可能提示重新登录，本地笔记仍可读。
 3. 复制 [配置示例](.cloudbase/project.example.json) 为 `.cloudbase/project.json`（已被 Git 忽略，勿填写服务端密钥），将 `your-env-id` 替换为实际环境 ID 并核对 `site`（`domestic`）与 `region`。
 4. 按 [cloudfunctions/README.md](cloudfunctions/README.md) 部署云函数并配置数据库集合权限与索引。
 5. 修改 `.cloudbase/project.json` 后重新构建共享库（Gradle 会从中生成内部 `DEVELOPMENT_ENVIRONMENT` 常量）。

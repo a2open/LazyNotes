@@ -44,3 +44,6 @@ DerivedData/
 /harmonyApp/entry/libs/*/libkn.so
 /harmonyApp/entry/libs/*/libc++_shared.so
 /harmonyApp/entry/src/main/cpp/types/libkn/ffi_export.d.ts
+
+# 版本验收截图仅保留在本地
+/docs/screenshots/v*/
