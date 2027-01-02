@@ -25,6 +25,7 @@ export struct SearchTagFilters {
     SearchFilterChip({
       label: '未分类',
       selected: this.untagged,
+      multiSelect: true,
       onSelect: () => {
         this.getUIContext()
           .getFocusController()
@@ -43,6 +44,7 @@ export struct SearchTagFilters {
             SearchFilterChip({
               label: '#' + item.item.name,
               selected: this.selected.has(item.item.id),
+              multiSelect: true,
               onSelect: () => {
                 this.getUIContext()
                   .getFocusController()

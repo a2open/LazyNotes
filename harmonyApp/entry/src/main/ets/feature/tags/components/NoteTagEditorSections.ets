@@ -168,40 +168,60 @@ export struct NoteTagSelectionSection {
   }
 }
 
-/** 已有标签通过颜色变化表达选中态，避免切换尾部符号引起其他标签跳行。 */
+/** 已有标签按复选框多选，待新建标签保留移除按钮语义；选中态仅改变颜色，避免尾部符号引起折行跳动。 */
 @ComponentV2
 struct EditorTagChip {
   @Require @Param name: string;
   @Require @Param selected: boolean;
+  /** 为 true 时渲染为待新建标签的移除按钮，否则按多选复选框播报。 */
   @Param pending: boolean = false;
   @Param canEdit: boolean = true;
   @Event onClickTag: () => void;
 
   build() {
-    Button({ type: ButtonType.Normal }) {
-      Text() {
-        Span('#' + this.name)
-        if (this.pending) {
-          Span(' ×')
-        }
+    if (this.pending) {
+      Button({ type: ButtonType.Normal }) {
+        Text('#' + this.name + ' ×')
+          .editorTagChipTextStyle(this.selected)
       }
-      .fontSize(14)
-      .lineHeight(20)
-      .fontColor(this.selected ? $r('app.color.surface') : $r('app.color.ink'))
-      .wordBreak(WordBreak.BREAK_ALL)
+      .editorTagChipStyle(this.selected, this.canEdit)
+      .accessibilityRole(AccessibilityRoleType.BUTTON)
+      .accessibilityText('移除待新建标签 ' + this.name)
+      .onClick(this.onClickTag)
+    } else {
+      Button({ type: ButtonType.Normal }) {
+        Text('#' + this.name)
+          .editorTagChipTextStyle(this.selected)
+      }
+      .editorTagChipStyle(this.selected, this.canEdit)
+      .accessibilityRole(AccessibilityRoleType.CHECKBOX)
+      .accessibilityChecked(this.selected)
+      .accessibilityText('标签 ' + this.name)
+      .onClick(this.onClickTag)
     }
-    .constraintSize({ minHeight: 40 })
-    .padding({ left: 12, right: 12, top: 8, bottom: 8 })
-    .backgroundColor(this.selected ? $r('app.color.link') : $r('app.color.field'))
-    .borderRadius(8)
-    .enabled(this.canEdit)
-    .accessibilityText(
-      this.pending
-        ? '移除待新建标签 ' + this.name
-        : (this.selected ? '已选标签 ' : '未选标签 ') + this.name
-    )
-    .onClick(this.onClickTag)
   }
+}
+
+@Extend(Button)
+function editorTagChipStyle(selected: boolean, canEdit: boolean) {
+  .constraintSize({ minHeight: 40 })
+  .padding({
+    left: 12,
+    right: 12,
+    top: 8,
+    bottom: 8
+  })
+  .backgroundColor(selected ? $r('app.color.link') : $r('app.color.field'))
+  .borderRadius(8)
+  .enabled(canEdit)
+}
+
+@Extend(Text)
+function editorTagChipTextStyle(selected: boolean) {
+  .fontSize(14)
+  .lineHeight(20)
+  .fontColor(selected ? $r('app.color.surface') : $r('app.color.ink'))
+  .wordBreak(WordBreak.BREAK_ALL)
 }
 
 const previewTags: TagItem[] = [
