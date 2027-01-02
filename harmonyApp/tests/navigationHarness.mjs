@@ -64,12 +64,12 @@ export function createAppNavigation(components, CustomNavPathStack = NavPathStac
 
 /** 创建真实 Index 组件实例，保留会话模型、退出弹窗模型订阅与根布局分发。 */
 export function createIndex(components, accountStore = null) {
-  const container = accountStore instanceof AppContainer ? accountStore : new AppContainer(accountStore);
+  const container = new AppContainer(accountStore);
   const Index = runInNewContext(indexScript, {
     AppContainer,
     IndexViewModel,
     ProfileViewModel,
-    getAppContainer: () => container,
+    getAppRootSession: () => ({ accountStore, container }),
     ...components
   });
   return new Index();
@@ -178,7 +178,6 @@ export function mountIndex(kn, mount, routes, accountStore = null) {
     navInstance = null;
   }
 
-  const container = accountStore instanceof AppContainer ? accountStore : new AppContainer(accountStore);
   const root = createIndex({
     AppNavigation(props) {
       if (!navInstance) {
@@ -215,7 +214,7 @@ export function mountIndex(kn, mount, routes, accountStore = null) {
       content();
       return { width() { return this; }, height() { return this; }, backgroundColor() {} };
     }
-  }, container);
+  }, accountStore);
 
   assert.equal(observer, undefined, '根模型仅应在 aboutToAppear 打开时才开始订阅会话');
   root.aboutToAppear();

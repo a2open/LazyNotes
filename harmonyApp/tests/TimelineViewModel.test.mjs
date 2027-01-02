@@ -104,6 +104,7 @@ function createFixture(validate = feedback, autoOpen = true) {
     confirm() { calls.push(['confirm']); }
     dismiss() { calls.push(['dismiss']); }
     retrySave(id) { calls.push(['retrySave', id]); }
+    retrySync() { calls.push(['retrySync']); }
     retryRead() { calls.push(['retryRead']); }
     acknowledgeScroll(id) { calls.push(['acknowledgeScroll', id]); }
     close() {
@@ -113,8 +114,7 @@ function createFixture(validate = feedback, autoOpen = true) {
   }
 
   const accountStore = {
-    receiveIdentity: undefined,
-    requestNoteSync: () => calls.push(['requestNoteSync'])
+    receiveIdentity: undefined
   };
 
   Object.assign(kn, {
@@ -433,7 +433,7 @@ test('动作直接透传给会话（对齐 iOS），关闭时先退订再释放'
     ['confirm'],
     ['dismiss'],
     ['retrySave', 'b'],
-    ['requestNoteSync'],
+    ['retrySync'],
     ['retryRead'],
     ['acknowledgeScroll', 'c'],
     ['refreshTime'],

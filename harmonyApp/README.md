@@ -81,7 +81,7 @@
 | 时间线标记 | 点击行为 | 长按气泡 |
 | --- | --- | --- |
 | 本地保存失败，红色重试箭头 | `TimelineStore.retrySave(id)` 重试该笔记的本地写入 | 复制、重试、删除 |
-| 本地已保存但云端同步失败，红色感叹号 | `accountStore.requestNoteSync()` 唤醒当前账号的笔记与标签同步 | 复制、编辑、标签、删除 |
+| 本地已保存但云端同步失败，红色感叹号 | `TimelineStore.retrySync()` 唤醒当前账号的笔记与标签同步 | 复制、编辑、标签、删除 |
 
 [NoteRowItem](entry/src/main/ets/feature/timeline/components/NoteRowItem.ets) 分别读取 `saveStatus` 和 `syncFailed`。临时故障恢复后可点感叹号或主页「重试同步」。标签被永久拒绝时，关联笔记等待修正，无关操作仍可上传。在标签管理中重命名后，标签和关联笔记自动重传。
 

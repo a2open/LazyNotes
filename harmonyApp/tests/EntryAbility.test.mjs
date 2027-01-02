@@ -33,7 +33,7 @@ test('应用启动时先初始化共享目录，配置云环境时注册网络�
   });
   try {
     const { kn, default: EntryAbility } = await loadWithNativeStub('../entry/src/main/ets/entryability/EntryAbility');
-    const { getAppContainer } = await import('../entry/src/main/ets/core/state/AppContainer.ets');
+    const { getAppRootSession } = await import('../entry/src/main/ets/core/state/AppContainer.ets');
     const calls = [];
     let configured = true;
     kn.initialize = (...dirs) => calls.push(['initialize', ...dirs]);
@@ -49,7 +49,8 @@ test('应用启动时先初始化共享目录，配置云环境时注册网络�
     const ability = new EntryAbility();
     ability.context = { filesDir: '/sandbox', cacheDir: '/cache', getApplicationContext: () => ({ setColorMode() {} }) };
     ability.onCreate();
-    assert.ok(getAppContainer().accountStore, '启动后应向根页面提供进程级依赖容器与账号协调器');
+    assert.ok(getAppRootSession().accountStore, '启动后应向根页面提供进程级账号协调器');
+    assert.equal(getAppRootSession().container.isAuthConfigured, true);
     await ability.onWindowStageCreate({
       loadContent: page => calls.push(['load', page]),
       getMainWindowSync: () => ({
@@ -69,7 +70,8 @@ test('应用启动时先初始化共享目录，配置云环境时注册网络�
     onNetworkRecover();
     ability.onForeground();
     ability.onDestroy();
-    assert.equal(getAppContainer().accountStore, null, '销毁后应回退到游客容器');
+    assert.equal(getAppRootSession().accountStore, null, '销毁后应回退到游客根会话');
+    assert.equal(getAppRootSession().container.isAuthConfigured, false);
     assert.deepEqual(calls.slice(-3), [['requestSync'], ['requestSync'], ['closeAccountStore']]);
     assert.deepEqual(networkEvents, ['start', 'stop']);
 
@@ -80,7 +82,7 @@ test('应用启动时先初始化共享目录，配置云环境时注册网络�
     guestAbility.onCreate();
     assert.deepEqual(networkEvents, ['start', 'stop']);
     guestAbility.onDestroy();
-    assert.equal(getAppContainer().accountStore, null);
+    assert.equal(getAppRootSession().accountStore, null);
   } finally {
     hook.deregister();
     delete globalThis.__EntryNetworkStub;

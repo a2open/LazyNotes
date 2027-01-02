@@ -67,7 +67,7 @@ export class ProfileViewModel extends BaseViewModel {
 
   /** 仅已配置认证环境的构建提供登录入口。 */
   get isAuthConfigured(): boolean {
-    return this.container.accountStore?.isConfigured === true;
+    return this.container.isAuthConfigured;
   }
 
   /** 已登录账号手动触发同步；同步中忽略重复点击，会话失效时由共享层给出提示。 */

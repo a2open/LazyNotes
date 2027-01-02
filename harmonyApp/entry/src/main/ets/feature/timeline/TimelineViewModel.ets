@@ -114,7 +114,7 @@ export class TimelineViewModel extends BaseViewModel {
 
   /** 云端同步失败时唤醒笔记与标签重传。 */
   retrySync(): void {
-    this.container.accountStore?.requestNoteSync();
+    this.store.retrySync();
   }
 
   /** 读取失败后重新订阅时间线。 */
