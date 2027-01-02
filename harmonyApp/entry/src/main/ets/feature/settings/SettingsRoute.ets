@@ -29,8 +29,8 @@ export struct SettingsRoute {
   build() {
     NavDestination() {
       SettingsScreen({
-        signedIn: this.model.state?.identity.signedIn ?? false,
-        deletionPostponed: this.model.state?.deletionPostponed ?? false,
+        signedIn: this.model.state.identity.signedIn,
+        deletionPostponed: this.model.state.deletionPostponed,
         versionName: this.versionName,
         onBack: this.onBack,
         onOpenAccountSecurity: this.onOpenAccountSecurity,
@@ -38,7 +38,7 @@ export struct SettingsRoute {
       })
     }
     .hideTitleBar(true)
-    .onShown(() => this.model.open())
-    .onHidden(() => this.model.hide())
+    .onShown(() => this.model.startObserving())
+    .onHidden(() => this.model.stopObserving())
   }
 }

@@ -17,10 +17,10 @@ export struct AccountSecurityRoute {
   build() {
     NavDestination() {
       AccountSecurityScreen({
-        email: this.profile.state?.identity.email ?? '',
-        active: this.profile.state?.canEditProfile ?? false,
-        deletionVisible: !!this.profile.state?.deleteAccountDialog,
-        deletionPostponed: this.profile.state?.deletionPostponed ?? false,
+        email: this.profile.state.identity.email ?? '',
+        active: this.profile.state.canEditProfile,
+        deletionVisible: !!this.profile.state.deleteAccountDialog,
+        deletionPostponed: this.profile.state.deletionPostponed,
         passwordState: this.password.state,
         onBack: this.onBack,
         onOpenChangePassword: () => this.password.open(),
@@ -34,12 +34,12 @@ export struct AccountSecurityRoute {
     }
     .hideTitleBar(true)
     .onShown(() => {
-      this.profile.open();
+      this.profile.startObserving();
       this.password.resume();
     })
     .onHidden(() => {
       this.password.hide();
-      this.profile.hide();
+      this.profile.stopObserving();
     })
   }
 }

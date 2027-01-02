@@ -38,41 +38,40 @@ export struct AuthRoute {
 
   // 出栈无法取消应用级认证。两个返回入口都在事件触发时读取最新快照。
   private get submitting(): boolean {
-    return this.model.state?.submitting === true;
+    return this.model.state.submitting;
   }
 
   aboutToDisappear(): void {
+    this.picker.cancel();
     this.model.close();
   }
 
   build() {
     NavDestination() {
-      if (this.model.state) {
-        AuthScreen({
-          title: this.model.state.title,
-          mode: parseAuthMode(this.model.state.mode),
-          email: this.model.state.email,
-          password: this.model.state.password,
-          verificationCode: this.model.state.verificationCode,
-          nickname: this.model.state.nickname,
-          nicknameTooLong: this.model.state.nicknameTooLong,
-          avatarPath: this.model.state.avatarPath ?? undefined,
-          avatarPickFailed: this.picker.failed,
-          pickingAvatar: this.picker.picking,
-          inputsEnabled: this.model.state.inputsEnabled,
-          sendCodeLabel: this.model.state.sendCodeLabel,
-          canSendCode: this.model.state.canSendCode,
-          submitLabel: this.model.state.submitLabel,
-          canSubmit: this.model.state.canSubmit && !this.picker.picking,
-          submitting: this.model.state.submitting,
-          error: parseAuthFailureReason(this.model.state.error),
-          actions: this.actions
-        })
-      }
+      AuthScreen({
+        title: this.model.state.title,
+        mode: parseAuthMode(this.model.state.mode),
+        email: this.model.state.email,
+        password: this.model.state.password,
+        verificationCode: this.model.state.verificationCode,
+        nickname: this.model.state.nickname,
+        nicknameTooLong: this.model.state.nicknameTooLong,
+        avatarPath: this.model.state.avatarPath ?? undefined,
+        avatarPickFailed: this.picker.failed,
+        pickingAvatar: this.picker.picking,
+        inputsEnabled: this.model.state.inputsEnabled,
+        sendCodeLabel: this.model.state.sendCodeLabel,
+        canSendCode: this.model.state.canSendCode,
+        submitLabel: this.model.state.submitLabel,
+        canSubmit: this.model.state.canSubmit && !this.picker.picking,
+        submitting: this.model.state.submitting,
+        error: parseAuthFailureReason(this.model.state.error),
+        actions: this.actions
+      })
     }
     .hideTitleBar(true)
     .onBackPressed(() => this.submitting)
-    .onShown(() => this.model.open())
-    .onHidden(() => this.model.hide())
+    .onShown(() => this.model.startObserving())
+    .onHidden(() => this.model.stopObserving())
   }
 }

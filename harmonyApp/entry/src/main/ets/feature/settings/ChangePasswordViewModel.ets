@@ -1,5 +1,6 @@
 import kn from 'libkn.so';
-import type { ChangePasswordState, ChangePasswordStore, FlowSubscription } from '../../../cpp/types/libkn/ffi_export';
+import type { ChangePasswordState, ChangePasswordStore } from '../../../cpp/types/libkn/ffi_export';
+import { SubscriptionBag } from '../../core/viewmodel/SubscriptionBag';
 
 /** 仅在改密弹窗打开期间持有共享表单。密码和验证码留在输入组件。 */
 @ObservedV2
@@ -7,7 +8,7 @@ export class ChangePasswordViewModel {
   /** 空值表示没有弹窗，后台退订期间保留最后一帧。 */
   @Trace state: ChangePasswordState | null = null;
   private store?: ChangePasswordStore;
-  private subscription?: FlowSubscription;
+  private readonly subscriptions: SubscriptionBag = new SubscriptionBag();
 
   open(): void {
     if (!this.store) {
@@ -18,10 +19,10 @@ export class ChangePasswordViewModel {
 
   /** 页面重新显示时只恢复已有的弹窗。 */
   resume(): void {
-    if (this.store && !this.subscription) {
-      this.subscription = kn.observeChangePassword(this.store, (state: ChangePasswordState) => {
+    if (this.store && !this.subscriptions.isActive) {
+      this.subscriptions.add(kn.observeChangePassword(this.store, (state: ChangePasswordState) => {
         this.state = state;
-      });
+      }));
     }
   }
 
@@ -35,8 +36,7 @@ export class ChangePasswordViewModel {
   }
 
   hide(): void {
-    this.subscription?.cancel();
-    this.subscription = undefined;
+    this.subscriptions.cancelAll();
   }
 
   /** 弹窗关闭或页面销毁时取消在途任务。 */

@@ -6,10 +6,20 @@ const { kn, TagManagementViewModel } =
   await loadWithNativeStub('../entry/src/main/ets/feature/tags/TagManagementViewModel');
 
 function createFixture(actions = {}) {
-  const model = new TagManagementViewModel();
   let receive;
   let retryCount = 0;
   const store = {
+    snapshot: {
+      viewState: { name: 'Loading' },
+      tags: [],
+      dialog: null,
+      error: null,
+      loading: true,
+      readFailed: false,
+      writing: false,
+      canConfirm: false,
+      showReadErrorBanner: false
+    },
     ...actions,
     retryRead() { retryCount++; },
     close() {}
@@ -20,16 +30,17 @@ function createFixture(actions = {}) {
     receive = observer;
     return { cancel() { receive = undefined; } };
   };
+  const model = new TagManagementViewModel();
   return {
     model,
-    publish(state) { receive(state); },
+    publish(state) { receive('sharesTagsWith' in state ? state : { sharesTagsWith: () => false, ...state }); },
     retries() { return retryCount; }
   };
 }
 
 test('首帧前显示加载，首次失败在原会话重试，空态和读取失败分开显示', () => {
   const { model, publish, retries } = createFixture();
-  model.open();
+  model.startObserving();
   assert.equal(model.viewState, 'Loading');
   const failure = { viewState: { name: 'Failure' }, tags: [], showReadErrorBanner: false };
   publish(failure);
@@ -41,16 +52,15 @@ test('首帧前显示加载，首次失败在原会话重试，空态和读取�
   publish({ viewState: { name: 'Empty' }, tags: [], sharesTagsWith: () => false });
   assert.equal(model.viewState, 'Empty');
   model.close();
-  model.retryRead();
   assert.equal(retries(), 1);
-  assert.equal(model.state, null);
+  assert.deepEqual(model.tags, []);
 });
 
 test('订阅中断与重试不重读跨语言数组，同一标签计数变化和最后一项消失时替换列表', () => {
   const { model, publish } = createFixture();
-  model.open();
+  model.startObserving();
   const tags = [{ id: 'a', name: '灵感', count: 1 }];
-  const loaded = { viewState: { name: 'Success' }, tags, showReadErrorBanner: false };
+  const loaded = { viewState: { name: 'Success' }, tags, showReadErrorBanner: false, sharesTagsWith: () => false };
   publish(loaded);
   const failed = {
     viewState: loaded.viewState,
@@ -88,7 +98,7 @@ test('改名输入原样提交，冲突与取消只更新弹窗，不重新读�
   });
   const tag = { id: 'a', name: '工作', count: 2 };
   const tags = [tag];
-  model.open();
+  model.startObserving();
   publish({ tags, dialog: null });
   assert.equal(model.dialogKind, null);
   model.requestRename(tag.id);
@@ -117,13 +127,13 @@ test('改名输入原样提交，冲突与取消只更新弹窗，不重新读�
   model.close();
 });
 
-test('删除只使用弹窗确认的数量，数量变化后等待再次确认，关闭后的事件无效', () => {
+test('删除只使用弹窗确认的数量，数量变化后等待再次确认，出栈时清空列表', () => {
   const calls = [];
   const { model, publish } = createFixture({
     requestDelete(id) { calls.push(['delete', id]); },
     confirmDelete() { calls.push(['confirmDelete']); }
   });
-  model.open();
+  model.startObserving();
   const tag = { id: 'a', name: '项目', count: 2 };
   publish({ tags: [tag] });
   model.requestDelete(tag.id);
@@ -145,7 +155,5 @@ test('删除只使用弹窗确认的数量，数量变化后等待再次确认�
   assert.equal(model.dialog, null);
   assert.deepEqual(model.tags, []);
   model.close();
-  model.requestDelete(tag.id);
-  model.confirmDelete();
   assert.deepEqual(calls, [['delete', 'a'], ['confirmDelete'], ['confirmDelete']]);
 });

@@ -20,13 +20,13 @@ export struct ProfileRoute {
   get actions(): ProfileActions {
     const state = this.model.state;
     // 重新打开清理弹窗后 postponed 会复位，冻结中的账号仍不能重新登录或同步。
-    const cleanupPending = state?.deletionPostponed || state?.deleteAccountDialog?.cleanupStarted;
+    const cleanupPending = state.deletionPostponed || state.deleteAccountDialog?.cleanupStarted === true;
     const canAuthenticate = this.model.isAuthConfigured && !cleanupPending;
-    const signedIn = state?.identity.signedIn === true;
+    const signedIn = state.identity.signedIn;
     return {
       onOpenProfileInfo: signedIn ? this.onOpenProfileInfo : undefined,
       onOpenAuth: canAuthenticate && !signedIn ? this.onOpenAuth : undefined,
-      onReauthenticate: canAuthenticate && parseProfileSyncStatus(state?.syncStatus) ===
+      onReauthenticate: canAuthenticate && parseProfileSyncStatus(state.syncStatus) ===
         ProfileSyncStatus.ReauthenticationRequired ? this.onOpenAuth : undefined,
       onRequestManualSync: signedIn && !cleanupPending ? () => this.model.requestManualSync() : undefined,
       onRequestDeleteAccount: cleanupPending ? () => this.model.requestDeleteAccount() : undefined,
@@ -44,16 +44,16 @@ export struct ProfileRoute {
   build() {
     NavDestination() {
       ProfileScreen({
-        identity: this.model.state?.identity ?? null,
-        stats: this.model.state?.stats ?? null,
-        syncStatus: parseProfileSyncStatus(this.model.state?.syncStatus),
-        error: parseProfileError(this.model.state?.error),
+        identity: this.model.state.identity,
+        stats: this.model.state.stats,
+        syncStatus: parseProfileSyncStatus(this.model.state.syncStatus),
+        error: parseProfileError(this.model.state.error),
         actions: this.actions,
         onRetryStats: () => this.model.retryStats()
       })
     }
     .hideTitleBar(true)
-    .onShown(() => this.model.open())
-    .onHidden(() => this.model.hide())
+    .onShown(() => this.model.startObserving())
+    .onHidden(() => this.model.stopObserving())
   }
 }

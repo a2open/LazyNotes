@@ -13,10 +13,10 @@ export struct NoteTagEditor {
   @Event onWritingChange: (writing: boolean) => void;
   /** 取消或保存成功时通知来源页收起面板。 */
   @Event onDismiss: () => void;
-  private readonly model: NoteTagEditorViewModel = new NoteTagEditorViewModel();
+  private readonly model: NoteTagEditorViewModel = new NoteTagEditorViewModel(this.noteId);
 
   aboutToAppear(): void {
-    this.model.open(this.noteId);
+    this.model.startObserving();
   }
 
   aboutToDisappear(): void {
@@ -25,12 +25,12 @@ export struct NoteTagEditor {
 
   @Computed
   get writing(): boolean {
-    return this.model.state?.writing ?? false;
+    return this.model.state.writing;
   }
 
   @Computed
   get saved(): boolean {
-    return this.model.state?.saved ?? false;
+    return this.model.state.saved;
   }
 
   @Monitor('writing')
@@ -40,7 +40,7 @@ export struct NoteTagEditor {
 
   @Monitor('saved')
   private onSaved(): void {
-    if (this.model.state?.saved) {
+    if (this.model.state.saved) {
       this.onDismiss();
     }
   }
@@ -53,8 +53,8 @@ export struct NoteTagEditor {
         available: this.model.available,
         writing: this.writing,
         saved: this.saved,
-        limit: this.model.state?.tagLimit ?? 0,
-        tooMany: this.model.state?.tooManyTags ?? false,
+        limit: this.model.state.tagLimit,
+        tooMany: this.model.state.tooManyTags,
         error: this.model.error,
         onToggleTag: (id: string) => this.model.toggleTag(id),
         onAddNewTag: (name: string) => this.model.addNewTag(name),

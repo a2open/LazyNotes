@@ -12,7 +12,12 @@ export struct SearchRoute {
   @Event onBack: () => void;
   /** 仅在当前查询成功后回传选中结果，普通返回不触发。 */
   @Event onFinishToTimeline: (result: SelectedNoteResult) => void;
-  private readonly model: SearchViewModel = new SearchViewModel();
+  private readonly model: SearchViewModel = new SearchViewModel(this.initialTagId);
+
+  private show(): void {
+    this.model.refreshTime();
+    this.model.startObserving();
+  }
 
   aboutToDisappear(): void {
     this.model.close();
@@ -21,23 +26,23 @@ export struct SearchRoute {
   build() {
     NavDestination() {
       SearchScreen({
-        keyword: this.model.state?.keyword ?? '',
+        keyword: this.model.state.keyword,
         results: this.model.results,
-        canSelectResult: this.model.state?.canSelectResult ?? false,
+        canSelectResult: this.model.state.canSelectResult,
         onSelectNote: (id: string) => {
           // 输入变化后，上一帧列表的点击可能晚于共享层的加载状态。
-          if (this.model.state?.canSelectResult) {
+          if (this.model.state.canSelectResult) {
             this.onFinishToTimeline(new SelectedNoteResult(id));
           }
         },
         viewState: this.model.viewState,
-        showReadErrorBanner: this.model.state?.showReadErrorBanner ?? false,
-        tagsFailed: this.model.state?.tagsFailed ?? false,
+        showReadErrorBanner: this.model.state.showReadErrorBanner,
+        tagsFailed: this.model.state.tagsFailed,
         availableTags: this.model.availableTags,
         selectedIds: this.model.selectedIds,
-        untagged: this.model.state?.untagged ?? false,
+        untagged: this.model.state.untagged,
         period: this.model.period,
-        invalidDates: this.model.state?.invalidDates ?? false,
+        invalidDates: this.model.state.invalidDates,
         onUpdateDateFilter: (period: SearchPeriod, start: SearchDay | null, end: SearchDay | null) =>
           this.model.updateDateFilter(period, start, end),
         onToggleTag: (id: string) => this.model.toggleTag(id),
@@ -49,11 +54,7 @@ export struct SearchRoute {
       })
     }
     .hideTitleBar(true)
-    .onShown(() => {
-      this.model.open(this.initialTagId);
-    })
-    .onHidden(() => {
-      this.model.hide();
-    })
+    .onShown(() => this.show())
+    .onHidden(() => this.model.stopObserving())
   }
 }

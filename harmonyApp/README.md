@@ -12,9 +12,9 @@
 | --- | --- |
 | 应用进程 | [EntryAbility](entry/src/main/ets/entryability/EntryAbility.ets) 在 `onCreate` 调用 `kn.initialize(this.context.filesDir, this.context.cacheDir)` 绑定持久目录和缓存目录，并初始化图片缓存。共享层的 `ProcessNotes` 在首次使用时打开数据库，页面关闭后继续复用。 |
 | 数据空间 | [currentNotesSource()](../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/notes/OhosNotes.kt) 在页面创建时固定当前游客或账号空间，延迟读取和重试都沿用该空间。切换身份时由根导航重建页面。 |
-| 页面 | 首次显示时通过 `createTimelineStore(replaceDraft)` 创建会话。隐藏后保留未提交的草稿、编辑目标和阅读位置。销毁时关闭会话。 |
+| 页面 | 构造时通过 `createTimelineStore(replaceDraft)` 创建会话，显示时订阅、隐藏时退订并保留未提交的草稿、编辑目标和阅读位置，销毁时关闭会话。 |
 | 状态订阅 | `observeTimeline(store, observer)` 交付时间线状态，`observeTimelineIdentity(store, observer)` 独立交付已保存的 `ProfileIdentity`。页面模型分别保存两个 `FlowSubscription`，隐藏时逐一调用 `cancel()`，恢复时重新订阅。会话关闭时取消剩余订阅。 |
-| 时间标签 | 新建 Store 时初始化日历。页面恢复时先调用 `refreshTime()` 再订阅。页面可见时由 [TimeZoneObserver](entry/src/main/ets/core/time/TimeZoneObserver.ets) 监听系统时区变化并通知模型刷新，跨午夜由 Store 自动刷新。 |
+| 时间标签 | 新建 Store 时初始化日历。页面显示和恢复时先由路由调用 `refreshTime()` 再订阅。页面可见时由 [TimeZoneObserver](entry/src/main/ets/core/time/TimeZoneObserver.ets) 监听系统时区变化并通知模型刷新，跨午夜由 Store 自动刷新。 |
 | 组件 | 输入栏独立观察页面草稿，自行管理聚焦与 `TextAreaController` 光标定位。短列表按内容高度靠顶显示，超过一屏后通过 `stackFromEnd(true)` 从末尾布局，首屏和发送时按笔记 ID 定位。气泡管理长按菜单。 |
 
 - 页面模型直接调用 `libkn.so` 的会话、订阅和草稿校验函数，通过计算属性调用生成的 `parseViewState` 和 `parseTimelineError`，首帧前返回加载状态和空错误。草稿直接持有共享层的 `ComposerFeedback`，输入、回填、清空及编辑模式切换均调用共享层的 `composerFeedback`。页面采用 ArkUI 状态管理 V2（`@ComponentV2`、`@ObservedV2`/`@Trace`、`@Param`/`@Event`/`@Local`/`@Monitor`/`@Computed`）：[TimelineViewModel](entry/src/main/ets/feature/timeline/TimelineViewModel.ets) 自身为 `@ObservedV2`，通过 `@Trace` 直接发布共享层的 `TimelineState` 和列表数组。首次回调前状态为 `null`，显示加载中并禁止写入。列表和草稿独立更新。页面模型持有草稿并提供业务方法。`TimelineRoute` 负责平台交互，将 [TimelineActions](entry/src/main/ets/feature/timeline/TimelineActions.ts) 绑定到页面模型的业务方法，并把事件和展示字段传给 `TimelineScreen`。
@@ -37,7 +37,7 @@
 
 首页顶栏「更多」和气泡头像共用 `onOpenProfile`。`TimelineRoute` 在跳转前清除输入焦点，避免返回时键盘自动弹出。[AppNavigator](entry/src/main/ets/navigation/AppNavigator.ets) 使用 `LaunchMode.MOVE_TO_TOP_SINGLETON` 复用栈中已有的个人主页。
 
-[ProfileRoute](entry/src/main/ets/feature/profile/ProfileRoute.ets)、时间线与标签管理都是 `NavDestination`。各页面在 `onShown` 时订阅，在 `onHidden` 时退订，出栈时关闭自己的会话。返回按钮与系统返回共用同一个栈，时间线保留原有草稿、编辑目标和列表位置。
+[ProfileRoute](entry/src/main/ets/feature/profile/ProfileRoute.ets)、时间线与标签管理都是 `NavDestination`。各页面在 `onShown` 时调用 `startObserving()`、在 `onHidden` 时调用 `stopObserving()`，出栈时调用 `close()` 关闭自己的会话。返回按钮与系统返回共用同一个栈，时间线保留原有草稿、编辑目标和列表位置。
 
 [ProfileViewModel](entry/src/main/ets/feature/profile/ProfileViewModel.ets) 在主页调用 [createProfileStore(true, true)](../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/profile/OhosProfile.kt)。`observeProfile` 的回调接收一个 `ProfileState`，主页从 `state.identity` 读取身份，从 `state.stats` 读取当前空间统计。只计算已入库的笔记和仍有关联的标签。首次读取和重试期间均显示「统计加载中…」，只有读取失败时才显示「重试」按钮。重试沿用原会话。未接入的菜单入口保持隐藏。
 
@@ -55,7 +55,7 @@
 
 按[仓库说明](../README.md#cloudbase-开发环境可选)配置本地 CloudBase 国内站环境并重新构建。仅已配置环境的游客在「个人主页」看到「登录/注册」。首次请求时创建 Ktor Curl 客户端，在应用沙箱保存随机安装标识。网络权限由 [entry](entry/src/main/module.json5) 声明。
 
-[AuthRoute](entry/src/main/ets/feature/auth/AuthRoute.ets) 在显示时通过 [AuthViewModel](entry/src/main/ets/feature/auth/AuthViewModel.ets) 创建或复用一个共享 `AuthStore`。隐藏时取消订阅，恢复时接收最新倒计时和输入，出栈时释放表单。[AuthScreen](entry/src/main/ets/feature/auth/AuthScreen.ets) 的预览只使用虚构数据。
+[AuthRoute](entry/src/main/ets/feature/auth/AuthRoute.ets) 通过 [AuthViewModel](entry/src/main/ets/feature/auth/AuthViewModel.ets) 在构造时创建共享 `AuthStore`，显示时订阅、隐藏时取消订阅，恢复时接收最新倒计时和输入，出栈时释放表单。[AuthScreen](entry/src/main/ets/feature/auth/AuthScreen.ets) 的预览只使用虚构数据。
 
 - 邮箱密码登录和邮箱验证注册共用表单。切换时保留邮箱、清空密码。更换邮箱会使旧验证码失效。
 - 发码期间禁止提交注册，成功发码后等待 60 秒才能重发。重发成功时清空旧码、保留密码，输入新码后可提交。重发失败时保留原会话和输入。
@@ -89,7 +89,7 @@
 
 ## 组合检索
 
-顶栏搜索、个人主页「查看聊天记录」、气泡标签和标签管理共用 [SearchRoute](entry/src/main/ets/feature/search/SearchRoute.ets)。[SearchViewModel](entry/src/main/ets/feature/search/SearchViewModel.ets) 首次显示时为当前空间创建会话，隐藏时退订，出栈时关闭。[共享层](../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/search/OhosSearch.kt) 观察本地已保存笔记，输入停顿 250 毫秒后查询，清空关键词立即按其余条件查询。条件变化取消旧查询，回调按序号排除迟到结果。
+顶栏搜索、个人主页「查看聊天记录」、气泡标签和标签管理共用 [SearchRoute](entry/src/main/ets/feature/search/SearchRoute.ets)。[SearchViewModel](entry/src/main/ets/feature/search/SearchViewModel.ets) 在构造时按预选标签为当前空间创建会话，显示时订阅、隐藏时退订，出栈时关闭。[共享层](../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/search/OhosSearch.kt) 观察本地已保存笔记，输入停顿 250 毫秒后查询，清空关键词立即按其余条件查询。条件变化取消旧查询，回调按序号排除迟到结果。
 
 [SearchScreen](entry/src/main/ets/feature/search/SearchScreen.ets) 使用共享层的 `viewState` 和 `showReadErrorBanner`。刷新保留上次结果，读取失败时有旧结果则显示重试横幅，否则显示失败页。空态可清除条件，重试保留关键词。候选标签、已选 ID 和结果数组仅在引用变化时重新读取。[SearchResultList](entry/src/main/ets/feature/search/components/SearchResultList.ets) 按创建时间倒序展示正文、时间和标签。页面预览覆盖浅色、深色、加载、空态和失败，均使用虚构数据。
 

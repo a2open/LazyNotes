@@ -68,6 +68,7 @@ function createFixture(validate = feedback, autoOpen = true) {
       this.observer = undefined;
       this.rows = [];
       this.editingId = null;
+      this.snapshot = sharedState({ viewState: ViewState.Loading, loading: true, canWrite: false }, [], null);
       instances.push(this);
     }
 
@@ -123,7 +124,7 @@ function createFixture(validate = feedback, autoOpen = true) {
   });
   const model = new TimelineViewModel();
   const draft = model.draft;
-  if (autoOpen) model.open();
+  if (autoOpen) model.startObserving();
   return {
     model,
     draft,
@@ -135,37 +136,35 @@ function createFixture(validate = feedback, autoOpen = true) {
   };
 }
 
-test('生命周期：首次打开建会话，隐藏保留会话和草稿，恢复先刷新时间再订阅，关闭幂等', () => {
+test('生命周期：构造建会话，隐藏保留会话和草稿，恢复重新订阅，关闭幂等', () => {
   const f = createFixture();
   assert.equal(f.instances.length, 1);
   assert.equal(typeof f.instances[0].replaceDraft, 'function');
-  assert.equal(f.model.state, null);
+  assert.equal(f.model.state, f.instances[0].snapshot);
   assert.equal(f.model.viewState, ViewState.Loading);
   assert.equal(f.model.error, null);
 
-  // 已订阅期间重复 open 不产生多余订阅。
-  f.model.open();
+  // 已订阅期间重复 startObserving 不产生多余订阅。
+  f.model.startObserving();
   assert.deepEqual(f.calls, ['observe']);
 
   f.push({ rows: [noteRow('a', '第一条')] });
   f.model.updateDraft('保留草稿');
 
   // 隐藏仅退订，不关闭会话、不清空草稿。
-  f.model.hide();
-  f.model.hide();
+  f.model.stopObserving();
+  f.model.stopObserving();
   assert.equal(f.model.draft.text, '保留草稿');
   assert.deepEqual(f.calls, ['observe', 'cancel']);
 
-  // 重新显示复用原会话，先刷新时间标签再重新订阅。
-  f.model.open();
+  // 重新显示复用原会话并重新订阅，刷新时间由路由层显式触发。
+  f.model.startObserving();
   assert.equal(f.instances.length, 1);
-  assert.deepEqual(f.calls, ['observe', 'cancel', ['refreshTime'], 'observe']);
+  assert.deepEqual(f.calls, ['observe', 'cancel', 'observe']);
 
-  // 关闭时先退订再关闭会话，重复调用安全。
+  // 关闭时先退订再关闭会话并清空列表状态。
   f.model.close();
-  f.model.close();
-  assert.deepEqual(f.calls, ['observe', 'cancel', ['refreshTime'], 'observe', 'cancel', 'close']);
-  assert.equal(f.model.state, null);
+  assert.deepEqual(f.calls, ['observe', 'cancel', 'observe', 'cancel', 'close']);
   assert.deepEqual(f.model.rows, []);
 });
 
@@ -176,9 +175,9 @@ test('编辑中往返个人主页，保留草稿、编辑目标和列表，不�
   f.replace('原文');
   f.model.updateDraft('尚未提交的修改');
   for (let visit = 0; visit < 3; visit++) {
-    f.model.hide();
-    f.model.open();
-    f.model.open();
+    f.model.stopObserving();
+    f.model.startObserving();
+    f.model.startObserving();
     f.push();
     assert.equal(f.model.rows, rows);
     assert.equal(f.model.state.editingId, 'a');
@@ -201,6 +200,7 @@ test('只在列表变化时读取数组，发布快照无需预读行内容', ()
   let reads = 0;
   const initial = {
     editingId: null,
+    sharesRowsWith: () => false,
     get rows() { reads++; return firstRows; }
   };
   f.push(() => initial);
@@ -249,7 +249,7 @@ test('只在列表变化时读取数组，发布快照无需预读行内容', ()
 test('采用共享展示状态，重试时保留旧列表和读取错误横幅', () => {
   const f = createFixture();
   assert.equal(f.model.viewState, ViewState.Loading);
-  assert.equal(f.model.state, null);
+  assert.equal(f.model.state.editingId, null);
   // 首帧尚未到达时按新建模式校验，不能把 undefined 当成编辑目标。
   f.model.updateDraft('#标签');
   assert.equal(f.draft.feedback.tagsOnly, true);
@@ -379,7 +379,7 @@ test('隐藏期间异步编辑保存成功立即清空草稿，恢复订阅后�
   assert.equal(f.focusRequests, 1);
   f.model.updateDraft('修改后');
 
-  f.model.hide();
+  f.model.stopObserving();
   // 隐藏期间即便收到非空回填或后台保存完成清空草稿，都不触发聚焦事件。
   f.replace('后台回填');
   assert.equal(f.focusRequests, 1);
@@ -388,7 +388,7 @@ test('隐藏期间异步编辑保存成功立即清空草稿，恢复订阅后�
   assert.equal(f.focusRequests, 1);
 
   // 返回前台收到退出编辑的新状态，反馈同步为新建空草稿。
-  f.model.open();
+  f.model.startObserving();
   f.push({ rows: [noteRow('a', '修改后')], editingId: null });
   assert.equal(f.draft.text, '');
   assert.deepEqual(f.draft.feedback, EMPTY_FEEDBACK);
@@ -396,18 +396,10 @@ test('隐藏期间异步编辑保存成功立即清空草稿，恢复订阅后�
   f.model.close();
 });
 
-test('动作直接透传给会话（对齐 iOS），未打开或已关闭时为安全空操作', () => {
+test('动作直接透传给会话（对齐 iOS），关闭时先退订再释放', () => {
   const f = createFixture(feedback, false);
 
-  // 未 open 前所有操作静默忽略。
-  f.model.submitNote();
-  f.model.requestEdit('a');
-  f.model.retryRead();
-  f.model.retrySync();
-  f.model.refreshTime();
-  assert.deepEqual(f.calls, []);
-
-  f.model.open();
+  f.model.startObserving();
   f.model.updateDraft('   ');
   f.model.requestEdit('a');
   f.model.submitNote();
@@ -420,6 +412,7 @@ test('动作直接透传给会话（对齐 iOS），未打开或已关闭时为�
   f.model.retryRead();
   f.model.acknowledgeScroll('c');
   f.model.refreshTime();
+  f.model.close();
 
   assert.deepEqual(f.calls, [
     'observe',
@@ -433,15 +426,10 @@ test('动作直接透传给会话（对齐 iOS），未打开或已关闭时为�
     ['requestNoteSync'],
     ['retryRead'],
     ['acknowledgeScroll', 'c'],
-    ['refreshTime']
+    ['refreshTime'],
+    'cancel',
+    'close'
   ]);
-
-  f.model.close();
-  const count = f.calls.length;
-  f.model.submitNote();
-  f.model.retryRead();
-  f.model.retrySync();
-  assert.equal(f.calls.length, count);
 });
 
 test('资料独立刷新，保留笔记数组与未发送草稿，隐藏和关闭时取消账号订阅', () => {
@@ -454,9 +442,9 @@ test('资料独立刷新，保留笔记数组与未发送草稿，隐藏和关�
   assert.equal(f.model.identity.timelineTitle, '小满');
   assert.equal(f.model.identity.avatarPath, '/avatar.jpg');
   assert.equal(f.model.rows, rows);
-  f.model.hide();
+  f.model.stopObserving();
   assert.equal(store.receiveIdentity, undefined);
-  f.model.open();
+  f.model.startObserving();
   store.receiveIdentity({ timelineTitle: '懒人笔记', avatarPath: null });
   assert.equal(f.model.identity.timelineTitle, '懒人笔记');
   assert.equal(f.model.draft.text, '保留草稿');

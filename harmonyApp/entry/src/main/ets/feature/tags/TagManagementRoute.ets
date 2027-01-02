@@ -32,11 +32,11 @@ export struct TagManagementRoute {
       TagManagementScreen({
         tags: this.model.tags,
         viewState: this.model.viewState,
-        showReadErrorBanner: this.model.state?.showReadErrorBanner ?? false,
-        loading: this.model.state?.loading ?? true,
-        readFailed: this.model.state?.readFailed ?? false,
-        writing: this.model.state?.writing ?? false,
-        canConfirm: this.model.state?.canConfirm ?? false,
+        showReadErrorBanner: this.model.state.showReadErrorBanner,
+        loading: this.model.state.loading,
+        readFailed: this.model.state.readFailed,
+        writing: this.model.state.writing,
+        canConfirm: this.model.state.canConfirm,
         error: this.model.error,
         dialogKind: this.model.dialogKind,
         renameInput: this.model.dialog?.renameInput ?? '',
@@ -45,7 +45,7 @@ export struct TagManagementRoute {
       })
     }
     .hideTitleBar(true)
-    .onShown(() => this.model.open())
-    .onHidden(() => this.model.hide())
+    .onShown(() => this.model.startObserving())
+    .onHidden(() => this.model.stopObserving())
   }
 }

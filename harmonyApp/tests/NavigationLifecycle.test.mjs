@@ -9,7 +9,7 @@ async function loadRoutes() {
   const hook = registerHooks({
     resolve(specifier, context, nextResolve) {
       if (specifier.endsWith('/AvatarCache')) {
-        return { url: 'data:text/javascript,export class AvatarPicker { picking = false; failed = false; }',
+        return { url: 'data:text/javascript,export class AvatarPicker { picking = false; failed = false; cancel() {} }',
           shortCircuit: true };
       }
       if (specifier === '@kit.AbilityKit' || specifier === '@kit.ArkUI' || specifier === '@kit.BasicServicesKit' || specifier === '@kit.PerformanceAnalysisKit') {
@@ -22,6 +22,8 @@ async function loadRoutes() {
       if (!url.endsWith('Route.ets')) return result;
       const source = result.source
         .replace(/@ComponentV2\s+export\s+struct\b/, 'export class')
+        .replace(/(?:@(?:Require|Once)\s+)*@Param\s+(\w+)\s*:([^=;]+)=\s*([^;]+);/g,
+          '$1:$2 = (globalThis.__arkuiParams && "$1" in globalThis.__arkuiParams ? globalThis.__arkuiParams.$1 : $3);')
         .replace(/@(?:Event|Local|Param|Builder)\b/g, '')
         .replace(/^import\s*\{\s*(?:\w+Screen|NoteTagEditor)\s*\}\s*from .*$/gm, '')
         .replace(/\b(?:Timeline|Profile|ProfileInfo|Search|TagManagement|Auth|Settings|AccountSecurity)Screen\(/g, 'this.onRenderScreen?.(')
@@ -56,7 +58,13 @@ globalThis.SheetKeyboardAvoidMode = { NONE: 0, TRANSLATE_AND_SCROLL: 3 };
 globalThis.$r = key => key;
 
 function mount(Route, context, params = {}) {
-  const route = Object.assign(new Route(), params);
+  globalThis.__arkuiParams = params;
+  let route;
+  try {
+    route = Object.assign(new Route(), params);
+  } finally {
+    globalThis.__arkuiParams = undefined;
+  }
   route.getUIContext = () => context;
   let screenProps;
   route.onRenderScreen = props => { screenProps = props; };
@@ -78,6 +86,7 @@ function mount(Route, context, params = {}) {
   };
   route.destination = events;
   route.onRenderSheet = props => { events.sheet = props; };
+  route.aboutToAppear?.();
   route.build();
   assert.equal(events.titleBarHidden, true, Route.name + ' 使用自定义顶栏时应隐藏系统标题栏');
   assert.equal(typeof events.show, 'function', Route.name + ' 未绑定 onShown');
@@ -85,13 +94,39 @@ function mount(Route, context, params = {}) {
   return events;
 }
 
+const INITIAL_TIMELINE = {
+  viewState: { name: 'Loading' }, rows: [], showReadErrorBanner: false, loading: true,
+  writing: false, canWrite: false, editingId: null, confirmation: null, error: null,
+  readyScrollRequest: null, highlightedId: null
+};
+const INITIAL_PROFILE = {
+  identity: { signedIn: false }, stats: null, syncStatus: { name: 'Idle' }, error: null,
+  canEditProfile: false, uploadingAvatar: false, nicknameDraft: null, savingNickname: false,
+  canSaveNickname: false, signOutDialog: null, deleteAccountDialog: null, deletionPostponed: false
+};
+const INITIAL_TAGS = {
+  viewState: { name: 'Loading' }, tags: [], dialog: null, error: null,
+  loading: true, readFailed: false, writing: false, canConfirm: false, showReadErrorBanner: false
+};
+const INITIAL_SEARCH = {
+  viewState: { name: 'Loading' }, keyword: '', results: [], availableTags: [], selectedIds: [],
+  canSelectResult: false, showReadErrorBanner: false, tagsFailed: false, untagged: false,
+  dates: { period: { name: 'All' } }, invalidDates: false
+};
+const INITIAL_AUTH = {
+  title: '登录', mode: { name: 'Login' }, email: '', password: '', verificationCode: '',
+  nickname: '', nicknameTooLong: false, avatarPath: null, inputsEnabled: true,
+  sendCodeLabel: '获取验证码', canSendCode: false, submitLabel: '登录', canSubmit: false,
+  submitting: false, error: null
+};
+
 // 在原生边界分别跟踪会话与订阅，避免隐藏时误关闭会话也通过检查。
-function trackSessions() {
+function trackSessions(snapshot = {}) {
   const sessions = [];
   function create(...args) {
     assert.deepEqual(args, [], '页面创建会话时不应传入持久目录');
     const store = {
-      active: 0, closed: false,
+      active: 0, closed: false, snapshot,
       refreshTime() {},
       close() {
         assert.equal(this.active, 0, '会话关闭前应退订');
@@ -119,9 +154,9 @@ function createFixture() {
     subscribe: subscriber => listeners.add(subscriber),
     unsubscribe: subscriber => listeners.delete(subscriber)
   });
-  const timeline = trackSessions();
-  const profile = trackSessions();
-  const tags = trackSessions();
+  const timeline = trackSessions(INITIAL_TIMELINE);
+  const profile = trackSessions(INITIAL_PROFILE);
+  const tags = trackSessions(INITIAL_TAGS);
   kn.createTimelineStore = (replaceDraft, ...args) => {
     assert.equal(typeof replaceDraft, 'function');
     return Object.assign(timeline.create(...args), { replaceDraft });
@@ -155,6 +190,7 @@ function createFixture() {
 }
 
 test('首页在打开个人主页或搜索前清除输入焦点', () => {
+  createFixture();
   const home = new TimelineRoute();
   const calls = [];
   home.getUIContext = () => ({
@@ -166,14 +202,16 @@ test('首页在打开个人主页或搜索前清除输入焦点', () => {
   home.actions.onOpenProfile();
   home.actions.onOpenSearch();
   assert.deepEqual(calls, ['clearFocus', 'openProfile', 'clearFocus', 'openSearch']);
+  home.model.close();
 });
 
 test('时间线往返个人主页，只有可见页面订阅，出栈释放会话', () => {
   const { timeline, profile, listeners } = createFixture();
   const home = mount(TimelineRoute);
-  assert.equal(timeline.length, 0);
-  home.show();
+  assert.equal(timeline.length, 1);
   const [store] = timeline;
+  assert.equal(store.active, 0);
+  home.show();
   assert.equal(store.active, 1);
   for (let visit = 0; visit < 2; visit++) {
     home.hide();
@@ -181,10 +219,11 @@ test('时间线往返个人主页，只有可见页面订阅，出栈释放会�
     assert.equal(listeners.size, 0, '离开时间线应停止时区监听');
     assert.equal(store.closed, false);
     const page = mount(ProfileRoute);
-    assert.equal(profile.length, visit);
-    page.show();
-    page.show();
+    assert.equal(profile.length, visit + 1);
     const guest = profile[visit];
+    assert.equal(guest.active, 0);
+    page.show();
+    page.show();
     assert.equal(guest.observeStats, true);
     assert.equal(guest.active, 1);
 
@@ -239,10 +278,11 @@ test('从个人主页进入标签管理，切换前后台后仍复用同一会�
   guest.show();
   guest.hide();
   const page = mount(TagManagementRoute);
-  assert.equal(tags.length, 0);
-  page.show();
-  page.show();
+  assert.equal(tags.length, 1);
   const [store] = tags;
+  assert.equal(store.active, 0);
+  page.show();
+  page.show();
   assert.equal(store.active, 1);
   assert.equal(profile[0].active, 0);
   page.hide();
@@ -264,6 +304,7 @@ test('标签管理目的页将弹窗快照、错误信息与全部交互动作�
   const calls = [];
   let receive;
   kn.createTagManagementStore = () => ({
+    snapshot: INITIAL_TAGS,
     retryRead() { calls.push('retry'); },
     requestRename(id) { calls.push(['requestRename', id]); },
     updateName(name) { calls.push(['updateName', name]); },
@@ -278,21 +319,13 @@ test('标签管理目的页将弹窗快照、错误信息与全部交互动作�
     return { cancel() { receive = undefined; } };
   };
 
-  const route = new TagManagementRoute();
-  route.onBack = () => calls.push('back');
-  let screenProps;
-  route.onRenderScreen = props => { screenProps = props; };
-  route.destination = {
-    hideTitleBar() { return this; },
-    onShown(fn) { this.show = fn; return this; },
-    onHidden(fn) { this.hide = fn; return this; }
-  };
-  route.build();
-  route.destination.show();
+  const page = mount(TagManagementRoute, undefined, { onBack: () => calls.push('back') });
+  page.show();
 
   const tag = { id: 'tag-1', name: '工作', count: 3 };
   receive({
     tags: [tag],
+    sharesTagsWith: () => false,
     viewState: { name: 'Success' },
     showReadErrorBanner: true,
     loading: false,
@@ -302,7 +335,7 @@ test('标签管理目的页将弹窗快照、错误信息与全部交互动作�
     error: { name: 'NameConflict' },
     dialog: { kind: { name: 'Rename' }, tag, renameInput: '灵感' }
   });
-  route.build();
+  const screenProps = page.render();
 
   assert.deepEqual(screenProps.tags, [tag]);
   assert.equal(screenProps.viewState, 'Success');
@@ -322,7 +355,7 @@ test('标签管理目的页将弹窗快照、错误信息与全部交互动作�
   screenProps.actions.onDismissDialog();
   screenProps.actions.onConfirmRename();
   screenProps.actions.onConfirmDelete();
-  route.aboutToDisappear();
+  page.destroy();
 
   assert.deepEqual(calls, [
     'back',
@@ -389,7 +422,7 @@ test('标签面板自适应高度显示，关闭半模态自带键盘避让由 K
 });
 
 test('搜索页不监听时区，隐藏后复用会话，出栈先退订再关闭', () => {
-  const search = trackSessions();
+  const search = trackSessions(INITIAL_SEARCH);
   const { listeners } = createFixture();
   kn.createSearchStore = id => {
     assert.equal(id, null);
@@ -397,10 +430,11 @@ test('搜索页不监听时区，隐藏后复用会话，出栈先退订再关�
   };
   kn.observeSearch = search.observe;
   const page = mount(SearchRoute);
-  assert.equal(search.sessions.length, 0);
-  page.show();
-  page.show();
+  assert.equal(search.sessions.length, 1);
   const [store] = search.sessions;
+  assert.equal(store.active, 0);
+  page.show();
+  page.show();
   assert.equal(listeners.size, 0);
   assert.equal(store.active, 1);
   page.hide();
@@ -419,16 +453,22 @@ test('刷新沿用共享结果状态，已有结果时提示重试，首次失�
   let publish;
   const calls = [];
   kn.createSearchStore = () => ({
+    snapshot: INITIAL_SEARCH,
     updateKeyword: text => calls.push(text),
     retryRead: () => calls.push('retry'),
     reset: () => calls.push('reset'),
+    refreshTime() {},
     close() {}
   });
   const results = [{ id: '2' }, { id: '1' }];
-  const filters = { dates: { period: { name: 'All' } }, availableTags: [], sharesTagsWith: () => true, sharesSelectionWith: () => true };
-  const initial = { keyword: '', results, selectedIds: [], viewState: { name: 'Success' } };
+  const filters = {
+    dates: { period: { name: 'All' } }, availableTags: [], showReadErrorBanner: false,
+    tagsFailed: false, untagged: false, invalidDates: false, canSelectResult: false,
+    sharesTagsWith: () => true, sharesSelectionWith: () => true
+  };
+  const initial = { keyword: '', results, selectedIds: [], viewState: { name: 'Success' }, sharesResultsWith: () => false };
   kn.observeSearch = (_, observer) => {
-    publish = state => observer(Object.assign(state, filters));
+    publish = state => observer(Object.setPrototypeOf(state, filters));
     publish(initial);
     return { cancel() {} };
   };
@@ -474,6 +514,7 @@ test('刷新沿用共享结果状态，已有结果时提示重试，首次失�
 });
 
 test('气泡标签和管理行传递稳定 ID，普通搜索不带预选', () => {
+  createFixture();
   const calls = [];
   const home = new TimelineRoute();
   home.getUIContext = () => ({ getFocusController: () => ({ clearFocus() {} }) });
@@ -484,6 +525,8 @@ test('气泡标签和管理行传递稳定 ID，普通搜索不带预选', () =>
   tags.onOpenTagSearch = id => calls.push(id);
   tags.actions.onSelectTag('tag-2');
   assert.deepEqual(calls, ['tag-1', null, 'tag-2']);
+  home.model.close();
+  tags.model.close();
 });
 
 test('标签预选仅在创建时传入，日期按公历分量提交，恢复时重新校准日期筛选', () => {
@@ -495,6 +538,7 @@ test('标签预选仅在创建时传入，日期按公历分量提交，恢复�
   kn.createSearchStore = id => {
     calls.push(id);
     return {
+      snapshot: INITIAL_SEARCH,
       toggleTag: id => calls.push(id),
       toggleUntagged: () => calls.push('untagged'),
       setDates: (...args) => calls.push(args),
@@ -505,7 +549,7 @@ test('标签预选仅在创建时传入，日期按公历分量提交，恢复�
   const availableTags = [{ id: 'work', name: '工作', count: 2 }];
   const initial = {
     availableTags, selectedIds: ['work'], results: [], dates: { period: kn.SearchPeriod.Today },
-    sharesResultsWith: () => true, sharesTagsWith: () => true, sharesSelectionWith: () => true
+    sharesResultsWith: () => true, sharesTagsWith: () => false, sharesSelectionWith: () => false
   };
   kn.observeSearch = (_, observer) => {
     publish = observer;
@@ -522,10 +566,13 @@ test('标签预选仅在创建时传入，日期按公历分量提交，恢复�
   const start = { year: 2026, month: 12, day: 31 };
   const end = { year: 2027, month: 1, day: 1 };
   screen.onUpdateDateFilter('Custom', start, null);
-  publish({ ...initial, invalidDates: true, get availableTags() { assert.fail('重复读取候选标签'); } });
+  publish({
+    ...initial, invalidDates: true, sharesTagsWith: () => true, sharesSelectionWith: () => true,
+    get availableTags() { assert.fail('重复读取候选标签'); }
+  });
   assert.equal(page.render().period, 'Custom');
   assert.equal(page.screenProps.availableTags, availableTags);
-  publish({ ...initial, selectedIds: ['idea'], sharesSelectionWith: () => false });
+  publish({ ...initial, selectedIds: ['idea'], sharesTagsWith: () => true, sharesSelectionWith: () => false });
   assert.deepEqual(page.render().selectedIds, ['idea']);
   screen.onUpdateDateFilter('Custom', start, end);
   assert.equal(listeners.size, 0);
@@ -534,7 +581,7 @@ test('标签预选仅在创建时传入，日期按公历分量提交，恢复�
   page.show();
   assert.equal(listeners.size, 0);
   page.destroy();
-  assert.deepEqual(calls, ['work', 'idea', 'untagged', [kn.SearchPeriod.Custom, start, null],
+  assert.deepEqual(calls, ['work', 'refresh', 'idea', 'untagged', [kn.SearchPeriod.Custom, start, null],
     [kn.SearchPeriod.Custom, start, end], 'refresh']);
 });
 
@@ -542,7 +589,7 @@ test('仅当前查询成功时可选择，旧结果的迟到点击被忽略', ()
   createFixture();
   const selected = [];
   let publish;
-  kn.createSearchStore = () => ({ close() {} });
+  kn.createSearchStore = () => ({ snapshot: INITIAL_SEARCH, refreshTime() {}, close() {} });
   kn.observeSearch = (_, observer) => {
     publish = (canSelectResult, readFailed = false) => observer({
       viewState: { name: 'Success' }, dates: { period: { name: 'All' } },
@@ -588,9 +635,9 @@ test('仅当前查询成功时可选择，旧结果的迟到点击被忽略', ()
 test('首页恢复前先提交定位，重复选择同一 ID 仍生效，普通返回保留草稿', () => {
   createFixture();
   const events = [];
-  const home = mount(TimelineRoute);
   kn.createTimelineStore = () => ({
-    locateNote: id => events.push(id), refreshTime() {}, close() {}
+    snapshot: INITIAL_TIMELINE,
+    locateNote: id => events.push(id), refreshTime: () => events.push('refresh'), close() {}
   });
   let publish;
   kn.observeTimeline = (_, observer) => {
@@ -598,6 +645,7 @@ test('首页恢复前先提交定位，重复选择同一 ID 仍生效，普通�
     publish = observer;
     return { cancel() {} };
   };
+  const home = mount(TimelineRoute);
   home.show();
   const draft = home.screenProps.draft;
   draft.text = '保留输入';
@@ -608,16 +656,22 @@ test('首页恢复前先提交定位，重复选择同一 ID 仍生效，普通�
     assert.equal(home.render().draft, draft);
     assert.equal(draft.text, '保留输入');
   }
-  assert.deepEqual(events, ['observe', 'target', 'observe', 'observe', 'target', 'observe']);
+  assert.deepEqual(events, [
+    'refresh', 'observe',
+    'target', 'refresh', 'observe',
+    'refresh', 'observe',
+    'target', 'refresh', 'observe'
+  ]);
   // 其他页面回传同名字段时不能误触发定位。已恢复订阅后收到有效结果也能直接处理。
   home.result({ noteId: 'other' });
   home.result(undefined);
-  assert.equal(events.length, 6);
+  assert.equal(events.length, 10);
   home.result(new SelectedNoteResult('target'));
-  assert.equal(events.length, 7);
+  assert.equal(events.length, 11);
   assert.equal(events.at(-1), 'target');
   const state = {
     editingId: null, viewState: { name: 'Success' }, rows: [{ id: 'target' }],
+    readyScrollRequest: null, highlightedId: null, error: null,
     sharesRowsWith: () => true
   };
   const request = { id: 'target', mode: { name: 'Locate' } };
@@ -637,6 +691,7 @@ test('登录核验期间拦截系统返回和旧顶栏回调，后台失败后�
   let current = { mode: { name: 'Login' }, canSubmit: true, submitting: false, error: null };
   let publish;
   kn.createAuthStore = () => ({
+    snapshot: current,
     submit() {
       current = { ...current, canSubmit: false, submitting: true };
       publish(current);
@@ -680,6 +735,7 @@ test('认证页复用表单，隐藏时停止订阅，恢复倒计时并在出�
   kn.createAuthStore = () => {
     calls.push('create');
     return {
+      snapshot: current,
       updateEmail: email => calls.push(email),
       updatePassword: password => calls.push(password),
       switchMode: () => calls.push('switch'),
@@ -696,7 +752,8 @@ test('认证页复用表单，隐藏时停止订阅，恢复倒计时并在出�
     return { cancel() { calls.push('cancel'); publish = undefined; } };
   };
   const page = mount(AuthRoute, undefined, { onBack: () => calls.push('back') });
-  assert.deepEqual(calls, []);
+  assert.deepEqual(calls, ['create']);
+  assert.equal(publish, undefined);
   page.show();
   page.show();
   const { actions, mode } = page.render();
@@ -787,7 +844,7 @@ test('仅可认证的游客从个人主页打开登录，入栈前拦截未配�
 
 function createSessionApp(configured) {
   const fixture = createFixture();
-  const auth = trackSessions();
+  const auth = trackSessions(INITIAL_AUTH);
   kn.composerFeedback = text => ({ canSubmit: text.length > 0 });
   kn.isAuthConfigured = () => configured;
   kn.canOpenAuth = () => configured;
@@ -802,7 +859,7 @@ function createSessionApp(configured) {
   // 弹窗入口先于会话导航挂载，独立于随后创建的目的页。
   const create = kn.createProfileStore;
   const observe = kn.observeProfile;
-  const exits = trackSessions();
+  const exits = trackSessions(INITIAL_PROFILE);
   let exitStore;
   kn.createProfileStore = (...args) => {
     if (exitStore) return create(...args);
@@ -830,7 +887,7 @@ function createSessionApp(configured) {
 }
 
 test('会话同步返回时，Index 在首次显示时订阅并挂载导航容器', () => {
-  createFixture();
+  const { profile } = createFixture();
   let mountedNavigation = null;
   let mountedExit = null;
   let mountedMerge = null;
@@ -855,7 +912,7 @@ test('会话同步返回时，Index 在首次显示时订阅并挂载导航容�
   index.aboutToDisappear();
   assert.equal(index.model.session, null);
   assert.equal(index.model.guestMergeDialog, null);
-  assert.equal(index.exitModel.state, null);
+  assert.equal(profile[0].closed, true);
 });
 
 test('根导航保持单实例容器，同代次续期复用栈，销毁时释放订阅和弹窗', () => {
@@ -1100,7 +1157,6 @@ test('仅账号栈开放个人信息，独立编辑且不订阅统计，出栈�
   identity = { ...identity, nicknameSummary: '小满', timelineTitle: '小满', avatarPath: '/picked.jpg' };
   actions.onBack();
   assert.equal(profile[2].closed, true);
-  actions.onSaveNickname();
   assert.deepEqual(calls, ['save']);
   assert.equal(app.top, root);
   assert.equal(root.render().identity, identity);
@@ -1121,6 +1177,7 @@ test('注册昵称、超限提示和预选头像来自共享表单，选图中�
     avatarPath: '/cache/a.jpg', canSubmit: true
   };
   kn.createAuthStore = () => ({
+    snapshot: current,
     updateNickname: name => calls.push(['nickname', name]),
     replaceAvatar: path => calls.push(['avatar', path]),
     clearAvatar: () => calls.push('clear'),
@@ -1132,7 +1189,7 @@ test('注册昵称、超限提示和预选头像来自共享表单，选图中�
     receive(current);
     return { cancel() {} };
   };
-  const picker = { picking: false, failed: false };
+  const picker = { picking: false, failed: false, cancel: () => calls.push('cancelPicker') };
   const page = mount(AuthRoute, undefined, { picker });
   page.show();
   const form = page.render();
@@ -1159,7 +1216,7 @@ test('注册昵称、超限提示和预选头像来自共享表单，选图中�
   form.actions.onPickAvatar();
   page.destroy();
   assert.equal(accept('/cache/late.jpg'), false);
-  assert.deepEqual(calls, [['nickname', '小满夏'], ['avatar', '/cache/b.jpg'], 'clear', 'close']);
+  assert.deepEqual(calls, [['nickname', '小满夏'], ['avatar', '/cache/b.jpg'], 'clear', 'cancelPicker', 'close']);
 });
 
 test('设置与安全页从各自的资料快照读取账号权限，不订阅笔记统计', () => {
@@ -1246,7 +1303,7 @@ test('账号安全页仅在改密弹窗打开期间持有表单，隐藏后恢�
 
 test('根页面订阅游客合并弹窗并透传确认与取消操作，A05 切号后释放 A 全部页面并重建独立 B 栈', () => {
   const { app, timeline, tags } = createSessionApp(true);
-  const search = trackSessions();
+  const search = trackSessions(INITIAL_SEARCH);
   const mergeActions = [];
   kn.createSearchStore = () => search.create();
   kn.observeSearch = (store, receive) => {

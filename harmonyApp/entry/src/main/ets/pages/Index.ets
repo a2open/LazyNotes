@@ -11,8 +11,8 @@ struct Index {
   private readonly exitModel: ProfileViewModel = new ProfileViewModel(false);
 
   aboutToAppear(): void {
-    this.model.open();
-    this.exitModel.open();
+    this.model.startObserving();
+    this.exitModel.startObserving();
   }
 
   aboutToDisappear(): void {
@@ -30,8 +30,8 @@ struct Index {
       }
       // 切回游客会清空导航栈，清理失败时仍需保留退出与注销弹窗以支持重试。
       AccountExitDialogs({
-        signOut: this.exitModel.state?.signOutDialog ?? null,
-        deletion: this.exitModel.state?.deleteAccountDialog ?? null,
+        signOut: this.exitModel.state.signOutDialog,
+        deletion: this.exitModel.state.deleteAccountDialog,
         onDismiss: () => this.exitModel.dismissExitDialog(),
         onConfirmSignOut: () => this.exitModel.confirmSignOut(),
         onSendDeleteCode: () => this.exitModel.sendDeleteCode(),

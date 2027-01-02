@@ -54,13 +54,14 @@ export struct TimelineRoute {
   };
 
   private show(): void {
-    this.model.open();
+    this.model.refreshTime();
+    this.model.startObserving();
     this.timeZoneObserver.start(() => this.model.refreshTime());
   }
 
   private hide(): void {
     this.timeZoneObserver.stop();
-    this.model.hide();
+    this.model.stopObserving();
   }
 
   aboutToDisappear(): void {
@@ -85,16 +86,16 @@ export struct TimelineRoute {
         avatarPath: this.model.identity?.avatarPath ?? undefined,
         rows: this.model.rows,
         viewState: this.model.viewState,
-        showReadErrorBanner: this.model.state?.showReadErrorBanner ?? false,
-        loading: this.model.state?.loading ?? true,
+        showReadErrorBanner: this.model.state.showReadErrorBanner,
+        loading: this.model.state.loading,
         error: this.model.error,
-        editingId: this.model.state?.editingId ?? null,
-        confirming: this.model.state?.confirmation != null,
-        scrollRequest: this.model.state?.readyScrollRequest ?? null,
-        highlightedId: this.model.state?.highlightedId ?? null,
+        editingId: this.model.state.editingId,
+        confirming: this.model.state.confirmation != null,
+        scrollRequest: this.model.state.readyScrollRequest,
+        highlightedId: this.model.state.highlightedId,
         draft: this.model.draft,
-        canWrite: this.model.state?.canWrite ?? false,
-        writing: this.model.state?.writing ?? false,
+        canWrite: this.model.state.canWrite,
+        writing: this.model.state.writing,
         actions: this.actions
       })
     }

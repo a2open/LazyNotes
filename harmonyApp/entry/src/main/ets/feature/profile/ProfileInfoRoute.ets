@@ -14,7 +14,7 @@ export struct ProfileInfoRoute {
   private readonly actions: ProfileInfoActions = {
     onBack: () => this.onBack(),
     onPickAvatar: () => {
-      if (this.model.state?.canEditProfile) {
+      if (this.model.state.canEditProfile) {
         this.picker.pick(this.getUIContext(), (path: string) => this.model.replaceAvatar(path));
       }
     },
@@ -25,17 +25,18 @@ export struct ProfileInfoRoute {
   };
 
   @Computed
-  get identity(): ProfileIdentity | undefined {
-    return this.model.state?.identity;
+  get identity(): ProfileIdentity {
+    return this.model.state.identity;
   }
 
   aboutToDisappear(): void {
+    this.picker.cancel();
     this.model.close();
   }
 
   build() {
     NavDestination() {
-      if (this.model.state && this.identity?.signedIn) {
+      if (this.identity.signedIn) {
         ProfileInfoScreen({
           email: this.identity.email ?? '',
           avatarPath: this.identity.avatarPath ?? undefined,
@@ -54,7 +55,7 @@ export struct ProfileInfoRoute {
       }
     }
     .hideTitleBar(true)
-    .onShown(() => this.model.open())
-    .onHidden(() => this.model.hide())
+    .onShown(() => this.model.startObserving())
+    .onHidden(() => this.model.stopObserving())
   }
 }

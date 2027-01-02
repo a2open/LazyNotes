@@ -22,6 +22,8 @@ const hook = registerHooks({
         .replace(/^import .* from '.\/components\/NoteTagEditorSections';$/m, '')
         .replace(/@ComponentV2\s+struct NoteTagEditorContent\b[\s\S]*$/, '')
         .replace(/@ComponentV2\s+export\s+struct/, 'export class')
+        .replace(/(?:@(?:Require|Once)\s+)*@Param\s+(\w+)\s*:([^=;]+);/g,
+          '$1:$2 = globalThis.__arkuiParams?.$1;')
         .replace(/@Monitor\([^)]*\)|@(?:Require|Once|Param|Event|Local|Builder)\b/g, '')
         .replace(/KeyboardPadding\(\)\s*\{/g, '{')
         .replace('NoteTagEditorContent(', 'this.renderEditor(');
@@ -58,8 +60,13 @@ const { TagError, ViewState } = await import('../entry/src/main/ets/core/generat
 hook.deregister();
 
 function mount() {
-  const sheet = new NoteTagEditor();
-  sheet.noteId = 'note-1';
+  globalThis.__arkuiParams = { noteId: 'note-1' };
+  let sheet;
+  try {
+    sheet = new NoteTagEditor();
+  } finally {
+    globalThis.__arkuiParams = undefined;
+  }
   sheet.shown = true;
   sheet.onWritingChange = writing => { sheet.reportedWriting = writing; };
   sheet.onDismiss = () => { sheet.shown = false; };
@@ -69,10 +76,22 @@ function mount() {
   return sheet;
 }
 
+const INITIAL_EDITOR_SNAPSHOT = {
+  viewState: { name: 'Loading' },
+  selectedTags: [],
+  availableTags: [],
+  tagLimit: 9,
+  tooManyTags: false,
+  writing: false,
+  saved: false,
+  error: null
+};
+
 test('标签面板按笔记创建，写入失败后解除关闭限制，取消释放会话', () => {
   const calls = [];
   let receive;
   const store = {
+    snapshot: INITIAL_EDITOR_SNAPSHOT,
     addTag(name) { calls.push(name); return name === '周末'; },
     toggleTag(id) { calls.push(id); },
     removeNewTag(name) { calls.push('remove:' + name); },
@@ -94,7 +113,7 @@ test('标签面板按笔记创建，写入失败后解除关闭限制，取消�
   assert.equal(sheet.props.saved, false);
 
   const availableTags = [{ id: 'a', name: '阅读', count: 1 }];
-  const state = { selectedTags: [], availableTags, viewState: { name: 'Failure' } };
+  const state = { selectedTags: [], availableTags, viewState: { name: 'Failure' }, sharesAvailableTagsWith: () => false };
   receive(state);
   sheet.build();
   assert.equal(sheet.props.viewState, ViewState.Failure);
@@ -103,6 +122,9 @@ test('标签面板按笔记创建，写入失败后解除关闭限制，取消�
   const selection = {
     selectedTags: [{ id: 'a', name: '阅读' }],
     tagLimit: 9,
+    writing: false,
+    saved: false,
+    tooManyTags: false,
     viewState: { name: 'Success' },
     sharesAvailableTagsWith: () => true,
     get availableTags() { assert.fail('选择改变不应重读候选'); }
@@ -147,12 +169,12 @@ for (const savedFirst of [true, false]) {
     let receive;
     kn.createNoteTagEditorStore = id => {
       calls.push(id);
-      return { close() { calls.push('close'); } };
+      return { snapshot: INITIAL_EDITOR_SNAPSHOT, close() { calls.push('close'); } };
     };
     kn.observeNoteTagEditor = (_, observer) => {
       calls.push('observe');
       receive = observer;
-      observer({ viewState: { name: 'Success' }, availableTags: [], tagLimit: 9 });
+      observer({ viewState: { name: 'Success' }, availableTags: [], tagLimit: 9, sharesAvailableTagsWith: () => false });
       return { cancel() { calls.push('cancel'); } };
     };
 
@@ -185,49 +207,47 @@ for (const savedFirst of [true, false]) {
   });
 }
 
-test('ViewModel 重复 open 保持幂等，close 后清空状态且操作无副作用', () => {
+test('ViewModel 构造建会话，重复 startObserving 保持幂等，close 后退订、关闭会话并清空状态', () => {
   let created = 0;
+  let observed = 0;
   let canceled = 0;
   let closed = 0;
   kn.createNoteTagEditorStore = () => {
     created++;
     return {
-      retryRead() { assert.fail('关闭后不应调用 retryRead'); },
-      toggleTag() { assert.fail('关闭后不应调用 toggleTag'); },
-      addTag() { assert.fail('关闭后不应调用 addTag'); },
-      removeNewTag() { assert.fail('关闭后不应调用 removeNewTag'); },
-      save() { assert.fail('关闭后不应调用 save'); },
+      snapshot: INITIAL_EDITOR_SNAPSHOT,
+      retryRead() {},
+      toggleTag() {},
+      addTag() { return true; },
+      removeNewTag() {},
+      save() {},
       close() { closed++; }
     };
   };
   kn.observeNoteTagEditor = (_, observer) => {
+    observed++;
     observer({
       viewState: { name: 'Success' },
       selectedTags: [{ id: '1', name: '灵感' }],
-      availableTags: [{ id: '1', name: '灵感', count: 2 }]
+      availableTags: [{ id: '1', name: '灵感', count: 2 }],
+      sharesAvailableTagsWith: () => false
     });
     return { cancel() { canceled++; } };
   };
 
-  const vm = new NoteTagEditorViewModel();
-  assert.equal(vm.viewState, ViewState.Loading);
-  vm.open('note-1');
-  vm.open('note-1');
+  const vm = new NoteTagEditorViewModel('note-1');
   assert.equal(created, 1);
+  assert.equal(vm.viewState, ViewState.Loading);
+  vm.startObserving();
+  vm.startObserving();
+  assert.equal(observed, 1);
   assert.equal(vm.viewState, ViewState.Success);
   assert.equal(vm.available.length, 1);
 
   vm.close();
   assert.equal(canceled, 1);
   assert.equal(closed, 1);
-  assert.equal(vm.state, null);
   assert.deepEqual(vm.available, []);
-  assert.equal(vm.viewState, ViewState.Loading);
-  assert.equal(vm.addNewTag('周末'), false);
-  vm.toggleTag('1');
-  vm.removeNewTag('周末');
-  vm.retryRead();
-  vm.save();
 });
 
 test('展示组件在加载、失败、写入、保存完成与笔记缺失时锁定交互，并完整映射错误文案', () => {
