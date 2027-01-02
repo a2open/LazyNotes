@@ -1,12 +1,10 @@
 package com.lazynotes.android.feature.tags
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.lazynotes.android.core.state.findAccountStore
+import com.lazynotes.android.core.state.AppContainer
 import com.lazynotes.shared.tags.NoteTagEditorState
 import com.lazynotes.shared.tags.NoteTagEditorStore
-import com.lazynotes.shared.tags.createNoteTagEditorStore
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,7 +15,9 @@ import kotlinx.coroutines.launch
  * 单条笔记标签编辑会话持有者：绑定到所属导航条目的 [viewModelScope]，
  * 旋转屏幕时保留同一笔记的未保存选择；关闭弹窗时释放 [store]，再次打开时重新读取。
  */
-class NoteTagEditorViewModel(application: Application) : AndroidViewModel(application) {
+class NoteTagEditorViewModel(
+    private val container: AppContainer,
+) : ViewModel() {
     private var activeNoteId: String? = null
     private var store: NoteTagEditorStore? = null
     private var stateJob: Job? = null
@@ -30,12 +30,7 @@ class NoteTagEditorViewModel(application: Application) : AndroidViewModel(applic
     fun open(noteId: String) {
         if (activeNoteId == noteId && store != null) return
         closeSession()
-        val created = createNoteTagEditorStore(
-            getApplication(),
-            viewModelScope,
-            noteId,
-            getApplication<Application>().findAccountStore()?.state?.value
-        )
+        val created = container.createNoteTagEditorStore(viewModelScope, noteId)
         activeNoteId = noteId
         store = created
         stateJob = viewModelScope.launch {

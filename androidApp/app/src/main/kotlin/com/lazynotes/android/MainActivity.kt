@@ -16,7 +16,8 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
-import com.lazynotes.android.core.state.findAccountStore
+import com.lazynotes.android.core.state.LocalAppContainer
+import com.lazynotes.android.core.state.findAppContainer
 import com.lazynotes.android.feature.auth.components.GuestMergeDialogCard
 import com.lazynotes.android.navigation.LazyNotesApp
 import com.lazynotes.android.ui.component.AppDialogHost
@@ -32,15 +33,18 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             LazyNotesTheme {
-                val accountStore = application.findAccountStore()
-                AccountSyncEffect(accountStore)
-                val navigation = accountStore?.navigation?.collectAsStateWithLifecycle()?.value
-                SessionNavigationHost(
-                    isSessionReady = navigation?.isSessionReady ?: true,
-                    sessionKey = navigation?.sessionKey,
-                ) {
-                    LazyNotesApp()
-                    GuestMergeDialogOverlay(accountStore)
+                val appContainer = application.findAppContainer()
+                val accountStore = appContainer.accountStore
+                CompositionLocalProvider(LocalAppContainer provides appContainer) {
+                    AccountSyncEffect(accountStore)
+                    val navigation = accountStore?.navigation?.collectAsStateWithLifecycle()?.value
+                    SessionNavigationHost(
+                        isSessionReady = navigation?.isSessionReady ?: true,
+                        sessionKey = navigation?.sessionKey,
+                    ) {
+                        LazyNotesApp()
+                        GuestMergeDialogOverlay(accountStore)
+                    }
                 }
             }
         }

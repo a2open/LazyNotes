@@ -7,7 +7,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
+import com.lazynotes.android.core.state.appViewModel
+import com.lazynotes.shared.account.AuthMode
 
 /**
  * 登录与注册路由容器：绑定 [AuthViewModel] 与系统相册选图器。
@@ -19,11 +20,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 internal fun AuthRoute(
     register: Boolean,
     onBack: () -> Unit,
-    viewModel: AuthViewModel = viewModel(
-        factory = remember(register) {
-            AuthViewModel.factory(register)
-        },
-    ),
+    viewModel: AuthViewModel = appViewModel { container ->
+        AuthViewModel(
+            container = container,
+            initialMode = if (register) AuthMode.Register else AuthMode.Login,
+        )
+    },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val avatarPicker = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->

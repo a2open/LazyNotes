@@ -1,19 +1,13 @@
 package com.lazynotes.android.feature.auth
 
-import android.app.Application
 import android.net.Uri
-import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.lazynotes.android.core.state.findAccountStore
+import com.lazynotes.android.core.state.AppContainer
 import com.lazynotes.android.ui.image.cacheAvatarThumbnail
 import com.lazynotes.shared.account.AuthMode
 import com.lazynotes.shared.account.AuthState
 import com.lazynotes.shared.account.AuthStore
-import com.lazynotes.shared.account.createAuthStore
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -27,13 +21,11 @@ import kotlinx.coroutines.withContext
  * 绑定至 [viewModelScope]，在页面销毁（[onCleared]）时关闭 [store] 并回收未提交的头像缓存。
  */
 class AuthViewModel(
-    application: Application,
+    private val container: AppContainer,
     initialMode: AuthMode,
-) : AndroidViewModel(application) {
-    private val store: AuthStore = createAuthStore(
-        context = application,
+) : ViewModel() {
+    private val store: AuthStore = container.createAuthStore(
         parent = viewModelScope,
-        accountStore = application.findAccountStore(),
         initialMode = initialMode,
     )
 
@@ -51,7 +43,7 @@ class AuthViewModel(
 
     /** 在 IO 线程生成头像缩略图后交给共享层暂存，供注册成功后异步上传。 */
     fun replaceAvatarFromUri(uri: Uri) {
-        val app = getApplication<Application>()
+        val app = container.application
         viewModelScope.launch {
             val path = withContext(Dispatchers.IO) {
                 val created = cacheAvatarThumbnail(app, uri)
@@ -68,18 +60,5 @@ class AuthViewModel(
 
     override fun onCleared() {
         store.close()
-    }
-
-    companion object {
-        /** 按初始认证模式创建 [AuthViewModel]。 */
-        fun factory(register: Boolean): ViewModelProvider.Factory = viewModelFactory {
-            initializer {
-                val app = requireNotNull(this[APPLICATION_KEY])
-                AuthViewModel(
-                    application = app,
-                    initialMode = if (register) AuthMode.Register else AuthMode.Login,
-                )
-            }
-        }
     }
 }

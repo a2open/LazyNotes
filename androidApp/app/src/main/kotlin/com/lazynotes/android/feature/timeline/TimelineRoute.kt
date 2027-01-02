@@ -15,8 +15,8 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.result.ResultEffect
+import com.lazynotes.android.core.state.appViewModel
 import com.lazynotes.android.feature.search.SelectedNoteResult
 import com.lazynotes.android.feature.tags.NoteTagEditorSheet
 import com.lazynotes.android.ui.effect.CollectEventEffect
@@ -34,7 +34,7 @@ import kotlinx.coroutines.android.awaitFrame
 internal fun TimelineRoute(
     onOpenProfile: () -> Unit,
     onOpenSearch: (String?) -> Unit,
-    viewModel: TimelineViewModel = viewModel(),
+    viewModel: TimelineViewModel = appViewModel { TimelineViewModel(it) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val accountState by viewModel.accountState.collectAsStateWithLifecycle()

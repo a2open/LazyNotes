@@ -8,7 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
+import com.lazynotes.android.core.state.appViewModel
 
 /**
  * 个人主页路由容器：绑定 [ProfileViewModel] 与二级导航（个人信息、登录/注册、设置）。
@@ -24,7 +24,7 @@ internal fun ProfileRoute(
     onOpenSearch: () -> Unit = {},
     onOpenTagManagement: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
-    viewModel: ProfileViewModel = viewModel(),
+    viewModel: ProfileViewModel = appViewModel { ProfileViewModel(it) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val authConfigured = viewModel.isAuthConfigured

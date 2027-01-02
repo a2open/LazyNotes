@@ -34,7 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
+import com.lazynotes.android.core.state.appViewModel
 import com.lazynotes.android.feature.tags.components.TagInputRow
 import com.lazynotes.android.feature.tags.components.TagSelectionContent
 import com.lazynotes.android.ui.theme.LocalTimelineColors
@@ -53,7 +53,7 @@ import kotlinx.coroutines.launch
 internal fun NoteTagEditorSheet(
     noteId: String,
     onDismiss: () -> Unit,
-    editorViewModel: NoteTagEditorViewModel = viewModel(),
+    editorViewModel: NoteTagEditorViewModel = appViewModel { NoteTagEditorViewModel(it) },
 ) {
     val latestOnDismiss by rememberUpdatedState(onDismiss)
 

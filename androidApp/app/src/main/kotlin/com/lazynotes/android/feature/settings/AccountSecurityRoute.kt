@@ -1,16 +1,14 @@
 package com.lazynotes.android.feature.settings
 
-import android.app.Application
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.lazynotes.android.core.state.findAccountStore
+import com.lazynotes.android.core.state.LocalAppContainer
+import com.lazynotes.android.core.state.appViewModel
 import com.lazynotes.android.feature.profile.ProfileViewModel
 import com.lazynotes.shared.account.ChangePasswordStore
 
@@ -20,18 +18,17 @@ import com.lazynotes.shared.account.ChangePasswordStore
 @Composable
 internal fun AccountSecurityRoute(
     onBack: () -> Unit,
-    viewModel: ProfileViewModel = viewModel(
-        factory = remember {
-            ProfileViewModel.factory(
-                observeStats = false,
-                observeExitDialogs = true
-            )
-        },
-    ),
+    viewModel: ProfileViewModel = appViewModel { container ->
+        ProfileViewModel(
+            container = container,
+            observeStats = false,
+            observeExitDialogs = true,
+        )
+    },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    val account = (LocalContext.current.applicationContext as Application).findAccountStore()
+    val account = LocalAppContainer.current?.accountStore
     var passwordStore by remember(account) { mutableStateOf<ChangePasswordStore?>(null) }
     val actions = remember(viewModel, onBack, account) {
         AccountSecurityActions(

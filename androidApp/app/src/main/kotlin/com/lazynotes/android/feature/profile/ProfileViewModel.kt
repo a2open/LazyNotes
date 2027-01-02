@@ -1,18 +1,12 @@
 package com.lazynotes.android.feature.profile
 
-import android.app.Application
 import android.net.Uri
-import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.lazynotes.android.core.state.findAccountStore
+import com.lazynotes.android.core.state.AppContainer
 import com.lazynotes.android.ui.image.cacheAvatarThumbnail
 import com.lazynotes.shared.profile.ProfileState
 import com.lazynotes.shared.profile.ProfileStore
-import com.lazynotes.shared.profile.createProfileStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -24,21 +18,12 @@ import kotlinx.coroutines.withContext
  * 仅主个人主页订阅空间统计，资料更新与退出流程统一回写进程级会话。
  */
 class ProfileViewModel(
-    application: Application,
+    private val container: AppContainer,
     observeStats: Boolean = true,
     observeExitDialogs: Boolean = true,
-) : AndroidViewModel(application) {
-    /** 供默认无参 ViewModelFactory 构造个人主页实例使用。 */
-    constructor(application: Application) : this(
-        application = application,
-        observeStats = true,
-        observeExitDialogs = true,
-    )
-
-    private val store: ProfileStore = createProfileStore(
-        context = application,
+) : ViewModel() {
+    private val store: ProfileStore = container.createProfileStore(
         parent = viewModelScope,
-        accountStore = application.findAccountStore(),
         observeStats = observeStats,
         observeExitDialogs = observeExitDialogs,
     )
@@ -47,7 +32,7 @@ class ProfileViewModel(
     val state: StateFlow<ProfileState> = store.state
 
     /** 当前构建是否已配置有效的云端认证环境，用于控制登录/注册入口显隐。 */
-    val isAuthConfigured: Boolean = application.findAccountStore()?.isConfigured == true
+    val isAuthConfigured: Boolean = container.accountStore?.isConfigured == true
 
     fun openNicknameEditor() = store.openNicknameEditor()
     fun updateNicknameDraft(text: String) = store.updateNicknameDraft(text)
@@ -69,7 +54,7 @@ class ProfileViewModel(
 
     /** 在后台生成头像缩略图后再交由共享层替换，失败时保留旧头像。 */
     fun replaceAvatarFromUri(uri: Uri) {
-        val app = getApplication<Application>()
+        val app = container.application
         viewModelScope.launch {
             val path = withContext(Dispatchers.IO) { cacheAvatarThumbnail(app, uri) }
             store.replaceAvatar(path.orEmpty())
@@ -78,22 +63,5 @@ class ProfileViewModel(
 
     override fun onCleared() {
         store.close()
-    }
-
-    companion object {
-        /** 按页面所需订阅范围创建 [ProfileViewModel]，子页关闭统计订阅以避免重复查询。 */
-        fun factory(
-            observeStats: Boolean = true,
-            observeExitDialogs: Boolean = true,
-        ): ViewModelProvider.Factory = viewModelFactory {
-            initializer {
-                val app = requireNotNull(this[APPLICATION_KEY])
-                ProfileViewModel(
-                    application = app,
-                    observeStats = observeStats,
-                    observeExitDialogs = observeExitDialogs,
-                )
-            }
-        }
     }
 }

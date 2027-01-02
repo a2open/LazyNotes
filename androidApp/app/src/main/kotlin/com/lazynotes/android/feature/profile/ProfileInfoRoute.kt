@@ -7,7 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
+import com.lazynotes.android.core.state.appViewModel
 
 /**
  * 个人信息路由容器：仅订阅账号资料与编辑态，关闭空间统计与退出弹层订阅以减少无关开销。
@@ -15,14 +15,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 @Composable
 internal fun ProfileInfoRoute(
     onBack: () -> Unit,
-    viewModel: ProfileViewModel = viewModel(
-        factory = remember {
-            ProfileViewModel.factory(
-                observeStats = false,
-                observeExitDialogs = false
-            )
-        },
-    ),
+    viewModel: ProfileViewModel = appViewModel { container ->
+        ProfileViewModel(
+            container = container,
+            observeStats = false,
+            observeExitDialogs = false,
+        )
+    },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val avatarPicker = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->

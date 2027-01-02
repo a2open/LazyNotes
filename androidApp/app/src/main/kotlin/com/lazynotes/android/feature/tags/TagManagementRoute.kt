@@ -6,7 +6,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
+import com.lazynotes.android.core.state.appViewModel
 import com.lazynotes.shared.tags.TagError
 
 /**
@@ -18,7 +18,7 @@ import com.lazynotes.shared.tags.TagError
 internal fun TagManagementRoute(
     onBack: () -> Unit,
     onOpenTagSearch: (String) -> Unit,
-    viewModel: TagManagementViewModel = viewModel(),
+    viewModel: TagManagementViewModel = appViewModel { TagManagementViewModel(it) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current

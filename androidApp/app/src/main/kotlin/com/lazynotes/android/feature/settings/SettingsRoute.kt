@@ -7,7 +7,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
+import com.lazynotes.android.core.state.appViewModel
 import com.lazynotes.android.feature.profile.ProfileViewModel
 
 /**
@@ -17,14 +17,13 @@ import com.lazynotes.android.feature.profile.ProfileViewModel
 internal fun SettingsRoute(
     onBack: () -> Unit,
     onOpenAccountSecurity: () -> Unit = {},
-    viewModel: ProfileViewModel = viewModel(
-        factory = remember {
-            ProfileViewModel.factory(
-                observeStats = false,
-                observeExitDialogs = true
-            )
-        },
-    ),
+    viewModel: ProfileViewModel = appViewModel { container ->
+        ProfileViewModel(
+            container = container,
+            observeStats = false,
+            observeExitDialogs = true,
+        )
+    },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var showAboutDialog by rememberSaveable { mutableStateOf(false) }

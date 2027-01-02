@@ -1,30 +1,22 @@
 package com.lazynotes.android.feature.search
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
-import com.lazynotes.android.core.state.findAccountStore
+import com.lazynotes.android.core.state.AppContainer
 import com.lazynotes.shared.search.SearchDay
 import com.lazynotes.shared.search.SearchPeriod
 import com.lazynotes.shared.search.SearchState
 import com.lazynotes.shared.search.SearchStore
-import com.lazynotes.shared.search.createSearchStore
 import kotlinx.coroutines.flow.StateFlow
 
 /**
  * 组合检索页生命周期持有者，绑定到当前导航条目的 [viewModelScope]，出栈清理时关闭 [store]。
  */
 class SearchViewModel(
-    application: Application,
+    container: AppContainer,
     initialTagId: String?,
-) : AndroidViewModel(application) {
-    private val store: SearchStore = createSearchStore(
-        context = application,
-        account = application.findAccountStore()?.state?.value,
+) : ViewModel() {
+    private val store: SearchStore = container.createSearchStore(
         parent = viewModelScope,
         initialTagId = initialTagId,
     )
@@ -43,15 +35,5 @@ class SearchViewModel(
 
     override fun onCleared() {
         store.close()
-    }
-
-    companion object {
-        /** 按导航参数创建带预选标签的 [SearchViewModel]。 */
-        fun factory(initialTagId: String?): ViewModelProvider.Factory = viewModelFactory {
-            initializer {
-                val app = requireNotNull(this[APPLICATION_KEY])
-                SearchViewModel(application = app, initialTagId = initialTagId)
-            }
-        }
     }
 }
