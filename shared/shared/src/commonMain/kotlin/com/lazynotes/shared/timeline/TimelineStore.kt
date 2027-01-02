@@ -39,6 +39,8 @@ class TimelineStore internal constructor(
     replaceDraft: (String) -> Unit,
     private val now: () -> Long = { Clock.System.now().toEpochMilliseconds() },
     private val newId: () -> String = { Uuid.random().toString() },
+    /** 云端同步失败时唤醒当前账号笔记与标签推拉的回调；游客态或测试默认空操作。 */
+    onRequestNoteSync: () -> Unit = {},
 ) {
     // 使用 SupervisorJob 隔离单次订阅/写入异常，同时在 parent 取消时联动回收。
     private val lifetime = SupervisorJob(parent.coroutineContext[Job])
@@ -48,6 +50,7 @@ class TimelineStore internal constructor(
 
     /** 关闭时解除对原生页面的引用。 */
     private var draftCallback: ((String) -> Unit)? = replaceDraft
+    private var noteSyncCallback: (() -> Unit)? = onRequestNoteSync
     private val mutable = MutableStateFlow(TimelineState())
 
     /** [close] 停止发布但不会结束状态流。Android 和 iOS 需自行取消收集，鸿蒙桥接订阅随 Store 关闭。 */
@@ -75,6 +78,7 @@ class TimelineStore internal constructor(
     /** 取消内部订阅、写入和定时任务，解除草稿回调。关闭后不再写入或发布状态。 */
     fun close() {
         draftCallback = null
+        noteSyncCallback = null
         lifetime.cancel()
     }
 
@@ -225,7 +229,7 @@ class TimelineStore internal constructor(
         writer.insert(repo, pending, ::updateStatus)
     }
 
-    /** 仅重试本地新建失败的笔记，沿用原 ID、正文、标签和创建时间。云端同步失败应由账号层重试。 */
+    /** 仅重试本地新建失败的笔记，沿用原 ID、正文、标签和创建时间。 */
     fun retrySave(id: String) {
         if (!lifetime.isActive || !snapshot.canWrite) return
         val repo = source ?: return
@@ -233,6 +237,12 @@ class TimelineStore internal constructor(
         // 同步切换状态，避免异步写入开始前重复点击。
         updateStatus(id, SaveStatus.Pending)
         writer.insert(repo, pending, ::updateStatus)
+    }
+
+    /** 云端同步失败时唤醒当前账号的笔记与标签推拉，不重复写入本地。 */
+    fun retrySync() {
+        if (!lifetime.isActive) return
+        noteSyncCallback?.invoke()
     }
 
     private fun updateStatus(id: String, status: SaveStatus) {

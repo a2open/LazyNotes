@@ -22,10 +22,11 @@ fun createTimelineStore(
     val app = context.applicationContext
     val space = accountStore?.state?.value.noteSpace()
     return TimelineStore(
-        CoroutineScope(parent.coroutineContext + Dispatchers.Main.immediate),
-        { notesRepository(app, space) },
-        ::androidCalendar,
-        replaceDraft,
+        parent = CoroutineScope(parent.coroutineContext + Dispatchers.Main.immediate),
+        repository = { notesRepository(app, space) },
+        calendarAt = ::androidCalendar,
+        replaceDraft = replaceDraft,
+        onRequestNoteSync = { accountStore?.requestNoteSync() },
     )
 }
 

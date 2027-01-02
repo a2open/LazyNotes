@@ -55,6 +55,7 @@
 | `snapshot` | `TimelineState`，当前最新快照 |
 | `submit(text: String)` | 新建提取标签并异步落库，或保存编辑正文 |
 | `retrySave(id: String)` | 按原 ID 与创建时间重试本地写入失败的临时项，不改动当前草稿 |
+| `retrySync()` | 云端同步失败时唤醒当前账号的笔记与标签推拉，不重复写入本地 |
 | `requestEdit(id: String, hasDraft: Boolean)` | 有草稿时触发放弃确认，否则立即加载原文并调用 `replaceDraft` |
 | `cancelEdit()` | 退出编辑模式并清空输入框 |
 | `requestDelete(id: String)` | 直接永久删除已保存笔记，或从内存移除保存失败项 |
@@ -70,7 +71,7 @@
 - **`TimelineState`**：`rows: List<NoteRow>`、`loading: Boolean`、`editingId: String?`、`writing: Boolean`、`confirmation: Confirmation?`、`scrollRequest: ScrollRequest?`、`readyScrollRequest: ScrollRequest?`、`highlightedId: String?`、`error: TimelineError?`、`canWrite: Boolean`、`isEmpty: Boolean`、`viewState: ViewState`、`showReadErrorBanner: Boolean`、`sharesRowsWith(previous: TimelineState): Boolean`。
   *(注：已移除 `TimelineState.title`，首页标题由 `AccountState.timelineTitle` 与 `profile.DEFAULT_TIMELINE_TITLE` 决定。)*
 - **`NoteRow`**：`id: String`、`body: String`、`createdAtMs: Long`、`timeLabel: String?`、`saveStatus: SaveStatus`、`tags: List<NoteTag>`、`syncFailed: Boolean`、`canShowMenu: Boolean`、`canEditTags: Boolean`。
-  - 本地写入失败由 `TimelineStore.retrySave(id)` 处理；云端上传失败（`syncFailed == true`）调用 `AccountStore.requestNoteSync()`。
+  - 本地写入失败由 `TimelineStore.retrySave(id)` 处理；云端上传失败（`syncFailed == true`）调用 `TimelineStore.retrySync()`。
 - **`NoteTag`**：`id: String?`、`name: String`（按值比较；待落库临时标签 `id` 为空）。
 - **`SaveStatus`**：`Pending`、`Saving`、`Saved`、`Failed`。
 - **`ScrollMode` / `ScrollRequest`**：`Tail`、`Locate`；`ScrollRequest(id, mode)`。

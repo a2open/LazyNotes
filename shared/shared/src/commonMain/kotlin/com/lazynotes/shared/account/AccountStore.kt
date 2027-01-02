@@ -11,10 +11,8 @@ import com.lazynotes.shared.sync.push
 import com.lazynotes.shared.profile.AccountExitCoordinator
 import com.lazynotes.shared.profile.AccountExitService
 import com.lazynotes.shared.profile.AvatarFileStore
-import com.lazynotes.shared.profile.CloudBaseProfileService
 import com.lazynotes.shared.profile.ProfileInputRules
 import com.lazynotes.shared.profile.ProfileService
-import com.lazynotes.shared.profile.SimulatedProfileService
 import com.lazynotes.shared.trySuspend
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.*
@@ -70,12 +68,6 @@ class AccountStore internal constructor(
     /** 仅串行化安全存储读写，避免退出清理与已开始的写入并发，且不阻塞网络取消。 */
     private val vaultLock = Mutex()
 
-    /** 本地资料快照协调器：统一管理编解码与并发串行化。 */
-    private val profileCache = ProfileCache(
-        storage = profileStorage,
-        ioDispatcher = ioDispatcher,
-    )
-
     /** 正在执行的认证或清理任务及递增编号，防止被取消的旧任务回写状态。 */
     private var operationJob: Deferred<AccountOperation>? = null
     private var operationKind: OperationKind? = null
@@ -84,39 +76,51 @@ class AccountStore internal constructor(
     /** 每次激活会话都重新计时，退出、失效或关闭时取消。 */
     private var renewalJob: Job? = null
 
-    /** 当前在途的远端个人资料回读任务及其基线，退出、切号或失效时取消。 */
-    private var profileFetchJob: Job? = null
-    private var profileFetchBaseline: ProfileBaseline? = null
-
     /** 仅在内存中持有。续期任务按实例判断自己是否仍对应最新一批令牌。 */
     private var activeTokens: AuthTokens? = null
 
     private var accountSync: AccountSync? = null
 
-    /** 供个人主页与注册流程共用的资料服务：配置云环境时直连 `userProfile` 云函数，否则退回本地模拟实现。 */
-    internal val profileService: ProfileService =
-        profileService ?: if (securityClient != null && avatarFiles != null) {
-            CloudBaseProfileService(
-                client = securityClient,
-                tokenFor = { uid ->
-                    activeTokens?.takeIf {
-                        state.value?.access == AccountAccess.Active &&
-                            state.value?.userId == uid &&
-                            it.userId == uid
-                    }?.accessToken
-                },
-                files = avatarFiles,
-                ioDispatcher = ioDispatcher,
-                onRejected = { uid, usedToken ->
-                    currentScopeForToken(uid, usedToken)?.let(::revokeAfterSync)
-                },
-                onAccessTokenExpired = { uid, usedToken ->
-                    if (currentScopeForToken(uid, usedToken) != null) refresh()
-                },
-            )
-        } else {
-            SimulatedProfileService
+    /** 向资料、安全及后续后台协调器只读暴露当前活跃令牌，统一收口过期刷新与失效吊销。 */
+    internal val tokenProvider: ActiveTokenProvider = object : ActiveTokenProvider {
+        override fun accessTokenFor(owner: SessionScope): String? =
+            activeTokens?.takeIf {
+                state.value?.scope === owner &&
+                    state.value?.access == AccountAccess.Active &&
+                    it.userId == owner.userId
+            }?.accessToken
+
+        override fun accessTokenForUser(uid: String): String? =
+            activeTokens?.takeIf {
+                state.value?.access == AccountAccess.Active &&
+                    state.value?.userId == uid &&
+                    it.userId == uid
+            }?.accessToken
+
+        override fun onAccessTokenExpired(uid: String, usedToken: String) {
+            if (currentScopeForToken(uid, usedToken) != null) refresh()
         }
+
+        override fun onSessionRejected(uid: String, usedToken: String) {
+            currentScopeForToken(uid, usedToken)?.let(::revokeAfterSync)
+        }
+    }
+
+    /** 独立承担资料快照缓存、远端资料回读与注册初始资料上传。 */
+    private val profileCoordinator = ProfileCoordinator(
+        scope = scope,
+        session = session,
+        tokens = tokenProvider,
+        ioDispatcher = ioDispatcher,
+        discardCachedAvatar = discardCachedAvatar,
+        profileService = profileService,
+        securityClient = securityClient,
+        avatarFiles = avatarFiles,
+        profileStorage = profileStorage,
+    )
+
+    /** 供个人主页与注册流程共用的资料服务。 */
+    internal val profileService: ProfileService get() = profileCoordinator.service
 
     private val mergeController = GuestMergeController(
         scope = scope,
@@ -144,7 +148,7 @@ class AccountStore internal constructor(
         val account = state.value
         requestNoteSync()
         // 恢复认证成功时由 activateSession 回读资料，避免在这里重复请求。
-        if (account?.access == AccountAccess.Active) fetchRemoteProfile(account.scope)
+        if (account?.access == AccountAccess.Active) profileCoordinator.fetchRemote(account.scope)
     }
 
     /** 主线程调用。时间线重试和游客合并后唤醒笔记与标签推拉。待核验或存储解锁后先恢复认证。 */
@@ -200,7 +204,7 @@ class AccountStore internal constructor(
         if (authApi == null) {
             session.publishNavigation()
         } else {
-            profileCache.observe(scope, session.state)
+            profileCoordinator.startObservingCache()
             refresh()
         }
     }
@@ -331,23 +335,7 @@ class AccountStore internal constructor(
     private fun schedulePostSignUp(owner: SessionScope, nickname: String?, avatarPath: String?) {
         // 游客合并检查仅依赖本地库，立即触发，避免被资料/头像网络上传阻塞。
         mergeController.checkAfterLogin(owner)
-        scope.launch {
-            if (nickname != null) {
-                val saved =
-                    trySuspend { profileService.saveNickname(owner.userId, nickname) }.getOrNull()
-                if (saved != null) session.publishNickname(owner, saved)
-            }
-            if (avatarPath != null) {
-                val updated = trySuspend {
-                    profileService.replaceAvatar(owner.userId, avatarPath, null)
-                }.getOrNull()
-                val published = updated != null && session.publishAvatar(owner, updated)
-                if (!published) {
-                    val leftover = updated ?: avatarPath
-                    withContext(ioDispatcher) { trySuspend { discardCachedAvatar(leftover) } }
-                }
-            }
-        }
+        profileCoordinator.uploadInitialProfile(owner, nickname, avatarPath)
     }
 
     private fun AccountOperation.toFailureReason(): AuthFailureReason? = when (this) {
@@ -378,16 +366,16 @@ class AccountStore internal constructor(
                 if (stored == null) {
                     if (previousState == null) {
                         // 清理因凭据自愈或异常中断可能遗留的孤儿资料快照。
-                        profileCache.clear()
+                        profileCoordinator.clearCache()
                         return@launchOperation
                     }
                     expireSession(previousState.scope)
-                    profileCache.clear()
+                    profileCoordinator.clearCache()
                     throw AuthRejectedException("Stored credentials missing")
                 }
                 sessionScope = previousState?.scope ?: run {
                     // 冷启动在联网前先回填本地资料快照，避免首页和个人主页短暂退回默认昵称和占位头像。
-                    val cached = profileCache.read(stored.userId)
+                    val cached = profileCoordinator.readCached(stored.userId)
                     session.start(
                         userId = stored.userId,
                         email = cached?.email,
@@ -414,11 +402,7 @@ class AccountStore internal constructor(
     }
 
     /** 每次请求都重新核对会话代次，禁止旧页面借用新账号令牌。 */
-    private val security = AccountSecurity(securityClient) { owner ->
-        activeTokens?.takeIf {
-            state.value?.scope === owner && state.value?.access == AccountAccess.Active && it.userId == owner.userId
-        }?.accessToken
-    }
+    private val security = AccountSecurity(securityClient, tokenProvider::accessTokenFor)
 
     /** 每次打开改密弹窗创建独立状态，关闭时由调用方释放。 */
     fun createChangePassword(): ChangePasswordStore =
@@ -448,7 +432,7 @@ class AccountStore internal constructor(
             try {
                 withVault { clear() }
             } finally {
-                profileCache.clear()
+                profileCoordinator.clearCache()
             }
         }
     }
@@ -458,7 +442,7 @@ class AccountStore internal constructor(
         try {
             withVault { clear() }
         } finally {
-            profileCache.clear()
+            profileCoordinator.clearCache()
         }
     }
 
@@ -471,7 +455,7 @@ class AccountStore internal constructor(
             try {
                 withVault { clear() }
             } finally {
-                profileCache.clear()
+                profileCoordinator.clearCache()
             }
             throw AuthRejectedException()
         }
@@ -486,7 +470,7 @@ class AccountStore internal constructor(
         cancelRenewal()
         activeTokens = tokens
         session.onAccessChecked(sessionScope, AccountAccess.Active, tokens.userId, email)
-        if (fetchRemoteProfile) fetchRemoteProfile(sessionScope)
+        if (fetchRemoteProfile) profileCoordinator.fetchRemote(sessionScope)
         renewalJob = scope.launch {
             // 通常提前 60 秒续期。短期令牌至少等半个有效期，最短等待 1 秒，避免连续刷新。
             val delaySeconds = (tokens.expiresInSeconds - 60)
@@ -503,24 +487,6 @@ class AccountStore internal constructor(
         return current.scope.takeIf { activeTokens?.accessToken == usedToken }
     }
 
-    private fun fetchRemoteProfile(owner: SessionScope) {
-        if (!lifetime.isActive) return
-        val baseline = session.captureProfileBaseline(owner) ?: return
-        if (profileFetchJob?.isActive == true) {
-            if (profileFetchBaseline == baseline) return
-            profileFetchJob?.cancel()
-        }
-        profileFetchBaseline = baseline
-        profileFetchJob = scope.launch {
-            val remote = trySuspend { profileService.fetchProfile(owner.userId) }.getOrNull()
-                ?: return@launch
-            val result = session.applyRemoteProfile(baseline, remote.nickname, remote.avatar)
-            result.replacedAvatarPath?.let { oldPath ->
-                withContext(ioDispatcher) { trySuspend { discardCachedAvatar(oldPath) } }
-            }
-        }
-    }
-
     private fun expireSession(sessionScope: SessionScope) {
         cancelRenewal()
         session.onAccessChecked(sessionScope, AccountAccess.ReauthenticationRequired)
@@ -528,8 +494,7 @@ class AccountStore internal constructor(
 
     private fun cancelRenewal() {
         renewalJob?.cancel()
-        profileFetchJob?.cancel()
-        profileFetchBaseline = null
+        profileCoordinator.cancelFetch()
         activeTokens = null
     }
 

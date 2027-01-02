@@ -18,10 +18,11 @@ object IosTimeline {
     fun create(accountStore: AccountStore?, replaceDraft: (String) -> Unit): TimelineStore {
         val space = accountStore?.state?.value.noteSpace()
         return TimelineStore(
-            CoroutineScope(Dispatchers.Main.immediate),
-            { notesRepository(space) },
-            ::iosCalendar,
-            replaceDraft,
+            parent = CoroutineScope(Dispatchers.Main.immediate),
+            repository = { notesRepository(space) },
+            calendarAt = ::iosCalendar,
+            replaceDraft = replaceDraft,
+            onRequestNoteSync = { accountStore?.requestNoteSync() },
         )
     }
 }

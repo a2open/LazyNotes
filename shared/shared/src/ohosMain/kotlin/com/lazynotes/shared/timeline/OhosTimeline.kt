@@ -23,6 +23,7 @@ fun createTimelineStore(
     repository = currentNotesSource(accountStore),
     calendarAt = ::ohosCalendar,
     replaceDraft = replaceDraft,
+    onRequestNoteSync = { accountStore?.requestNoteSync() },
 )
 
 /** 主线程独立订阅，首帧可能同步交付。页面隐藏时取消句柄，Store 关闭后停止所有回调。 */

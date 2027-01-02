@@ -224,4 +224,22 @@ class TimelineStoreLifecycleTest {
             }
         }
     }
+
+    @Test
+    fun retrySyncForwardsWhileActiveAndStopsAfterClose() = runTest {
+        var requests = 0
+        val repo = FakeNotes()
+        val store = TimelineStore(
+            parent = backgroundScope,
+            repository = { repo },
+            calendarAt = { calendar(it) },
+            replaceDraft = {},
+            onRequestNoteSync = { requests++ },
+        )
+        store.retrySync()
+        assertEquals(1, requests)
+        store.close()
+        store.retrySync()
+        assertEquals(1, requests)
+    }
 }
