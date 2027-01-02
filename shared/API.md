@@ -8,18 +8,18 @@
 
 ## 1. 三端工厂入口速查
 
-除 `AccountStore` 为进程级单例外，其余 Store 均为页面或弹窗独占，必须在主线程创建与调用，离页时调用 `close()`。传入 `account: AccountState?`（或 `accountStore`）为 `null` 时进入本机游客空间。鸿蒙在订阅根导航或创建首个 Store 前调用 `kn.initialize(this.context.filesDir, this.context.cacheDir)`，详见[鸿蒙专用导出接口](#8-鸿蒙专用导出接口ohosmain)。
+除 `AccountStore` 为进程级单例外，其余 Store 均为页面或弹窗独占，必须在主线程创建与调用，离页时调用 `close()`。三端业务工厂统一接收 `accountStore: AccountStore?`，传入 `null` 时进入本机游客空间。鸿蒙在创建 `AccountStore` 或首个 Store 前调用 `kn.initialize(this.context.filesDir, this.context.cacheDir)`，详见[鸿蒙专用导出接口](#8-鸿蒙专用导出接口ohosmain)。
 
 | 模块 | Android 工厂（`com.lazynotes.shared.*`） | Swift 入口（`LazyNotesShared`） | 鸿蒙导出入口（`libkn.so`） |
 | --- | --- | --- | --- |
-| 时间线 | `timeline.createTimelineStore(context, parent, account = null, replaceDraft)` | `IosTimeline.shared.create(account:replaceDraft:)` | `createTimelineStore(replaceDraft)`、`observeTimeline(store, observer)`、`observeTimelineIdentity(store, observer)` |
-| 标签编辑 | `tags.createNoteTagEditorStore(context, parent, noteId, account = null)` | `IosTags.shared.createEditor(noteId:account:)` | `createNoteTagEditorStore(noteId)`、`observeNoteTagEditor(store, observer)` |
-| 标签管理 | `tags.createTagManagementStore(context, parent, account = null)` | `IosTags.shared.createManagement(account:)` | `createTagManagementStore()`、`observeTagManagement(store, observer)` |
-| 组合检索 | `search.createSearchStore(context, parent, initialTagId = null, account = null)` | `IosSearch.shared.create(initialTagId:account:)` | `createSearchStore(initialTagId)`、`observeSearch(store, observer)` |
-| 账号会话 | `account.createAccountStore(context, parent, environment = DEVELOPMENT_ENVIRONMENT)` | `IosAccount.shared.createDevelopmentStore()` / `create(environment:)` | `isAuthConfigured()`、`observeSessionNavigation(observer)` |
-| 登录/注册 | `account.createAuthStore(context, parent, accountStore, initialMode = AuthMode.Login)` | `IosAccount.shared.createAuth(accountStore:initialMode:)` | `createAuthStore()`、`observeAuth(store, observer)` |
-| 修改密码 | `accountStore.createChangePassword()` | `accountStore.createChangePassword()` | 留待 v0.5 阶段 03.3 |
-| 个人主页与个人信息 | `profile.createProfileStore(context, parent, accountStore = null, onRequestSync = ..., observeStats = true, observeExitDialogs = true)` | `IosProfile.shared.create(accountStore:observeStats:observeExitDialogs:onRequestSync:)` | `createProfileStore(observeStats)`、`observeProfile(store, observer)` |
+| 时间线 | `timeline.createTimelineStore(context, parent, accountStore = null, replaceDraft)` | `IosTimeline.shared.create(accountStore:replaceDraft:)` | `createTimelineStore(accountStore, replaceDraft)`、`observeTimeline(store, observer)` |
+| 标签编辑 | `tags.createNoteTagEditorStore(context, parent, noteId, accountStore = null)` | `IosTags.shared.createEditor(noteId:accountStore:)` | `createNoteTagEditorStore(accountStore, noteId)`、`observeNoteTagEditor(store, observer)` |
+| 标签管理 | `tags.createTagManagementStore(context, parent, accountStore = null)` | `IosTags.shared.createManagement(accountStore:)` | `createTagManagementStore(accountStore)`、`observeTagManagement(store, observer)` |
+| 组合检索 | `search.createSearchStore(context, parent, initialTagId = null, accountStore = null)` | `IosSearch.shared.create(initialTagId:accountStore:)` | `createSearchStore(accountStore, initialTagId)`、`observeSearch(store, observer)` |
+| 账号会话 | `account.createAccountStore(context, parent, environment = DEVELOPMENT_ENVIRONMENT)` | `IosAccount.shared.createDevelopmentStore()` / `create(environment:)` | `createAccountStore()`、`observeSessionNavigation(accountStore, observer)`、`observeGuestMergeDialog(accountStore, observer)`、`observeAccountIdentity(accountStore, observer)` |
+| 登录/注册 | `account.createAuthStore(context, parent, accountStore, initialMode = AuthMode.Login)` | `IosAccount.shared.createAuth(accountStore:initialMode:)` | `createAuthStore(accountStore)`、`observeAuth(store, observer)` |
+| 修改密码 | `accountStore.createChangePassword()` | `accountStore.createChangePassword()` | `accountStore.createChangePassword()`、`observeChangePassword(store, observer)` |
+| 个人主页与个人信息 | `profile.createProfileStore(context, parent, accountStore = null, onRequestSync = ..., observeStats = true, observeExitDialogs = true)` | `IosProfile.shared.create(accountStore:observeStats:observeExitDialogs:onRequestSync:)` | `createProfileStore(accountStore, observeStats, observeExitDialogs)`、`observeProfile(store, observer)` |
 
 ---
 
@@ -133,6 +133,7 @@
 | `guestMergeDialog: StateFlow<GuestMergeDialogState?>` | 登录后检测到本机游客笔记时发布的合并弹窗 |
 | `confirmGuestMerge()` / `dismissGuestMerge()` | 单事务迁入全部当前游客笔记并唤醒同步 / 保留游客笔记 |
 | `requestSync()` / `requestNoteSync()` | `requestSync` 同时同步笔记并回读远端资料；`requestNoteSync` 仅唤醒笔记与标签推拉 |
+| `canOpenAuth(): Boolean` | 进入认证页前检查是否已配置环境、未进入注销清理且处于游客或需重新登录态 |
 | `createChangePassword(): ChangePasswordStore` | 为改密弹窗创建独立状态机 |
 | `close()` | 释放后台任务与网络客户端（保留本机恢复凭据） |
 
@@ -179,27 +180,31 @@
 ### 初始化与认证
 
 - [`initialize(filesDir: string, cacheDir: string): void`](shared/src/ohosMain/kotlin/com/lazynotes/shared/platform/OhosEnvironment.kt) 由 `EntryAbility.onCreate` 在主线程调用。`filesDir` 用于持久化数据库，`cacheDir` 用于临时头像缩略图。两者必须是非根绝对路径，同一进程重复初始化时两条路径都必须与首次一致。数据库在首次访问仓储时打开。
-- `isAuthConfigured(): boolean` 检查构建时的 CloudBase 环境配置。未配置时隐藏认证入口。
-- `requestSync(): void` 由鸿蒙宿主在主线程调用，替代 `retrySessionRecovery()`。回到前台或默认网络恢复时，待核验会话重试认证，活跃会话唤醒当前账号的笔记与标签推拉并回读远端资料。调用返回时同步可能仍在进行。
-- `requestNoteSync(): void` 由时间线云端同步失败感叹号在主线程调用。仅唤醒当前账号的笔记与标签推拉及离线核验，不重复回读远端资料。
-- `observeSessionNavigation(observer: (state: SessionNavigationState) => void): FlowSubscription` 由根组件在主线程订阅并在销毁时取消。`isSessionReady` 为真后才创建导航栈。此时 `sessionKey` 为 `null` 表示游客，非空表示账号会话代次。代次变化时重建整个栈。
-- `observeGuestMergeDialog(observer: (dialog: GuestMergeDialogState | null) => void): FlowSubscription`、`confirmGuestMerge(): void` 与 `dismissGuestMerge(): void` 由根组件订阅和调用。登录或注册检测到本机游客笔记时发布 `GuestMergeDialogState`（含 `email`、`noteCount`、`merging`、`failed`、`needsCorrection`、`canConfirm`、`canDismiss`），合并中锁定关闭，确认后在单事务内迁入当前账号并清空游客空间，暂不合并或切号/退出时清空弹窗。
-- `createAuthStore(): AuthStore` 在主线程创建登录表单。通过 `switchMode()` 切换注册，通过 `updateEmail`、`updatePassword`、`updateVerificationCode` 更新输入，通过 `sendVerificationCode()` 发码，通过 `submit()` 提交。出栈调用 `close()`。
+- `createAccountStore(): AccountStore` 在 `initialize(...)` 之后由 `EntryAbility.onCreate` 在主线程创建进程级账号协调器，释放时调用 `accountStore.close()`。动作与查询直接作为 `AccountStore` 实例方法导出：
+  - `accountStore.isConfigured`：检查构建时的 CloudBase 环境配置，未配置时隐藏认证入口。
+  - `accountStore.canOpenAuth()`：进入认证页前的实时准入校验。
+  - `accountStore.requestSync()`：回到前台或默认网络恢复时，待核验会话重试认证，活跃会话唤醒当前账号的笔记与标签推拉并回读远端资料。
+  - `accountStore.requestNoteSync()`：由时间线云端同步失败感叹号调用，仅唤醒笔记与标签推拉及离线核验，不重复回读远端资料。
+  - `accountStore.confirmGuestMerge()` / `accountStore.dismissGuestMerge()`：确认迁入游客笔记或暂不合并。
+  - `accountStore.createChangePassword()`：创建改密弹窗会话，配合 `observeChangePassword(store, observer)` 订阅。
+- `observeSessionNavigation(accountStore: AccountStore, observer: (state: SessionNavigationState) => void): FlowSubscription` 由根组件在主线程订阅并在销毁时取消。`isSessionReady` 为真后才创建导航栈。此时 `sessionKey` 为 `null` 表示游客，非空表示账号会话代次。代次变化时重建整个栈。
+- `observeGuestMergeDialog(accountStore: AccountStore, observer: (dialog: GuestMergeDialogState | null) => void): FlowSubscription` 由根组件订阅。登录或注册检测到本机游客笔记时发布 `GuestMergeDialogState`（含 `email`、`noteCount`、`merging`、`failed`、`needsCorrection`、`canConfirm`、`canDismiss`），合并中锁定关闭。
+- `observeAccountIdentity(accountStore: AccountStore, observer: (identity: ProfileIdentity) => void): FlowSubscription` 在主线程独立交付已保存的身份资料。时间线用 `timelineTitle` 和 `avatarPath` 更新顶栏和气泡头像，无需重新读取笔记数组。隐藏时调用 `cancel()`，恢复时重新订阅。
+- `createAuthStore(accountStore: AccountStore | null): AuthStore` 在主线程创建登录表单。通过 `switchMode()` 切换注册，通过 `updateEmail`、`updatePassword`、`updateVerificationCode` 更新输入，通过 `sendVerificationCode()` 发码，通过 `submit()` 提交。出栈调用 `close()`。
 - `observeAuth(store: AuthStore, observer: (state: AuthState) => void): FlowSubscription` 在主线程交付最新表单。隐藏时取消订阅，恢复时重新订阅同一 Store。用 `inputsEnabled`、`canSendCode` 和 `canSubmit` 控制编辑与提交，按 `error` 展示错误。表单包含密码和验证码，禁止记录或持久化快照。
 - 注册资料可跳过。`AuthStore.updateNickname(input: string)` 更新 `nickname` 和 `nicknameTooLong`。`replaceAvatar(sourcePath: string)` 暂存本地缩略图，`clearAvatar()` 移除预选头像。`AuthState.avatarPath` 为 `null` 表示未选择。注册核验通过后，账号会话接管待上传的缩略图，表单关闭时只回收未移交的文件。
 
-鸿蒙冷启动通过系统关键资产与本地资料快照恢复会话。时间线、主页统计、标签和检索共用 [currentNotesSource](shared/src/ohosMain/kotlin/com/lazynotes/shared/notes/OhosNotes.kt)，创建 Store 时固定游客或账号空间，重试仍访问原空间。登录后按用户确认迁入游客笔记，[syncRepository](shared/src/ohosMain/kotlin/com/lazynotes/shared/notes/OhosNotes.kt) 在 IO 线程复用同一进程数据库，按账号隔离待发队列和增量游标。
+鸿蒙冷启动通过系统关键资产与本地资料快照恢复会话。时间线、主页统计、标签和检索共用 [currentNotesSource](shared/src/ohosMain/kotlin/com/lazynotes/shared/notes/OhosNotes.kt)，按显式传入的 `accountStore` 在创建 Store 时固定游客或账号空间，重试仍访问原空间。登录后按用户确认迁入游客笔记，[syncRepository](shared/src/ohosMain/kotlin/com/lazynotes/shared/notes/OhosNotes.kt) 在 IO 线程复用同一进程数据库，按账号隔离待发队列和增量游标。
 
 ### 时间线
 
-- `createTimelineStore(replaceDraft: (text: string) => void): TimelineStore` 在主线程创建当前空间的时间线会话。
-- `observeTimeline(store: TimelineStore, observer: (state: TimelineState) => void): FlowSubscription` 在主线程交付笔记列表、编辑及滚动等状态，首帧可能同步到达。
-- `observeTimelineIdentity(store: TimelineStore, observer: (identity: ProfileIdentity) => void): FlowSubscription` 在主线程独立交付已保存的身份资料。用 `timelineTitle` 和 `avatarPath` 更新顶栏和气泡头像，无需重新读取笔记数组。两项订阅各有一个句柄，隐藏时分别调用 `cancel()`，恢复时重新订阅，销毁时调用 `store.close()`。
+- `createTimelineStore(accountStore: AccountStore | null, replaceDraft: (text: string) => void): TimelineStore` 在主线程创建当前空间的时间线会话。
+- `observeTimeline(store: TimelineStore, observer: (state: TimelineState) => void): FlowSubscription` 在主线程交付笔记列表、编辑及滚动等状态，首帧可能同步到达。隐藏时取消订阅，销毁时调用 `store.close()`。
 - `composerFeedback(text: string, editing: boolean): ComposerFeedback`。
 
 ### 个人主页与个人信息
 
-- `createProfileStore(observeStats: boolean, observeExitDialogs: boolean): ProfileStore` 在主线程创建独立会话。两个参数分别控制统计查询与退出弹窗订阅。个人主页传 `true, true`，个人信息页传 `false, false`。
+- `createProfileStore(accountStore: AccountStore | null, observeStats: boolean, observeExitDialogs: boolean): ProfileStore` 在主线程创建独立会话。后两个参数分别控制统计查询与退出弹窗订阅。个人主页传 `true, true`，个人信息页传 `false, false`。
 - `observeProfile(store: ProfileStore, observer: (state: ProfileState) => void): FlowSubscription` 在主线程交付一个 `ProfileState`，首帧可能同步到达。隐藏时取消订阅，恢复时重新订阅同一 Store，出栈时调用 `close()`。`store.snapshot` 可同步读取最新状态。
 - `state.identity` 和时间线身份回调共用 `ProfileIdentity`。鸿蒙导出的字段有 `signedIn`、`email`、`customNickname`、`avatarPath`、`timelineTitle`、`displayName`、`subtitle` 和 `nicknameSummary`。邮箱只读，`email`、`customNickname` 与 `avatarPath` 均可为 `null`。未设置昵称时，首页标题为「懒人笔记」，主页名称为「懒人」，昵称摘要为「未设置」。
 - `state.stats` 为 `ProfileStats`，提供 `noteCount`、`tagCount`、`loading` 和 `readFailed`。前两项分别统计已保存笔记和有关联的标签。读取失败时调用 `retryStats()` 重试。
@@ -211,12 +216,12 @@
 
 ### 标签与检索
 
-- `createNoteTagEditorStore(noteId: string): NoteTagEditorStore` 在主线程为 `canEditTags` 为真的笔记创建独立会话。取消时直接关闭，写入期间禁止关闭，收到 `saved` 后关闭并由时间线观察更新。
+- `createNoteTagEditorStore(accountStore: AccountStore | null, noteId: string): NoteTagEditorStore` 在主线程为 `canEditTags` 为真的笔记创建独立会话。取消时直接关闭，写入期间禁止关闭，收到 `saved` 后关闭并由时间线观察更新。
 - `observeNoteTagEditor(store: NoteTagEditorStore, observer: (state: NoteTagEditorState) => void): FlowSubscription` 在主线程交付快照，首帧可能同步到达。编辑器销毁时先取消订阅，再关闭会话。`sharesAvailableTagsWith(previous)` 为真时复用候选数组。
-- `createSearchStore(initialTagId: string | null): SearchStore` 在主线程创建当前空间的检索会话，普通入口传 `null`，标签入口传稳定 ID。用 `updateKeyword(keyword)` 更新输入，`toggleTag(id)` 切换标签交集，`toggleUntagged()` 切换未分类，`reset()` 清除全部条件，`retryRead()` 恢复失败的订阅。出栈调用 `close()`。
+- `createSearchStore(accountStore: AccountStore | null, initialTagId: string | null): SearchStore` 在主线程创建当前空间的检索会话，普通入口传 `null`，标签入口传稳定 ID。用 `updateKeyword(keyword)` 更新输入，`toggleTag(id)` 切换标签交集，`toggleUntagged()` 切换未分类，`reset()` 清除全部条件，`retryRead()` 恢复失败的订阅。出栈调用 `close()`。
 - `searchDay(year, month, day): SearchDay` 从本地公历分量构造日期，月份从 1 开始。`setDates(period, start, end)` 使用原生 `SearchPeriod`，预设传两个 `null`，自定义区间包含首尾。恢复已有会话时调用 `refreshTime()` 校准日期筛选。
 - `observeSearch(store: SearchStore, observer: (state: SearchState) => void): FlowSubscription` 在主线程交付快照，首帧可能同步到达。隐藏时取消订阅。鸿蒙读取 `keyword`、`dates`、`invalidDates`、`availableTags`、`selectedIds`、`untagged`、`loading`、`readFailed`、`tagsFailed` 和 `results`。展示沿用 `viewState` 和 `showReadErrorBanner`，仅当 `canSelectResult` 为真时允许点击定位。通过 `sharesTagsWith(previous)`、`sharesSelectionWith(previous)` 和 `sharesResultsWith(previous)` 分别复用候选标签、已选 ID 和结果数组。
-- `createTagManagementStore(): TagManagementStore` 在主线程创建当前空间的标签会话，与时间线共用持久目录。调用 `requestRename(id)`、`updateName(name)`、`confirmRename()` 重命名，调用 `requestDelete(id)`、`confirmDelete()` 删除。两种弹窗共用 `dismiss()`，读取失败用 `retryRead()`，离页用 `close()`。
+- `createTagManagementStore(accountStore: AccountStore | null): TagManagementStore` 在主线程创建当前空间的标签会话，与时间线共用持久目录。调用 `requestRename(id)`、`updateName(name)`、`confirmRename()` 重命名，调用 `requestDelete(id)`、`confirmDelete()` 删除。两种弹窗共用 `dismiss()`，读取失败用 `retryRead()`，离页用 `close()`。
 - `observeTagManagement(store: TagManagementStore, observer: (state: TagManagementState) => void): FlowSubscription` 在主线程交付快照，首帧可能同步到达。隐藏时取消订阅，出栈时关闭会话。
 - 列表读取 `tags`、`viewState`、`loading` 和 `showReadErrorBanner`。每个 `TagItem` 提供稳定的 `id`、不含井号的 `name` 和已保存笔记数 `count`。当 `sharesTagsWith(previous)` 返回真时可复用上次的数组。
 - 弹窗由 `dialog` 控制，`null` 表示关闭。改名使用 `dialog.renameInput`，删除使用 `dialog.tag.count`。按 `canConfirm` 启用确认按钮，`writing` 期间拦截取消和返回。`readFailed` 时保留弹窗并允许重试读取。`error` 为 `CountChanged` 时展示更新后的确认数量，等待用户再次确认。

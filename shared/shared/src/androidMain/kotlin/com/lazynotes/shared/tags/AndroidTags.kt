@@ -1,9 +1,9 @@
 package com.lazynotes.shared.tags
 
 import android.content.Context
+import com.lazynotes.shared.account.AccountStore
 import com.lazynotes.shared.notes.notesRepository
 import com.lazynotes.shared.notes.noteSpace
-import com.lazynotes.shared.account.AccountState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 
@@ -11,11 +11,12 @@ import kotlinx.coroutines.Dispatchers
 fun createTagManagementStore(
     context: Context,
     parent: CoroutineScope,
-    account: AccountState? = null
+    accountStore: AccountStore? = null
 ): TagManagementStore {
     val app = context.applicationContext
+    val space = accountStore?.state?.value.noteSpace()
     return TagManagementStore(CoroutineScope(parent.coroutineContext + Dispatchers.Main.immediate)) {
-        notesRepository(app, account.noteSpace())
+        notesRepository(app, space)
     }
 }
 
@@ -24,13 +25,14 @@ fun createNoteTagEditorStore(
     context: Context,
     parent: CoroutineScope,
     noteId: String,
-    account: AccountState? = null
+    accountStore: AccountStore? = null
 ): NoteTagEditorStore {
     val app = context.applicationContext
+    val space = accountStore?.state?.value.noteSpace()
     return NoteTagEditorStore(
         CoroutineScope(parent.coroutineContext + Dispatchers.Main.immediate),
         noteId,
-        { notesRepository(app, account.noteSpace()) },
-        { notesRepository(app, account.noteSpace()) },
+        { notesRepository(app, space) },
+        { notesRepository(app, space) },
     )
 }

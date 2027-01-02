@@ -3,7 +3,7 @@ package com.lazynotes.shared.notes
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import com.lazynotes.shared.account.AccountSession
-import com.lazynotes.shared.account.ohosAccount
+import com.lazynotes.shared.account.AccountStore
 import com.lazynotes.shared.platform.ohosEnvironment
 import com.lazynotes.shared.sync.GuestMergeCoordinator
 import com.lazynotes.shared.sync.RoomSyncRepository
@@ -41,7 +41,7 @@ internal suspend fun notesRepository(space: NoteSpace): RoomNoteRepository = wit
 }
 
 /** 主线程创建页面时固定当前空间，延迟打开和失败重试都不能读取后续会话的数据。 */
-internal fun currentNotesSource(): suspend () -> RoomNoteRepository {
-    val space = ohosAccount.state.value.noteSpace()
+internal fun currentNotesSource(accountStore: AccountStore?): suspend () -> RoomNoteRepository {
+    val space = accountStore?.state?.value.noteSpace()
     return { notesRepository(space) }
 }

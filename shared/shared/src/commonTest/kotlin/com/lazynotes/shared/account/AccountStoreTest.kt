@@ -390,4 +390,31 @@ class AccountStoreTest {
         assertEquals(assertNotNull(store.state.value).sessionKey, store.navigation.value.sessionKey)
         store.close()
     }
+
+    @Test
+    fun canOpenAuthAllowsGuestAndExpiredSessionAndBlocksUnconfiguredOrActiveOrDeleting() = runTest {
+        val unconfigured = openStore(null)
+        assertFalse(unconfigured.canOpenAuth())
+        unconfigured.close()
+
+        val store = openStore()
+        // 游客态已配置环境，允许打开认证页。
+        assertTrue(store.canOpenAuth())
+
+        // 登录进入 Active 后不允许直接打开认证页切号。
+        assertNull(store.signInInteractive("a@example.invalid", "fake"))
+        assertFalse(store.canOpenAuth())
+
+        // 凭据失效需要重新登录时，允许重新打开认证页。
+        onVerifyAccess = { throw AuthRejectedException("expired") }
+        store.refresh()
+        runCurrent()
+        assertEquals(AccountAccess.ReauthenticationRequired, store.state.value?.access)
+        assertTrue(store.canOpenAuth())
+
+        // 注销弹窗已开启时禁止打开认证页。
+        store.exits.requestDeleteAccount()
+        assertFalse(store.canOpenAuth())
+        store.close()
+    }
 }

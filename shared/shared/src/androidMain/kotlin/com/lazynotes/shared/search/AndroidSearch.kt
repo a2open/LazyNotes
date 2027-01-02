@@ -1,9 +1,9 @@
 package com.lazynotes.shared.search
 
 import android.content.Context
+import com.lazynotes.shared.account.AccountStore
 import com.lazynotes.shared.notes.notesRepository
 import com.lazynotes.shared.notes.noteSpace
-import com.lazynotes.shared.account.AccountState
 import com.lazynotes.shared.timeline.androidCalendar
 import java.time.DateTimeException
 import java.time.LocalDate
@@ -16,13 +16,14 @@ fun createSearchStore(
     context: Context,
     parent: CoroutineScope,
     initialTagId: String? = null,
-    account: AccountState? = null
+    accountStore: AccountStore? = null
 ): SearchStore {
     val app = context.applicationContext
+    val space = accountStore?.state?.value.noteSpace()
     return SearchStore(
         CoroutineScope(parent.coroutineContext + Dispatchers.Main.immediate),
-        { notesRepository(app, account.noteSpace()) },
-        { notesRepository(app, account.noteSpace()) },
+        { notesRepository(app, space) },
+        { notesRepository(app, space) },
         androidSearchCalendar(),
         initialTagId,
     )

@@ -1,5 +1,6 @@
 package com.lazynotes.shared.search
 
+import com.lazynotes.shared.account.AccountStore
 import com.lazynotes.shared.notes.currentNotesSource
 import com.lazynotes.shared.platform.FlowSubscription
 import com.lazynotes.shared.platform.observe
@@ -11,8 +12,11 @@ import org.cpf.kotlin.akinterop.annotation.KNExportFunction
 
 /** 主线程创建当前空间的检索会话，传入标签 ID 时首轮查询即应用预选，空值表示不限标签。 */
 @KNExportFunction
-fun createSearchStore(initialTagId: String?): SearchStore {
-    val source = currentNotesSource()
+fun createSearchStore(
+    accountStore: AccountStore?,
+    initialTagId: String?,
+): SearchStore {
+    val source = currentNotesSource(accountStore)
     return SearchStore(
         parent = CoroutineScope(Dispatchers.Main.immediate),
         repository = source,

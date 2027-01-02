@@ -2,9 +2,9 @@
 
 package com.lazynotes.shared.search
 
+import com.lazynotes.shared.account.AccountStore
 import com.lazynotes.shared.notes.notesRepository
 import com.lazynotes.shared.notes.noteSpace
-import com.lazynotes.shared.account.AccountState
 import com.lazynotes.shared.timeline.iosCalendar
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -13,13 +13,16 @@ import platform.Foundation.*
 /** Swift 检索入口，主执行器调用，页面释放时关闭。 */
 object IosSearch {
     /** 创建独立检索会话，可传入预选标签。 */
-    fun create(initialTagId: String?, account: AccountState?): SearchStore = SearchStore(
-        CoroutineScope(Dispatchers.Main.immediate),
-        { notesRepository(account.noteSpace()) },
-        { notesRepository(account.noteSpace()) },
-        SearchCalendar(::iosCalendar, ::startOf),
-        initialTagId,
-    )
+    fun create(initialTagId: String?, accountStore: AccountStore?): SearchStore {
+        val space = accountStore?.state?.value.noteSpace()
+        return SearchStore(
+            CoroutineScope(Dispatchers.Main.immediate),
+            { notesRepository(space) },
+            { notesRepository(space) },
+            SearchCalendar(::iosCalendar, ::startOf),
+            initialTagId,
+        )
+    }
 }
 
 private fun startOf(day: SearchDay): Long? {

@@ -1,9 +1,9 @@
 package com.lazynotes.shared.timeline
 
 import android.content.Context
+import com.lazynotes.shared.account.AccountStore
 import com.lazynotes.shared.notes.notesRepository
 import com.lazynotes.shared.notes.noteSpace
-import com.lazynotes.shared.account.AccountState
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
@@ -16,13 +16,14 @@ import kotlinx.coroutines.Dispatchers
 fun createTimelineStore(
     context: Context,
     parent: CoroutineScope,
-    account: AccountState? = null,
+    accountStore: AccountStore? = null,
     replaceDraft: (String) -> Unit
 ): TimelineStore {
     val app = context.applicationContext
+    val space = accountStore?.state?.value.noteSpace()
     return TimelineStore(
         CoroutineScope(parent.coroutineContext + Dispatchers.Main.immediate),
-        { notesRepository(app, account.noteSpace()) },
+        { notesRepository(app, space) },
         ::androidCalendar,
         replaceDraft,
     )

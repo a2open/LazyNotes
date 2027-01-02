@@ -23,6 +23,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import org.cpf.kotlin.akinterop.annotation.KNExportClass
+import org.cpf.kotlin.akinterop.annotation.KNHide
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
@@ -42,6 +44,7 @@ internal enum class AccountOperation { Unconfigured, Idle, Working, Rejected, Un
  * 遵循本地优先原则：冷启动仅等本地读取，网络核验不阻塞导航，未配置环境时不访问网络与安全存储。
  * 登录可打断在途自动刷新，退出可打断在途认证；安全存储读写通过互斥锁串行化。
  */
+@KNExportClass(exportAll = true)
 class AccountStore internal constructor(
     parent: CoroutineScope,
     private val authApi: AuthApi?,
@@ -59,7 +62,7 @@ class AccountStore internal constructor(
     private enum class OperationKind { Refresh, Login, SignOut, Revoke }
 
     private val lifetime = SupervisorJob(parent.coroutineContext[Job])
-    private val scope = CoroutineScope(parent.coroutineContext + lifetime)
+    internal val scope = CoroutineScope(parent.coroutineContext + lifetime)
     internal val session = AccountSession()
     private val _operation =
         MutableStateFlow(if (authApi == null) AccountOperation.Unconfigured else AccountOperation.Idle)
@@ -127,6 +130,7 @@ class AccountStore internal constructor(
     val isConfigured: Boolean get() = authApi != null
 
     /** 登录后检测到本机游客笔记时发布的合并确认弹窗状态，空值表示无弹窗。 */
+    @KNHide
     val guestMergeDialog: StateFlow<GuestMergeDialogState?> = mergeController.dialog
 
     /** 将确认事务读取的全部游客笔记迁入当前账号，提交后唤醒笔记同步。 */
@@ -170,13 +174,22 @@ class AccountStore internal constructor(
     }
 
     /** 当前账号及访问权限。null 也可能表示冷启动尚未读完凭据，只有 Active 允许发起同步。 */
+    @KNHide
     val state = session.state
 
     /** 根导航订阅的本地会话快照。只在首次就绪或会话代次变化时更新。 */
+    @KNHide
     val navigation = session.navigation
 
     /** 本地恢复已结束，网络刷新不阻塞导航，也不会在重试时重新遮挡页面。 */
     val isSessionReady: Boolean get() = navigation.value.isSessionReady
+
+    /** 进入认证页前重新检查当前身份；未配置环境或注销清理已开始时不允许切换账号。 */
+    fun canOpenAuth(): Boolean {
+        if (!isConfigured || exits.dialogs.value.deletion != null) return false
+        val current = state.value
+        return current == null || current.access == AccountAccess.ReauthenticationRequired
+    }
 
     /** 当前操作进度及可重试错误，不包含服务器原文或凭据。 */
     internal val operation = _operation.asStateFlow()
