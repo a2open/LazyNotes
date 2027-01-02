@@ -9,8 +9,8 @@ final class NoteTagEditorViewModel: ObservableObject {
 
     @Published private(set) var state: NoteTagEditorState
 
-    init(noteId: String, owner: AccountState? = nil) {
-        let created = IosTags.shared.createEditor(noteId: noteId, account: owner)
+    init(noteId: String, container: AppContainer = AppContainer()) {
+        let created = container.createNoteTagEditorStore(noteId: noteId)
         self.store = created
         self.state = created.state.value
     }

@@ -8,11 +8,8 @@ final class AuthViewModel: ObservableObject {
     private let store: AuthStore
     @Published private(set) var state: AuthState
 
-    init(accountStore: AccountStore?, initialMode: AuthMode) {
-        let created = IosAccount.shared.createAuth(
-            accountStore: accountStore,
-            initialMode: initialMode
-        )
+    init(container: AppContainer = AppContainer(), initialMode: AuthMode) {
+        let created = container.createAuthStore(initialMode: initialMode)
         self.store = created
         self.state = created.state.value
     }

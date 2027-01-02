@@ -3,14 +3,14 @@ import SwiftUI
 
 /// 账号与安全路由容器：仅订阅账号邮箱与注销弹层状态，离页时由视图模型释放未确认弹层。
 struct AccountSecurityRoute: View {
-    @Environment(\.accountStore) private var accountStore
+    @Environment(\.appContainer) private var appContainer
 
     @State private var passwordStore: ChangePasswordStore?
 
     var body: some View {
         ViewModelHost({
             ProfileViewModel(
-                accountStore: accountStore,
+                container: appContainer,
                 observeStats: false,
                 observeExitDialogs: true
             )
@@ -19,9 +19,9 @@ struct AccountSecurityRoute: View {
                 email: model.state.identity.email ?? "",
                 deleteAccountDialog: model.state.deleteAccountDialog,
                 actions: AccountSecurityActions(
-                    onOpenChangePassword: accountStore.map { owner in
-                        { passwordStore = owner.createChangePassword() }
-                    },
+                    onOpenChangePassword: appContainer.accountStore == nil
+                        ? nil
+                        : { passwordStore = appContainer.createChangePassword() },
                     onRequestDeleteAccount: model.requestDeleteAccount,
                     onDismissDeleteAccountDialog: model.dismissDeleteAccountDialog,
                     onSendDeleteCode: model.sendDeleteCode,

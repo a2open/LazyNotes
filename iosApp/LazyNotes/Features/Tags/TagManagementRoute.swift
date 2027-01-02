@@ -6,10 +6,10 @@ struct TagManagementRoute: View {
     /// 点击标签行跳转到预选该标签 ID 的组合检索页回调。
     let onOpenTagSearch: (String) -> Void
 
-    @Environment(\.accountStore) private var accountStore
+    @Environment(\.appContainer) private var appContainer
 
     var body: some View {
-        ViewModelHost({ TagManagementViewModel(owner: accountStore?.state.value) }) { model in
+        ViewModelHost({ TagManagementViewModel(container: appContainer) }) { model in
             TagManagementScreen(
                 state: model.state,
                 onSelectTag: onOpenTagSearch,

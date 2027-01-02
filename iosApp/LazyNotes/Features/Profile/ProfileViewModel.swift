@@ -11,15 +11,13 @@ final class ProfileViewModel: ObservableObject {
 
     /// 创建个人主页或子页视图模型；子页关闭统计订阅以避免重复查询。
     init(
-        accountStore: AccountStore? = nil,
+        container: AppContainer = AppContainer(),
         observeStats: Bool = true,
         observeExitDialogs: Bool = true
     ) {
-        let created = IosProfile.shared.create(
-            accountStore: accountStore,
+        let created = container.createProfileStore(
             observeStats: observeStats,
-            observeExitDialogs: observeExitDialogs,
-            onRequestSync: { accountStore?.requestSync() }
+            observeExitDialogs: observeExitDialogs
         )
         self.store = created
         self.state = created.state.value

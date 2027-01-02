@@ -10,7 +10,7 @@ struct LazyNotesApp: App {
     @State private var guestMergeDialog: GuestMergeDialogState?
     private let runningCheck: Bool
     // 进程内各窗口共用，预览和调试自检不访问钥匙串。
-    private let accountStore: AccountStore?
+    private let appContainer: AppContainer
 
     init() {
         #if DEBUG
@@ -21,7 +21,7 @@ struct LazyNotesApp: App {
         runningCheck = check
         let preview = ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
         let store = check || preview ? nil : IosAccount.shared.createDevelopmentStore()
-        accountStore = store
+        appContainer = AppContainer(accountStore: store)
         _navigation = State(initialValue: store?.navigation.value)
         _guestMergeDialog = State(initialValue: store?.guestMergeDialog.value)
         #if DEBUG
@@ -38,13 +38,14 @@ struct LazyNotesApp: App {
             if runningCheck {
                 Color.clear
             } else {
+                let accountStore = appContainer.accountStore
                 ZStack {
                     if navigation?.isSessionReady == false {
                         // 在创建时间线和订阅数据库前等本机凭据，不等待网络认证。
                         TimelineColors.standard.background.ignoresSafeArea()
                     } else {
                         AppNavigation()
-                            .environment(\.accountStore, accountStore)
+                            .environment(\.appContainer, appContainer)
                             .id(navigation?.sessionKey)
                     }
                 }
@@ -82,9 +83,4 @@ struct LazyNotesApp: App {
             }
         }
     }
-}
-
-extension EnvironmentValues {
-    /// 进程级账号会话协调器；预览或调试自检环境为 `nil`（保持游客模式）。
-    @Entry var accountStore: AccountStore?
 }

@@ -9,11 +9,11 @@ struct SearchRoute: View {
     @EnvironmentObject private var navigator: AppNavigator
     @Environment(\.scenePhase) private var scenePhase
 
-    @Environment(\.accountStore) private var accountStore
+    @Environment(\.appContainer) private var appContainer
 
     var body: some View {
         ViewModelHost({
-            SearchViewModel(initialTagId: initialTagId, owner: accountStore?.state.value)
+            SearchViewModel(initialTagId: initialTagId, container: appContainer)
         }) { model in
             SearchScreen(
                 state: model.state,

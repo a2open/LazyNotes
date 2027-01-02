@@ -7,11 +7,11 @@ struct TimelineRoute: View {
     /// 打开组合检索页的导航回调；传入标签 ID 时预选该标签，传入 `nil` 时打开无预选检索。
     let onOpenSearch: (String?) -> Void
 
-    @Environment(\.accountStore) private var accountStore
+    @Environment(\.appContainer) private var appContainer
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
-        ViewModelHost({ TimelineViewModel(accountStore: accountStore) }) { model in
+        ViewModelHost({ TimelineViewModel(container: appContainer) }) { model in
             TimelineScreen(
                 state: model.state,
                 rows: model.rows,

@@ -8,14 +8,14 @@ struct AuthRoute: View {
     /// 是否默认以注册模式进入；为 `false` 时展示登录表单。
     let register: Bool
 
-    @Environment(\.accountStore) private var accountStore
+    @Environment(\.appContainer) private var appContainer
     @State private var showPhotoPicker = false
     @State private var selectedPhotoItem: PhotosPickerItem?
 
     var body: some View {
         ViewModelHost({
             AuthViewModel(
-                accountStore: accountStore,
+                container: appContainer,
                 initialMode: register ? .register : .login
             )
         }) { model in

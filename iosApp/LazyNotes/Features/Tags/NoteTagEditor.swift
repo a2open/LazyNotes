@@ -6,11 +6,12 @@ struct NoteTagEditorSheet: View {
     let noteId: String
     let onDismiss: () -> Void
 
-    @Environment(\.accountStore) private var accountStore
+    @Environment(\.appContainer) private var appContainer
 
     var body: some View {
-        ViewModelHost({ NoteTagEditorViewModel(noteId: noteId, owner: accountStore?.state.value) })
-        { model in
+        ViewModelHost({
+            NoteTagEditorViewModel(noteId: noteId, container: appContainer)
+        }) { model in
             NoteTagEditor(
                 state: model.state,
                 onToggleTag: model.toggleTag,

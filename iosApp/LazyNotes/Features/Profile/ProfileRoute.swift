@@ -11,12 +11,12 @@ struct ProfileRoute: View {
     var onOpenTagManagement: () -> Void = {}
     var onOpenSettings: () -> Void = {}
 
-    @Environment(\.accountStore) private var accountStore
+    @Environment(\.appContainer) private var appContainer
     @State private var presentingDeleteResume = false
 
     var body: some View {
-        let authConfigured = accountStore?.isConfigured == true
-        ViewModelHost({ ProfileViewModel(accountStore: accountStore) }) { model in
+        let authConfigured = appContainer.accountStore?.isConfigured == true
+        ViewModelHost({ ProfileViewModel(container: appContainer) }) { model in
             ProfileScreen(
                 state: model.state,
                 actions: ProfileActions(

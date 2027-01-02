@@ -8,7 +8,7 @@ import LazyNotesShared
 final class TimelineViewModel: ObservableObject {
     let draft: TimelineDraft
     private let store: TimelineStore
-    private let accountStore: AccountStore?
+    private let container: AppContainer
 
     /// 复用 SKIE 转换出的数组，随 state 一起更新。
     @Published private(set) var rows: [NoteRow]
@@ -19,20 +19,19 @@ final class TimelineViewModel: ObservableObject {
     /// 当前正在编辑标签的笔记 ID，为 `nil` 时关闭标签编辑面板。
     @Published private(set) var editingTagNoteId: String?
 
-    init(accountStore: AccountStore? = nil) {
+    init(container: AppContainer = AppContainer()) {
         let draft = TimelineDraft()
         self.draft = draft
-        self.accountStore = accountStore
+        self.container = container
         // Store 在主线程同步载入或清空正文，后台暂停订阅时也不会漏掉写入结果。
-        let created = IosTimeline.shared.create(account: accountStore?.state.value) {
-            [weak draft] text in
+        let created = container.createTimelineStore { [weak draft] text in
             draft?.replaceDraft(text)
         }
         self.store = created
         let initial = created.state.value
         self.rows = initial.rows
         self.state = initial
-        self.accountState = accountStore?.state.value
+        self.accountState = container.accountStore?.state.value
     }
 
     /// 析构时继承 MainActor 隔离，确保在主线程关闭 Store。
@@ -53,14 +52,14 @@ final class TimelineViewModel: ObservableObject {
 
     /// 持续收集进程级账号状态流，同步首页自定义昵称标题与头像。
     func observeAccount() async {
-        guard let accountStore else { return }
+        guard let accountStore = container.accountStore else { return }
         await accountStore.state.observe { next in
             accountState = next
         }
     }
 
     /// 重试云端同步，不重复写入本地。
-    func retrySync() { accountStore?.requestNoteSync() }
+    func retrySync() { container.accountStore?.requestNoteSync() }
     /// 重试本地保存，不读取或覆盖输入区。
     func retrySave(id: String) { store.retrySave(id: id) }
     func submitNote() { store.submit(text: draft.text) }

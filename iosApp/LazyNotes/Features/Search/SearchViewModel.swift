@@ -9,8 +9,8 @@ final class SearchViewModel: ObservableObject {
 
     @Published private(set) var state: SearchState
 
-    init(initialTagId: String?, owner: AccountState? = nil) {
-        let created = IosSearch.shared.create(initialTagId: initialTagId, account: owner)
+    init(initialTagId: String?, container: AppContainer = AppContainer()) {
+        let created = container.createSearchStore(initialTagId: initialTagId)
         self.store = created
         self.state = created.state.value
     }

@@ -5,13 +5,13 @@ import SwiftUI
 struct SettingsRoute: View {
     var onOpenAccountSecurity: () -> Void = {}
 
-    @Environment(\.accountStore) private var accountStore
+    @Environment(\.appContainer) private var appContainer
     @State private var showAboutAlert = false
 
     var body: some View {
         ViewModelHost({
             ProfileViewModel(
-                accountStore: accountStore,
+                container: appContainer,
                 observeStats: false,
                 observeExitDialogs: true
             )

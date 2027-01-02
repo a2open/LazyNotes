@@ -69,6 +69,7 @@
 		CC0000000000000000000050 /* AppImageCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000050 /* AppImageCache.swift */; };
 		CC0000000000000000000051 /* AppImage.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000051 /* AppImage.swift */; };
 		CC0000000000000000000099 /* StoreObservation.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000099 /* StoreObservation.swift */; };
+		CC000000000000000000009A /* AppContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB000000000000000000009A /* AppContainer.swift */; };
 		CC00000000000000000000D9 /* NoteRowInteraction.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000D9 /* NoteRowInteraction.swift */; };
 		CC00000000000000000000DA /* AppNavigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000DA /* AppNavigation.swift */; };
 		CC00000000000000000000DB /* AppNavigator.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000DB /* AppNavigator.swift */; };
@@ -145,6 +146,7 @@
 		CB0000000000000000000050 /* AppImageCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppImageCache.swift; sourceTree = "<group>"; };
 		CB0000000000000000000051 /* AppImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppImage.swift; sourceTree = "<group>"; };
 		CB0000000000000000000099 /* StoreObservation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreObservation.swift; sourceTree = "<group>"; };
+		CB000000000000000000009A /* AppContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppContainer.swift; sourceTree = "<group>"; };
 		CB00000000000000000000D9 /* NoteRowInteraction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteRowInteraction.swift; sourceTree = "<group>"; };
 		CB00000000000000000000DA /* AppNavigation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppNavigation.swift; sourceTree = "<group>"; };
 		CB00000000000000000000DB /* AppNavigator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppNavigator.swift; sourceTree = "<group>"; };
@@ -336,6 +338,7 @@
 		D10000000000000000000015 /* State */ = {
 			isa = PBXGroup;
 			children = (
+				CB000000000000000000009A /* AppContainer.swift */,
 				CB0000000000000000000099 /* StoreObservation.swift */,
 				CB00000000000000000000DD /* ViewModelHost.swift */,
 				CB00000000000000000000DE /* UiEvents.swift */,
@@ -585,6 +588,7 @@
 				CC0000000000000000000046 /* AuthFormSections.swift in Sources */,
 				CC0000000000000000000047 /* GuestMergeAlertModifier.swift in Sources */,
 				CC0000000000000000000099 /* StoreObservation.swift in Sources */,
+				CC000000000000000000009A /* AppContainer.swift in Sources */,
 				CC00000000000000000000DD /* ViewModelHost.swift in Sources */,
 				CC00000000000000000000DE /* UiEvents.swift in Sources */,
 				CC0000000000000000000011 /* AppDestination.swift in Sources */,

@@ -28,7 +28,7 @@ final class TimelineSubscriptionCheck {
 
     // TS13：与页面共用 observe，验证取消、重新订阅和关闭 Store 各自的行为。
     private func checkTimeline() async {
-        let store = IosTimeline.shared.create(account: nil) { _ in }
+        let store = IosTimeline.shared.create(accountStore: nil) { _ in }
         precondition(store.state.value.confirmation == nil)
         func subscribe() -> Task<Void, Never> {
             Task { [weak self] in
@@ -107,10 +107,10 @@ final class TimelineSubscriptionCheck {
 
     // ST08：从 Swift 直接消费三个共享会话。只观察，不向真实数据库写入样例。
     private func checkOrganization() async {
-        let lookup = IosSearch.shared.create(initialTagId: nil, account: nil)
-        let management = IosTags.shared.createManagement(account: nil)
+        let lookup = IosSearch.shared.create(initialTagId: nil, accountStore: nil)
+        let management = IosTags.shared.createManagement(accountStore: nil)
         let noteId = TimelinePreviewFixtures.shared.populated().rows.first!.id
-        let editor = IosTags.shared.createEditor(noteId: noteId, account: nil)
+        let editor = IosTags.shared.createEditor(noteId: noteId, accountStore: nil)
         defer {
             editor.close()
             management.close()

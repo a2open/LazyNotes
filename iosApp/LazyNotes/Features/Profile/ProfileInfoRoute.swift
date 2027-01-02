@@ -4,14 +4,14 @@ import SwiftUI
 
 /// 个人信息路由容器：仅订阅账号资料与编辑态，关闭空间统计与退出弹层订阅以减少无关开销。
 struct ProfileInfoRoute: View {
-    @Environment(\.accountStore) private var accountStore
+    @Environment(\.appContainer) private var appContainer
     @State private var showPhotoPicker = false
     @State private var selectedPhotoItem: PhotosPickerItem?
 
     var body: some View {
         ViewModelHost({
             ProfileViewModel(
-                accountStore: accountStore,
+                container: appContainer,
                 observeStats: false,
                 observeExitDialogs: false
             )

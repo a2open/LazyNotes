@@ -9,8 +9,8 @@ final class TagManagementViewModel: ObservableObject {
 
     @Published private(set) var state: TagManagementState
 
-    init(owner: AccountState? = nil) {
-        let created = IosTags.shared.createManagement(account: owner)
+    init(container: AppContainer = AppContainer()) {
+        let created = container.createTagManagementStore()
         self.store = created
         self.state = created.state.value
     }
