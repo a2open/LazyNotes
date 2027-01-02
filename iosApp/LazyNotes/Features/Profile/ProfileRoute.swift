@@ -15,7 +15,7 @@ struct ProfileRoute: View {
     @State private var presentingDeleteResume = false
 
     var body: some View {
-        let authConfigured = appContainer.accountStore?.isConfigured == true
+        let authConfigured = appContainer.isAuthConfigured
         ViewModelHost({ ProfileViewModel(container: appContainer) }) { model in
             ProfileScreen(
                 state: model.state,

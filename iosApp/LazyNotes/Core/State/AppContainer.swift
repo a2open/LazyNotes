@@ -1,13 +1,35 @@
 import LazyNotesShared
 import SwiftUI
 
-/// 进程级应用依赖容器：集中持有 `AccountStore`，并为各页面模型提供统一的共享 Store 工厂。
+/// 进程级应用依赖容器：私有封装 `AccountStore`，
+/// 仅向业务页面与 ViewModel 暴露只读账号摘要与共享 Store 工厂，隔离根级生命周期和全局弹窗能力。
 struct AppContainer: @unchecked Sendable {
-    /// 进程级账号会话协调器；预览或调试自检环境为 `nil`（保持游客模式）。
-    let accountStore: AccountStore?
+    private let accountStore: AccountStore?
 
     init(accountStore: AccountStore? = nil) {
         self.accountStore = accountStore
+    }
+
+    /// 当前构建是否已配置有效的云端认证环境，用于控制登录/注册入口显隐。
+    var isAuthConfigured: Bool {
+        accountStore?.isConfigured == true
+    }
+
+    /// 当前是否存在可用账号协调器以支持打开改密流程。
+    var canChangePassword: Bool {
+        accountStore != nil
+    }
+
+    /// 当前已缓存的只读账号状态快照，供时间线顶栏首帧展示。
+    var currentAccountState: AccountState? {
+        accountStore?.state.value
+    }
+
+    /// 持续收集只读账号状态流，随所属视图 `.task` 取消自动退订。
+    @MainActor
+    func observeAccountState(_ receive: @MainActor (AccountState?) -> Void) async {
+        guard let accountStore else { return }
+        await accountStore.state.observe(receive)
     }
 
     @MainActor
@@ -52,11 +74,6 @@ struct AppContainer: @unchecked Sendable {
     @MainActor
     func createChangePassword() -> ChangePasswordStore? {
         accountStore?.createChangePassword()
-    }
-
-    @MainActor
-    func close() {
-        accountStore?.close()
     }
 }
 

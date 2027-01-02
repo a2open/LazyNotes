@@ -31,7 +31,7 @@ final class TimelineViewModel: ObservableObject {
         let initial = created.state.value
         self.rows = initial.rows
         self.state = initial
-        self.accountState = container.accountStore?.state.value
+        self.accountState = container.currentAccountState
     }
 
     /// 析构时继承 MainActor 隔离，确保在主线程关闭 Store。
@@ -52,14 +52,13 @@ final class TimelineViewModel: ObservableObject {
 
     /// 持续收集进程级账号状态流，同步首页自定义昵称标题与头像。
     func observeAccount() async {
-        guard let accountStore = container.accountStore else { return }
-        await accountStore.state.observe { next in
+        await container.observeAccountState { next in
             accountState = next
         }
     }
 
     /// 重试云端同步，不重复写入本地。
-    func retrySync() { container.accountStore?.requestNoteSync() }
+    func retrySync() { store.retrySync() }
     /// 重试本地保存，不读取或覆盖输入区。
     func retrySave(id: String) { store.retrySave(id: id) }
     func submitNote() { store.submit(text: draft.text) }

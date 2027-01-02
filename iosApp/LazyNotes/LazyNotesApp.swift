@@ -9,7 +9,8 @@ struct LazyNotesApp: App {
     @State private var navigation: SessionNavigationState?
     @State private var guestMergeDialog: GuestMergeDialogState?
     private let runningCheck: Bool
-    // 进程内各窗口共用，预览和调试自检不访问钥匙串。
+    // 进程内各窗口共用，预览和调试自检不访问钥匙串；仅根入口持有 AccountStore 驱动导航与全局弹窗。
+    private let accountStore: AccountStore?
     private let appContainer: AppContainer
 
     init() {
@@ -21,6 +22,7 @@ struct LazyNotesApp: App {
         runningCheck = check
         let preview = ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
         let store = check || preview ? nil : IosAccount.shared.createDevelopmentStore()
+        accountStore = store
         appContainer = AppContainer(accountStore: store)
         _navigation = State(initialValue: store?.navigation.value)
         _guestMergeDialog = State(initialValue: store?.guestMergeDialog.value)
@@ -38,7 +40,6 @@ struct LazyNotesApp: App {
             if runningCheck {
                 Color.clear
             } else {
-                let accountStore = appContainer.accountStore
                 ZStack {
                     if navigation?.isSessionReady == false {
                         // 在创建时间线和订阅数据库前等本机凭据，不等待网络认证。

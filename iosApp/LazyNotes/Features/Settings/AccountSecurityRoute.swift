@@ -19,9 +19,9 @@ struct AccountSecurityRoute: View {
                 email: model.state.identity.email ?? "",
                 deleteAccountDialog: model.state.deleteAccountDialog,
                 actions: AccountSecurityActions(
-                    onOpenChangePassword: appContainer.accountStore == nil
-                        ? nil
-                        : { passwordStore = appContainer.createChangePassword() },
+                    onOpenChangePassword: appContainer.canChangePassword
+                        ? { passwordStore = appContainer.createChangePassword() }
+                        : nil,
                     onRequestDeleteAccount: model.requestDeleteAccount,
                     onDismissDeleteAccountDialog: model.dismissDeleteAccountDialog,
                     onSendDeleteCode: model.sendDeleteCode,
