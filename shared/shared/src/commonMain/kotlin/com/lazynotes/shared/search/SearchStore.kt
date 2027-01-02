@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlin.time.Duration.Companion.milliseconds
 import org.cpf.kotlin.akinterop.annotation.KNExportClass
+import org.cpf.kotlin.akinterop.annotation.KNExportField
 import org.cpf.kotlin.akinterop.annotation.KNExportFunction
 
 private const val KEYWORD_DEBOUNCE_MS = 250L
@@ -40,6 +41,10 @@ class SearchStore internal constructor(
 
     /** 可重复订阅，原生页面自行取消收集。 */
     val state = mutable.asStateFlow()
+
+    /** 当前最新不可变快照。 */
+    @KNExportField
+    val snapshot: SearchState get() = mutable.value
     private val current get() = mutable.value
     private val clock = TimelineClock(session.scope, now, calendar.calendarAt, ::refreshDates)
 

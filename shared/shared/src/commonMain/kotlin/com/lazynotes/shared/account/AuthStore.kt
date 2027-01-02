@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.cpf.kotlin.akinterop.annotation.KNExportClass
+import org.cpf.kotlin.akinterop.annotation.KNExportField
 import org.cpf.kotlin.akinterop.annotation.KNExportFunction
 
 /** 验证码发送后的本地重发冷却时间（秒）。 */
@@ -52,6 +53,7 @@ class AuthStore internal constructor(
     val state: StateFlow<AuthState> = mutable.asStateFlow()
 
     /** 当前最新不可变快照。 */
+    @KNExportField
     val snapshot: AuthState get() = mutable.value
 
     private var countdownJob: Job? = null

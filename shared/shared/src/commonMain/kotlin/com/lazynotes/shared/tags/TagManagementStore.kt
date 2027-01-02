@@ -96,6 +96,10 @@ class TagManagementStore internal constructor(
 
     /** 页面只读状态，原生收集任务由页面取消。 */
     val state = mutable.asStateFlow()
+
+    /** 当前最新不可变快照。 */
+    @KNExportField
+    val snapshot: TagManagementState get() = mutable.value
     private val current get() = mutable.value
     private val editable get() = session.scope.isActive && !current.writing
 

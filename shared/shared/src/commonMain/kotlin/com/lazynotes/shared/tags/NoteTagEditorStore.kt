@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.cpf.kotlin.akinterop.annotation.KNExportClass
+import org.cpf.kotlin.akinterop.annotation.KNExportField
 import org.cpf.kotlin.akinterop.annotation.KNExportFunction
 
 /**
@@ -70,6 +71,10 @@ class NoteTagEditorStore internal constructor(
 
     /** 保存完成后由页面关闭弹窗，首页以数据库观察结果为准。 */
     val state = mutable.asStateFlow()
+
+    /** 当前最新不可变快照。 */
+    @KNExportField
+    val snapshot: NoteTagEditorState get() = mutable.value
     private val current get() = mutable.value
     private val editable
         get() = session.scope.isActive && !current.writing && !current.saved &&
