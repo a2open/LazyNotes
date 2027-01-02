@@ -50,7 +50,7 @@
 
 ### 2026-12-28 · 01 会话生命周期和数据空间
 
-- [createTimelineStore](../../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/timeline/OhosTimeline.kt) 创建游客空间的 Store，页面通过 observeTimeline 订阅快照。三端共用[输入反馈](../../../shared/shared/src/commonMain/kotlin/com/lazynotes/shared/timeline/TimelineFeedback.kt)。[仓储入口](../../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/notes/OhosNotes.kt)在 IO 线程取得进程数据库。图片缓存与地址解析移到 [core/image](../../../harmonyApp/entry/src/main/ets/core/image)，展示组件留在 `ui/component`。
+- [createTimelineStore](../../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/timeline/OhosTimeline.kt) 创建游客空间的 Store，页面通过 observeTimeline 订阅快照。三端共用[输入反馈](../../../shared/shared/src/commonMain/kotlin/com/lazynotes/shared/timeline/TimelineFeedback.kt)。[仓储入口](../../../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/notes/OhosNotes.kt)在 IO 线程取得进程数据库。图片缓存与地址解析移到 [ui/image](../../../harmonyApp/entry/src/main/ets/ui/image)，展示组件留在 `ui/component`。
 - [页面模型测试](../../../harmonyApp/tests/TimelineViewModel.test.mjs)复现了关闭后立即重开时仍保留旧编辑目标和写入权限的问题。修复后 DevEco Node.js 24.14.1 测试 33/33 通过。Arm64 和 x64 Kotlin 测试编译、Debug HAP 构建通过，ArkTS 声明与调整前一致，双架构 Room 六表 v1 与基线一致。
 - API 26 Arm64 Mate X8 模拟器使用独立测试包和虚构数据。动态库内执行 8 项时间线测试及空库、离线、正文、重复写入、恢复 5 个 Room 场景通过。确认账号空间写入对游客不可见。发送带标签笔记、编辑回填、前后台草稿保留、关闭后重开和重新加载通过。未执行独立 `test.kexe`，未覆盖真机、API 20 或 x64 运行。
 

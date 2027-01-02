@@ -1,4 +1,4 @@
-package com.lazynotes.android.feature.profile
+package com.lazynotes.android.ui.image
 
 import android.content.Context
 import android.graphics.Bitmap

@@ -2,33 +2,6 @@ import Combine
 import Foundation
 import LazyNotesShared
 
-/// 仅输入栏观察草稿，键入不发布页面变更。
-@MainActor
-final class TimelineDraft: ObservableObject {
-    @Published var text: String {
-        // 每次写入都失效，避免 Swift 将原始拼写不同的规范等价字符串视为相同标签。
-        didSet { cachedFeedback = nil }
-    }
-    /// 共享层回填非空白编辑正文时递增，普通输入不变；驱动输入栏一次性聚焦，无需回执。
-    @Published fileprivate(set) var focusToken: UInt = 0
-
-    private var cachedFeedback: (editing: Bool, value: ComposerFeedback)?
-
-    /// 回填和模式切换可能分开发生，输入栏按当前模式读取时才跨语言校验。
-    func feedback(editing: Bool) -> ComposerFeedback {
-        if let cachedFeedback, cachedFeedback.editing == editing {
-            return cachedFeedback.value
-        }
-        let value = TimelineFeedbackKt.composerFeedback(text: text, editing: editing)
-        cachedFeedback = (editing, value)
-        return value
-    }
-
-    init(_ text: String = "") {
-        self.text = text
-    }
-}
-
 /// 首页时间线视图模型：通过 SKIE 直接消费 `TimelineStore.state`。
 /// 由视图 `.task` 驱动状态收集，页面销毁时关闭 Store，不持久化任何输入草稿。
 @MainActor
@@ -53,10 +26,7 @@ final class TimelineViewModel: ObservableObject {
         // Store 在主线程同步载入或清空正文，后台暂停订阅时也不会漏掉写入结果。
         let created = IosTimeline.shared.create(account: accountStore?.state.value) {
             [weak draft] text in
-            draft?.text = text
-            if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                draft?.focusToken &+= 1
-            }
+            draft?.replaceDraft(text)
         }
         self.store = created
         let initial = created.state.value

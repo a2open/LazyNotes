@@ -1,6 +1,6 @@
 import type { ProfileIdentity } from '../../../cpp/types/libkn/ffi_export';
 import { parseProfileError, parseProfileSyncStatus, ProfileSyncStatus } from '../../core/generated/SharedEnums';
-import { AvatarPicker } from './AvatarCache';
+import { AvatarPicker } from '../../ui/image/AvatarCache';
 import { ProfileInfoActions } from './ProfileInfoActions';
 import { ProfileInfoScreen } from './ProfileInfoScreen';
 import { ProfileViewModel } from './ProfileViewModel';

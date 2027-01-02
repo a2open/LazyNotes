@@ -39,7 +39,7 @@ final class AuthViewModel: ObservableObject {
 
     /// 在后台生成头像缩略图后交给共享层暂存，供注册成功后异步上传。
     func replaceAvatar(imageData: Data?) async {
-        guard let path = await AvatarThumbnailCache.store(imageData) else { return }
+        guard let path = await AvatarCache.store(imageData) else { return }
         store.replaceAvatar(sourcePath: path)
     }
 }

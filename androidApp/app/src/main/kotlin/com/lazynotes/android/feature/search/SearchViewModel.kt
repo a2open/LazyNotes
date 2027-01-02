@@ -1,13 +1,13 @@
 package com.lazynotes.android.feature.search
 
 import android.app.Application
-import com.lazynotes.android.findAccountStore
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.lazynotes.android.core.state.findAccountStore
 import com.lazynotes.shared.search.SearchDay
 import com.lazynotes.shared.search.SearchPeriod
 import com.lazynotes.shared.search.SearchState

@@ -1,5 +1,5 @@
 import { parseAuthFailureReason, parseAuthMode } from '../../core/generated/SharedEnums';
-import { AvatarPicker } from '../profile/AvatarCache';
+import { AvatarPicker } from '../../ui/image/AvatarCache';
 import { AuthActions } from './AuthActions';
 import { AuthScreen } from './AuthScreen';
 import { AuthViewModel } from './AuthViewModel';

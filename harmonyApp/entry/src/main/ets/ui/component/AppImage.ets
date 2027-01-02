@@ -1,5 +1,5 @@
 import { CacheStrategy, DownSamplingStrategy, ImageKnifeComponentV2, ImageKnifeOptionV2 } from '@ohos/imageknifepro';
-import { resolveImageSource } from '../../core/image/AppImageSource';
+import { resolveImageSource } from '../image/AppImageSource';
 
 /** 本地与网络图片共用的展示组件。由父布局指定尺寸，按显示区域降采样。 */
 @ComponentV2

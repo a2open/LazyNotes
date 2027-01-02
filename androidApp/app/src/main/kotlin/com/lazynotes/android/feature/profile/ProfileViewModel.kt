@@ -8,7 +8,8 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.lazynotes.android.findAccountStore
+import com.lazynotes.android.core.state.findAccountStore
+import com.lazynotes.android.ui.image.cacheAvatarThumbnail
 import com.lazynotes.shared.profile.ProfileState
 import com.lazynotes.shared.profile.ProfileStore
 import com.lazynotes.shared.profile.createProfileStore

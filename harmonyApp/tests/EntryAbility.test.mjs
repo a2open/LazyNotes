@@ -21,7 +21,7 @@ test('应用启动时先初始化共享目录，配置云环境时注册网络�
     ['@kit.AbilityKit', 'export class UIAbility {} export const ConfigurationConstant = { ColorMode: {} }'],
     ['@kit.ArkUI', 'export const KeyboardAvoidMode = { OFFSET: 0, RESIZE: 1 }; export const window = {}'],
     ['@kit.PerformanceAnalysisKit', 'export const hilog = { warn() {}, error() {} }'],
-    ['../core/image/AppImageCache', 'export const AppImageCache = { initialize() {} }'],
+    ['../ui/image/AppImageCache', 'export const AppImageCache = { initialize() {} }'],
     ['../core/network/NetworkSyncObserver', 'export const NetworkSyncObserver = globalThis.__EntryNetworkStub']
   ]);
   const hook = registerHooks({

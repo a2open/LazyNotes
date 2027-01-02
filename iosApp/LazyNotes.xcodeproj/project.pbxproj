@@ -19,6 +19,7 @@
 		AA0000000000000000000025 /* TimelineRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA000000000000000000001B /* TimelineRoute.swift */; };
 		C7F390C2EEE74B20BE4891A6 /* SearchKeywordField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5CABAE05A95047FC86ADBF43 /* SearchKeywordField.swift */; };
 		CC0000000000000000000000 /* TimelineActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000000 /* TimelineActions.swift */; };
+		CC0000000000000000000092 /* TimelineDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000092 /* TimelineDraft.swift */; };
 		CC0000000000000000000001 /* TimelineComposer.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000001 /* TimelineComposer.swift */; };
 		CC0000000000000000000002 /* NoteBubbleMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000002 /* NoteBubbleMenu.swift */; };
 		CC0000000000000000000003 /* NoteRowItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000003 /* NoteRowItem.swift */; };
@@ -49,7 +50,7 @@
 		CC0000000000000000000036 /* ProfileHeaderCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000036 /* ProfileHeaderCard.swift */; };
 		CC0000000000000000000037 /* NicknameEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000037 /* NicknameEditorSheet.swift */; };
 		CC0000000000000000000038 /* AccountExitSheets.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000038 /* AccountExitSheets.swift */; };
-		CC0000000000000000000040 /* AvatarThumbnailCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000040 /* AvatarThumbnailCache.swift */; };
+		CC0000000000000000000040 /* AvatarCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000040 /* AvatarCache.swift */; };
 		CC0000000000000000000041 /* NetworkSyncMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000041 /* NetworkSyncMonitor.swift */; };
 		CC0000000000000000000042 /* AuthActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000042 /* AuthActions.swift */; };
 		CC0000000000000000000043 /* AuthViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000043 /* AuthViewModel.swift */; };
@@ -58,6 +59,7 @@
 		CC0000000000000000000046 /* AuthFormSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000046 /* AuthFormSections.swift */; };
 		CC0000000000000000000047 /* GuestMergeAlertModifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000047 /* GuestMergeAlertModifier.swift */; };
 		CC0000000000000000000048 /* ProfileInfoScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000048 /* ProfileInfoScreen.swift */; };
+		CC0000000000000000000091 /* ProfileInfoActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000091 /* ProfileInfoActions.swift */; };
 		CC0000000000000000000049 /* ProfileInfoRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000049 /* ProfileInfoRoute.swift */; };
 		CC000000000000000000004A /* SettingsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB000000000000000000004A /* SettingsScreen.swift */; };
 		CC000000000000000000004B /* SettingsRoute.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB000000000000000000004B /* SettingsRoute.swift */; };
@@ -93,6 +95,7 @@
 		AA0000000000000000000018 /* TimelineViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineViewModel.swift; sourceTree = "<group>"; };
 		AA000000000000000000001B /* TimelineRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineRoute.swift; sourceTree = "<group>"; };
 		CB0000000000000000000000 /* TimelineActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineActions.swift; sourceTree = "<group>"; };
+		CB0000000000000000000092 /* TimelineDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineDraft.swift; sourceTree = "<group>"; };
 		CB0000000000000000000001 /* TimelineComposer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineComposer.swift; sourceTree = "<group>"; };
 		CB0000000000000000000002 /* NoteBubbleMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteBubbleMenu.swift; sourceTree = "<group>"; };
 		CB0000000000000000000003 /* NoteRowItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteRowItem.swift; sourceTree = "<group>"; };
@@ -123,7 +126,7 @@
 		CB0000000000000000000036 /* ProfileHeaderCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileHeaderCard.swift; sourceTree = "<group>"; };
 		CB0000000000000000000037 /* NicknameEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NicknameEditorSheet.swift; sourceTree = "<group>"; };
 		CB0000000000000000000038 /* AccountExitSheets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountExitSheets.swift; sourceTree = "<group>"; };
-		CB0000000000000000000040 /* AvatarThumbnailCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvatarThumbnailCache.swift; sourceTree = "<group>"; };
+		CB0000000000000000000040 /* AvatarCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AvatarCache.swift; sourceTree = "<group>"; };
 		CB0000000000000000000041 /* NetworkSyncMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkSyncMonitor.swift; sourceTree = "<group>"; };
 		CB0000000000000000000042 /* AuthActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthActions.swift; sourceTree = "<group>"; };
 		CB0000000000000000000043 /* AuthViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthViewModel.swift; sourceTree = "<group>"; };
@@ -132,6 +135,7 @@
 		CB0000000000000000000046 /* AuthFormSections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthFormSections.swift; sourceTree = "<group>"; };
 		CB0000000000000000000047 /* GuestMergeAlertModifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuestMergeAlertModifier.swift; sourceTree = "<group>"; };
 		CB0000000000000000000048 /* ProfileInfoScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileInfoScreen.swift; sourceTree = "<group>"; };
+		CB0000000000000000000091 /* ProfileInfoActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileInfoActions.swift; sourceTree = "<group>"; };
 		CB0000000000000000000049 /* ProfileInfoRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileInfoRoute.swift; sourceTree = "<group>"; };
 		CB000000000000000000004A /* SettingsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsScreen.swift; sourceTree = "<group>"; };
 		CB000000000000000000004B /* SettingsRoute.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsRoute.swift; sourceTree = "<group>"; };
@@ -225,6 +229,7 @@
 				CB0000000000000000000005 /* TimelineScreen.swift */,
 				AA0000000000000000000018 /* TimelineViewModel.swift */,
 				CB0000000000000000000000 /* TimelineActions.swift */,
+				CB0000000000000000000092 /* TimelineDraft.swift */,
 				CA0000000000000000000001 /* Components */,
 			);
 			path = Timeline;
@@ -351,6 +356,7 @@
 			isa = PBXGroup;
 			children = (
 				CB0000000000000000000050 /* AppImageCache.swift */,
+				CB0000000000000000000040 /* AvatarCache.swift */,
 			);
 			path = Image;
 			sourceTree = "<group>";
@@ -362,9 +368,9 @@
 				CB0000000000000000000034 /* ProfileScreen.swift */,
 				CB0000000000000000000049 /* ProfileInfoRoute.swift */,
 				CB0000000000000000000048 /* ProfileInfoScreen.swift */,
+				CB0000000000000000000091 /* ProfileInfoActions.swift */,
 				CB0000000000000000000033 /* ProfileViewModel.swift */,
 				CB0000000000000000000032 /* ProfileActions.swift */,
-				CB0000000000000000000040 /* AvatarThumbnailCache.swift */,
 				D10000000000000000000021 /* Components */,
 			);
 			path = Profile;
@@ -538,6 +544,7 @@
 				AA0000000000000000000022 /* TimelineViewModel.swift in Sources */,
 				AA0000000000000000000025 /* TimelineRoute.swift in Sources */,
 				CC0000000000000000000000 /* TimelineActions.swift in Sources */,
+				CC0000000000000000000092 /* TimelineDraft.swift in Sources */,
 				CC0000000000000000000001 /* TimelineComposer.swift in Sources */,
 				CC0000000000000000000002 /* NoteBubbleMenu.swift in Sources */,
 				CC0000000000000000000003 /* NoteRowItem.swift in Sources */,
@@ -559,6 +566,7 @@
 				CC0000000000000000000034 /* ProfileScreen.swift in Sources */,
 				CC0000000000000000000035 /* ProfileRoute.swift in Sources */,
 				CC0000000000000000000048 /* ProfileInfoScreen.swift in Sources */,
+				CC0000000000000000000091 /* ProfileInfoActions.swift in Sources */,
 				CC0000000000000000000049 /* ProfileInfoRoute.swift in Sources */,
 				CC000000000000000000004A /* SettingsScreen.swift in Sources */,
 				CC000000000000000000004B /* SettingsRoute.swift in Sources */,
@@ -568,7 +576,7 @@
 				CC0000000000000000000036 /* ProfileHeaderCard.swift in Sources */,
 				CC0000000000000000000037 /* NicknameEditorSheet.swift in Sources */,
 				CC0000000000000000000038 /* AccountExitSheets.swift in Sources */,
-				CC0000000000000000000040 /* AvatarThumbnailCache.swift in Sources */,
+				CC0000000000000000000040 /* AvatarCache.swift in Sources */,
 				CC0000000000000000000041 /* NetworkSyncMonitor.swift in Sources */,
 				CC0000000000000000000042 /* AuthActions.swift in Sources */,
 				CC0000000000000000000043 /* AuthViewModel.swift in Sources */,

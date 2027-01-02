@@ -1,4 +1,4 @@
-package com.lazynotes.android
+package com.lazynotes.android.core.state
 
 import android.app.Application
 import com.lazynotes.shared.account.AccountStore

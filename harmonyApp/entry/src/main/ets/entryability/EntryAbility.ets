@@ -2,7 +2,7 @@ import { ConfigurationConstant, UIAbility } from '@kit.AbilityKit';
 import { KeyboardAvoidMode, window } from '@kit.ArkUI';
 import { hilog } from '@kit.PerformanceAnalysisKit';
 import kn from 'libkn.so';
-import { AppImageCache } from '../core/image/AppImageCache';
+import { AppImageCache } from '../ui/image/AppImageCache';
 import { NetworkSyncObserver } from '../core/network/NetworkSyncObserver';
 
 /** 加载页面前配置共享层持久目录、图片缓存、网络恢复同步和系统深浅色。 */

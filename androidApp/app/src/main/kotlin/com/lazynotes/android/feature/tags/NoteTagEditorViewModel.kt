@@ -1,9 +1,9 @@
 package com.lazynotes.android.feature.tags
 
 import android.app.Application
-import com.lazynotes.android.findAccountStore
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.lazynotes.android.core.state.findAccountStore
 import com.lazynotes.shared.tags.NoteTagEditorState
 import com.lazynotes.shared.tags.NoteTagEditorStore
 import com.lazynotes.shared.tags.createNoteTagEditorStore

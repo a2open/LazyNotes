@@ -94,6 +94,14 @@ final class TimelineSubscriptionCheck {
             model.draft.text = ""
             precondition(!model.draft.feedback(editing: false).showSubmit)
             precondition(draftChanges == 4)
+
+            // 回填编辑正文时请求聚焦，后续清空或仅有空白时不重复请求。
+            model.draft.replaceDraft("编辑正文")
+            precondition(model.draft.text == "编辑正文" && model.draft.focusToken == 1)
+            model.draft.replaceDraft(" \n")
+            model.draft.replaceDraft("")
+            precondition(model.draft.text.isEmpty && model.draft.focusToken == 1)
+            precondition(!model.draft.feedback(editing: false).showSubmit)
         }
     }
 

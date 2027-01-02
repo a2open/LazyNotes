@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { resolveImageSource } from '../entry/src/main/ets/core/image/AppImageSource.ts';
+import { resolveImageSource } from '../entry/src/main/ets/ui/image/AppImageSource.ts';
 
 test('空来源和不支持的协议不发起图片请求', () => {
   for (const path of [undefined, '', '  ', 'not-a-path', 'file://', 'https://', 'http:///file', 'ftp://host/file']) {

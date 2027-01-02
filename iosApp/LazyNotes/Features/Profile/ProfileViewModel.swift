@@ -55,7 +55,7 @@ final class ProfileViewModel: ObservableObject {
 
     /// 后台生成头像缩略图，失败时沿用共享层的错误提示。
     func replaceAvatar(imageData: Data?) async {
-        let path = await AvatarThumbnailCache.store(imageData)
+        let path = await AvatarCache.store(imageData)
         store.replaceAvatar(sourcePath: path ?? "")
     }
 }

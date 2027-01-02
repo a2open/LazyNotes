@@ -4,6 +4,7 @@ import android.app.Application
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
+import com.lazynotes.android.core.state.AccountStoreOwner
 import com.lazynotes.android.ui.image.AppImageCache
 import com.lazynotes.shared.account.AccountStore
 import com.lazynotes.shared.account.createAccountStore

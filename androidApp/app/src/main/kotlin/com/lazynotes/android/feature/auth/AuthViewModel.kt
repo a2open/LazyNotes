@@ -8,19 +8,19 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.lazynotes.android.feature.profile.cacheAvatarThumbnail
-import com.lazynotes.android.findAccountStore
+import com.lazynotes.android.core.state.findAccountStore
+import com.lazynotes.android.ui.image.cacheAvatarThumbnail
 import com.lazynotes.shared.account.AuthMode
 import com.lazynotes.shared.account.AuthState
 import com.lazynotes.shared.account.AuthStore
 import com.lazynotes.shared.account.createAuthStore
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
 
 /**
  * 登录与注册页面生命周期持有者。

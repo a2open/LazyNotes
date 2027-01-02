@@ -20,6 +20,12 @@
 - Android、iOS 和鸿蒙保持相近的功能边界和组件职责，遵循各自平台的原生开发习惯。
 - 修改业务行为或共享 API 前，检查三端的相关实现和调用点，按影响范围更新和验证。各平台尚未接入的功能按版本计划推进。
 
+## 三端目录约定
+
+- Android 和鸿蒙按 `feature/<业务>/components` 组织页面与组件，iOS 对应 `Features/<业务>/Components`。路由、页面、页面模型放在业务目录，独立的事件组和草稿类型与页面模型同级。
+- 跨业务复用的组件、布局、图片处理与时间格式化分别放在 `ui/component`、`ui/layout`、`ui/image`、`ui/format`，iOS 对应 `Core/UI` 下的 `Components`、`Layouts`、`Image`、`Format`。
+- 非展示类基础能力按职责放在 `core`（iOS 为 `Core`）的子目录。导航、应用入口和生命周期适配沿用各端原生组织方式。
+
 ## 业务状态管理
 
 - Store 和 ViewModel 负责接收用户事件、协调业务流程和发布状态。新增功能前检查职责边界，避免将所有逻辑集中到同一个类。

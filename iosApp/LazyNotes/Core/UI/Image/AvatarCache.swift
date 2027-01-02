@@ -3,7 +3,7 @@ import ImageIO
 import UniformTypeIdentifiers
 
 /// 头像缩略图本地缓存工具：解码时直接按最长边 512 像素缩放并应用照片方向，避免分配原图像素缓冲区。
-enum AvatarThumbnailCache {
+enum AvatarCache {
     /// 将选中的图片数据写入 `Caches/avatars`，成功返回绝对路径，失败返回 `nil`。
     @concurrent
     static func store(_ data: Data?) async -> String? {

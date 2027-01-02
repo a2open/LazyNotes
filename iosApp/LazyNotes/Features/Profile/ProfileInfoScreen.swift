@@ -1,17 +1,6 @@
 import LazyNotesShared
 import SwiftUI
 
-/// 个人信息页的头像与昵称编辑事件。
-struct ProfileInfoActions {
-    var onPickAvatar: () -> Void = {}
-    var onOpenNicknameEditor: () -> Void = {}
-    var onUpdateNicknameDraft: (String) -> Void = { _ in }
-    /// 丢弃未保存的昵称草稿。
-    var onDismissNicknameEditor: () -> Void = {}
-    /// 留空保存时恢复默认标题与称呼。
-    var onSaveNickname: () -> Void = {}
-}
-
 /// 离线或会话失效时页面仍可读，编辑行禁用并给出原因说明。
 struct ProfileInfoScreen: View {
     let state: ProfileState

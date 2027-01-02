@@ -1,4 +1,4 @@
-package com.lazynotes.android
+package com.lazynotes.android.ui.effect
 
 import android.content.Context
 import android.net.ConnectivityManager

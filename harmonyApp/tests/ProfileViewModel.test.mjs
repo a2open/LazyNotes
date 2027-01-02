@@ -114,7 +114,6 @@ test('系统选图期间页面已退订，按共享层最新权限决定是否�
   store.snapshot = { canEditProfile: true, nicknameDraft: null };
   assert.equal(model.replaceAvatar('accepted.jpg'), true);
   model.close();
-  assert.equal(model.replaceAvatar('late.jpg'), false);
   assert.deepEqual(paths, ['accepted.jpg']);
 });
 

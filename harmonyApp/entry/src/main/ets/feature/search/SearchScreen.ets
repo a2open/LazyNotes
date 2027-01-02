@@ -3,6 +3,7 @@ import { SearchPeriod, ViewState } from '../../core/generated/SharedEnums';
 import { PageTopBar } from '../../ui/component/PageTopBar';
 import { ReadErrorBanner, StateEmptyView, StateLayout } from '../../ui/layout/StateLayout';
 import { SearchDateFilters } from './components/SearchDateFilters';
+import { SearchKeywordField } from './components/SearchKeywordField';
 import { SearchTagFilters } from './components/SearchTagFilters';
 import { SearchResultList } from './components/SearchResultList';
 
@@ -83,23 +84,7 @@ export struct SearchScreen {
   private filters() {
     Scroll() {
       Column({ space: 10 }) {
-        Search({ value: this.keyword, placeholder: '搜索笔记内容' })
-          .height(56)
-          .borderRadius(8)
-          .stateStyles({
-            normal: {
-              .borderColor($r('app.color.divider'))
-              .borderWidth(0.5)
-            },
-            focused: {
-              .borderColor($r('app.color.primary'))
-              .borderWidth(2)
-            }
-          })
-          .backgroundColor($r('app.color.field'))
-          .fontColor($r('app.color.ink'))
-          .placeholderColor($r('app.color.muted'))
-          .onChange(this.onUpdateKeyword)
+        SearchKeywordField({ keyword: this.keyword, onUpdateKeyword: this.onUpdateKeyword })
         SearchDateFilters({
           period: this.period,
           resetVersion: this.resetVersion,

@@ -16,9 +16,11 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
+import com.lazynotes.android.core.state.findAccountStore
 import com.lazynotes.android.feature.auth.components.GuestMergeDialogCard
 import com.lazynotes.android.navigation.LazyNotesApp
 import com.lazynotes.android.ui.component.AppDialogHost
+import com.lazynotes.android.ui.effect.AccountSyncEffect
 import com.lazynotes.android.ui.theme.LazyNotesTheme
 import com.lazynotes.android.ui.theme.LocalTimelineColors
 import com.lazynotes.shared.account.AccountStore

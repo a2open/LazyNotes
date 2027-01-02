@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
+import { context as pickerContext, fixture as avatarPickerFixture } from './avatarPickerFixture.mjs';
 import { loadWithNativeStub } from './arktsLoader.mjs';
 
 // Node 不渲染 ArkUI。替换目的页的内容区和系统 API，保留 Route 的修饰器链、销毁逻辑和时区监听。
@@ -8,10 +9,6 @@ async function loadRoutes() {
   const kits = 'data:text/javascript,export const bundleManager = {}, KeyboardAvoidMode = { OFFSET: "offset", RESIZE: "resize" }, commonEventManager = {}, BusinessError = null, hilog = {warn(){},error(){}}';
   const hook = registerHooks({
     resolve(specifier, context, nextResolve) {
-      if (specifier.endsWith('/AvatarCache')) {
-        return { url: 'data:text/javascript,export class AvatarPicker { picking = false; failed = false; cancel() {} }',
-          shortCircuit: true };
-      }
       if (specifier === '@kit.AbilityKit' || specifier === '@kit.ArkUI' || specifier === '@kit.BasicServicesKit' || specifier === '@kit.PerformanceAnalysisKit') {
         return { url: kits, shortCircuit: true };
       }
@@ -1169,15 +1166,16 @@ test('仅账号栈开放个人信息，独立编辑且不订阅统计，出栈�
   assert.equal(timeline[1].receiveIdentity, undefined);
 });
 
-test('注册昵称、超限提示和预选头像来自共享表单，选图中禁止提交，退出后丢弃迟到结果', () => {
+test('注册昵称、超限提示和预选头像来自共享表单，选图中禁止提交，表单锁定时拒收头像', () => {
   const calls = [];
   let publish;
   const current = {
     mode: { name: 'Register' }, nickname: '小满', nicknameTooLong: false, inputsEnabled: true,
     avatarPath: '/cache/a.jpg', canSubmit: true
   };
+  let snapshot = current;
   kn.createAuthStore = () => ({
-    snapshot: current,
+    get snapshot() { return snapshot; },
     updateNickname: name => calls.push(['nickname', name]),
     replaceAvatar: path => calls.push(['avatar', path]),
     clearAvatar: () => calls.push('clear'),
@@ -1208,6 +1206,10 @@ test('注册昵称、超限提示和预选头像来自共享表单，选图中�
   form.actions.onPickAvatar();
   assert.equal(page.render().canSubmit, false);
   form.actions.onSubmit();
+  // 选图期间表单已锁定，页面尚未收到新的订阅快照。
+  snapshot = { ...current, inputsEnabled: false };
+  assert.equal(accept('/cache/locked.jpg'), false);
+  snapshot = current;
   assert.equal(accept('/cache/b.jpg'), true);
   picker.picking = false;
   picker.failed = true;
@@ -1215,9 +1217,42 @@ test('注册昵称、超限提示和预选头像来自共享表单，选图中�
   assert.equal(page.render().avatarPickFailed, false);
   form.actions.onPickAvatar();
   page.destroy();
-  assert.equal(accept('/cache/late.jpg'), false);
   assert.deepEqual(calls, [['nickname', '小满夏'], ['avatar', '/cache/b.jpg'], 'clear', 'cancelPicker', 'close']);
 });
+
+for (const [Route, name, snapshot] of [
+  [AuthRoute, '注册页', { ...INITIAL_AUTH, mode: { name: 'Register' } }],
+  [ProfileInfoRoute, '个人信息页', { ...INITIAL_PROFILE, identity: { signedIn: true }, canEditProfile: true }]
+]) {
+  test(name + '销毁时取消正在编码的头像，不向已关闭的会话移交文件', async () => {
+    const paths = [];
+    const store = { snapshot, replaceAvatar: path => paths.push(path), close() {} };
+    kn.createAuthStore = kn.createProfileStore = () => store;
+    kn.observeAuth = kn.observeProfile = () => ({ cancel() {} });
+    const started = Promise.withResolvers();
+    const done = Promise.withResolvers();
+    const { picker, events } = avatarPickerFixture({
+      pack() {
+        started.resolve();
+        return done.promise;
+      }
+    });
+    // 路由不等待系统选图，测试保留任务以便在销毁后检查文件归属。
+    let pending;
+    const pick = picker.pick.bind(picker);
+    picker.pick = (...args) => { pending = pick(...args); };
+    const page = mount(Route, pickerContext, { picker });
+    page.show();
+    page.render().actions.onPickAvatar();
+    await started.promise;
+    page.destroy();
+    done.resolve();
+    await pending;
+    assert.deepEqual(paths, []);
+    assert.deepEqual(events.at(-1), ['unlink', '/cache/avatars/avatar_1.jpg']);
+    assert.equal(picker.failed, false);
+  });
+}
 
 test('设置与安全页从各自的资料快照读取账号权限，不订阅笔记统计', () => {
   const { app, profile, exitStore } = createSessionApp(true);

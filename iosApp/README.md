@@ -24,7 +24,7 @@ navigator.returnToCheckpoint(AppCheckpoints.timeline, value: SelectedNoteResult(
 
 检查点仅在当前 `NavigationStack` 中生效。从不同入口进入搜索页都可退到最近一层已登记的目标。目标页显示时取走一次结果，普通返回不触发回调。找不到目标时返回 `false`，路径保持不变。出栈或替换页面会移除对应检查点及待处理结果。
 
-在 `iosApp` 下运行 `./Tests/check-navigation.sh` 可独立验证检查点逻辑，无需启动模拟器或访问数据库。
+在 `iosApp` 下运行 `./Tests/check.sh` 可验证导航检查点和笔记时间的时区、跨年边界，无需启动模拟器或访问数据库。仅验证导航时可运行 `./Tests/check-navigation.sh`。
 
 ## 代码格式
 

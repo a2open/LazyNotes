@@ -49,8 +49,9 @@ export class ProfileViewModel extends BaseViewModel {
 
   /** 选图返回时只向仍可编辑的页面移交临时文件。 */
   replaceAvatar(path: string): boolean {
-    // 系统选图期间页面可能已退订，先检查共享层此刻的编辑权限。
-    if (!this.state.canEditProfile || this.state.nicknameDraft != null) {
+    // 系统选图期间页面可能已退订，返回时重新确认共享层的编辑权限。
+    const snapshot = this.store.snapshot;
+    if (!snapshot.canEditProfile || snapshot.nicknameDraft != null) {
       return false;
     }
     this.store.replaceAvatar(path);

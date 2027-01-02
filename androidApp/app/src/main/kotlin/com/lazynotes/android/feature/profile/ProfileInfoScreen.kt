@@ -38,18 +38,6 @@ import com.lazynotes.shared.profile.ProfilePreviewFixtures
 import com.lazynotes.shared.profile.ProfileState
 import com.lazynotes.shared.profile.ProfileSyncStatus
 
-/** 个人信息页的头像与昵称编辑事件。 */
-internal class ProfileInfoActions(
-    val onBack: () -> Unit = {},
-    val onPickAvatar: () -> Unit = {},
-    val onOpenNicknameEditor: () -> Unit = {},
-    val onUpdateNicknameDraft: (String) -> Unit = {},
-    /** 丢弃未保存的昵称草稿。 */
-    val onDismissNicknameEditor: () -> Unit = {},
-    /** 留空保存时恢复默认标题与称呼。 */
-    val onSaveNickname: () -> Unit = {},
-)
-
 /** 离线或会话失效时页面仍可读，编辑行禁用并给出原因说明。 */
 @Composable
 internal fun ProfileInfoScreen(

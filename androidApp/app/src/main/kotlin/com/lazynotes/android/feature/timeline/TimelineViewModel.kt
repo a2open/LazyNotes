@@ -3,7 +3,7 @@ package com.lazynotes.android.feature.timeline
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.lazynotes.android.findAccountStore
+import com.lazynotes.android.core.state.findAccountStore
 import com.lazynotes.shared.account.AccountState
 import com.lazynotes.shared.timeline.TimelineState
 import com.lazynotes.shared.timeline.TimelineStore

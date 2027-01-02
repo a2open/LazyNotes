@@ -20,7 +20,7 @@ export class AvatarPicker {
     this.cancelled = true;
   }
 
-  /** 只移交新的私有缩略图，返回 false 表示页面已退出或不再允许接收。 */
+  /** 只移交新的私有缩略图，取消后跳过回调，接收方返回 false 时也会清理文件。 */
   async pick(context: UIContext, accept: (path: string) => boolean): Promise<void> {
     if (this.cancelled || this.picking) {
       return;

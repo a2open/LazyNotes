@@ -1,18 +1,18 @@
 package com.lazynotes.android.feature.settings
 
 import android.app.Application
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
-import com.lazynotes.android.findAccountStore
-import com.lazynotes.shared.account.ChangePasswordStore
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.lazynotes.android.core.state.findAccountStore
 import com.lazynotes.android.feature.profile.ProfileViewModel
+import com.lazynotes.shared.account.ChangePasswordStore
 
 /**
  * 账号与安全路由容器：仅订阅账号邮箱与注销弹层状态，离页时通过 [ProfileViewModel.onCleared] 释放未确认弹层。

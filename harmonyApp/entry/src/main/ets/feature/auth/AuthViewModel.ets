@@ -50,7 +50,9 @@ export class AuthViewModel extends BaseViewModel {
 
   /** 仅向仍可编辑的注册表单移交选图结果。 */
   replaceAvatar(path: string): boolean {
-    if (!this.state.inputsEnabled || parseAuthMode(this.state.mode) !== AuthMode.Register) {
+    // 系统选图期间页面可能已退订，返回时重新确认共享层的编辑权限。
+    const snapshot = this.store.snapshot;
+    if (!snapshot.inputsEnabled || parseAuthMode(snapshot.mode) !== AuthMode.Register) {
       return false;
     }
     this.store.replaceAvatar(path);
@@ -69,7 +71,7 @@ export class AuthViewModel extends BaseViewModel {
 
   /** 键盘和按钮共用当前快照的提交条件。 */
   submit(): void {
-    if (this.state.canSubmit) {
+    if (this.isObserving && this.state.canSubmit) {
       this.store.submit();
     }
   }

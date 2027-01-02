@@ -91,7 +91,7 @@
 
 顶栏搜索、个人主页「查看聊天记录」、气泡标签和标签管理共用 [SearchRoute](entry/src/main/ets/feature/search/SearchRoute.ets)。[SearchViewModel](entry/src/main/ets/feature/search/SearchViewModel.ets) 在构造时按预选标签为当前空间创建会话，显示时订阅、隐藏时退订，出栈时关闭。[共享层](../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/search/OhosSearch.kt) 观察本地已保存笔记，输入停顿 250 毫秒后查询，清空关键词立即按其余条件查询。条件变化取消旧查询，回调按序号排除迟到结果。
 
-[SearchScreen](entry/src/main/ets/feature/search/SearchScreen.ets) 使用共享层的 `viewState` 和 `showReadErrorBanner`。刷新保留上次结果，读取失败时有旧结果则显示重试横幅，否则显示失败页。空态可清除条件，重试保留关键词。候选标签、已选 ID 和结果数组仅在引用变化时重新读取。[SearchResultList](entry/src/main/ets/feature/search/components/SearchResultList.ets) 按创建时间倒序展示正文、时间和标签。页面预览覆盖浅色、深色、加载、空态和失败，均使用虚构数据。
+[SearchScreen](entry/src/main/ets/feature/search/SearchScreen.ets) 通过 [SearchKeywordField](entry/src/main/ets/feature/search/components/SearchKeywordField.ets) 上报关键词输入与清空事件，使用共享层的 `viewState` 和 `showReadErrorBanner`。刷新保留上次结果，读取失败时有旧结果则显示重试横幅，否则显示失败页。空态可清除条件，重试保留关键词。候选标签、已选 ID 和结果数组仅在引用变化时重新读取。[SearchResultList](entry/src/main/ets/feature/search/components/SearchResultList.ets) 按创建时间倒序展示正文、时间和标签。页面预览覆盖浅色、深色、加载、空态和失败，均使用虚构数据。
 
 普通返回只弹出搜索页。仅当 `canSelectResult` 为真时，搜索页才通过 `onFinishToTimeline` 回传 [SelectedNoteResult](entry/src/main/ets/feature/search/SelectedNoteResult.ts)。[AppNavigator](entry/src/main/ets/navigation/AppNavigator.ets) 在回调中调用 `popToName`，将结果直接交给原时间线。[TimelineRoute](entry/src/main/ets/feature/timeline/TimelineRoute.ets) 在原生 `onResult` 中按类型接收结果，通过原会话调用 `locateNote`。列表按 `readyScrollRequest` 在下一帧定位，搜索对齐笔记开头，首屏和发送对齐末尾。回执后由共享层维护 1.5 秒高亮和目标缺失提示，定位不改变编辑状态或草稿。
 
@@ -112,10 +112,10 @@
 ## 图片与头像
 
 - [UserAvatar](entry/src/main/ets/ui/component/UserAvatar.ets) 默认边长 39 vp、圆角 6 vp。传入 `avatarPath` 可显示本地头像或云端签名头像。空地址、加载中和加载失败均显示默认人像。
-- 注册与个人信息页共用 [AvatarPicker](entry/src/main/ets/feature/profile/AvatarCache.ets)。取消选择保留原头像。选中后按比例缩放至最长边不超过 512 像素，按 EXIF 方向校正，再写入 `cacheDir/avatars/avatar_*.jpg`。只向共享层传递缩略图的绝对路径。
+- 注册与个人信息页共用 [AvatarPicker](entry/src/main/ets/ui/image/AvatarCache.ets)。取消选择保留原头像。选中后按比例缩放至最长边不超过 512 像素，按 EXIF 方向校正，再写入 `cacheDir/avatars/avatar_*.jpg`。只向共享层传递缩略图的绝对路径。
 - 系统选图期间页面可能暂停订阅。个人信息页收到结果时重新读取 `store.snapshot`，确认仍允许编辑且昵称弹窗已关闭后才调用 `replaceAvatar`。页面未接收的文件由选图器删除，移交后的文件由共享层管理。
 - [AppImage](entry/src/main/ets/ui/component/AppImage.ets) 接收本地绝对路径、file URI 或 HTTP(S) 地址，底层使用 `ImageKnifeComponentV2` 与 `ImageKnifeOptionV2`，通过 `@Computed` 在来源或展示参数变化时派生加载配置。由调用方指定显示宽高，组件按显示区域降采样。普通图标继续使用 ArkUI 的 `Image`。两个组件均提供浅色和深色预览。
-- [AppImageSource](entry/src/main/ets/core/image/AppImageSource.ts) 解析加载地址和签名。[AppImageCache](entry/src/main/ets/core/image/AppImageCache.ets) 统一配置 ImageKnifePro，内存上限为 64 MiB，磁盘上限为 50 MiB。沙箱文件只缓存解码结果。待上传的笔记图片应保存在持久目录。
+- [AppImageSource](entry/src/main/ets/ui/image/AppImageSource.ts) 解析加载地址和签名。[AppImageCache](entry/src/main/ets/ui/image/AppImageCache.ets) 统一配置 ImageKnifePro，内存上限为 64 MiB，磁盘上限为 50 MiB。沙箱文件只缓存解码结果。待上传的笔记图片应保存在持久目录。
 - 云端头像路径为 `avatars/{uid}/{文件名}`，更换头像会生成新文件名。下载保留完整签名，缓存按域名和路径复用。其他图片保留查询参数。[原生缓存键生成器](entry/src/main/cpp/AppImageCache.cpp) 由 CMake 随 HAP 编译，内存缓存额外区分降采样和变换参数。
 - ImageKnifePro 也会合并声明 `ohos.permission.INTERNET` 和 `ohos.permission.GET_NETWORK_INFO`。更新依赖时运行 `ohpm install`，再按下文构建。
 - 头像使用 JPEG 或 PNG。[entry 打包配置](entry/build-profile.json5) 从 Arm64 和 x64 中排除 `libavif.so.16` 和 `libyuv.so`，ImageKnifePro 不再支持 AVIF。升级图片库时复查 HAP 内的库名和过滤规则。
