@@ -1,3 +1,4 @@
+import { AppContainer } from '../../core/state/AppContainer';
 import { SelectedNoteResult } from '../search/SelectedNoteResult';
 import { NoteTagEditor } from '../tags/NoteTagEditor';
 import { TimeZoneObserver } from '../../core/time/TimeZoneObserver';
@@ -8,12 +9,14 @@ import { TimelineViewModel } from './TimelineViewModel';
 /** 时间线留在导航栈中，返回时沿用同一份草稿、列表和滚动位置。 */
 @ComponentV2
 export struct TimelineRoute {
+  /** 进程级应用依赖容器，默认提供游客容器。 */
+  @Param container: AppContainer = AppContainer.guest();
   /** 打开当前空间的笔记搜索；传入标签 ID 时预选该标签，传 null 时不设筛选。 */
   @Event onOpenSearch: (id: string | null) => void;
   /** 顶栏与气泡头像共用的个人主页入口。 */
   @Event onOpenProfile: () => void;
   /** 页面独占时间线模型，显示和隐藏时复用同一会话。 */
-  private readonly model: TimelineViewModel = new TimelineViewModel();
+  private readonly model: TimelineViewModel = new TimelineViewModel(this.container);
   /** 目标 ID 同时控制原生标签面板的显示。 */
   @Local private tagNoteId: string | null = null;
   /** 仅在请求关闭面板时读取，不参与页面渲染。 */
@@ -74,6 +77,7 @@ export struct TimelineRoute {
     // bindSheet 仅在有目标时创建内容，退场动画期间由编辑器保留初始 ID。
     NoteTagEditor({
       noteId: this.tagNoteId!,
+      container: this.container,
       onWritingChange: (writing: boolean) => this.tagWriting = writing,
       onDismiss: () => this.tagNoteId = null
     })

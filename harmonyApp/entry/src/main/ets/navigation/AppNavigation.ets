@@ -1,3 +1,4 @@
+import { AppContainer } from '../core/state/AppContainer';
 import { AuthRoute } from '../feature/auth/AuthRoute';
 import { ProfileInfoRoute } from '../feature/profile/ProfileInfoRoute';
 import { ProfileRoute } from '../feature/profile/ProfileRoute';
@@ -10,9 +11,10 @@ import { TimelineRoute } from '../feature/timeline/TimelineRoute';
 import { AppDestination } from './AppDestination';
 import { AppNavigator, type SessionNavigator } from './AppNavigator';
 
-/** 目标页构建上下文，打包当前会话代次的导航句柄与原始路由参数。 */
+/** 目标页构建上下文，打包当前会话代次的导航句柄、进程级依赖容器与原始路由参数。 */
 interface RouteContext {
   readonly navigator: SessionNavigator;
+  readonly container: AppContainer;
   readonly param: Object | null | undefined;
 }
 
@@ -21,6 +23,7 @@ type RouteBuilder = WrappedBuilder<[RouteContext]>;
 @Builder
 function timelineDestination(ctx: RouteContext) {
   TimelineRoute({
+    container: ctx.container,
     onOpenSearch: (id: string | null) => ctx.navigator.open(AppDestination.Search, id),
     onOpenProfile: () => ctx.navigator.open(AppDestination.Profile)
   })
@@ -29,6 +32,7 @@ function timelineDestination(ctx: RouteContext) {
 @Builder
 function profileDestination(ctx: RouteContext) {
   ProfileRoute({
+    container: ctx.container,
     onOpenProfileInfo: () => ctx.navigator.open(AppDestination.ProfileInfo),
     onOpenSettings: () => ctx.navigator.open(AppDestination.Settings),
     onOpenAuth: () => ctx.navigator.open(AppDestination.Auth),
@@ -40,12 +44,13 @@ function profileDestination(ctx: RouteContext) {
 
 @Builder
 function profileInfoDestination(ctx: RouteContext) {
-  ProfileInfoRoute({ onBack: () => ctx.navigator.pop() })
+  ProfileInfoRoute({ container: ctx.container, onBack: () => ctx.navigator.pop() })
 }
 
 @Builder
 function settingsDestination(ctx: RouteContext) {
   SettingsRoute({
+    container: ctx.container,
     onBack: () => ctx.navigator.pop(),
     onOpenAccountSecurity: () => ctx.navigator.open(AppDestination.AccountSecurity)
   })
@@ -53,17 +58,18 @@ function settingsDestination(ctx: RouteContext) {
 
 @Builder
 function accountSecurityDestination(ctx: RouteContext) {
-  AccountSecurityRoute({ onBack: () => ctx.navigator.pop() })
+  AccountSecurityRoute({ container: ctx.container, onBack: () => ctx.navigator.pop() })
 }
 
 @Builder
 function authDestination(ctx: RouteContext) {
-  AuthRoute({ onBack: () => ctx.navigator.pop() })
+  AuthRoute({ container: ctx.container, onBack: () => ctx.navigator.pop() })
 }
 
 @Builder
 function searchDestination(ctx: RouteContext) {
   SearchRoute({
+    container: ctx.container,
     initialTagId: typeof ctx.param === 'string' ? ctx.param : null,
     onBack: () => ctx.navigator.pop(),
     onFinishToTimeline: (result: SelectedNoteResult) => ctx.navigator.popToTimeline(result)
@@ -73,6 +79,7 @@ function searchDestination(ctx: RouteContext) {
 @Builder
 function tagManagementDestination(ctx: RouteContext) {
   TagManagementRoute({
+    container: ctx.container,
     onBack: () => ctx.navigator.pop(),
     onOpenTagSearch: (id: string) => ctx.navigator.open(AppDestination.Search, id)
   })
@@ -102,6 +109,8 @@ function renderDestination(builder: RouteBuilder | undefined, ctx: RouteContext)
 export struct AppNavigation {
   /** 当前会话隔离键，游客为 `null`；变更时清空旧栈并重建首页。 */
   @Param sessionKey: string | null = null;
+  /** 进程级应用依赖容器，默认提供游客容器。 */
+  @Param container: AppContainer = AppContainer.guest();
   /** 打开认证页前的实时准入校验，由根模型提供。 */
   @Event canOpenAuth: () => boolean = () => false;
 
@@ -124,6 +133,7 @@ export struct AppNavigation {
   private destination(name: string, param: Object | null | undefined) {
     renderDestination(routeBuilders.get(name), {
       navigator: this.navigator.currentScope(),
+      container: this.container,
       param
     })
   }

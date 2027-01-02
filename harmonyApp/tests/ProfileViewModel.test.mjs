@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { loadWithNativeStub } from './arktsLoader.mjs';
 
 const { kn, ProfileViewModel } = await loadWithNativeStub('../entry/src/main/ets/feature/profile/ProfileViewModel');
+const { AppContainer } = await loadWithNativeStub('../entry/src/main/ets/core/state/AppContainer');
 
 function createFixture() {
   const calls = [];
@@ -14,7 +15,8 @@ function createFixture() {
     retryStats() { calls.push('retry'); },
     close() { calls.push('close'); }
   };
-  kn.createProfileStore = (...args) => {
+  kn.createProfileStore = (account, ...args) => {
+    assert.equal(account, null);
     calls.push(['create', ...args]);
     return store;
   };
@@ -104,7 +106,7 @@ test('系统选图期间页面已退订，按共享层最新权限决定是否�
     receive(store.snapshot);
     return { cancel() {} };
   };
-  const model = new ProfileViewModel(false);
+  const model = new ProfileViewModel(AppContainer.guest(), false);
   model.startObserving();
   model.stopObserving();
   store.snapshot = { canEditProfile: false };

@@ -1,5 +1,6 @@
 import kn from 'libkn.so';
 import type { ProfileState, ProfileStore } from '../../../cpp/types/libkn/ffi_export';
+import { AppContainer } from '../../core/state/AppContainer';
 import { BaseViewModel } from '../../core/viewmodel/BaseViewModel';
 
 /** 页面独占主页会话，身份、统计和读取重试由共享层处理。 */
@@ -7,12 +8,18 @@ import { BaseViewModel } from '../../core/viewmodel/BaseViewModel';
 export class ProfileViewModel extends BaseViewModel {
   /** 已保存身份、统计、弹窗和编辑草稿都来自同一共享快照。 */
   @Trace state: ProfileState;
+  private readonly container: AppContainer;
   private readonly store: ProfileStore;
 
   /** 构造时创建原生会话；仅主页读取笔记统计，个人信息页同时关闭退出流程订阅。 */
-  constructor(observeStats: boolean = true, observeExitDialogs: boolean = true) {
+  constructor(
+    container: AppContainer = AppContainer.guest(),
+    observeStats: boolean = true,
+    observeExitDialogs: boolean = true
+  ) {
     super();
-    this.store = kn.createProfileStore(observeStats, observeExitDialogs);
+    this.container = container;
+    this.store = container.createProfileStore(observeStats, observeExitDialogs);
     this.state = this.store.snapshot;
   }
 
@@ -60,7 +67,7 @@ export class ProfileViewModel extends BaseViewModel {
 
   /** 仅已配置认证环境的构建提供登录入口。 */
   get isAuthConfigured(): boolean {
-    return kn.isAuthConfigured();
+    return this.container.accountStore?.isConfigured === true;
   }
 
   /** 已登录账号手动触发同步；同步中忽略重复点击，会话失效时由共享层给出提示。 */

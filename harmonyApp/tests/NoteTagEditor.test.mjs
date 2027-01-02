@@ -99,7 +99,11 @@ test('标签面板按笔记创建，写入失败后解除关闭限制，取消�
     save() { calls.push('save'); },
     close() { calls.push('close'); }
   };
-  kn.createNoteTagEditorStore = id => { calls.push(id); return store; };
+  kn.createNoteTagEditorStore = (account, id) => {
+    assert.equal(account, null);
+    calls.push(id);
+    return store;
+  };
   kn.observeNoteTagEditor = (session, observer) => {
     assert.equal(session, store);
     assert.equal(receive, undefined);
@@ -167,7 +171,8 @@ for (const savedFirst of [true, false]) {
   test(`先收到${savedFirst ? '保存成功' : '写入结束'}时只关闭一次，退场后先退订再关闭会话`, () => {
     const calls = [];
     let receive;
-    kn.createNoteTagEditorStore = id => {
+    kn.createNoteTagEditorStore = (account, id) => {
+      assert.equal(account, null);
       calls.push(id);
       return { snapshot: INITIAL_EDITOR_SNAPSHOT, close() { calls.push('close'); } };
     };

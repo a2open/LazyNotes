@@ -2,6 +2,7 @@ import kn from 'libkn.so';
 import type {
   TagItem, TagManagementDialog, TagManagementState, TagManagementStore
 } from '../../../cpp/types/libkn/ffi_export';
+import { AppContainer } from '../../core/state/AppContainer';
 import { BaseViewModel } from '../../core/viewmodel/BaseViewModel';
 import {
   parseTagDialogKind, parseTagError, parseViewState, type TagDialogKind, type TagError, ViewState
@@ -17,9 +18,9 @@ export class TagManagementViewModel extends BaseViewModel {
   private readonly store: TagManagementStore;
 
   /** 构造时创建当前空间的标签会话。 */
-  constructor() {
+  constructor(container: AppContainer = AppContainer.guest()) {
     super();
-    this.store = kn.createTagManagementStore();
+    this.store = container.createTagManagementStore();
     this.state = this.store.snapshot;
     this.tags = this.state.tags;
   }

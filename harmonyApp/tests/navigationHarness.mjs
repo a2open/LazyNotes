@@ -5,6 +5,7 @@ import { runInNewContext } from 'node:vm';
 import { loadWithNativeStub } from './arktsLoader.mjs';
 import { AppDestination } from '../entry/src/main/ets/navigation/AppDestination.ts';
 
+const { AppContainer } = await loadWithNativeStub('../entry/src/main/ets/core/state/AppContainer');
 const { IndexViewModel } = await loadWithNativeStub('../entry/src/main/ets/pages/IndexViewModel');
 const { ProfileViewModel } = await loadWithNativeStub('../entry/src/main/ets/feature/profile/ProfileViewModel');
 
@@ -51,6 +52,7 @@ export function createAppNavigatorClass(CustomNavPathStack = NavPathStack) {
 export function createAppNavigation(components, CustomNavPathStack = NavPathStack) {
   const AppNavigator = createAppNavigatorClass(CustomNavPathStack);
   const AppNavigation = runInNewContext(navigationScript, {
+    AppContainer,
     AppDestination,
     AppNavigator,
     NavigationMode: { Stack: 0 },
@@ -61,10 +63,13 @@ export function createAppNavigation(components, CustomNavPathStack = NavPathStac
 }
 
 /** 创建真实 Index 组件实例，保留会话模型、退出弹窗模型订阅与根布局分发。 */
-export function createIndex(components) {
+export function createIndex(components, accountStore = null) {
+  const container = accountStore instanceof AppContainer ? accountStore : new AppContainer(accountStore);
   const Index = runInNewContext(indexScript, {
+    AppContainer,
     IndexViewModel,
     ProfileViewModel,
+    getAppContainer: () => container,
     ...components
   });
   return new Index();
@@ -116,19 +121,21 @@ class NavPathStack {
 }
 
 /** 模拟完整根页面与唯一导航容器。页面的显示、隐藏和销毁均执行真实 Route 回调。 */
-export function mountIndex(kn, mount, routes) {
+export function mountIndex(kn, mount, routes, accountStore = null) {
   let navInstance = null;
   let navigationMountCount = 0;
   let exitDialogs;
   let mergeDialogProps;
   let observer;
   let mergeObserver;
-  kn.observeSessionNavigation = receive => {
+  kn.observeSessionNavigation = (account, receive) => {
+    assert.equal(account, accountStore);
     assert.equal(observer, undefined);
     observer = receive;
     return { cancel() { observer = undefined; } };
   };
-  kn.observeGuestMergeDialog = receive => {
+  kn.observeGuestMergeDialog = (account, receive) => {
+    assert.equal(account, accountStore);
     assert.equal(mergeObserver, undefined);
     mergeObserver = receive;
     return { cancel() { mergeObserver = undefined; } };
@@ -144,6 +151,7 @@ export function mountIndex(kn, mount, routes) {
   ]));
 
   const AppNavigation = runInNewContext(navigationScript, {
+    AppContainer,
     AppDestination,
     AppNavigator: createAppNavigatorClass(NavPathStack),
     NavigationMode: { Stack: 0 },
@@ -170,11 +178,13 @@ export function mountIndex(kn, mount, routes) {
     navInstance = null;
   }
 
+  const container = accountStore instanceof AppContainer ? accountStore : new AppContainer(accountStore);
   const root = createIndex({
     AppNavigation(props) {
       if (!navInstance) {
         navInstance = new AppNavigation();
         navInstance.sessionKey = props.sessionKey;
+        navInstance.container = props.container;
         navInstance.canOpenAuth = props.canOpenAuth;
         navInstance.aboutToAppear();
         navInstance.build();
@@ -182,6 +192,7 @@ export function mountIndex(kn, mount, routes) {
       }
       const previousKey = navInstance.sessionKey;
       navInstance.sessionKey = props.sessionKey;
+      navInstance.container = props.container;
       navInstance.canOpenAuth = props.canOpenAuth;
       // Node 不执行 ArkUI 的 @Monitor，按 @Param 值变化触发会话监听。
       if (previousKey !== navInstance.sessionKey) {
@@ -204,7 +215,7 @@ export function mountIndex(kn, mount, routes) {
       content();
       return { width() { return this; }, height() { return this; }, backgroundColor() {} };
     }
-  });
+  }, container);
 
   assert.equal(observer, undefined, '根模型仅应在 aboutToAppear 打开时才开始订阅会话');
   root.aboutToAppear();

@@ -1,4 +1,5 @@
 import type { ProfileIdentity } from '../../../cpp/types/libkn/ffi_export';
+import { AppContainer } from '../../core/state/AppContainer';
 import { parseProfileError, parseProfileSyncStatus, ProfileSyncStatus } from '../../core/generated/SharedEnums';
 import { AvatarPicker } from '../../ui/image/AvatarCache';
 import { ProfileInfoActions } from './ProfileInfoActions';
@@ -8,8 +9,9 @@ import { ProfileViewModel } from './ProfileViewModel';
 /** 仅订阅账号和编辑状态，返回后由个人主页恢复自己的统计和身份订阅。 */
 @ComponentV2
 export struct ProfileInfoRoute {
+  @Param container: AppContainer = AppContainer.guest();
   @Event onBack: () => void;
-  private readonly model: ProfileViewModel = new ProfileViewModel(false, false);
+  private readonly model: ProfileViewModel = new ProfileViewModel(this.container, false, false);
   private readonly picker: AvatarPicker = new AvatarPicker();
   private readonly actions: ProfileInfoActions = {
     onBack: () => this.onBack(),

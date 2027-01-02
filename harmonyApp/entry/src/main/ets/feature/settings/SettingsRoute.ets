@@ -1,13 +1,15 @@
 import { bundleManager } from '@kit.AbilityKit';
+import { AppContainer } from '../../core/state/AppContainer';
 import { ProfileViewModel } from '../profile/ProfileViewModel';
 import { SettingsScreen } from './SettingsScreen';
 
 /** 从当前身份读取账号入口，版本取自已安装应用。 */
 @ComponentV2
 export struct SettingsRoute {
+  @Param container: AppContainer = AppContainer.guest();
   @Event onBack: () => void;
   @Event onOpenAccountSecurity: () => void;
-  private readonly model: ProfileViewModel = new ProfileViewModel(false);
+  private readonly model: ProfileViewModel = new ProfileViewModel(this.container, false);
   @Local private versionName: string = '';
 
   aboutToAppear(): void {

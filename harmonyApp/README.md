@@ -10,10 +10,10 @@
 
 | 范围 | 状态归属和释放时机 |
 | --- | --- |
-| 应用进程 | [EntryAbility](entry/src/main/ets/entryability/EntryAbility.ets) 在 `onCreate` 调用 `kn.initialize(this.context.filesDir, this.context.cacheDir)` 绑定持久目录和缓存目录，并初始化图片缓存。共享层的 `ProcessNotes` 在首次使用时打开数据库，页面关闭后继续复用。 |
-| 数据空间 | [currentNotesSource()](../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/notes/OhosNotes.kt) 在页面创建时固定当前游客或账号空间，延迟读取和重试都沿用该空间。切换身份时由根导航重建页面。 |
-| 页面 | 构造时通过 `createTimelineStore(replaceDraft)` 创建会话，显示时订阅、隐藏时退订并保留未提交的草稿、编辑目标和阅读位置，销毁时关闭会话。 |
-| 状态订阅 | `observeTimeline(store, observer)` 交付时间线状态，`observeTimelineIdentity(store, observer)` 独立交付已保存的 `ProfileIdentity`。页面模型分别保存两个 `FlowSubscription`，隐藏时逐一调用 `cancel()`，恢复时重新订阅。会话关闭时取消剩余订阅。 |
+| 应用进程 | [EntryAbility](entry/src/main/ets/entryability/EntryAbility.ets) 在 `onCreate` 调用 `kn.initialize(this.context.filesDir, this.context.cacheDir)` 绑定持久目录和缓存目录，创建进程级 [AppContainer](entry/src/main/ets/core/state/AppContainer.ets)（持有 `AccountStore`）并登记给根页面，同时初始化图片缓存；`onDestroy` 时关闭容器。共享层的 `ProcessNotes` 在首次使用时打开数据库，页面关闭后继续复用。 |
+| 数据空间 | [currentNotesSource(accountStore)](../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/notes/OhosNotes.kt) 按传入的 `AccountStore` 在页面创建时固定当前游客或账号空间，延迟读取和重试都沿用该空间。切换身份时由根导航重建页面。 |
+| 页面 | 构造时通过 `createTimelineStore(accountStore, replaceDraft)` 创建会话，显示时订阅、隐藏时退订并保留未提交的草稿、编辑目标和阅读位置，销毁时关闭会话。 |
+| 状态订阅 | `observeTimeline(store, observer)` 交付时间线状态，`observeAccountIdentity(accountStore, observer)` 独立交付已保存的 `ProfileIdentity`。页面模型分别保存两个 `FlowSubscription`，隐藏时逐一调用 `cancel()`，恢复时重新订阅。会话关闭时取消剩余订阅。 |
 | 时间标签 | 新建 Store 时初始化日历。页面显示和恢复时先由路由调用 `refreshTime()` 再订阅。页面可见时由 [TimeZoneObserver](entry/src/main/ets/core/time/TimeZoneObserver.ets) 监听系统时区变化并通知模型刷新，跨午夜由 Store 自动刷新。 |
 | 组件 | 输入栏独立观察页面草稿，自行管理聚焦与 `TextAreaController` 光标定位。短列表按内容高度靠顶显示，超过一屏后通过 `stackFromEnd(true)` 从末尾布局，首屏和发送时按笔记 ID 定位。气泡管理长按菜单。 |
 
@@ -39,7 +39,7 @@
 
 [ProfileRoute](entry/src/main/ets/feature/profile/ProfileRoute.ets)、时间线与标签管理都是 `NavDestination`。各页面在 `onShown` 时调用 `startObserving()`、在 `onHidden` 时调用 `stopObserving()`，出栈时调用 `close()` 关闭自己的会话。返回按钮与系统返回共用同一个栈，时间线保留原有草稿、编辑目标和列表位置。
 
-[ProfileViewModel](entry/src/main/ets/feature/profile/ProfileViewModel.ets) 在主页调用 [createProfileStore(true, true)](../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/profile/OhosProfile.kt)。`observeProfile` 的回调接收一个 `ProfileState`，主页从 `state.identity` 读取身份，从 `state.stats` 读取当前空间统计。只计算已入库的笔记和仍有关联的标签。首次读取和重试期间均显示「统计加载中…」，只有读取失败时才显示「重试」按钮。重试沿用原会话。未接入的菜单入口保持隐藏。
+[ProfileViewModel](entry/src/main/ets/feature/profile/ProfileViewModel.ets) 在主页调用 [createProfileStore(accountStore, true, true)](../shared/shared/src/ohosMain/kotlin/com/lazynotes/shared/profile/OhosProfile.kt)。`observeProfile` 的回调接收一个 `ProfileState`，主页从 `state.identity` 读取身份，从 `state.stats` 读取当前空间统计。只计算已入库的笔记和仍有关联的标签。首次读取和重试期间均显示「统计加载中…」，只有读取失败时才显示「重试」按钮。重试沿用原会话。未接入的菜单入口保持隐藏。
 
 在 DevEco Studio 打开 [ProfileScreen.ets](entry/src/main/ets/feature/profile/ProfileScreen.ets)，可查看游客浅色、深色、零计数和已登录预览。[ProfileHeaderCard](entry/src/main/ets/feature/profile/components/ProfileHeaderCard.ets) 通过 `UserAvatar` 展示头像，并显示称呼、游客说明或登录邮箱、笔记数与标签数。[ActionRow](entry/src/main/ets/ui/component/ActionRow.ets) 支持可选图标、右侧摘要和禁用状态。
 
@@ -47,7 +47,7 @@
 
 ### 个人信息
 
-已登录用户点击身份行进入 [ProfileInfoRoute](entry/src/main/ets/feature/profile/ProfileInfoRoute.ets)。该页通过 `ProfileViewModel(false, false)` 调用 `createProfileStore(false, false)`，独立订阅资料与编辑状态，跳过主页已有的统计查询。[ProfileInfoScreen](entry/src/main/ets/feature/profile/ProfileInfoScreen.ets) 展示只读邮箱、头像和昵称摘要，按 `canEditProfile` 启用编辑入口。
+已登录用户点击身份行进入 [ProfileInfoRoute](entry/src/main/ets/feature/profile/ProfileInfoRoute.ets)。该页通过 `ProfileViewModel(accountStore, false, false)` 调用 `createProfileStore(accountStore, false, false)`，独立订阅资料与编辑状态，跳过主页已有的统计查询。[ProfileInfoScreen](entry/src/main/ets/feature/profile/ProfileInfoScreen.ets) 展示只读邮箱、头像和昵称摘要，按 `canEditProfile` 启用编辑入口。
 
 昵称草稿只在[编辑弹窗](entry/src/main/ets/feature/profile/components/ProfileDialogs.ets)中展示。保存后，主页读取 `displayName`，时间线读取 `timelineTitle` 和 `avatarPath`，资料变化无需重读笔记列表。清空或保存纯空白昵称后，首页和主页分别显示「懒人笔记」和「懒人」。主动填写「懒人」时两处均显示「懒人」。
 
@@ -72,7 +72,7 @@
 
 已登录账号的笔记与标签先保存到本机。共享层按账号维护待发队列，上传成功后按回执出队，再从上次游标增量拉取。临时失败保留原操作并退避重试。时间线和主页统计通过本地数据库观察更新。
 
-[EntryAbility](entry/src/main/ets/entryability/EntryAbility.ets) 在回到前台时调用 `kn.requestSync()`。仅当 `kn.isAuthConfigured()` 为真时，才通过 [NetworkSyncObserver](entry/src/main/ets/core/network/NetworkSyncObserver.ets) 监听默认网络。监听需要 `ohos.permission.GET_NETWORK_INFO`。网络从不可用或未通过校验恢复到同时具备 `INTERNET` 和 `VALIDATED` 时唤醒同步，Ability 销毁时注销监听。
+[EntryAbility](entry/src/main/ets/entryability/EntryAbility.ets) 在回到前台时调用 `accountStore.requestSync()`。仅当 `accountStore.isConfigured` 为真时，才通过 [NetworkSyncObserver](entry/src/main/ets/core/network/NetworkSyncObserver.ets) 监听默认网络。监听需要 `ohos.permission.GET_NETWORK_INFO`。网络从不可用或未通过校验恢复到同时具备 `INTERNET` 和 `VALIDATED` 时唤醒同步，Ability 销毁时注销监听并关闭 `accountStore`。
 
 已登录用户可在个人主页点击「手动同步」。同步期间禁用入口，失败后显示「重试同步」。两者都调用 `ProfileStore.requestManualSync()`。离线待核验时允许重连，凭据失效时提示重新登录。内容被拒和操作冲突分别显示「请检查标签或正文」和「同步异常，操作冲突」。
 
@@ -81,7 +81,7 @@
 | 时间线标记 | 点击行为 | 长按气泡 |
 | --- | --- | --- |
 | 本地保存失败，红色重试箭头 | `TimelineStore.retrySave(id)` 重试该笔记的本地写入 | 复制、重试、删除 |
-| 本地已保存但云端同步失败，红色感叹号 | `kn.requestNoteSync()` 唤醒当前账号的笔记与标签同步 | 复制、编辑、标签、删除 |
+| 本地已保存但云端同步失败，红色感叹号 | `accountStore.requestNoteSync()` 唤醒当前账号的笔记与标签同步 | 复制、编辑、标签、删除 |
 
 [NoteRowItem](entry/src/main/ets/feature/timeline/components/NoteRowItem.ets) 分别读取 `saveStatus` 和 `syncFailed`。临时故障恢复后可点感叹号或主页「重试同步」。标签被永久拒绝时，关联笔记等待修正，无关操作仍可上传。在标签管理中重命名后，标签和关联笔记自动重传。
 

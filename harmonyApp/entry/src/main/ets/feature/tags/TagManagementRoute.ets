@@ -1,3 +1,4 @@
+import { AppContainer } from '../../core/state/AppContainer';
 import { TagManagementActions } from './TagManagementActions';
 import { TagManagementScreen } from './TagManagementScreen';
 import { TagManagementViewModel } from './TagManagementViewModel';
@@ -5,12 +6,13 @@ import { TagManagementViewModel } from './TagManagementViewModel';
 /** 标签管理目的页，负责绑定会话生命周期与页面交互事件。 */
 @ComponentV2
 export struct TagManagementRoute {
+  @Param container: AppContainer = AppContainer.guest();
   /** 与系统返回共用导航栈，回到个人主页。 */
   @Event onBack: () => void;
   /** 点击标签名称时预选该标签进入检索。 */
   @Event onOpenTagSearch: (id: string) => void;
   /** 目的页独占同一个会话模型。 */
-  private readonly model: TagManagementViewModel = new TagManagementViewModel();
+  private readonly model: TagManagementViewModel = new TagManagementViewModel(this.container);
   private readonly actions: TagManagementActions = {
     onBack: () => this.onBack(),
     onSelectTag: (id: string) => this.onOpenTagSearch(id),

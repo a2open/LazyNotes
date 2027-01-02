@@ -1,4 +1,5 @@
 import kn from 'libkn.so';
+import { AppContainer } from '../../core/state/AppContainer';
 import { BaseViewModel } from '../../core/viewmodel/BaseViewModel';
 import { AuthMode, parseAuthMode } from '../../core/generated/SharedEnums';
 import type { AuthState, AuthStore } from '../../../cpp/types/libkn/ffi_export';
@@ -11,9 +12,9 @@ export class AuthViewModel extends BaseViewModel {
   private readonly store: AuthStore;
 
   /** 构造时创建共享表单会话。 */
-  constructor() {
+  constructor(container: AppContainer = AppContainer.guest()) {
     super();
-    this.store = kn.createAuthStore();
+    this.store = container.createAuthStore();
     this.state = this.store.snapshot;
   }
 

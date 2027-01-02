@@ -5,6 +5,7 @@ import type {
   NoteTagEditorStore,
   TagItem
 } from '../../../cpp/types/libkn/ffi_export';
+import { AppContainer } from '../../core/state/AppContainer';
 import { BaseViewModel } from '../../core/viewmodel/BaseViewModel';
 import { parseTagError, parseViewState, type TagError, ViewState } from '../../core/generated/SharedEnums';
 
@@ -18,9 +19,9 @@ export class NoteTagEditorViewModel extends BaseViewModel {
   private readonly store: NoteTagEditorStore;
 
   /** 构造时按目标笔记 ID 创建编辑会话。 */
-  constructor(noteId: string) {
+  constructor(noteId: string, container: AppContainer = AppContainer.guest()) {
     super();
-    this.store = kn.createNoteTagEditorStore(noteId);
+    this.store = container.createNoteTagEditorStore(noteId);
     this.state = this.store.snapshot;
     this.available = this.state.availableTags;
   }

@@ -1,5 +1,6 @@
 import kn from 'libkn.so';
 import type { ChangePasswordState, ChangePasswordStore } from '../../../cpp/types/libkn/ffi_export';
+import { AppContainer } from '../../core/state/AppContainer';
 import { SubscriptionBag } from '../../core/viewmodel/SubscriptionBag';
 
 /** 仅在改密弹窗打开期间持有共享表单。密码和验证码留在输入组件。 */
@@ -7,13 +8,21 @@ import { SubscriptionBag } from '../../core/viewmodel/SubscriptionBag';
 export class ChangePasswordViewModel {
   /** 空值表示没有弹窗，后台退订期间保留最后一帧。 */
   @Trace state: ChangePasswordState | null = null;
+  private readonly container: AppContainer;
   private store?: ChangePasswordStore;
   private readonly subscriptions: SubscriptionBag = new SubscriptionBag();
 
+  constructor(container: AppContainer = AppContainer.guest()) {
+    this.container = container;
+  }
+
   open(): void {
     if (!this.store) {
-      this.store = kn.createChangePassword();
-      this.resume();
+      const created = this.container.createChangePassword();
+      if (created) {
+        this.store = created;
+        this.resume();
+      }
     }
   }
 

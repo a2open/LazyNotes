@@ -1,5 +1,6 @@
 import type { NoteTag, TagItem } from '../../../cpp/types/libkn/ffi_export';
 import { TagError, ViewState } from '../../core/generated/SharedEnums';
+import { AppContainer } from '../../core/state/AppContainer';
 import { KeyboardPadding } from '../../ui/layout/KeyboardPadding';
 import { NoteTagInputRow, NoteTagSelectionSection } from './components/NoteTagEditorSections';
 import { NoteTagEditorViewModel } from './NoteTagEditorViewModel';
@@ -9,11 +10,13 @@ import { NoteTagEditorViewModel } from './NoteTagEditorViewModel';
 export struct NoteTagEditor {
   /** 本次会话的已保存笔记 ID。 */
   @Require @Once @Param noteId: string;
+  /** 进程级应用依赖容器，默认提供游客容器。 */
+  @Param container: AppContainer = AppContainer.guest();
   /** 写入期间由面板宿主拦截系统关闭请求。 */
   @Event onWritingChange: (writing: boolean) => void;
   /** 取消或保存成功时通知来源页收起面板。 */
   @Event onDismiss: () => void;
-  private readonly model: NoteTagEditorViewModel = new NoteTagEditorViewModel(this.noteId);
+  private readonly model: NoteTagEditorViewModel = new NoteTagEditorViewModel(this.noteId, this.container);
 
   aboutToAppear(): void {
     this.model.startObserving();

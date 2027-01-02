@@ -1,3 +1,4 @@
+import { AppContainer } from '../../core/state/AppContainer';
 import { parseProfileError, parseProfileSyncStatus, ProfileSyncStatus } from '../../core/generated/SharedEnums';
 import { ProfileScreen } from './ProfileScreen';
 import type { ProfileActions } from './ProfileActions';
@@ -6,6 +7,7 @@ import { ProfileViewModel } from './ProfileViewModel';
 /** 个人主页的身份、同步状态和统计订阅跟随目的页可见性。 */
 @ComponentV2
 export struct ProfileRoute {
+  @Param container: AppContainer = AppContainer.guest();
   @Event onOpenProfileInfo: () => void;
   /** 游客登录注册和失效账号重新登录共用认证页。 */
   @Event onOpenAuth: () => void;
@@ -15,7 +17,7 @@ export struct ProfileRoute {
   @Event onBack: () => void;
   @Event onOpenTagManagement: () => void;
 
-  private readonly model: ProfileViewModel = new ProfileViewModel();
+  private readonly model: ProfileViewModel = new ProfileViewModel(this.container);
   @Computed
   get actions(): ProfileActions {
     const state = this.model.state;

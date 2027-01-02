@@ -1,8 +1,14 @@
 import { parseTimelineError, parseViewState, type TimelineError, ViewState } from '../../core/generated/SharedEnums';
+import { AppContainer } from '../../core/state/AppContainer';
 import { BaseViewModel } from '../../core/viewmodel/BaseViewModel';
 import kn from 'libkn.so';
 import { TimelineDraft } from './TimelineDraft';
-import type { NoteRow, ProfileIdentity, TimelineState, TimelineStore } from '../../../cpp/types/libkn/ffi_export';
+import type {
+  NoteRow,
+  ProfileIdentity,
+  TimelineState,
+  TimelineStore
+} from '../../../cpp/types/libkn/ffi_export';
 
 /**
  * 首页时间线视图模型：管理原生 Store 与状态订阅，输入草稿仅驻留页面。
@@ -18,12 +24,14 @@ export class TimelineViewModel extends BaseViewModel {
   @Trace rows: NoteRow[];
   /** 引用固定，正文、校验反馈和聚焦令牌由输入区独立观察。 */
   readonly draft: TimelineDraft = new TimelineDraft();
+  private readonly container: AppContainer;
   private readonly store: TimelineStore;
 
   /** 构造时创建原生 Store；Store 在主线程同步载入或清空正文，页面隐藏期间也能收到异步写入结果。 */
-  constructor() {
+  constructor(container: AppContainer = AppContainer.guest()) {
     super();
-    this.store = kn.createTimelineStore((text: string): void => this.replaceDraft(text));
+    this.container = container;
+    this.store = container.createTimelineStore((text: string): void => this.replaceDraft(text));
     this.state = this.store.snapshot;
     this.rows = this.state.rows;
   }
@@ -41,9 +49,12 @@ export class TimelineViewModel extends BaseViewModel {
   }
 
   protected observe(): void {
-    this.collect(kn.observeTimelineIdentity(this.store, (identity: ProfileIdentity) => {
-      this.identity = identity;
-    }));
+    const identity = this.container.observeAccountIdentity((next: ProfileIdentity) => {
+      this.identity = next;
+    });
+    if (identity) {
+      this.collect(identity);
+    }
     this.collect(kn.observeTimeline(this.store, (next: TimelineState): void => this.applyState(next)));
   }
 
@@ -103,7 +114,7 @@ export class TimelineViewModel extends BaseViewModel {
 
   /** 云端同步失败时唤醒笔记与标签重传。 */
   retrySync(): void {
-    kn.requestNoteSync();
+    this.container.accountStore?.requestNoteSync();
   }
 
   /** 读取失败后重新订阅时间线。 */

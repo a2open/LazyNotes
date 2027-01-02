@@ -1,5 +1,6 @@
 import type { SearchDay } from '../../../cpp/types/libkn/ffi_export';
 import { SearchPeriod } from '../../core/generated/SharedEnums';
+import { AppContainer } from '../../core/state/AppContainer';
 import { SelectedNoteResult } from './SelectedNoteResult';
 import { SearchScreen } from './SearchScreen';
 import { SearchViewModel } from './SearchViewModel';
@@ -7,12 +8,13 @@ import { SearchViewModel } from './SearchViewModel';
 /** 首页、个人主页和标签管理共用的检索目的页。 */
 @ComponentV2
 export struct SearchRoute {
+  @Param container: AppContainer = AppContainer.guest();
   /** 标签入口提供预选 ID，普通入口不设筛选。 */
   @Param initialTagId: string | null = null;
   @Event onBack: () => void;
   /** 仅在当前查询成功后回传选中结果，普通返回不触发。 */
   @Event onFinishToTimeline: (result: SelectedNoteResult) => void;
-  private readonly model: SearchViewModel = new SearchViewModel(this.initialTagId);
+  private readonly model: SearchViewModel = new SearchViewModel(this.initialTagId, this.container);
 
   private show(): void {
     this.model.refreshTime();

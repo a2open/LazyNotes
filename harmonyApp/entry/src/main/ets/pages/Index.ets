@@ -1,3 +1,4 @@
+import { AppContainer, getAppContainer } from '../core/state/AppContainer';
 import { GuestMergeDialog } from '../feature/auth/components/GuestMergeDialog';
 import { AccountExitDialogs } from '../feature/profile/components/AccountExitDialogs';
 import { ProfileViewModel } from '../feature/profile/ProfileViewModel';
@@ -7,8 +8,9 @@ import { IndexViewModel } from './IndexViewModel';
 @Entry
 @ComponentV2
 struct Index {
-  private readonly model: IndexViewModel = new IndexViewModel();
-  private readonly exitModel: ProfileViewModel = new ProfileViewModel(false);
+  private readonly container: AppContainer = getAppContainer();
+  private readonly model: IndexViewModel = new IndexViewModel(this.container);
+  private readonly exitModel: ProfileViewModel = new ProfileViewModel(this.container, false);
 
   aboutToAppear(): void {
     this.model.startObserving();
@@ -25,6 +27,7 @@ struct Index {
       if (this.model.session) {
         AppNavigation({
           sessionKey: this.model.session.sessionKey,
+          container: this.container,
           canOpenAuth: () => this.model.canOpenAuth()
         })
       }

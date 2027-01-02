@@ -47,6 +47,7 @@ async function loadRoutes() {
 }
 
 const { kn, TimelineRoute, AuthRoute, SettingsRoute, AccountSecurityRoute, ProfileRoute, ProfileInfoRoute, SearchRoute, TagManagementRoute, commonEventManager } = await loadRoutes();
+const { AppContainer } = await loadWithNativeStub('../entry/src/main/ets/core/state/AppContainer');
 const { SelectedNoteResult } = await import('../entry/src/main/ets/feature/search/SelectedNoteResult.ts');
 const { AppDestination } = await import('../entry/src/main/ets/navigation/AppDestination.ts');
 const { createAppNavigation, createIndex, mountIndex } = await import('./navigationHarness.mjs');
@@ -154,36 +155,40 @@ function createFixture() {
   const timeline = trackSessions(INITIAL_TIMELINE);
   const profile = trackSessions(INITIAL_PROFILE);
   const tags = trackSessions(INITIAL_TAGS);
-  kn.createTimelineStore = (replaceDraft, ...args) => {
+  let identityObserver;
+  kn.createTimelineStore = (_account, replaceDraft, ...args) => {
     assert.equal(typeof replaceDraft, 'function');
     return Object.assign(timeline.create(...args), { replaceDraft });
   };
   kn.observeTimeline = timeline.observe;
-  kn.observeTimelineIdentity = (store, receive) => {
-    assert.equal(store.receiveIdentity, undefined);
-    store.receiveIdentity = receive;
-    return { cancel() { store.receiveIdentity = undefined; } };
+  kn.observeAccountIdentity = (_account, receive) => {
+    assert.equal(identityObserver, undefined);
+    identityObserver = receive;
+    return { cancel() { identityObserver = undefined; } };
   };
-  kn.isAuthConfigured = () => false;
-  kn.observeSessionNavigation = receive => {
+  kn.observeSessionNavigation = (_account, receive) => {
     receive(guest);
     return { cancel() {} };
   };
-  kn.observeGuestMergeDialog = receive => {
+  kn.observeGuestMergeDialog = (_account, receive) => {
     receive(null);
     return { cancel() {} };
   };
-  kn.confirmGuestMerge = () => {};
-  kn.dismissGuestMerge = () => {};
-  kn.createProfileStore = (observeStats, observeExitDialogs, ...args) => {
+  kn.createProfileStore = (_account, observeStats, observeExitDialogs, ...args) => {
     assert.equal(typeof observeExitDialogs, 'boolean');
     assert.equal(typeof observeStats, 'boolean');
     return Object.assign(profile.create(...args), { observeStats, observeExitDialogs });
   };
   kn.observeProfile = profile.observe;
-  kn.createTagManagementStore = tags.create;
+  kn.createTagManagementStore = (_account, ...args) => tags.create(...args);
   kn.observeTagManagement = tags.observe;
-  return { timeline: timeline.sessions, profile: profile.sessions, tags: tags.sessions, listeners };
+  return {
+    timeline: timeline.sessions,
+    profile: profile.sessions,
+    tags: tags.sessions,
+    listeners,
+    identityObserver: () => identityObserver
+  };
 }
 
 test('首页在打开个人主页或搜索前清除输入焦点', () => {
@@ -421,7 +426,7 @@ test('标签面板自适应高度显示，关闭半模态自带键盘避让由 K
 test('搜索页不监听时区，隐藏后复用会话，出栈先退订再关闭', () => {
   const search = trackSessions(INITIAL_SEARCH);
   const { listeners } = createFixture();
-  kn.createSearchStore = id => {
+  kn.createSearchStore = (_account, id) => {
     assert.equal(id, null);
     return search.create();
   };
@@ -532,7 +537,7 @@ test('标签预选仅在创建时传入，日期按公历分量提交，恢复�
   let publish;
   kn.SearchPeriod = { Custom: { name: 'Custom' }, Today: { name: 'Today' } };
   kn.searchDay = (year, month, day) => ({ year, month, day });
-  kn.createSearchStore = id => {
+  kn.createSearchStore = (_account, id) => {
     calls.push(id);
     return {
       snapshot: INITIAL_SEARCH,
@@ -804,8 +809,10 @@ test('仅可认证的游客从个人主页打开登录，入栈前拦截未配�
   let auth;
   createFixture();
   let configured = false;
-  kn.isAuthConfigured = () => configured;
-  kn.canOpenAuth = () => configured;
+  const accountStore = {
+    get isConfigured() { return configured; },
+    canOpenAuth: () => configured
+  };
   const navigation = createAppNavigation({
     ProfileRoute: props => { profile = mount(ProfileRoute, undefined, props).render().actions; },
     AuthRoute: props => { auth = props; }
@@ -819,6 +826,7 @@ test('仅可认证的游客从个人主页打开登录，入栈前拦截未配�
     }
     pop() { calls.push('pop'); }
   });
+  navigation.container = new AppContainer(accountStore);
   navigation.canOpenAuth = () => configured;
   navigation.aboutToAppear();
   calls.length = 0;
@@ -842,10 +850,17 @@ test('仅可认证的游客从个人主页打开登录，入栈前拦截未配�
 function createSessionApp(configured) {
   const fixture = createFixture();
   const auth = trackSessions(INITIAL_AUTH);
+  const accountStore = {
+    isConfigured: configured,
+    canOpenAuth: () => configured,
+    confirmGuestMerge: () => {},
+    dismissGuestMerge: () => {},
+    requestSync: () => {},
+    requestNoteSync: () => {},
+    createChangePassword: () => { throw new Error('未配置改密桩'); }
+  };
   kn.composerFeedback = text => ({ canSubmit: text.length > 0 });
-  kn.isAuthConfigured = () => configured;
-  kn.canOpenAuth = () => configured;
-  kn.createAuthStore = auth.create;
+  kn.createAuthStore = (_account, ...args) => auth.create(...args);
   kn.observeAuth = (store, receive) => {
     const subscription = auth.observe(store);
     const mode = { name: 'Login' };
@@ -858,8 +873,9 @@ function createSessionApp(configured) {
   const observe = kn.observeProfile;
   const exits = trackSessions(INITIAL_PROFILE);
   let exitStore;
-  kn.createProfileStore = (...args) => {
-    if (exitStore) return create(...args);
+  kn.createProfileStore = (account, ...args) => {
+    assert.equal(account, accountStore);
+    if (exitStore) return create(account, ...args);
     assert.deepEqual(args, [false, true]);
     exitStore = exits.create();
     return exitStore;
@@ -874,17 +890,18 @@ function createSessionApp(configured) {
   const app = mountIndex(kn, mount, {
     TimelineRoute, ProfileRoute, ProfileInfoRoute, AuthRoute, SettingsRoute, AccountSecurityRoute,
     SearchRoute, TagManagementRoute
-  });
+  }, accountStore);
   const publish = app.publish;
   app.publish = session => {
     identity = { signedIn: session.sessionKey !== null };
     publish(session);
   };
-  return { ...fixture, auth: auth.sessions, app, exitStore };
+  return { ...fixture, auth: auth.sessions, app, exitStore, accountStore };
 }
 
 test('会话同步返回时，Index 在首次显示时订阅并挂载导航容器', () => {
   const { profile } = createFixture();
+  const accountStore = { isConfigured: false, canOpenAuth: () => false };
   let mountedNavigation = null;
   let mountedExit = null;
   let mountedMerge = null;
@@ -897,7 +914,7 @@ test('会话同步返回时，Index 在首次显示时订阅并挂载导航容�
       content();
       return { width() { return this; }, height() { return this; }, backgroundColor() {} };
     }
-  });
+  }, accountStore);
   assert.equal(index.model.session, null);
   index.aboutToAppear();
   assert.equal(index.model.session, guest);
@@ -1110,7 +1127,8 @@ test('退出后旧页面的跳转不影响游客栈，根弹窗仍能重试凭�
 });
 
 test('仅账号栈开放个人信息，独立编辑且不订阅统计，出栈后恢复身份与时间线草稿', () => {
-  const { app, timeline, profile } = createSessionApp(true);
+  const sessionApp = createSessionApp(true);
+  const { app, profile } = sessionApp;
   app.publish(guest);
   app.top.render().actions.onOpenProfile();
   assert.equal(app.top.render().actions.onOpenProfileInfo, undefined);
@@ -1158,12 +1176,12 @@ test('仅账号栈开放个人信息，独立编辑且不订阅统计，出栈�
   assert.equal(app.top, root);
   assert.equal(root.render().identity, identity);
   root.render().actions.onBack();
-  timeline[1].receiveIdentity(identity);
+  sessionApp.identityObserver()(identity);
   assert.equal(home.render().title, '小满');
   assert.equal(home.render().avatarPath, '/picked.jpg');
   assert.equal(home.render().draft.text, '保留输入');
   app.destroy();
-  assert.equal(timeline[1].receiveIdentity, undefined);
+  assert.equal(sessionApp.identityObserver(), undefined);
 });
 
 test('注册昵称、超限提示和预选头像来自共享表单，选图中禁止提交，表单锁定时拒收头像', () => {
@@ -1301,15 +1319,17 @@ test('账号安全页仅在改密弹窗打开期间持有表单，隐藏后恢�
   createFixture();
   const forms = trackSessions();
   const calls = [];
-  kn.createChangePassword = () => Object.assign(forms.create(), {
-    sendCode: () => calls.push('send'),
-    submit: (...values) => calls.push(values)
-  });
+  const accountStore = {
+    createChangePassword: () => Object.assign(forms.create(), {
+      sendCode: () => calls.push('send'),
+      submit: (...values) => calls.push(values)
+    })
+  };
   kn.observeChangePassword = (store, receive) => {
     receive({ sent: true, busy: false });
     return forms.observe(store);
   };
-  const page = mount(AccountSecurityRoute);
+  const page = mount(AccountSecurityRoute, undefined, { container: new AppContainer(accountStore) });
   page.show();
   assert.equal(page.render().passwordState, null);
   page.render().onOpenChangePassword();
@@ -1337,7 +1357,8 @@ test('账号安全页仅在改密弹窗打开期间持有表单，隐藏后恢�
 });
 
 test('根页面订阅游客合并弹窗并透传确认与取消操作，A05 切号后释放 A 全部页面并重建独立 B 栈', () => {
-  const { app, timeline, tags } = createSessionApp(true);
+  const sessionApp = createSessionApp(true);
+  const { app, timeline, tags, accountStore } = sessionApp;
   const search = trackSessions(INITIAL_SEARCH);
   const mergeActions = [];
   kn.createSearchStore = () => search.create();
@@ -1349,13 +1370,13 @@ test('根页面订阅游客合并弹窗并透传确认与取消操作，A05 切�
     });
     return search.observe(store);
   };
-  kn.confirmGuestMerge = () => mergeActions.push('confirm');
-  kn.dismissGuestMerge = () => mergeActions.push('dismiss');
+  accountStore.confirmGuestMerge = () => mergeActions.push('confirm');
+  accountStore.dismissGuestMerge = () => mergeActions.push('dismiss');
 
   // 账号 A 打开时间线（带头像与草稿）、标签管理与搜索页。
   app.publish({ isSessionReady: true, sessionKey: 'account-a' });
   const homeA = app.top;
-  timeline[0].receiveIdentity({
+  sessionApp.identityObserver()({
     signedIn: true, email: 'a@example.com', timelineTitle: '账号A', avatarPath: '/cache/a.jpg'
   });
   homeA.render().actions.onUpdateDraft('账号A未发草稿');

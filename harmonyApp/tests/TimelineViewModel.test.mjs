@@ -6,6 +6,7 @@ const { EMPTY_FEEDBACK } = await import('../entry/src/main/ets/feature/timeline/
 const { parseSaveStatus, SaveStatus, TimelineError, ViewState } =
   await import('../entry/src/main/ets/core/generated/SharedEnums');
 const { kn, TimelineViewModel } = await loadWithNativeStub('../entry/src/main/ets/feature/timeline/TimelineViewModel');
+const { AppContainer } = await loadWithNativeStub('../entry/src/main/ets/core/state/AppContainer');
 
 test('保存状态按枚举名转换，拒绝未知值和原型属性', () => {
   for (const status of Object.values(SaveStatus)) {
@@ -111,22 +112,31 @@ function createFixture(validate = feedback, autoOpen = true) {
     }
   }
 
+  const accountStore = {
+    receiveIdentity: undefined,
+    requestNoteSync: () => calls.push(['requestNoteSync'])
+  };
+
   Object.assign(kn, {
-    createTimelineStore: callback => new FakeStore(callback),
-    observeTimelineIdentity(store, receive) {
-      assert.equal(store.receiveIdentity, undefined);
-      store.receiveIdentity = receive;
-      return { cancel() { store.receiveIdentity = undefined; } };
+    createTimelineStore: (account, callback) => {
+      assert.equal(account, accountStore);
+      return new FakeStore(callback);
+    },
+    observeAccountIdentity(account, receive) {
+      assert.equal(account, accountStore);
+      assert.equal(account.receiveIdentity, undefined);
+      account.receiveIdentity = receive;
+      return { cancel() { account.receiveIdentity = undefined; } };
     },
     observeTimeline: (store, observer) => store.observe(observer),
-    requestNoteSync: () => calls.push(['requestNoteSync']),
     composerFeedback: validate
   });
-  const model = new TimelineViewModel();
+  const model = new TimelineViewModel(new AppContainer(accountStore));
   const draft = model.draft;
   if (autoOpen) model.startObserving();
   return {
     model,
+    accountStore,
     draft,
     calls,
     instances,
@@ -436,19 +446,18 @@ test('资料独立刷新，保留笔记数组与未发送草稿，隐藏和关�
   const f = createFixture();
   f.push({ rows: [{ id: 'a' }] });
   const rows = f.model.rows;
-  const store = f.instances[0];
   f.model.updateDraft('保留草稿');
-  store.receiveIdentity({ timelineTitle: '小满', avatarPath: '/avatar.jpg' });
+  f.accountStore.receiveIdentity({ timelineTitle: '小满', avatarPath: '/avatar.jpg' });
   assert.equal(f.model.identity.timelineTitle, '小满');
   assert.equal(f.model.identity.avatarPath, '/avatar.jpg');
   assert.equal(f.model.rows, rows);
   f.model.stopObserving();
-  assert.equal(store.receiveIdentity, undefined);
+  assert.equal(f.accountStore.receiveIdentity, undefined);
   f.model.startObserving();
-  store.receiveIdentity({ timelineTitle: '懒人笔记', avatarPath: null });
+  f.accountStore.receiveIdentity({ timelineTitle: '懒人笔记', avatarPath: null });
   assert.equal(f.model.identity.timelineTitle, '懒人笔记');
   assert.equal(f.model.draft.text, '保留草稿');
   f.model.close();
-  assert.equal(store.receiveIdentity, undefined);
+  assert.equal(f.accountStore.receiveIdentity, undefined);
   assert.equal(f.model.identity, null);
 });

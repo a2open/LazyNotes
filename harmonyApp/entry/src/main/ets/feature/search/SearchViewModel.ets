@@ -2,6 +2,7 @@ import kn from 'libkn.so';
 import type {
   SearchDay, SearchPeriod as NativePeriod, SearchResult, SearchState, SearchStore, TagItem
 } from '../../../cpp/types/libkn/ffi_export';
+import { AppContainer } from '../../core/state/AppContainer';
 import { BaseViewModel } from '../../core/viewmodel/BaseViewModel';
 import { parseSearchPeriod, parseViewState, SearchPeriod, ViewState } from '../../core/generated/SharedEnums';
 
@@ -34,9 +35,9 @@ export class SearchViewModel extends BaseViewModel {
   private readonly store: SearchStore;
 
   /** 构造时按可选预选标签创建搜索会话。 */
-  constructor(initialTagId: string | null = null) {
+  constructor(initialTagId: string | null = null, container: AppContainer = AppContainer.guest()) {
     super();
-    this.store = kn.createSearchStore(initialTagId);
+    this.store = container.createSearchStore(initialTagId);
     this.state = this.store.snapshot;
     this.results = this.state.results;
     this.availableTags = this.state.availableTags;

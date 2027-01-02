@@ -1,3 +1,4 @@
+import { AppContainer } from '../../core/state/AppContainer';
 import { parseAuthFailureReason, parseAuthMode } from '../../core/generated/SharedEnums';
 import { AvatarPicker } from '../../ui/image/AvatarCache';
 import { AuthActions } from './AuthActions';
@@ -7,8 +8,9 @@ import { AuthViewModel } from './AuthViewModel';
 /** 从个人主页打开的登录与注册页。成功后根导航自动切换到账号时间线。 */
 @ComponentV2
 export struct AuthRoute {
+  @Param container: AppContainer = AppContainer.guest();
   @Event onBack: () => void;
-  private readonly model: AuthViewModel = new AuthViewModel();
+  private readonly model: AuthViewModel = new AuthViewModel(this.container);
   private readonly picker: AvatarPicker = new AvatarPicker();
   private readonly actions: AuthActions = {
     onBack: () => {
