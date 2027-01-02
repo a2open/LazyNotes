@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
+import com.lazynotes.android.core.state.AppContainerOwner
 import com.lazynotes.android.core.state.LocalAppContainer
 import com.lazynotes.android.core.state.findAppContainer
 import com.lazynotes.android.feature.auth.components.GuestMergeDialogCard
@@ -34,7 +35,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             LazyNotesTheme {
                 val appContainer = application.findAppContainer()
-                val accountStore = appContainer.accountStore
+                val accountStore = (application as? AppContainerOwner)?.accountStore
                 CompositionLocalProvider(LocalAppContainer provides appContainer) {
                     AccountSyncEffect(accountStore)
                     val navigation = accountStore?.navigation?.collectAsStateWithLifecycle()?.value

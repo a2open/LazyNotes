@@ -32,7 +32,7 @@ class ProfileViewModel(
     val state: StateFlow<ProfileState> = store.state
 
     /** 当前构建是否已配置有效的云端认证环境，用于控制登录/注册入口显隐。 */
-    val isAuthConfigured: Boolean = container.accountStore?.isConfigured == true
+    val isAuthConfigured: Boolean = container.isAuthConfigured
 
     fun openNicknameEditor() = store.openNicknameEditor()
     fun updateNicknameDraft(text: String) = store.updateNicknameDraft(text)

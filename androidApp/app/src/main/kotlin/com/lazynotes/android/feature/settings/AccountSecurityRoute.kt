@@ -28,15 +28,15 @@ internal fun AccountSecurityRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    val account = LocalAppContainer.current?.accountStore
-    var passwordStore by remember(account) { mutableStateOf<ChangePasswordStore?>(null) }
-    val actions = remember(viewModel, onBack, account) {
+    val container = LocalAppContainer.current
+    var passwordStore by remember(container) { mutableStateOf<ChangePasswordStore?>(null) }
+    val actions = remember(viewModel, onBack, container) {
         AccountSecurityActions(
             onBack = onBack,
-            onOpenChangePassword = account?.let { owner ->
-                {
-                    passwordStore = owner.createChangePassword()
-                }
+            onOpenChangePassword = if (container?.canChangePassword == true) {
+                { passwordStore = container.createChangePassword() }
+            } else {
+                null
             },
             onRequestDeleteAccount = viewModel::requestDeleteAccount,
             onDismissDeleteAccountDialog = viewModel::dismissDeleteAccountDialog,

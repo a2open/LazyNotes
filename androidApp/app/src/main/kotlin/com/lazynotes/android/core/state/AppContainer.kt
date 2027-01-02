@@ -2,6 +2,7 @@ package com.lazynotes.android.core.state
 
 import android.app.Application
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.lazynotes.shared.account.AccountState
 import com.lazynotes.shared.account.AccountStore
 import com.lazynotes.shared.account.AuthMode
 import com.lazynotes.shared.account.AuthStore
@@ -18,16 +19,26 @@ import com.lazynotes.shared.tags.createTagManagementStore as createSharedTagMana
 import com.lazynotes.shared.timeline.TimelineStore
 import com.lazynotes.shared.timeline.createTimelineStore as createSharedTimelineStore
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 /**
- * 进程级应用依赖容器：集中持有 `Application` 与 [accountStore]，
- * 并为各业务 ViewModel 提供统一的共享 Store 工厂入口。
+ * 进程级应用依赖容器：封装 `Application` 与私有账号协调器，
+ * 仅向业务页面与 ViewModel 暴露只读账号摘要与共享 Store 工厂，隔离根级生命周期和全局弹窗能力。
  */
 class AppContainer(
     val application: Application,
-    /** 进程级账号会话协调器；未启用账号功能或测试环境下为空（按游客模式运行）。 */
-    val accountStore: AccountStore?,
+    private val accountStore: AccountStore?,
 ) {
+    /** 当前构建是否已配置有效的云端认证环境，用于控制登录/注册入口显隐。 */
+    val isAuthConfigured: Boolean get() = accountStore?.isConfigured == true
+
+    /** 当前是否存在可用账号协调器以支持打开改密流程。 */
+    val canChangePassword: Boolean get() = accountStore != null
+
+    /** 只读账号会话状态流，供时间线顶栏驱动昵称与头像展示。 */
+    val accountState: StateFlow<AccountState?> = accountStore?.state ?: MutableStateFlow(null)
+
     fun createTimelineStore(
         parent: CoroutineScope,
         replaceDraft: (String) -> Unit,
@@ -64,15 +75,11 @@ class AppContainer(
     ): NoteTagEditorStore = createSharedNoteTagEditorStore(application, parent, noteId, accountStore)
 
     fun createChangePassword(): ChangePasswordStore? = accountStore?.createChangePassword()
-
-    /** 释放进程级依赖资源。 */
-    fun close() {
-        accountStore?.close()
-    }
 }
 
-/** 由应用入口持有唯一进程级容器，页面只借用实例，不负责关闭。 */
+/** 仅由应用根入口实现的宿主契约：`accountStore` 仅供根 Activity 驱动导航、合并弹窗与前后台同步。 */
 internal interface AppContainerOwner {
+    val accountStore: AccountStore?
     val appContainer: AppContainer
 }
 

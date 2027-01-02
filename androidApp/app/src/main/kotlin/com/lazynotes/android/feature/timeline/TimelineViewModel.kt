@@ -43,17 +43,14 @@ class TimelineViewModel(
     val state: StateFlow<TimelineState> = store.state
 
     /** 独立订阅进程级账号会话，用于驱动首页标题（自定义昵称）与头像展示。 */
-    val accountState: StateFlow<AccountState?> =
-        container.accountStore?.state ?: MutableStateFlow(null)
+    val accountState: StateFlow<AccountState?> = container.accountState
     private val _editingTagNoteId = MutableStateFlow<String?>(null)
 
     /** 当前正在编辑标签的笔记 ID，为 `null` 时关闭标签编辑面板。 */
     val editingTagNoteId: StateFlow<String?> = _editingTagNoteId.asStateFlow()
 
     /** 唤醒当前账号队列，不走本地保存分支。 */
-    fun retrySync() {
-        container.accountStore?.requestNoteSync()
-    }
+    fun retrySync() = store.retrySync()
 
     /** 重试本地保存，保留原生草稿及光标。 */
     fun retrySave(id: String) = store.retrySave(id)
