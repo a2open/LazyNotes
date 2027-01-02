@@ -138,6 +138,7 @@ const previewStats: ProfileStats = { noteCount: 3, tagCount: 2, loading: false, 
 const previewIdentity: ProfileIdentity = {
   signedIn: true,
   displayName: '小满',
+  customNickname: '小满',
   subtitle: 'xiaoman@example.com',
   email: 'xiaoman@example.com',
   avatarPath: null,

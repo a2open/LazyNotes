@@ -1,6 +1,6 @@
 # LazyNotesShared 公开 API 手册
 
-共享层包根为 `com.lazynotes.shared`。Android 直接引用源码；iOS 通过 SKIE 0.10.17 导出为无包名前缀的 `LazyNotesShared` 模块；鸿蒙仅在 `ohosShared/` 中通过 AKInterop 1.3.0 导出标记了 `@KNExportFunction`、`@KNExportClass` 或 `@KNExportField` 的接口。
+共享层包根为 `com.lazynotes.shared`。Android 直接引用源码；iOS 通过 SKIE 0.10.17 导出为无包名前缀的 `LazyNotesShared` 模块；鸿蒙仅在 `ohosShared/` 中通过 AKInterop 1.3.0 导出标记了 `@KNExportClass(exportAll = true)`、`@KNExportInterface(exportAll = true)` 或 `@KNExportFunction` 的接口（配合 `@KNHide` 排除 `StateFlow` 等不可导出成员）。
 
 本文按**业务模块**列出当前代码的公开签名与使用契约，涵盖 v0.5 阶段 03.2 的昵称与头像接口。
 
@@ -52,7 +52,7 @@
 | 成员 | 签名与用途 |
 | --- | --- |
 | `state` | `StateFlow<TimelineState>`（标有 `@KNHide`，鸿蒙改用 `observeTimeline` 订阅） |
-| `snapshot` | `TimelineState`，当前最新快照（标有 `@KNHide`） |
+| `snapshot` | `TimelineState`，当前最新快照 |
 | `submit(text: String)` | 新建提取标签并异步落库，或保存编辑正文 |
 | `retrySave(id: String)` | 按原 ID 与创建时间重试本地写入失败的临时项，不改动当前草稿 |
 | `requestEdit(id: String, hasDraft: Boolean)` | 有草稿时触发放弃确认，否则立即加载原文并调用 `replaceDraft` |
@@ -201,7 +201,7 @@
 
 - `createProfileStore(observeStats: boolean, observeExitDialogs: boolean): ProfileStore` 在主线程创建独立会话。两个参数分别控制统计查询与退出弹窗订阅。个人主页传 `true, true`，个人信息页传 `false, false`。
 - `observeProfile(store: ProfileStore, observer: (state: ProfileState) => void): FlowSubscription` 在主线程交付一个 `ProfileState`，首帧可能同步到达。隐藏时取消订阅，恢复时重新订阅同一 Store，出栈时调用 `close()`。`store.snapshot` 可同步读取最新状态。
-- `state.identity` 和时间线身份回调共用 `ProfileIdentity`。鸿蒙导出的字段有 `signedIn`、`email`、`avatarPath`、`timelineTitle`、`displayName`、`subtitle` 和 `nicknameSummary`。邮箱只读，`email` 与 `avatarPath` 均可为 `null`。未设置昵称时，首页标题为「懒人笔记」，主页名称为「懒人」，昵称摘要为「未设置」。
+- `state.identity` 和时间线身份回调共用 `ProfileIdentity`。鸿蒙导出的字段有 `signedIn`、`email`、`customNickname`、`avatarPath`、`timelineTitle`、`displayName`、`subtitle` 和 `nicknameSummary`。邮箱只读，`email`、`customNickname` 与 `avatarPath` 均可为 `null`。未设置昵称时，首页标题为「懒人笔记」，主页名称为「懒人」，昵称摘要为「未设置」。
 - `state.stats` 为 `ProfileStats`，提供 `noteCount`、`tagCount`、`loading` 和 `readFailed`。前两项分别统计已保存笔记和有关联的标签。读取失败时调用 `retryStats()` 重试。
 - `state.canEditProfile` 控制昵称和头像入口。只有账号核验通过且没有正在进行的资料写入时才允许编辑。
 - `openNicknameEditor()` 打开编辑器，`updateNicknameDraft(input: string)` 更新草稿，`dismissNicknameEditor()` 取消编辑。`nicknameDraft` 为 `null` 表示编辑器关闭，空串或纯空白可保存以恢复默认称呼。`canSaveNickname` 为真时可调用 `saveNickname()`，`savingNickname` 为真时禁止修改和取消。昵称去除首尾空白后最多 24 个扩展字素簇。

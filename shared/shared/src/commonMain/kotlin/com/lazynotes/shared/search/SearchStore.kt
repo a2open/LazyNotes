@@ -19,13 +19,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlin.time.Duration.Companion.milliseconds
 import org.cpf.kotlin.akinterop.annotation.KNExportClass
-import org.cpf.kotlin.akinterop.annotation.KNExportField
-import org.cpf.kotlin.akinterop.annotation.KNExportFunction
+import org.cpf.kotlin.akinterop.annotation.KNHide
 
 private const val KEYWORD_DEBOUNCE_MS = 250L
 
 /** 每个检索页独立持有，主线程调用。切换条件时撤销旧查询，退出时关闭。 */
-@KNExportClass
+@KNExportClass(exportAll = true)
 class SearchStore internal constructor(
     parent: CoroutineScope,
     private val repository: suspend () -> NoteSearchRepository,
@@ -40,10 +39,10 @@ class SearchStore internal constructor(
     private val mutable = MutableStateFlow(SearchState(selectedIds = listOfNotNull(initialTagId)))
 
     /** 可重复订阅，原生页面自行取消收集。 */
+    @KNHide
     val state = mutable.asStateFlow()
 
     /** 当前最新不可变快照。 */
-    @KNExportField
     val snapshot: SearchState get() = mutable.value
     private val current get() = mutable.value
     private val clock = TimelineClock(session.scope, now, calendar.calendarAt, ::refreshDates)
@@ -78,14 +77,12 @@ class SearchStore internal constructor(
     }
 
     /** 关键词立即回显，连续输入停止 250 毫秒后检索，清空时立即恢复结果。 */
-    @KNExportFunction
     fun updateKeyword(keyword: String) {
         if (current.keyword == keyword) return
         query(current.copy(keyword = keyword), debounce = keyword.isNotEmpty())
     }
 
     /** 按稳定 ID 多选，选择后退出未分类。 */
-    @KNExportFunction
     fun toggleTag(id: String) {
         if (current.availableTags.none { it.id == id }) return
         val old = current.selectedIds
@@ -93,12 +90,10 @@ class SearchStore internal constructor(
     }
 
     /** 切换未分类时清空标签集合。 */
-    @KNExportFunction
     fun toggleUntagged() =
         query(current.copy(untagged = !current.untagged, selectedIds = emptyList()))
 
     /** 提交日期选择，缺失或倒置时保持原来的查询。 */
-    @KNExportFunction
     fun setDates(period: SearchPeriod, start: SearchDay?, end: SearchDay?) {
         val dates =
             if (period == SearchPeriod.Custom) SearchDates(period, start, end) else SearchDates(
@@ -122,7 +117,6 @@ class SearchStore internal constructor(
     }
 
     /** 清除关键词、日期与全部标签条件。 */
-    @KNExportFunction
     fun reset() {
         bounds = Bounds()
         // 只重置筛选条件，保留上次成功展示的列表或空态。
@@ -135,7 +129,6 @@ class SearchStore internal constructor(
     }
 
     /** 只恢复失败的标签或结果订阅，重试期间保留上次成功的结果。 */
-    @KNExportFunction
     fun retryRead() {
         if (!session.scope.isActive) return
         if (current.tagsFailed) session.observe(::receiveTags)
@@ -143,7 +136,6 @@ class SearchStore internal constructor(
     }
 
     /** 页面恢复时按当前本地日历校准日期筛选，并重新安排午夜刷新。 */
-    @KNExportFunction
     fun refreshTime() {
         if (!session.scope.isActive) return
         clock.refresh()
@@ -205,6 +197,5 @@ class SearchStore internal constructor(
     }
 
     /** 停止查询、标签观察与午夜任务。 */
-    @KNExportFunction
     fun close() = session.close()
 }

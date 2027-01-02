@@ -26,15 +26,14 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.cpf.kotlin.akinterop.annotation.KNExportClass
-import org.cpf.kotlin.akinterop.annotation.KNExportField
-import org.cpf.kotlin.akinterop.annotation.KNExportFunction
+import org.cpf.kotlin.akinterop.annotation.KNHide
 
 /**
  * 个人主页状态机，页面独占一个实例。
  * 平台需在主线程创建、调用并关闭；页面销毁时必须调用 [close]。
  * 统计订阅当前 Room 空间，账号资料与会话变化通过 [session] 同步，手动同步仅发出事件。
  */
-@KNExportClass
+@KNExportClass(exportAll = true)
 class ProfileStore internal constructor(
     parent: CoroutineScope,
     private val statsRepository: suspend () -> ProfileStatsRepository,
@@ -55,10 +54,10 @@ class ProfileStore internal constructor(
     private val mutable = MutableStateFlow(ProfileState())
 
     /** 只读个人主页状态流；[close] 不会结束该流，调用方离开页面时需取消收集任务。 */
+    @KNHide
     val state: StateFlow<ProfileState> = mutable.asStateFlow()
 
     /** 当前最新不可变快照。 */
-    @KNExportField
     val snapshot: ProfileState get() = mutable.value
 
     private var statsSource: ProfileStatsRepository? = null
@@ -77,7 +76,6 @@ class ProfileStore internal constructor(
     }
 
     /** 关闭未提交的表单，已确认的退出和注销由应用继续执行。 */
-    @KNExportFunction
     fun close() {
         exitCoordinator?.leavePage()
         lifetime.cancel()
@@ -169,7 +167,6 @@ class ProfileStore internal constructor(
     }
 
     /** 统计失败后重新订阅，重试期间仅显示加载状态，保留上次的计数。 */
-    @KNExportFunction
     fun retryStats() {
         val old = snapshot
         if (!subscribeStats || !lifetime.isActive || !old.stats.readFailed) return
@@ -184,7 +181,6 @@ class ProfileStore internal constructor(
     }
 
     /** 打开昵称编辑弹层，带入当前已保存的自定义昵称（未设置时为空串）。 */
-    @KNExportFunction
     fun openNicknameEditor() {
         val old = snapshot
         if (!old.canEditProfile) return
@@ -197,7 +193,6 @@ class ProfileStore internal constructor(
     }
 
     /** 更新昵称编辑框内容，并即时校验字数上限。 */
-    @KNExportFunction
     fun updateNicknameDraft(input: String) {
         val old = snapshot
         if (old.nicknameDraft == null || old.savingNickname) return
@@ -208,7 +203,6 @@ class ProfileStore internal constructor(
     }
 
     /** 取消昵称编辑并关闭弹层，不修改已保存昵称。 */
-    @KNExportFunction
     fun dismissNicknameEditor() {
         val old = snapshot
         if (old.savingNickname) return
@@ -216,7 +210,6 @@ class ProfileStore internal constructor(
     }
 
     /** 保存昵称修改；空白或清空会恢复默认标题与称呼，失败时保留弹层与输入。 */
-    @KNExportFunction
     fun saveNickname() {
         val old = snapshot
         val draft = old.nicknameDraft ?: return
@@ -258,7 +251,6 @@ class ProfileStore internal constructor(
     }
 
     /** 替换头像；上传失败时保留旧头像并给出错误提示。 */
-    @KNExportFunction
     fun replaceAvatar(sourcePath: String) {
         val old = snapshot
         val account = session ?: return
@@ -306,7 +298,6 @@ class ProfileStore internal constructor(
     }
 
     /** 手动同步只向上游发出同步请求事件，离线待核验态允许触发重连，仅失效会话提示重新登录。 */
-    @KNExportFunction
     fun requestManualSync() {
         val old = snapshot
         if (!lifetime.isActive || !old.identity.signedIn) return
@@ -334,39 +325,31 @@ class ProfileStore internal constructor(
     }
 
     /** 打开退出登录确认弹窗，保留账号及未同步数据。 */
-    @KNExportFunction
     fun requestSignOut() {
         if (!snapshot.savingNickname && !snapshot.uploadingAvatar) exitAction { requestSignOut() }
     }
 
     /** 关闭退出提示。 */
-    @KNExportFunction
     fun dismissSignOutDialog() = exitAction { dismissSignOutDialog() }
 
     /** 确认退出或重试清理凭据。 */
-    @KNExportFunction
     fun confirmSignOut() = exitAction { confirmSignOut() }
 
     /** 打开注销说明或重新展示暂时收起的清理任务。 */
-    @KNExportFunction
     fun requestDeleteAccount() {
         if (!snapshot.savingNickname && !snapshot.uploadingAvatar) exitAction { requestDeleteAccount() }
     }
 
     /** 冻结前取消注销，冻结后仅收起提示。 */
-    @KNExportFunction
     fun dismissDeleteAccountDialog() = exitAction { dismissDeleteAccountDialog() }
 
     /** 向账号邮箱发送或重发验证码。 */
-    @KNExportFunction
     fun sendDeleteCode() = exitAction { sendDeleteCode() }
 
     /** 更新注销验证码。 */
-    @KNExportFunction
     fun updateDeleteCode(input: String) = exitAction { updateDeleteCode(input) }
 
     /** 确认注销或续跑尚未完成的清理。 */
-    @KNExportFunction
     fun confirmDeleteAccount() = exitAction {
         confirmDeleteAccount(onClearLocalAccountData, discardCachedAvatar, ioDispatcher)
     }

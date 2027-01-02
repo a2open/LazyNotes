@@ -2,7 +2,6 @@ package com.lazynotes.shared.profile
 
 import com.lazynotes.shared.tags.graphemeCount
 import org.cpf.kotlin.akinterop.annotation.KNExportClass
-import org.cpf.kotlin.akinterop.annotation.KNExportField
 
 /** 游客、跳过或清空自定义昵称时，首页顶栏显示的默认标题。 */
 const val DEFAULT_TIMELINE_TITLE = "懒人笔记"
@@ -78,31 +77,24 @@ object ProfileInputRules {
  * @property customNickname 已保存的自定义昵称，跳过、清空或游客态为 null。
  * @property avatarPath 当前生效的头像来源（远端 HTTPS 签名链接或本地临时文件路径）；头像替换失败时保持旧值不变。
  */
-@KNExportClass
+@KNExportClass(exportAll = true)
 @ConsistentCopyVisibility
 data class ProfileIdentity internal constructor(
-    @KNExportField
     val signedIn: Boolean = false,
-    @KNExportField
     val email: String? = null,
     val customNickname: String? = null,
-    @KNExportField
     val avatarPath: String? = null,
 ) {
     /** 首页顶栏标题，与个人主页主名称保持同一规则源。 */
-    @KNExportField
     val timelineTitle: String get() = ProfileInputRules.timelineTitle(signedIn, customNickname)
 
     /** 个人主页主名称：缺省时为「懒人」，保存自定义昵称后立即更新。 */
-    @KNExportField
     val displayName: String get() = ProfileInputRules.profileDisplayName(signedIn, customNickname)
 
     /** 个人主页副标题：已登录显示邮箱，游客显示本地说明。 */
-    @KNExportField
     val subtitle: String get() = if (signedIn) email.orEmpty() else "游客 · 仅在本机记录"
 
     /** 昵称设置行右侧展示文案。 */
-    @KNExportField
     val nicknameSummary: String get() = customNickname ?: "未设置"
 }
 
@@ -135,39 +127,27 @@ data class ProfileStats internal constructor(
  * @property deletionPostponed 已收起不可撤销的清理提示，保留继续处理入口。
  * @property error 最近一次可提示或可恢复的业务错误。
  */
-@KNExportClass
+@KNExportClass(exportAll = true)
 @ConsistentCopyVisibility
 data class ProfileState internal constructor(
-    @KNExportField
     val identity: ProfileIdentity = ProfileIdentity(),
-    @KNExportField
     val stats: ProfileStats = ProfileStats(),
-    @KNExportField
     val syncStatus: ProfileSyncStatus = ProfileSyncStatus.Idle,
-    @KNExportField
     val nicknameDraft: String? = null,
-    @KNExportField
     val savingNickname: Boolean = false,
-    @KNExportField
     val uploadingAvatar: Boolean = false,
-    @KNExportField
     val signOutDialog: SignOutDialogState? = null,
-    @KNExportField
     val deleteAccountDialog: DeleteAccountDialogState? = null,
-    @KNExportField
     val deletionPostponed: Boolean = false,
-    @KNExportField
     val error: ProfileError? = null,
     internal val accountActive: Boolean = identity.signedIn,
 ) {
     /** 当前是否允许发起头像更换或打开昵称编辑；仅服务端核验通过的活跃会话可编辑资料。 */
-    @KNExportField
     val canEditProfile: Boolean
         get() = accountActive && !savingNickname && !uploadingAvatar &&
             signOutDialog == null && deleteAccountDialog == null
 
     /** 昵称编辑弹层当前是否允许点击保存。 */
-    @KNExportField
     val canSaveNickname: Boolean
         get() = accountActive && nicknameDraft != null && !savingNickname && ProfileInputRules.isNicknameValid(
             nicknameDraft

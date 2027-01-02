@@ -11,7 +11,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.cpf.kotlin.akinterop.annotation.KNExportClass
-import org.cpf.kotlin.akinterop.annotation.KNExportFunction
+import org.cpf.kotlin.akinterop.annotation.KNHide
 
 /** 改密弹窗状态，不保存密码、验证码或令牌。 */
 @KNExportClass(exportAll = true)
@@ -27,7 +27,7 @@ data class ChangePasswordState(
 )
 
 /** 单次弹窗持有，主线程调用，关闭时取消在途请求。 */
-@KNExportClass
+@KNExportClass(exportAll = true)
 class ChangePasswordStore internal constructor(
     parent: CoroutineScope,
     private val service: AccountSecurity,
@@ -40,14 +40,13 @@ class ChangePasswordStore internal constructor(
     internal val scope = CoroutineScope(parent.coroutineContext + lifetime)
 
     /** 仅当前弹窗观察此状态。 */
+    @KNHide
     val state: StateFlow<ChangePasswordState> = mutable.asStateFlow()
 
     /** 向当前账号绑定邮箱发码。 */
-    @KNExportFunction
     fun sendCode() = execute(false) { service.sendPasswordCode(it) }
 
     /** 校验当前输入并提交，保留密码中的空格。 */
-    @KNExportFunction
     fun submit(old: String, password: String, confirmation: String, code: String) {
         val current = mutable.value
         if (!scope.isActive || current.busy || current.completed) return
@@ -88,7 +87,6 @@ class ChangePasswordStore internal constructor(
     }
 
     /** 离开弹窗时释放请求。 */
-    @KNExportFunction
     fun close() {
         lifetime.cancel()
     }
