@@ -109,3 +109,52 @@ test('打开失败时清空控制器并通知调用方回退，后续可重新�
   host.close();
   assert.equal(host.windows[1].controller.closeCalls, 1);
 });
+
+test('旧弹窗异步失败迟到时，不清空新弹窗控制器且不触发旧关闭回调', async () => {
+  let rejectFirst;
+  const host = createFixture(() => {
+    if (host.windows.length === 1) {
+      return new Promise((_, reject) => {
+        rejectFirst = reject;
+      });
+    }
+    return Promise.resolve(2);
+  });
+
+  // 打开 A，立即关闭并打开 B，随后 A 的异步请求迟到失败。
+  host.open();
+  host.close();
+  host.open();
+  assert.equal(host.windows.length, 2);
+
+  rejectFirst(new Error('旧弹窗打开失败'));
+  await setImmediate();
+  assert.equal(host.dismissals, 0);
+
+  // 旧窗口迟到的 onWillDismiss 同样不得干扰新窗口。
+  host.windows[0].options.onWillDismiss({});
+  assert.equal(host.dismissals, 0);
+
+  // 新弹窗 B 仍由宿主正常管理，可正常关闭。
+  host.close();
+  assert.equal(host.windows[1].controller.closeCalls, 1);
+});
+
+test('同步抛出异常时与异步失败统一清理控制器，并允许后续重新打开', () => {
+  let shouldThrow = true;
+  const host = createFixture(() => {
+    if (shouldThrow) {
+      throw new Error('上下文已失效');
+    }
+    return Promise.resolve(1);
+  });
+
+  host.open();
+  assert.equal(host.dismissals, 1);
+
+  shouldThrow = false;
+  host.open();
+  assert.equal(host.windows.length, 2);
+  host.close();
+  assert.equal(host.windows[1].controller.closeCalls, 1);
+});

@@ -136,3 +136,52 @@ test('读取失败保留旧头像，重试取消后清除本次选图错误', as
   assert.equal(picker.failed, false);
   assert.deepEqual(events, [['image', 1], ['image', 1]]);
 });
+
+test('相册等待期间调用 cancel 后跳过解码写盘，不再响应后续 pick', async () => {
+  const selection = Promise.withResolvers();
+  const { picker, events } = fixture({ select: () => selection.promise });
+  const pending = picker.pick(context, assert.fail);
+  picker.cancel();
+  selection.resolve({ photoUris: ['photo://original'] });
+  await pending;
+  await picker.pick(context, assert.fail);
+  assert.deepEqual(events, [['image', 1]]);
+  assert.equal(picker.picking, false);
+  assert.equal(picker.failed, false);
+});
+
+test('编码期间调用 cancel 不移交文件且回收缩略图，异常也不报告失败', async () => {
+  const packStarted = Promise.withResolvers();
+  const packDone = Promise.withResolvers();
+  const { picker, events } = fixture({
+    pack() {
+      packStarted.resolve();
+      return packDone.promise;
+    }
+  });
+  const pending = picker.pick(context, assert.fail);
+  await packStarted.promise;
+  picker.cancel();
+  packDone.resolve();
+  await pending;
+  assert.deepEqual(events.at(-1), ['unlink', '/cache/avatars/avatar_1.jpg']);
+  assert.equal(picker.picking, false);
+  assert.equal(picker.failed, false);
+
+  const failedStart = Promise.withResolvers();
+  const failedPack = Promise.withResolvers();
+  const { picker: failingPicker, events: failingEvents } = fixture({
+    pack() {
+      failedStart.resolve();
+      return failedPack.promise;
+    }
+  });
+  const failing = failingPicker.pick(context, assert.fail);
+  await failedStart.promise;
+  failingPicker.cancel();
+  failedPack.reject(new Error('编码中断'));
+  await failing;
+  assert.deepEqual(failingEvents.at(-1), ['unlink', '/cache/avatars/avatar_1.jpg']);
+  assert.equal(failingPicker.picking, false);
+  assert.equal(failingPicker.failed, false);
+});

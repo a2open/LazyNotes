@@ -13,10 +13,16 @@ export class AvatarPicker {
   @Trace picking: boolean = false;
   /** 选图或解码失败时允许重试，上传结果由共享层单独反馈。 */
   @Trace failed: boolean = false;
+  private cancelled: boolean = false;
+
+  /** 页面销毁时标记失效，跳过尚未开始的解码写盘；已生成但未移交的临时文件仍会清理。 */
+  cancel(): void {
+    this.cancelled = true;
+  }
 
   /** 只移交新的私有缩略图，返回 false 表示页面已退出或不再允许接收。 */
   async pick(context: UIContext, accept: (path: string) => boolean): Promise<void> {
-    if (this.picking) {
+    if (this.cancelled || this.picking) {
       return;
     }
     this.picking = true;
@@ -30,7 +36,7 @@ export class AvatarPicker {
       options.MIMEType = photoAccessHelper.PhotoViewMIMETypes.IMAGE_TYPE;
       options.maxSelectNumber = 1;
       const selection = await new photoAccessHelper.PhotoViewPicker().select(options);
-      if (!selection.photoUris.length) {
+      if (this.cancelled || !selection.photoUris.length) {
         return;
       }
       const directory = cacheDir + '/avatars';
@@ -42,14 +48,18 @@ export class AvatarPicker {
       let accepted = false;
       try {
         await cacheAvatarThumbnail(selection.photoUris[0], path);
-        accepted = accept(path);
+        if (!this.cancelled) {
+          accepted = accept(path);
+        }
       } finally {
         if (!accepted) {
           await fs.unlink(path).catch(() => {});
         }
       }
     } catch {
-      this.failed = true;
+      if (!this.cancelled) {
+        this.failed = true;
+      }
     } finally {
       this.picking = false;
     }

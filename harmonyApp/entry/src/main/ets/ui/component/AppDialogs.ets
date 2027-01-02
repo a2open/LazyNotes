@@ -26,21 +26,32 @@ export class AppDialogHost {
     }
     const controller = new promptAction.DialogController();
     this.controller = controller;
-    context.getPromptAction().presentCustomDialog(builder, controller, {
-      alignment: DialogAlignment.Center,
-      backgroundColor: Color.Transparent,
-      backgroundBlurStyle: BlurStyle.NONE,
-      shadow: { radius: 0, color: Color.Transparent },
-      onWillDismiss: () => {
-        if (canDismiss()) {
-          onDismiss();
-        }
+    // 异步打开可能晚于 close 或下一次 open 返回，仅清理当前仍生效的控制器。
+    const onOpenFailed = (): void => {
+      if (this.controller !== controller) {
+        return;
       }
-    }).catch(() => {
       this.controller = undefined;
       onDismiss();
       hilog.error(0, 'LazyNotes', '无法打开弹窗');
-    });
+    };
+    try {
+      context.getPromptAction()
+        .presentCustomDialog(builder, controller, {
+          alignment: DialogAlignment.Center,
+          backgroundColor: Color.Transparent,
+          backgroundBlurStyle: BlurStyle.NONE,
+          shadow: { radius: 0, color: Color.Transparent },
+          onWillDismiss: () => {
+            if (this.controller === controller && canDismiss()) {
+              onDismiss();
+            }
+          }
+        })
+        .catch(onOpenFailed);
+    } catch {
+      onOpenFailed();
+    }
   }
 
   /** 关闭当前已打开的原生弹窗；未打开时无副作用。 */
@@ -102,12 +113,19 @@ export struct AppDialogCard {
         this.content()
       }
       .flexShrink(1)
+
       this.actionBar()
     }
     .width('calc(100% - 48vp)')
     .constraintSize({ maxWidth: 320, maxHeight: '90%' })
     .alignItems(HorizontalAlign.Start)
-    .padding({ top: 20, left: 20, right: 20, bottom: 10 })
+    .padding(
+      {
+        top: 20,
+        left: 20,
+        right: 20,
+        bottom: 10
+      })
     .backgroundColor($r('app.color.surface'))
     .borderRadius(16)
   }
